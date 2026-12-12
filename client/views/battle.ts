@@ -141,10 +141,14 @@ export class BattleView {
   private figures: [HeroFigure | null, HeroFigure | null] = [null, null];
   private turn: TurnInfo | null = null;
   private turnFor: BattleState | null = null;
+  private reachFor: TurnInfo | null = null;
+  private reachList: number[] = [];
   private overlay: Overlay = emptyOverlay();
   private mouse = { x: 0, y: 0, cx: 0, cy: 0, inside: false };
   private hoverDirty = true;
   private hudDirty = true;
+  /** State of the newest battle message received (animation may lag behind it). */
+  private latest: BattleState | null = null;
   private hoverQueue: number | null = null;
   private spellMode: SpellId | null = null;
   private awaiting = false;
@@ -192,12 +196,15 @@ export class BattleView {
       this.resizeObs.observe(root);
     }
     window.addEventListener('resize', this.onWindowResize);
+    document.addEventListener('visibilitychange', this.onVisibility);
 
     this.unsubs.push(
       store.on('battle', (p: BattleMessage) => this.onBattle(p)),
       store.on('battleOver', (s: BattleSummary) => this.onBattleOver(s)),
       store.on('error', () => this.clearAwaiting()),
       store.on('init', () => this.onInit()),
+      // a dropped connection loses any action in flight; the resumed state corrects the board
+      store.on('connection', () => this.clearAwaiting()),
     );
     root.hidden = true;
     // debugging / test hook (like window.__game): the live battle view
@@ -217,6 +224,7 @@ export class BattleView {
     c.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('keydown', this.onKey, true);
     window.removeEventListener('resize', this.onWindowResize);
+    document.removeEventListener('visibilitychange', this.onVisibility);
     this.resizeObs?.disconnect();
     if (this.awaitTimer) clearTimeout(this.awaitTimer);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
@@ -236,9 +244,11 @@ export class BattleView {
     if (id !== this.battleId || !this.visible) {
       // a late message of a battle whose result was already closed
       if (this.finishedIds.has(id)) return;
+      this.latest = msg.state;
       this.begin(msg);
       return;
     }
+    this.latest = msg.state;
     this.clearAwaiting();
     this.director.enqueue(msg);
   }
@@ -419,6 +429,15 @@ export class BattleView {
 
   private onWindowResize = (): void => this.resize();
 
+  /** Back from a hidden tab with several turns queued up: jump to the present instead of replaying them. */
+  private onVisibility = (): void => {
+    if (document.visibilityState === 'visible' && this.visible && this.director.pending > 1) {
+      this.director.skip();
+      this.hoverDirty = true;
+    }
+    this.lastFrame = performance.now();
+  };
+
   private resize(): void {
     if (!this.visible) return;
     const w = this.root.clientWidth;
@@ -542,7 +561,8 @@ export class BattleView {
       if (s.alive && !info.alive && s.deathAt < 0) s.deathAt = this.clockS;
       assignInfo(s, info, false);
       placeSprite(s);
-      s.fade = 1;
+      // a side that fled stays off the field
+      s.fade = msg.state.retreated === s.side && info.alive ? 0 : 1;
     }
     for (const uid of [...this.units.keys()]) if (!snap.has(uid)) this.units.delete(uid);
     for (const side of [0, 1] as const) this.mana[side] = msg.state.sides[side].hero?.mana ?? null;
@@ -569,7 +589,7 @@ export class BattleView {
         continue;
       }
       const known = this.store.hero(hero.id) as HeroPublic | undefined;
-      this.figures[side] = { hero: figureHero(hero, side, known), color: playerColor(s.color), castAt: -1 };
+      this.figures[side] = { hero: figureHero(hero, side, known), color: playerColor(s.color), castAt: -1, fleeAt: -1 };
     }
   }
 
@@ -588,6 +608,10 @@ export class BattleView {
   }
 
   private logEvent(ev: BattleEvent): void {
+    if (ev.type === 'retreat') {
+      const f = this.figures[ev.side];
+      if (f && f.fleeAt < 0) f.fleeAt = this.clockS;
+    }
     let line;
     try {
       line = describeEvent(ev, this.textContext());
@@ -606,11 +630,17 @@ export class BattleView {
   /** True when the viewer may give an order right now. */
   private canAct(): boolean {
     const st = this.state;
-    if (!this.visible || !st || st.status !== 'active' || this.side === null) return false;
+    if (!this.visible || !st || st.status !== 'active' || this.side === null || !this.store.connected) return false;
     if (this.director.busy || this.awaiting || this.hud.dialogOpen || this.summary) return false;
-    if (st.sides[this.side].auto) return false;
+    if (this.autoOn(this.side)) return false;
     const u = activeUnit(st);
     return !!u && u.side === this.side;
+  }
+
+  /** Auto-battle flag from the newest state received (the board may still be animating older ones). */
+  private autoOn(side: 0 | 1): boolean {
+    const st = this.latest && this.state && this.latest.id === this.state.id ? this.latest : this.state;
+    return !!st && st.sides[side].auto;
   }
 
   private turnInfo(): TurnInfo | null {
@@ -662,7 +692,7 @@ export class BattleView {
     if (!st || this.side === null) return;
     if (id === 'auto') {
       if (st.status !== 'active' || this.summary) return;
-      this.send({ type: 'auto', on: !st.sides[this.side].auto });
+      this.send({ type: 'auto', on: !this.autoOn(this.side) });
       return;
     }
     if (!this.canAct()) return;
@@ -844,7 +874,13 @@ export class BattleView {
     const o = emptyOverlay();
     const st = this.state;
     const info = this.turnInfo();
-    if (info && !this.spellMode) o.reach = [...info.reach.keys()];
+    if (info && !this.spellMode) {
+      if (this.reachFor !== info) {
+        this.reachFor = info;
+        this.reachList = [...info.reach.keys()];
+      }
+      o.reach = this.reachList;
+    }
     if (this.spellMode && st && this.side !== null && info) {
       const def = SPELLS[this.spellMode];
       o.spellColor = def?.icon.color ?? '#b48cff';
@@ -967,11 +1003,18 @@ export class BattleView {
       case 'spell': {
         const def = SPELLS[intent.spell];
         const rows: Node[] = [h('div', { class: 'bv-tip-title is-spell' }, iconEl(spellIcon(intent.spell, 18)), h('b', def?.name ?? intent.spell),
-          intent.uid !== null ? h('span', { class: 'bv-tip-sub' }, ` → ${unitName(intent.uid)}`) : null)];
-        rows.push(h('div', { class: 'bv-tip-note' }, intent.text));
-        for (const hit of intent.hits.slice(0, 6)) {
-          rows.push(h('div', { class: ['bv-tip-row', hit.friendly && 'is-bad'] }, h('span', unitName(hit.uid) + (hit.friendly ? ' (yours!)' : '')),
-            h('b', `${hit.damage} · ${hit.kills} killed`)));
+          intent.uid !== null && intent.spell !== 'starfall' ? h('span', { class: 'bv-tip-sub' }, ` \u2192 ${unitName(intent.uid)}`) : null)];
+        if ((intent.spell === 'firebolt' || intent.spell === 'frost_lance') && intent.hits.length === 1) {
+          const hit = intent.hits[0];
+          rows.push(...dmgRows({ min: hit.damage, max: hit.damage, killsMin: hit.kills, killsMax: hit.kills }));
+        } else {
+          rows.push(h('div', { class: 'bv-tip-note' }, intent.text));
+          intent.hits.slice(0, 6).forEach((hit, i) => {
+            const label = (intent.spell === 'storm_chain' ? `${i + 1}. ` : '') + unitName(hit.uid) + (hit.friendly ? ' (yours!)' : '');
+            rows.push(h('div', { class: ['bv-tip-row', hit.friendly && 'is-bad'] }, h('span', label),
+              h('b', `${hit.damage}${hit.kills ? ` \u00b7 \u2212${hit.kills}` : ''}`)));
+          });
+          if (intent.spell === 'starfall' && intent.hits.length === 0) rows.push(h('div', { class: 'bv-tip-note' }, 'No stack in the area'));
         }
         if (intent.hits.some((x) => x.friendly)) rows.push(h('div', { class: 'bv-tip-note is-bad' }, 'Your own troops are in the blast'));
         return h('div', { class: 'bv-tip-body' }, rows);
@@ -984,7 +1027,8 @@ export class BattleView {
             return card;
           }
         }
-        return h('div', { class: 'bv-tip-body' }, h('div', { class: 'bv-tip-note is-bad' }, intent.reason));
+        // an empty hex out of reach: the forbidden cursor says enough, except while aiming a spell
+        return this.spellMode ? h('div', { class: 'bv-tip-body' }, h('div', { class: 'bv-tip-note is-bad' }, intent.reason)) : null;
       case 'info':
         return this.unitCard(intent.uid);
       default:
@@ -1100,7 +1144,7 @@ export class BattleView {
     const activeSide = activeSprite && activeSprite.alive ? activeSprite.side : null;
     // hero panels
     const views = ([0, 1] as const).map((i): SideView => ({
-      side: { ...st.sides[i], auto: adopted.sides[i].auto },
+      side: { ...st.sides[i], auto: this.autoOn(i) },
       mana: this.mana[i],
       mine: i === this.side,
       acting: activeSide === i && !this.summary,
@@ -1119,7 +1163,7 @@ export class BattleView {
     let text = '';
     let tone: Tone = 'neutral';
     const mine = this.side;
-    if (this.summary || st.status === 'finished' && !this.director.busy) {
+    if (!this.director.busy && (this.summary || st.status === 'finished')) {
       text = 'The battle is over';
       tone = 'over';
     } else if (this.spellMode) {
@@ -1130,7 +1174,7 @@ export class BattleView {
     } else if (mine === null) {
       text = `${st.sides[activeSide].hero?.name ?? st.sides[activeSide].name} to act`;
     } else if (activeSide === mine) {
-      if (adopted.sides[mine].auto) text = 'Auto battle';
+      if (this.autoOn(mine)) text = 'Auto battle';
       else text = activeSprite ? `Your turn · ${stackLabel(activeSprite.creature, activeSprite.count)}` : 'Your turn';
       tone = 'mine';
     } else {
@@ -1165,7 +1209,7 @@ export class BattleView {
       wait: { enabled: err({ type: 'wait' }) === null },
       defend: { enabled: err({ type: 'defend' }) === null },
       spell: { enabled: spellOk, active: !!this.spellMode },
-      auto: { enabled: active, active: side !== null && adopted.sides[side].auto },
+      auto: { enabled: active, active: side !== null && this.autoOn(side) },
       retreat: { enabled: err({ type: 'retreat' }) === null },
     });
     this.root.classList.toggle('is-my-turn', can);

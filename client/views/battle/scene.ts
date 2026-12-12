@@ -49,6 +49,8 @@ export interface HeroFigure {
   color: PlayerColor;
   /** Battle-clock time of the last spell cast (glow), -1 = none. */
   castAt: number;
+  /** Battle-clock time the hero fled the field (rides off and fades), -1 = still here. */
+  fleeAt: number;
 }
 
 export interface SceneFrame {
@@ -91,6 +93,9 @@ export class BattleScene {
   private boardTimer: ReturnType<typeof setTimeout> | null = null;
   private hexPaths: Path2D[] = [];
   private pathsKey = '';
+  private reachSrc: readonly number[] | null = null;
+  private reachKey = '';
+  private reachPath: Path2D | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
@@ -261,11 +266,17 @@ export class BattleScene {
     const l = f.layout;
     const pulse = 0.5 + 0.5 * Math.sin(f.time * 4);
     if (o.reach && o.reach.length) {
-      const area = new Path2D();
-      for (const i of o.reach) {
-        const p = this.hexPaths[i];
-        if (p) area.addPath(p);
+      // the union path is rebuilt only when the reach list (or the layout) changes
+      if (this.reachSrc !== o.reach || this.reachKey !== this.pathsKey) {
+        this.reachSrc = o.reach;
+        this.reachKey = this.pathsKey;
+        this.reachPath = new Path2D();
+        for (const i of o.reach) {
+          const p = this.hexPaths[i];
+          if (p) this.reachPath.addPath(p);
+        }
       }
+      const area = this.reachPath!;
       ctx.fillStyle = 'rgba(255,238,170,0.15)';
       ctx.fill(area);
       ctx.strokeStyle = 'rgba(255,236,170,0.42)';
@@ -510,7 +521,17 @@ export class BattleScene {
         ctx.restore();
       }
       try {
-        drawHeroOnMap(ctx, h.hero, r.x, r.y, r.tile, h.color, f.time, false);
+        if (h.fleeAt >= 0) {
+          const k = Math.min(1, Math.max(0, (f.clock - h.fleeAt) / 1.1));
+          if (k >= 1) continue;
+          ctx.save();
+          ctx.globalAlpha = 1 - k;
+          const away = (side === 0 ? -1 : 1) * k * r.tile * 0.9;
+          drawHeroOnMap(ctx, { ...h.hero, facing: side === 0 ? -1 : 1 }, r.x + away, r.y, r.tile, h.color, f.time, true);
+          ctx.restore();
+        } else {
+          drawHeroOnMap(ctx, h.hero, r.x, r.y, r.tile, h.color, f.time, false);
+        }
       } catch (e) {
         console.error('[battle] hero figure failed', e);
         f.heroes[side] = null;

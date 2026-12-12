@@ -6,7 +6,8 @@
 // on the next tile and decides:
 //   own hero              stop before it, `meet` event (no movement needed)
 //   allied hero           stop before it, notice
-//   enemy hero            stop before it, pay the step, PvP battle (army needed, newcomer protection)
+//   enemy hero            stop before it, pay the step, PvP battle (army needed, newcomer protection);
+//                         an enemy hero without an army cannot fight: it flees (respawns at home) instead
 //   monster tile          stop before it, pay the step, monster battle
 //   allied / reserved / besieged-own town gate          stop before it, notice
 //   enemy or neutral town with a garrison               stop before the gate, pay, town battle
@@ -14,7 +15,9 @@
 //   other visit tile (incl. own town, empty enemy town) step onto it (pay), interaction; walk ends
 //   anything else                                       step onto it
 // After the walk: facing, explored tiles along the walked path, `heroPath` to every player who can see
-// a tile of it (owner and allies always), then the deferred action (interaction or battle).
+// a tile of it (owner and allies always, the full path; anyone else only the stretch they can see plus
+// one step into and out of sight, so the path never reveals where a hidden hero went), then the
+// deferred action (interaction or battle).
 // =============================================================================
 import type { Hero, MonsterObj, WorldObject } from '../../shared/types';
 import type { C2S } from '../../shared/protocol';
@@ -22,6 +25,7 @@ import { findPath, pathCosts, type NavGrid, type Point } from '../../shared/path
 import { armyIsEmpty, heroVision } from '../../shared/rules';
 import type { CoreContext } from '../context';
 import { emitEvent, notice } from './events';
+import { respawnDefeatedHero } from './heroes';
 import { interact, revisit, startBattle } from './interactions';
 import {
   isProtected, monsterInBattle, navFor, objectCovering, playerName, requireIdleHero, townUnderSiege,
@@ -149,6 +153,10 @@ function decideStep(
     if (isProtected(ctx, other.owner)) return { kind: 'blocked', message: `${playerName(world, other.owner)} is still under newcomer protection` };
     if (armyIsEmpty(hero.army)) return { kind: 'blocked', message: NO_ARMY };
     if (other.inBattle !== null) return { kind: 'blocked', message: `${other.name} is already in battle` };
+    // A hero without an army (e.g. just defeated) cannot be fought; without this it would be an
+    // invulnerable wall in a passage or on its own town gate (a town with such a hero inside could
+    // never be captured).
+    if (armyIsEmpty(other.army)) return { kind: 'stopThen', pay: true, then: (paid) => routHero(ctx, hero, other, paid) };
     return {
       kind: 'stopThen', pay: true,
       then: (paid) => startBattle(ctx, hero, { type: 'hero', heroId: other.id, playerId: other.owner }, paid),
@@ -198,6 +206,21 @@ function decideStep(
 }
 
 /**
+ * `hero` (with an army) runs into the enemy hero `fleeing`, which has none: no battle, the fleeing hero
+ * is moved home like a defeated hero (never back onto the tile it fled from) without plunder, rewards or
+ * stats. The attacker pays the step and stays where it is, like after a won PvP battle.
+ */
+function routHero(ctx: CoreContext, hero: Hero, fleeing: Hero, paid: number): void {
+  hero.movement = Math.max(0, hero.movement - paid);
+  respawnDefeatedHero(ctx, fleeing.id);
+  notice(ctx, hero.owner, `${fleeing.name} has no army and flees from ${hero.name}.`, 'good');
+  emitEvent(ctx, fleeing.owner, {
+    type: 'heroDefeated', heroId: fleeing.id, text: `${fleeing.name} had no army to face ${hero.name} and fled home.`,
+  });
+  ctx.markDirty();
+}
+
+/**
  * The hero stepped onto a guarded tile: fight the guard. If the battle cannot start (rare: the battle
  * manager refused), the step is undone — the hero returns to `origin` and gets `stepCost` back.
  */
@@ -211,23 +234,35 @@ function fightGuard(ctx: CoreContext, hero: Hero, guard: MonsterObj, origin: Poi
   ctx.markDirty();
 }
 
-/** Sends `heroPath` to the owner, allies and every player who can currently see a tile of the path. */
+/**
+ * Sends `heroPath` to the owner and allies (the full path) and to every other player who can currently
+ * see a tile of the path: they get only the stretch from the first to the last tile they see, extended
+ * by one step at each end (the hero walks into and out of sight), never the hidden rest of the path.
+ */
 function sendHeroPath(ctx: CoreContext, hero: Hero, from: Point, walked: Point[]): void {
-  const msg = {
+  const tiles = [from, ...walked];
+  const stretch = (a: number, b: number) => ({
     t: 'heroPath' as const,
     heroId: hero.id,
-    from: [from.x, from.y] as [number, number],
-    path: walked.map((p) => [p.x, p.y] as [number, number]),
-  };
-  const tiles = [from, ...walked];
+    from: [tiles[a].x, tiles[a].y] as [number, number],
+    path: tiles.slice(a + 1, b + 1).map((p) => [p.x, p.y] as [number, number]),
+  });
   const objects = Object.values(ctx.world.objects);
   const heroes = Object.values(ctx.world.heroes);
   for (const pid of ctx.hub.onlinePlayerIds()) {
     if (areAllied(ctx.world, pid, hero.owner)) {
-      ctx.hub.sendTo(pid, msg);
+      ctx.hub.sendTo(pid, stretch(0, tiles.length - 1));
       continue;
     }
     const sources = playerSources(ctx.world, pid, objects, heroes);
-    if (tiles.some((t) => sourcesSee(sources, t.x, t.y))) ctx.hub.sendTo(pid, msg);
+    let first = -1;
+    let last = -1;
+    for (let i = 0; i < tiles.length; i++) {
+      if (!sourcesSee(sources, tiles[i].x, tiles[i].y)) continue;
+      if (first < 0) first = i;
+      last = i;
+    }
+    if (first < 0) continue;
+    ctx.hub.sendTo(pid, stretch(Math.max(0, first - 1), Math.min(tiles.length - 1, last + 1)));
   }
 }

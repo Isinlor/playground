@@ -226,8 +226,8 @@ export class Director {
 
   private numbers(s: Sprite, damage: number, kills: number, delay = 0): void {
     const p = headPoint(s);
-    this.stage.fx.text(p.x, p.y - 0.25, String(damage), 'damage', { delay });
-    if (kills > 0) this.stage.fx.text(p.x, p.y + 0.42, `−${kills}`, 'kills', { delay: delay + 0.1 });
+    this.stage.fx.text(p.x, p.y - 0.3, String(damage), 'damage', { delay });
+    if (kills > 0) this.stage.fx.text(p.x, p.y + 0.5, `−${kills}`, 'kills', { delay: delay + 0.1 });
   }
 
   private stepFor(ev: BattleEvent, ctx: CastContext, last: boolean): Step | null {
@@ -765,7 +765,7 @@ export class Director {
           const to = bodyPoint(first);
           const kind = ev.spell === 'firebolt' ? 'fireball' : 'ice';
           const flight = fx.projectile(kind, origin.x, origin.y, to.x, to.y, {
-            speed: kind === 'fireball' ? 10 : 13,
+            speed: kind === 'fireball' ? 10 : 17,
             arc: kind === 'fireball' ? 1.2 : 0.3,
             onArrive: () => {
               if (kind === 'fireball') {
@@ -776,7 +776,9 @@ export class Director {
                 fx.shake = Math.max(fx.shake, 0.1);
               } else {
                 fx.flash(to.x, to.y, '#bfefff', 1.2, 0.4);
+                fx.burst(to.x, to.y, { count: 8, color: '#eefbff', kind: 'smoke', speed: [0.2, 0.7], life: [0.6, 1], size: [0.12, 0.2], grow: 0.35, alpha: 0.35 });
                 fx.ring(to.x, to.y + 0.5, '#bfefff', { r0: 0.2, r1: 1.1, life: 0.5 });
+                fx.shake = Math.max(fx.shake, 0.06);
               }
             },
           });
@@ -834,7 +836,9 @@ export class Director {
           if (!first) break;
           const to = bodyPoint(first);
           const color = SPELLS[ev.spell]?.icon.color ?? '#ffffff';
-          const flight = fx.projectile('light', origin.x, origin.y, to.x, to.y, { color, speed: 16, arc: 0.6 });
+          // curses on the enemy travel as a darker, swirling hex; blessings as a streak of light
+          const hostile = SPELLS[ev.spell]?.target === 'enemy';
+          const flight = fx.projectile(hostile ? 'hex' : 'light', origin.x, origin.y, to.x, to.y, { color, speed: hostile ? 14 : 16, arc: 0.6 });
           step.dur = flight;
           break;
         }

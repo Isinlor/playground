@@ -41,7 +41,9 @@ export function grantXp(ctx: CoreContext, heroId: string, xp: number): void {
  * A defeated (or retreating, `keepArmy`) hero (SPEC 2.5): army emptied unless keepArmy, inBattle cleared,
  * movement 0, mana/level/skills kept; moved to the gate (or nearest free tile) of the owner's town
  * nearest to where it stood (home town first on ties; besieged towns are skipped), else to a random
- * free tile with no monster within 3 tiles.
+ * free tile with no monster within 3 tiles. Never back onto the tile where it was beaten: a hero beaten
+ * on its own town gate goes to a free tile next to the town instead, so the winner can enter the town
+ * (it would otherwise keep blocking the gate it just lost).
  */
 export function respawnDefeatedHero(ctx: CoreContext, heroId: string, keepArmy = false): void {
   const hero = getOwn(ctx.world.heroes, heroId);
@@ -60,7 +62,9 @@ export function respawnDefeatedHero(ctx: CoreContext, heroId: string, keepArmy =
     return compareObjectIds(a.id, b.id);
   });
   for (const t of towns) {
-    const spot = freeSpotNear(ctx, hero, t.x, t.y, 3);
+    let spot = freeSpotNear(ctx, hero, t.x, t.y, 3);
+    // Without `self` the hero's own tile counts as occupied, so the search skips it.
+    if (spot && spot.x === origin.x && spot.y === origin.y) spot = freeSpotNear(ctx, null, t.x, t.y, 3);
     if (spot) {
       placeHero(ctx, hero, spot.x, spot.y);
       return;

@@ -1,6 +1,7 @@
 // State shared between the adventure view and the minimap (agent: client-adventure).
 // The adventure view writes it every frame; the minimap reads it to draw the viewport rectangle, the
 // displayed fog, animated hero positions, and to move the camera without a glide while dragging.
+// Other modules may read `walkRemainingMs` to wait for a walk animation (e.g. before covering the map).
 
 export interface AdventureViewState {
   /** True once an AdventureView is running. */
@@ -23,6 +24,8 @@ export interface AdventureViewState {
   heroPos: (heroId: string) => { x: number; y: number } | null;
   /** Centre the camera on a tile immediately (minimap drag). */
   jumpTo: ((x: number, y: number) => void) | null;
+  /** Milliseconds until a hero's queued walk animation ends (0 when not walking). */
+  walkRemainingMs: (heroId: string) => number;
 }
 
 export const viewState: AdventureViewState = {
@@ -39,4 +42,5 @@ export const viewState: AdventureViewState = {
   animVersion: 0,
   heroPos: () => null,
   jumpTo: null,
+  walkRemainingMs: () => 0,
 };

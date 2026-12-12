@@ -128,7 +128,6 @@ class Minimap {
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const c = tileColor(map, x, y, 0.07);
-        // a touch of relief: tiles facing the light (north-west) are brighter at mountain flanks
         const o = (y * w + x) * 3;
         tileRGB[o] = c[0];
         tileRGB[o + 1] = c[1];
@@ -238,6 +237,7 @@ class Minimap {
 
   private tick = (now: number): void => {
     this.raf = requestAnimationFrame(this.tick);
+    if (Math.min(3, Math.max(1, window.devicePixelRatio || 1)) !== this.dpr) this.resize();
     if (!this.ensureBase()) return;
     if (this.canvas.offsetParent === null) return; // hidden
     const vs = viewState;
@@ -264,20 +264,22 @@ class Minimap {
     ctx.drawImage(this.layer, 0, 0);
     // heroes
     const sel = this.store.selectedHeroId;
-    const d = Math.max(Math.round(3 * dpr), Math.round(f * 0.9) + Math.round(dpr));
+    const d = Math.max(Math.round(3 * dpr), Math.round(f * 0.8));
+    const b = Math.max(1, Math.round(dpr));
     for (const h of this.store.heroes.values()) {
       const pos = viewState.heroPos(h.id);
       const hx = pos ? pos.x : h.x, hy = pos ? pos.y : h.y;
       const cx = Math.round(this.offX + (hx + 0.5) * f), cy = Math.round(this.offY + (hy + 0.5) * f);
       const col = playerColor(this.store.colorOf(h.owner));
       const x = cx - (d >> 1), y = cy - (d >> 1);
-      const isSel = h.id === sel;
+      const flash = h.id === sel && Math.floor(now / 280) % 2 === 0;
+      // dark outline, bright parchment ring (sets heroes apart from dark-outlined sites), banner fill
       ctx.fillStyle = '#0d0703';
-      ctx.fillRect(x - dpr, y - dpr, d + 2 * dpr, d + 2 * dpr);
-      ctx.fillStyle = isSel && Math.floor(now / 280) % 2 === 0 ? '#ffffff' : col.light;
-      ctx.fillRect(x, y, d, d);
+      ctx.fillRect(x - 2 * b, y - 2 * b, d + 4 * b, d + 4 * b);
+      ctx.fillStyle = flash ? '#ffffff' : '#f1dfa6';
+      ctx.fillRect(x - b, y - b, d + 2 * b, d + 2 * b);
       ctx.fillStyle = col.main;
-      ctx.fillRect(x + Math.round(dpr * 0.7), y + Math.round(dpr * 0.7), Math.max(1, d - Math.round(dpr * 1.4)), Math.max(1, d - Math.round(dpr * 1.4)));
+      ctx.fillRect(x, y, d, d);
     }
     // viewport rectangle
     if (viewState.active && viewState.viewW > 0) {

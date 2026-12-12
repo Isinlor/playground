@@ -379,6 +379,11 @@ export class Fx {
           break;
         case 'hex':
           this.particle({ kind: 'glow', x: p.x + rand(-0.08, 0.08), y: p.y + rand(-0.08, 0.08), vx: rand(-0.4, 0.4), vy: rand(-0.4, 0.4), size: rand(0.08, 0.16), max: 0.45, color: p.color, drag: 2 });
+          // dark wisps keep the hex readable over bright ground
+          if (Math.random() < 0.3) {
+            const c = p.color;
+            this.particle({ kind: 'smoke', x: p.x, y: p.y, vx: rand(-0.3, 0.3), vy: rand(-0.3, 0.1), size: rand(0.08, 0.13), grow: 0.3, max: rand(0.45, 0.7), color: [c[0] * 0.3, c[1] * 0.3, c[2] * 0.3], alpha: 0.4, additive: false, drag: 1.5 });
+          }
           break;
         case 'fireball':
           this.particle({ kind: 'glow', x: p.x + rand(-0.08, 0.08), y: p.y + rand(-0.08, 0.08), vx: rand(-0.3, 0.3), vy: rand(-0.9, -0.2), size: rand(0.14, 0.26), grow: -0.25, max: rand(0.3, 0.55), color: Math.random() < 0.5 ? [255, 140, 40] : [255, 210, 90], drag: 2 });

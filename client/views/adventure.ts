@@ -7,11 +7,13 @@
 //   path footsteps -> objects + heroes sorted by row -> monster plaques -> fog (cached per chunk) ->
 //   footsteps into unexplored land + destination marker -> blocked flash -> hover highlight.
 //   World space is in device pixels: tile (x, y) has its top-left corner at (x*TD, y*TD).
+//   Spare frame time pre-renders lazily cached art near the camera (./adventure/warmup).
 // Input: left click selects own heroes / towns, previews a path (second click on the same tile moves),
 //   left-drag / middle-drag / wheel / arrows / WASD pan, right click opens the info popup, hover shows
 //   #map-tooltip and an action cursor. Space / N cycles own heroes, Esc clears the path preview.
-// Heroes walk along `heroPath` messages (see ./adventure/walker); the camera follows own walking heroes
-// and the fog recedes progressively around them (./adventure/vision).
+// Heroes walk along `heroPath` messages (see ./adventure/walker) while the ordered route is consumed step
+// by step; the camera follows own walking heroes and the fog recedes progressively around them
+// (./adventure/vision).
 // Debug handle: window.__adventureView (frame statistics: .stats()).
 // =============================================================================
 import type { UIBridge } from '../bridge';
@@ -22,7 +24,7 @@ import { playerColor } from '../../shared/constants';
 import { affordableSteps, buildNavGrid, findPath, pathCosts, type NavGrid } from '../../shared/pathfinding';
 import { skillValue } from '../../shared/data/skills';
 import { heroMaxMovement } from '../../shared/rules';
-import { CHUNK_TILES, TerrainRenderer } from '../render/terrain';
+import { CHUNK_TILES, TerrainRenderer, type TerrainChunk } from '../render/terrain';
 import { drawMapObject } from '../render/objects';
 import { drawHeroOnMap } from '../render/heroes';
 import { Camera } from './adventure/camera';
@@ -30,7 +32,7 @@ import { HeroWalks } from './adventure/walker';
 import { ExploredView, computeVision, heroVisionRadius, visionGroup, type VisionHero } from './adventure/vision';
 import { FogLayer } from './adventure/fog';
 import {
-  arrowSprite, cursorFor, hoverSprite, markerSprite, monsterPlaque, selectionRing, type CursorKind,
+  arrowSprite, cursorFor, hoverSprite, markerSprite, monsterPlaque, selectionRing, targetIcon, targetRing, type CursorKind,
 } from './adventure/markers';
 import {
   ACTION_VERBS, classifyTarget, heroSubtitle, monsterDescriptorIndex, objectDetail, objectName, stepDays, stepDir,
@@ -38,6 +40,7 @@ import {
 } from './adventure/logic';
 import { mapPixels } from './adventure/palette';
 import { viewState } from './adventure/shared';
+import { ArtWarmer } from './adventure/warmup';
 
 /** CSS pixels per map tile. */
 export const TILE = 48;
@@ -156,12 +159,17 @@ export class AdventureView {
   private drawPool: DrawHero[] = [];
   private scratchHeroes = new Map<string, HeroPublic>();
   private visionHeroes: VisionHero[] = [];
+  /** Pre-renders art the camera is likely to reach (see adventure/warmup.ts). */
+  private warmer = new ArtWarmer();
+  private warmDirty = true;
 
   // navigation / interaction
   private nav: NavGrid | null = null;
   private navKey = '';
   private preview: PathPreview | null = null;
   private walkTarget: { heroId: string; x: number; y: number } | null = null;
+  /** The route of the last move order, consumed step by step while the hero walks it. */
+  private walkTrail: { heroId: string; p: PathPreview; sentAt: number; k: number; started: boolean } | null = null;
   private flash: { x: number; y: number; until: number } | null = null;
   private armedTown: string | null = null;
   private drag: Drag | null = null;
@@ -173,6 +181,7 @@ export class AdventureView {
   private hoverX = -9999;
   private hoverY = -9999;
   private hoverSince = 0;
+  private readonly hoverTgt = { x: 0, y: 0 };
   private tipKey = '';
   private tipShown = false;
   private cursor = '';
@@ -243,6 +252,7 @@ export class AdventureView {
     viewState.active = true;
     viewState.jumpTo = (x, y) => this.jumpTo(x, y);
     viewState.heroPos = (id) => this.walks.pose(id) ?? null;
+    viewState.walkRemainingMs = (id) => this.walks.remainingMs(id, performance.now());
     (window as unknown as { __adventureView?: AdventureView }).__adventureView = this;
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -310,6 +320,7 @@ export class AdventureView {
     viewState.active = false;
     viewState.jumpTo = null;
     viewState.heroPos = () => null;
+    viewState.walkRemainingMs = () => 0;
   }
 
   // ===== setup ====================================================================================
@@ -329,6 +340,7 @@ export class AdventureView {
       this.dpr = dpr;
       this.TD = Math.round(TILE * dpr);
       this.TT = Math.round(TILE * Math.min(dpr, MAX_TERRAIN_DPR));
+      this.warmDirty = true;
       if (this.terrain && this.store.map) this.createTerrain();
     }
     this.camera.setView(w / TILE, h / TILE);
@@ -355,9 +367,11 @@ export class AdventureView {
     this.ghostIds.length = 0;
     this.preview = null;
     this.walkTarget = null;
+    this.walkTrail = null;
     this.nav = null;
     this.navKey = '';
     this.objectsDirty = true;
+    this.warmDirty = true;
     this.visionDirty = true;
     this.cameraReady = false;
     this.rebuildHeroArray();
@@ -394,6 +408,7 @@ export class AdventureView {
 
   private onSync(): void {
     this.objectsDirty = true;
+    this.warmDirty = true;
     this.visionDirty = true;
     this.rebuildHeroArray();
     if (this.store.explored) this.explored.sync(this.store.explored, this.ownWalkActive(), performance.now());
@@ -447,6 +462,7 @@ export class AdventureView {
     }
     const gi = this.ghostIds.indexOf(id);
     if (gi >= 0) this.ghostIds.splice(gi, 1);
+    if (this.walkTrail && this.walkTrail.heroId === id) this.walkTrail = null;
     const wt = this.walkTarget;
     if (wt && wt.heroId === id) {
       this.walkTarget = null;
@@ -482,13 +498,30 @@ export class AdventureView {
     const t0 = performance.now();
     this.update(now, dt);
     this.render(now);
-    const cpu = performance.now() - t0;
+    let cpu = performance.now() - t0;
+    if (cpu < 9) {
+      this.warmUp(cpu);
+      cpu = performance.now() - t0;
+    }
     const i = this.frameIdx;
     this.frameTimes[i] = cpu;
     this.frameIntervals[i] = interval;
     this.frameIdx = (i + 1) % this.frameTimes.length;
     this.frameCount++;
   };
+
+  /** Spend spare frame time pre-rendering art near the camera. */
+  private warmUp(cpu: number): void {
+    const w = this.warmer;
+    const cam = this.camera;
+    const r = Math.max(cam.viewW, cam.viewH) * 1.25;
+    if (this.warmDirty || Math.max(Math.abs(cam.x - w.cx), Math.abs(cam.y - w.cy)) > r * 0.4) {
+      this.warmDirty = false;
+      const s = this.store;
+      w.plan(this.TD, cam.x, cam.y, r, s.objects.values(), this.heroArr, (owner) => (owner ? playerColor(s.colorOf(owner)) : null));
+    }
+    if (w.pending()) w.run(Math.min(4, 11 - cpu));
+  }
 
   private battleCovering(): boolean {
     if (!this.store.battle) return false;
@@ -620,14 +653,15 @@ export class AdventureView {
     this.drawTerrain(now, t, tx0, ty0, tx1, ty1);
     ctx.setTransform(1, 0, 0, 1, -ox, -oy);
     ctx.imageSmoothingEnabled = true;
-    this.drawPath(t, true, false);
+    const trailFrom = this.trailStart(now);
+    this.drawPath(t, true, false, trailFrom);
     this.drawEntities(t, tx0, ty0, tx1, ty1);
     this.drawPlaques(tx0, ty0, tx1, ty1);
     const cx0 = Math.floor(tx0 / CT), cy0 = Math.floor(ty0 / CT);
     const cx1 = Math.floor(tx1 / CT), cy1 = Math.floor(ty1 / CT);
     this.fog!.draw(ctx, cx0, cy0, cx1, cy1, TD);
     this.drawVoid(map.width * TD, map.height * TD, ox, oy, W, H);
-    this.drawPath(t, false, true);
+    this.drawPath(t, false, true, trailFrom);
     this.drawFlash(now);
     this.drawHover();
   }
@@ -662,12 +696,14 @@ export class AdventureView {
     else this.prebake(now, cxA, cyA, cxB, cyB, ncx, ncy);
 
     for (let cy = cyA; cy <= cyB; cy++) {
+      let left: TerrainChunk | null = null; // previous fully drawn chunk in this row
       for (let cx = cxA; cx <= cxB; cx++) {
         const key = cy * 10000 + cx;
         const bakedAt = this.baked.get(key);
         const x = cx * CPt, y = cy * CPt;
         if (bakedAt === undefined) {
           this.drawPlaceholder(cx, cy, x, y, TT);
+          left = null;
           continue;
         }
         const chunk = terrain.getChunk(cx, cy);
@@ -678,12 +714,27 @@ export class AdventureView {
           ctx.globalAlpha = age / FADE_MS;
           ctx.drawImage(chunk.canvas, x + chunk.ox, y + chunk.oy);
           ctx.globalAlpha = 1;
+          left = null;
         } else {
           ctx.drawImage(chunk.canvas, x + chunk.ox, y + chunk.oy);
+          if (left) this.patchSeam(left, chunk, x, y);
+          left = chunk;
         }
       }
     }
     terrain.drawAnimated(ctx, Math.max(0, tx0), Math.max(0, ty0), Math.min(map.width - 1, tx1), Math.min(map.height - 1, ty1), t);
+  }
+
+  /** Baked chunks shade mountains that cross a chunk's left/right edge with a dark 1 px column on
+   *  both sides of the boundary; cover those two columns with their inner neighbours. Called right after
+   *  `right` is drawn, before the next chunk row (whose top margins may overlap this one). */
+  private patchSeam(left: TerrainChunk, right: TerrainChunk, x: number, y: number): void {
+    if (left.ox !== 0 || right.ox !== 0) return;
+    const lc = left.canvas, rc = right.canvas;
+    if (lc.width < 3 || rc.width < 3) return;
+    const ctx = this.ctx;
+    ctx.drawImage(lc, lc.width - 2, 0, 1, lc.height, x - 1, y + left.oy, 1, lc.height);
+    ctx.drawImage(rc, 1, 0, 1, rc.height, x, y + right.oy, 1, rc.height);
   }
 
   private drawPlaceholder(cx: number, cy: number, x: number, y: number, TT: number): void {
@@ -762,34 +813,10 @@ export class AdventureView {
   private collectHeroes(tx0: number, ty0: number, tx1: number, ty1: number): void {
     const list = this.drawList;
     list.length = 0;
-    const s = this.store;
-    const add = (id: string, rec: HeroPublic) => {
-      const pose = this.walks.pose(id);
-      const x = pose ? pose.x : rec.x, y = pose ? pose.y : rec.y;
-      if (x < tx0 - 2 || x > tx1 + 2 || y < ty0 - 1 || y > ty1 + 2) return;
-      if (pose && !s.isAlly(rec.owner) && !this.tileVisible(pose.tileX, pose.tileY) && !this.tileVisible(Math.round(x), Math.round(y))) return;
-      let drawRec = rec;
-      if (pose) {
-        let sc = this.scratchHeroes.get(id);
-        if (!sc) {
-          sc = { ...rec };
-          this.scratchHeroes.set(id, sc);
-        } else Object.assign(sc, rec);
-        sc.facing = pose.facing;
-        drawRec = sc;
-      }
-      const e = this.drawPool[list.length] ?? (this.drawPool[list.length] = { id: '', rec, x: 0, y: 0, moving: false });
-      e.id = id;
-      e.rec = drawRec;
-      e.x = x;
-      e.y = y;
-      e.moving = !!pose;
-      list.push(e);
-    };
-    for (const h of this.heroArr) add(h.id, h);
+    for (const h of this.heroArr) this.addDrawHero(h.id, h, tx0, ty0, tx1, ty1);
     for (const id of this.ghostIds) {
       const snap = this.walks.snapshot(id);
-      if (snap && !s.heroes.has(id)) add(id, snap);
+      if (snap && !this.store.heroes.has(id)) this.addDrawHero(id, snap, tx0, ty0, tx1, ty1);
     }
     // insertion sort (few heroes, no allocation)
     for (let i = 1; i < list.length; i++) {
@@ -801,6 +828,31 @@ export class AdventureView {
       }
       list[j + 1] = e;
     }
+  }
+
+  private addDrawHero(id: string, rec: HeroPublic, tx0: number, ty0: number, tx1: number, ty1: number): void {
+    const list = this.drawList;
+    const pose = this.walks.pose(id);
+    const x = pose ? pose.x : rec.x, y = pose ? pose.y : rec.y;
+    if (x < tx0 - 2 || x > tx1 + 2 || y < ty0 - 1 || y > ty1 + 2) return;
+    if (pose && !this.store.isAlly(rec.owner) && !this.tileVisible(pose.tileX, pose.tileY) && !this.tileVisible(Math.round(x), Math.round(y))) return;
+    let drawRec = rec;
+    if (pose) {
+      let sc = this.scratchHeroes.get(id);
+      if (!sc) {
+        sc = { ...rec };
+        this.scratchHeroes.set(id, sc);
+      } else Object.assign(sc, rec);
+      sc.facing = pose.facing;
+      drawRec = sc;
+    }
+    const e = this.drawPool[list.length] ?? (this.drawPool[list.length] = { id: '', rec, x: 0, y: 0, moving: false });
+    e.id = id;
+    e.rec = drawRec;
+    e.x = x;
+    e.y = y;
+    e.moving = !!pose;
+    list.push(e);
   }
 
   private tileVisible(x: number, y: number): boolean {
@@ -874,14 +926,43 @@ export class AdventureView {
   }
 
   /** Footstep arrows; `explored` selects the steps on explored (true) or unexplored (false) tiles. */
-  private drawPath(t: number, explored: boolean, withMarker: boolean): void {
+  /** First step of the walk trail still ahead of the walking hero, or -1 when there is no trail. */
+  private trailStart(now: number): number {
+    const tr = this.walkTrail;
+    if (!tr) return -1;
+    const pose = this.walks.pose(tr.heroId);
+    if (pose) {
+      const steps = tr.p.steps;
+      for (let j = tr.k; j < steps.length; j++) {
+        if (steps[j].x === pose.tileX && steps[j].y === pose.tileY) {
+          tr.k = j;
+          tr.started = true;
+          return j;
+        }
+      }
+      // still finishing an earlier walk: keep the whole route on show for a while
+      if (!tr.started && now - tr.sentAt < 4000) return 0;
+    } else if (!tr.started && now - tr.sentAt < 1500) {
+      return 0; // order sent, heroPath not here yet
+    }
+    this.walkTrail = null; // walk over, or the server chose another route
+    return -1;
+  }
+
+  private drawPath(t: number, explored: boolean, withMarker: boolean, trailFrom: number): void {
+    const tr = this.walkTrail;
     const p = this.preview;
+    if (tr && trailFrom >= 0 && (!p || p.heroId !== tr.heroId)) this.drawSteps(tr.p, trailFrom, t, explored, withMarker);
+    if (p) this.drawSteps(p, 0, t, explored, withMarker);
+  }
+
+  private drawSteps(p: PathPreview, from: number, t: number, explored: boolean, withMarker: boolean): void {
     const map = this.store.map;
-    if (!p || !map) return;
+    if (!map) return;
     const ctx = this.ctx;
     const TD = this.TD;
     const n = p.steps.length;
-    for (let i = 0; i < n - 1; i++) {
+    for (let i = from; i < n - 1; i++) {
       const st = p.steps[i];
       if (this.explored.isShown(st.y * map.width + st.x) !== explored) continue;
       const spr = arrowSprite(p.dirs[i], i < p.affordable, TD);
@@ -889,11 +970,31 @@ export class AdventureView {
       ctx.drawImage(spr, st.x * TD + (TD - spr.width) / 2, st.y * TD + (TD - spr.height) / 2);
     }
     ctx.globalAlpha = 1;
-    if (withMarker && n > 0) {
-      const last = p.steps[n - 1];
-      const m = markerSprite(p.action, p.affordable >= n, TD);
+    if (n === 0) return;
+    const last = p.steps[n - 1];
+    const reach = p.affordable >= n;
+    const lx = last.x * TD, ly = last.y * TD;
+    if (p.action === 'move' || p.action === 'blocked') {
+      if (!withMarker) return;
+      const m = markerSprite(p.action, reach, TD);
       const bob = Math.sin(t * 3.2) * TD * 0.03;
-      ctx.drawImage(m, last.x * TD + (TD - m.width) / 2, last.y * TD + (TD - m.height) / 2 + bob);
+      ctx.drawImage(m, lx + (TD - m.width) / 2, ly + (TD - m.height) / 2 + bob);
+      return;
+    }
+    // object target: a ring on the ground under it (drawn before the objects when explored) and the
+    // action icon floating above it, so the target itself stays visible
+    const lastExplored = this.explored.isShown(last.y * map.width + last.x);
+    if (lastExplored ? !withMarker && explored : withMarker) {
+      const ring = targetRing(reach, TD);
+      ctx.drawImage(ring, lx + (TD - ring.width) / 2, ly + (TD - ring.height) / 2);
+    }
+    if (withMarker) {
+      // creatures and heroes stand taller than most sites: float their badge higher
+      const obj = this.store.visitObjectAt(last.x, last.y);
+      const tall = (obj && obj.kind === 'monster') || p.action === 'meet' || (p.action === 'attack' && !obj);
+      const icon = targetIcon(p.action, reach, TD);
+      const bob = Math.sin(t * 3.2) * TD * 0.04;
+      ctx.drawImage(icon, lx + (TD - icon.width) / 2, ly - TD * (tall ? 0.5 : 0.22) - icon.height / 2 + bob);
     }
   }
 
@@ -991,13 +1092,21 @@ export class AdventureView {
     return undefined;
   }
 
-  /** Tile the hovered position targets: a footprint tile maps to its object's visit tile. */
+  /** Tile the hovered position targets: a footprint tile maps to its object's visit tile.
+   *  Returns a shared object; do not keep it. */
   private hoverTarget(): { x: number; y: number } | null {
     const x = this.hoverX, y = this.hoverY;
     if (!this.inMap(x, y)) return null;
     const obj = this.store.objectAt(x, y);
-    if (obj && this.explored.isShown(y * this.store.map!.width + x)) return { x: obj.x, y: obj.y };
-    return { x, y };
+    const t = this.hoverTgt;
+    if (obj && this.explored.isShown(y * this.store.map!.width + x)) {
+      t.x = obj.x;
+      t.y = obj.y;
+    } else {
+      t.x = x;
+      t.y = y;
+    }
+    return t;
   }
 
   private onPointerDown = (e: PointerEvent): void => {
@@ -1211,6 +1320,7 @@ export class AdventureView {
       }
       this.net.send({ t: 'move', heroId: h.id, x: tx, y: ty });
       this.walkTarget = { heroId: h.id, x: tx, y: ty };
+      this.walkTrail = { heroId: h.id, p, sentAt: performance.now(), k: 0, started: false };
       this.preview = null;
       this.userPanned = false;
       this.tipKey = '';

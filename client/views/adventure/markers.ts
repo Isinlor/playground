@@ -374,39 +374,43 @@ function star(ctx: Ctx, cx: number, cy: number, s: number, k: number): void {
   ctx.stroke();
 }
 
+/** Two opposed arrows (hero meeting / army exchange). */
 function exchange(ctx: Ctx, cx: number, cy: number, s: number, k: number): void {
-  const r = s * 0.26, w = s * 0.075;
-  const arc = (a0: number, a1: number, ox: number, oy: number) => {
+  const len = s * 0.66, th = s * 0.12, head = s * 0.2, hh = s * 0.13, gap = s * 0.125;
+  const arrow = (y: number, dir: 1 | -1, ox: number, oy: number) => {
+    const x0 = cx - (dir * len) / 2 + ox, x1 = cx + (dir * len) / 2 + ox;
+    const hx = x1 - dir * head;
+    y += oy;
     ctx.beginPath();
-    ctx.arc(cx + ox, cy + oy, r, a0, a1);
-    // arrow head at a1
-    const hx = cx + ox + Math.cos(a1) * r, hy = cy + oy + Math.sin(a1) * r;
-    const tx = -Math.sin(a1), ty = Math.cos(a1); // tangent direction (clockwise)
-    const nx = Math.cos(a1), ny = Math.sin(a1);
-    ctx.moveTo(hx + tx * w * 2.2, hy + ty * w * 2.2);
-    ctx.lineTo(hx + nx * w * 1.8, hy + ny * w * 1.8);
-    ctx.lineTo(hx - nx * w * 1.8, hy - ny * w * 1.8);
+    ctx.moveTo(x0, y - th / 2);
+    ctx.lineTo(hx, y - th / 2);
+    ctx.lineTo(hx, y - hh);
+    ctx.lineTo(x1, y);
+    ctx.lineTo(hx, y + hh);
+    ctx.lineTo(hx, y + th / 2);
+    ctx.lineTo(x0, y + th / 2);
     ctx.closePath();
   };
-  ctx.lineCap = 'round';
-  for (const [a0, a1, col] of [[Math.PI * 1.05, Math.PI * 1.85, '#ffd76a'], [Math.PI * 0.05, Math.PI * 0.85, '#8fc4ff']] as const) {
-    arc(a0, a1, 1.3 * k, 1.5 * k);
-    ctx.strokeStyle = 'rgba(0,0,0,0.38)';
-    ctx.lineWidth = w * 2;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  const arrows = [
+    [cy - gap, 1, '#fff0b0', '#e0a92e'],
+    [cy + gap, -1, '#d6ecff', '#4f8fd8'],
+  ] as const;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  for (const [y, dir] of arrows) {
+    arrow(y, dir, 1.4 * k, 1.6 * k);
     ctx.fill();
-    arc(a0, a1, 0, 0);
-    ctx.strokeStyle = '#2a1d0c';
-    ctx.lineWidth = w * 2 + 2 * k;
-    ctx.stroke();
-    ctx.fillStyle = '#2a1d0c';
+  }
+  ctx.lineJoin = 'round';
+  for (const [y, dir, hi, lo] of arrows) {
+    arrow(y, dir, 0, 0);
+    const g = ctx.createLinearGradient(0, y - hh, 0, y + hh);
+    g.addColorStop(0, hi);
+    g.addColorStop(1, lo);
+    ctx.fillStyle = g;
     ctx.fill();
-    ctx.strokeStyle = col;
-    ctx.lineWidth = w * 2;
+    ctx.strokeStyle = '#22180a';
+    ctx.lineWidth = Math.max(1, 1.4 * k);
     ctx.stroke();
-    ctx.fillStyle = col;
-    ctx.fill();
   }
 }
 
@@ -511,6 +515,47 @@ export function markerSprite(action: MapAction, reachable: boolean, T: number): 
     const color: PathColor = reachable ? 'green' : 'red';
     if (action !== 'move' && action !== 'blocked') groundRing(ctx, S / 2, S / 2 + T * 0.22, T * 0.34, T * 0.13, color, k);
     paintIcon(ctx, action, S / 2, S / 2 - (action === 'move' ? 0 : T * 0.04), T * 0.78, color);
+    return c;
+  });
+}
+
+/** Ground ring around the base of a target object (tile-sized canvas, centre = tile centre). */
+export function targetRing(reachable: boolean, T: number): HTMLCanvasElement {
+  return cached(`tring|${reachable ? 1 : 0}|${T}`, () => {
+    const S = Math.ceil(T * 1.1);
+    const [c, ctx] = canvas(S, S);
+    groundRing(ctx, S / 2, S / 2 + T * 0.24, T * 0.38, T * 0.14, reachable ? 'green' : 'red', T / 48);
+    return c;
+  });
+}
+
+/** Action badge floating above a target object: the icon on a dark disc ringed in the path colour
+ *  (canvas centre = badge centre). */
+export function targetIcon(action: MapAction, reachable: boolean, T: number): HTMLCanvasElement {
+  return cached(`ticon|${action}|${reachable ? 1 : 0}|${T}`, () => {
+    const k = T / 48;
+    const S = Math.ceil(T * 0.9);
+    const [c, ctx] = canvas(S, S);
+    const col = PATH_COLORS[reachable ? 'green' : 'red'];
+    const r = T * 0.33, cx = S / 2, cy = S / 2;
+    ctx.beginPath();
+    ctx.arc(cx + 1.2 * k, cy + 1.6 * k, r + 1.5 * k, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const g = ctx.createRadialGradient(cx, cy - r * 0.4, r * 0.1, cx, cy, r);
+    g.addColorStop(0, 'rgba(70,52,26,0.92)');
+    g.addColorStop(1, 'rgba(22,15,7,0.92)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.lineWidth = 3 * k;
+    ctx.strokeStyle = col.line;
+    ctx.stroke();
+    ctx.lineWidth = 1.7 * k;
+    ctx.strokeStyle = col.mid;
+    ctx.stroke();
+    paintIcon(ctx, action, cx, cy, T * 0.56, reachable ? 'green' : 'red');
     return c;
   });
 }

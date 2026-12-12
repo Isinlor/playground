@@ -75,23 +75,30 @@ export class HeroWalks {
 
   /** Advance all walks to time `now` (ms). Returns true if anything is walking. */
   update(now: number): boolean {
-    for (const [id, w] of this.walks) {
-      const before = w.idx;
-      while (w.idx < w.dur.length && now - w.t0 >= w.dur[w.idx]) {
-        w.t0 += w.dur[w.idx];
-        w.idx++;
-      }
-      if (w.idx >= w.dur.length) {
-        this.walks.delete(id);
-        this.finished.push(id);
-        this.tileVersion++;
-        continue;
-      }
-      if (w.idx !== before) this.tileVersion++;
-      this.applyPose(w, now);
-    }
+    if (this.walks.size === 0) return false;
+    this.now = now;
+    this.walks.forEach(this.advance); // no iterator/entry allocations per frame
     return this.walks.size > 0;
   }
+
+  private now = 0;
+
+  private advance = (w: Walk, id: string): void => {
+    const now = this.now;
+    const before = w.idx;
+    while (w.idx < w.dur.length && now - w.t0 >= w.dur[w.idx]) {
+      w.t0 += w.dur[w.idx];
+      w.idx++;
+    }
+    if (w.idx >= w.dur.length) {
+      this.walks.delete(id);
+      this.finished.push(id);
+      this.tileVersion++;
+      return;
+    }
+    if (w.idx !== before) this.tileVersion++;
+    this.applyPose(w, now);
+  };
 
   private applyPose(w: Walk, now: number): void {
     const i = w.idx * 2;
