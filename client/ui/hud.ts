@@ -82,9 +82,11 @@ export function mountHud(store: Store, net: Net, bridge: UIBridge): void {
   });
 
   // ----- keyboard -----
+  // A battle owns the keyboard from its first message (the overlay may still wait for the walk to end)
+  // until its result dialog is closed (store.battle is already cleared while the result shows).
   const battleVisible = () => {
     const b = $('battle-root');
-    return !!b && !b.hidden && !!store.battle;
+    return !!store.battle || (!!b && !b.hidden);
   };
   window.addEventListener('keydown', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;

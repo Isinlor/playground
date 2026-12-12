@@ -59,6 +59,7 @@ class Minimap {
   private drawn = { cam: -1, anim: -1, shown: -1, visible: -1, sel: '' as string | null, blink: -1 };
   private dragging: number | null = null;
   private raf = 0;
+  private battleRoot: HTMLElement | null = null;
 
   constructor(readonly container: HTMLElement, readonly store: Store, readonly bridge: UIBridge) {
     installStyle();
@@ -235,8 +236,16 @@ class Minimap {
     }
   }
 
+  /** The full-screen battle overlay is up (also while its result dialog shows). */
+  private battleShown(): boolean {
+    const root = this.battleRoot ?? (this.battleRoot = document.getElementById('battle-root'));
+    return !!root && !root.hidden;
+  }
+
   private tick = (now: number): void => {
     this.raf = requestAnimationFrame(this.tick);
+    // nothing to paint (or to re-sample) while the battle overlay covers the whole screen
+    if (this.battleShown()) return;
     if (Math.min(3, Math.max(1, window.devicePixelRatio || 1)) !== this.dpr) this.resize();
     if (!this.ensureBase()) return;
     if (this.canvas.offsetParent === null) return; // hidden
@@ -320,7 +329,7 @@ class Minimap {
 
   private onDown = (e: PointerEvent): void => {
     if (e.button !== 0) return;
-    if (this.store.battle || this.bridge.isModalOpen()) return;
+    if (this.store.battle || this.battleShown() || this.bridge.isModalOpen()) return;
     this.dragging = e.pointerId;
     try {
       this.canvas.setPointerCapture(e.pointerId);

@@ -143,6 +143,13 @@ export class AdventureView {
   private raf = 0;
   private lastFrame = 0;
   private readonly start = performance.now();
+  /** True while the battle overlay (or a dialog) hides the whole map: nothing is updated, drawn or baked. */
+  private paused = false;
+  private coverCheckAt = -1e9;
+  private dialogCovers = false;
+  private battleRoot: HTMLElement | null = null;
+  /** Selected hero and its tile when the view paused (see resume()). */
+  private pausedHero: { id: string; x: number; y: number } | null = null;
   private cameraReady = false;
   private lastCamVersion = -1;
   private lastCamMove = 0;
@@ -494,7 +501,11 @@ export class AdventureView {
     this.lastFrame = now;
     if ((window.devicePixelRatio || 1) !== this.rawDpr) this.resize();
     if (!this.store.map || !this.terrain || !this.fog || this.cssW < 2 || this.cssH < 2) return;
-    if (this.battleCovering()) return;
+    if (this.mapHidden(now)) {
+      if (!this.paused) this.pause();
+      return;
+    }
+    if (this.paused) this.resume();
     const t0 = performance.now();
     this.update(now, dt);
     this.render(now);
@@ -523,10 +534,80 @@ export class AdventureView {
     if (w.pending()) w.run(Math.min(4, 11 - cpu));
   }
 
-  private battleCovering(): boolean {
-    if (!this.store.battle) return false;
-    const root = document.getElementById('battle-root');
+  /** The battle overlay is up (from the moment it shows until its result dialog closes; the store's
+   *  battle is already gone while the result is on screen). */
+  private battleShown(): boolean {
+    const root = this.battleRoot ?? (this.battleRoot = document.getElementById('battle-root'));
     return !!root && !root.hidden;
+  }
+
+  /** True when nothing of the map can be seen: the battle overlay, or a dialog covering (nearly) all of it
+   *  (the rest is under the dim backdrop). Dialog geometry is re-checked at most 4 times a second. */
+  private mapHidden(now: number): boolean {
+    if (this.battleShown()) return true;
+    if (!this.bridge.isModalOpen()) {
+      this.dialogCovers = false;
+      return false;
+    }
+    if (now - this.coverCheckAt > 250) {
+      this.coverCheckAt = now;
+      this.dialogCovers = this.dialogCoversMap();
+    }
+    return this.dialogCovers;
+  }
+
+  private dialogCoversMap(): boolean {
+    const root = document.getElementById('modal-root');
+    if (!root) return false;
+    const m = this.wrap.getBoundingClientRect();
+    const area = m.width * m.height;
+    if (area <= 0) return false;
+    for (const el of root.querySelectorAll<HTMLElement>('.modal')) {
+      const r = el.getBoundingClientRect();
+      const w = Math.max(0, Math.min(r.right, m.right) - Math.max(r.left, m.left));
+      const h = Math.max(0, Math.min(r.bottom, m.bottom) - Math.max(r.top, m.top));
+      if (w * h >= area * 0.97) return true;
+    }
+    return false;
+  }
+
+  /** The map went out of sight: drop transient input state so nothing stale shows when it comes back. */
+  private pause(): void {
+    this.paused = true;
+    this.hideTooltip();
+    this.keys.clear();
+    this.shift = false;
+    if (this.drag) {
+      try {
+        this.canvas.releasePointerCapture(this.drag.id);
+      } catch {
+        /* ignore */
+      }
+      this.drag = null;
+    }
+    this.mouseInside = false;
+    this.setCursor('');
+    const h = this.store.selectedHero();
+    this.pausedHero = h ? { id: h.id, x: h.x, y: h.y } : null;
+  }
+
+  /** The map is visible again (battle closed, dialog closed). */
+  private resume(): void {
+    this.paused = false;
+    this.tipKey = '';
+    this.hoverSince = performance.now();
+    this.warmDirty = true;
+    this.visionDirty = true;
+    this.lastCamVersion = -1; // recompute offsets + hover on the next update
+    // A hero that was moved while the map was hidden (e.g. sent home after a lost battle) is brought into
+    // view instead of leaving the camera on the old battlefield.
+    const p = this.pausedHero;
+    this.pausedHero = null;
+    const h = p ? this.store.hero(p.id) : undefined;
+    if (p && h && (h.x !== p.x || h.y !== p.y) && !this.walks.isWalking(h.id) && !this.camera.contains(h.x, h.y, h.x, h.y, 1)) {
+      this.followId = null;
+      this.camera.jump(h.x + 0.5, h.y + 0.5);
+    }
   }
 
   private update(now: number, dt: number): void {
@@ -1063,7 +1144,7 @@ export class AdventureView {
   // ===== input ====================================================================================
 
   private inputBlocked(): boolean {
-    return !!this.store.battle || this.bridge.isModalOpen();
+    return !!this.store.battle || this.paused || this.battleShown() || this.bridge.isModalOpen();
   }
 
   private gameVisible(): boolean {

@@ -145,12 +145,22 @@ export class HeroWalks {
     return [w.pts[n - 2], w.pts[n - 1]];
   }
 
-  /** Remaining walk time in ms. */
+  /** Remaining walk time in ms at time `now`. Purely time based: correct even when update() has not run
+   *  for a while (e.g. the view was paused), when the current segment index is stale. */
   remainingMs(heroId: string, now: number): number {
     const w = this.walks.get(heroId);
     if (!w) return 0;
-    let ms = Math.max(0, w.dur[w.idx] - (now - w.t0));
-    for (let i = w.idx + 1; i < w.dur.length; i++) ms += w.dur[i];
+    let elapsed = Math.max(0, now - w.t0);
+    let ms = 0;
+    for (let i = w.idx; i < w.dur.length; i++) {
+      const d = w.dur[i];
+      if (elapsed >= d) {
+        elapsed -= d;
+        continue;
+      }
+      ms += d - elapsed;
+      elapsed = 0;
+    }
     return ms;
   }
 

@@ -31,6 +31,7 @@ import { turnOrder } from './battle/order';
 import { BattleScene, emptyOverlay, heroCastPoint, type HeroFigure, type Overlay } from './battle/scene';
 import { UNIT_SIZE, assignInfo, createSprite, placeSprite, type Sprite } from './battle/sprites';
 import { describeEvent, stackLabel, type TextContext } from './battle/text';
+import { viewState } from './adventure/shared';
 
 const SPEED_KEY = 'aethra.battleSpeed';
 /** Delay between the last animation and the result dialog (ms). */
@@ -39,6 +40,20 @@ const RESULT_DELAY = 700;
 const RECONNECT_GRACE = 4000;
 /** Give up waiting for the server's answer to an action after this long (ms). */
 const AWAIT_TIMEOUT = 8000;
+/** A new battle waits at most this long for the heroes' walk on the adventure map before covering it (ms). */
+const REVEAL_MAX_WAIT = 2500;
+/** Short beat between the end of that walk and the overlay, so the arrival is seen (ms). */
+const REVEAL_BEAT = 150;
+
+/** Messages of a battle that arrived while the attacker was still walking on the map (overlay not shown yet). */
+interface DeferredReveal {
+  id: string;
+  msgs: BattleMessage[];
+  summary: BattleSummary | null;
+  heroes: string[];
+  deadline: number;
+  timer: ReturnType<typeof setTimeout> | null;
+}
 
 type Tone = 'mine' | 'enemy' | 'neutral' | 'spell' | 'over';
 
@@ -164,6 +179,8 @@ export class BattleView {
   private resizeObs: ResizeObserver | null = null;
   private unsubs: (() => void)[] = [];
   private stage: Stage;
+  /** A battle whose overlay waits for the walk animation on the map (see deferReveal). */
+  private deferred: DeferredReveal | null = null;
 
   constructor(readonly root: HTMLElement, readonly store: Store, readonly net: Net, readonly bridge: UIBridge) {
     this.hud = new BattleHud(root, {
@@ -228,6 +245,8 @@ export class BattleView {
     this.resizeObs?.disconnect();
     if (this.awaitTimer) clearTimeout(this.awaitTimer);
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.deferred?.timer) clearTimeout(this.deferred.timer);
+    this.deferred = null;
     clear(this.root);
     this.root.hidden = true;
   }
@@ -241,9 +260,18 @@ export class BattleView {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    const d = this.deferred;
+    if (d) {
+      if (d.id === id) {
+        d.msgs.push(msg); // keeps the order; replayed by reveal()
+        return;
+      }
+      this.reveal(); // another battle (should not happen): show the waiting one first
+    }
     if (id !== this.battleId || !this.visible) {
       // a late message of a battle whose result was already closed
       if (this.finishedIds.has(id)) return;
+      if (this.deferReveal(msg)) return;
       this.latest = msg.state;
       this.begin(msg);
       return;
@@ -253,8 +281,64 @@ export class BattleView {
     this.director.enqueue(msg);
   }
 
+  // ----- deferred reveal: let the attack walk play out on the map first ---------------------------------
+
+  /** Longest remaining walk animation (ms) of the given heroes on the adventure map. */
+  private walkLeft(heroes: readonly string[]): number {
+    let ms = 0;
+    for (const id of heroes) ms = Math.max(ms, viewState.walkRemainingMs(id) || 0);
+    return ms;
+  }
+
+  /** The server starts a battle the moment the hero bumps into its foe, but the map is still animating the
+   *  walk there. Hold the overlay (and every message of that battle, in order) until the walk ends. */
+  private deferReveal(msg: BattleMessage): boolean {
+    const heroes: string[] = [];
+    for (const side of msg.state.sides) if (side.hero) heroes.push(side.hero.id);
+    if (this.walkLeft(heroes) <= 0) return false;
+    this.deferred = { id: msg.state.id, msgs: [msg], summary: null, heroes, deadline: performance.now() + REVEAL_MAX_WAIT, timer: null };
+    this.armReveal();
+    return true;
+  }
+
+  private armReveal(): void {
+    const d = this.deferred;
+    if (!d) return;
+    if (d.timer) clearTimeout(d.timer);
+    d.timer = null;
+    const walk = this.walkLeft(d.heroes);
+    const cap = d.deadline - performance.now();
+    if (cap <= 0) {
+      this.reveal();
+      return;
+    }
+    if (walk <= 20) {
+      // the walk is over: one short beat to see the hero arrive, then the battle
+      d.timer = setTimeout(() => this.reveal(), Math.min(REVEAL_BEAT, cap));
+      return;
+    }
+    d.timer = setTimeout(() => this.armReveal(), Math.min(walk, cap));
+  }
+
+  /** Shows a deferred battle and replays its queued messages (and an early result) in arrival order. */
+  private reveal(): void {
+    const d = this.deferred;
+    if (!d) return;
+    this.deferred = null;
+    if (d.timer) clearTimeout(d.timer);
+    const [first, ...rest] = d.msgs;
+    this.latest = d.msgs[d.msgs.length - 1].state;
+    this.begin(first);
+    for (const m of rest) this.director.enqueue(m);
+    if (d.summary) this.onBattleOver(d.summary);
+  }
+
   private onBattleOver(s: BattleSummary): void {
     if (!s) return;
+    if (this.deferred && this.deferred.id === s.battleId) {
+      this.deferred.summary = s; // shown once the deferred battle has played
+      return;
+    }
     if (this.visible && this.battleId && s.battleId !== this.battleId) return;
     if (this.finishedIds.has(s.battleId) && !this.visible) return;
     this.finishedIds.add(s.battleId);
@@ -272,8 +356,9 @@ export class BattleView {
   }
 
   private onInit(): void {
-    // A reconnect re-initializes the store; the server re-sends a running battle. If it does not, the
-    // battle ended while we were away.
+    // A reconnect re-initializes the store (and stops every walk on the map): show a waiting battle now.
+    if (this.deferred) this.reveal();
+    // The server re-sends a running battle. If it does not, the battle ended while we were away.
     if (!this.visible || this.resultShown) return;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => {

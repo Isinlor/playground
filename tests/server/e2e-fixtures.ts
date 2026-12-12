@@ -14,6 +14,7 @@
 //   latestBattle(c, id)             the newest {t:'battle'} state the client received for a battle
 //   recordErrors(srv)               collects every server log.error call (unexpected exceptions)
 //   fogProblems(ctx, c, pid)        what the client's mirrored view knows but must not (fog of war leaks)
+//   settle(ctx, clients)            flushes pending syncs/events now and waits until every client has them
 // =============================================================================
 import type { BattleState, BattleSummary, FactionId, Hero } from '../../shared/types';
 import { ARMY_SLOTS, ARTIFACT_SLOTS, RESOURCE_IDS } from '../../shared/types';
@@ -71,6 +72,12 @@ export async function waitOffline(ctx: CoreContext, pid: string, ms = 3000): Pro
     if (Date.now() - t0 > ms) throw new Error(`player ${pid} is still online`);
     await sleep(10);
   }
+}
+
+/** Flushes pending syncs and events right away and waits until each client has received them. */
+export async function settle(ctx: CoreContext, clients: TestClient[]): Promise<void> {
+  ctx.core.sync.flushNow();
+  for (const c of clients) await c.act({ t: 'ping', ts: 0 });
 }
 
 /** Every log.error call of the server from now on (an unexpected exception somewhere). */
