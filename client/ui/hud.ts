@@ -23,7 +23,7 @@
 import type { UIBridge } from '../bridge';
 import type { Net } from '../net';
 import type { Store } from '../store';
-import type { GameEvent, Hero, PlayerPublic, ResourceId, Resources, TownObj } from '../../shared/types';
+import type { BuildingId, GameEvent, Hero, PlayerPublic, ResourceId, Resources, TownObj } from '../../shared/types';
 import { RESOURCE_IDS } from '../../shared/types';
 import { MAX_LEVEL, RESOURCE_NAMES, playerColor } from '../../shared/constants';
 import { FACTIONS, HERO_CLASSES } from '../../shared/data/factions';
@@ -36,7 +36,7 @@ import { creatureSprite } from '../render/creatures';
 import { heroPortrait } from '../render/heroes';
 import { buildingIcon } from '../render/town';
 import {
-  button, clear, fmtClock, fmtNum, fmtShort, fmtTime, gainView, h, isTyping, kbd, meter, sectionTitle, tip,
+  append, button, clear, fmtClock, fmtNum, fmtShort, fmtTime, gainView, h, isTyping, kbd, meter, sectionTitle, tip,
 } from './dom';
 import {
   artifactIcon, factionCrest, iconEl, installThemeTextures, miscIcon, resourceIcon, type MiscIconName,
@@ -174,6 +174,9 @@ function marketTown(store: Store): TownObj | undefined {
   return towns.find((t) => t.buildings.includes('market')) ?? (here && here.owner === store.playerId ? here : towns[0]);
 }
 
+const HALL_IDS: readonly BuildingId[] = ['hall1', 'hall2', 'hall3', 'hall4'];
+const FORT_IDS: readonly BuildingId[] = ['fort1', 'fort2', 'fort3'];
+
 function heroClassName(hero: { heroClass: string }): string {
   return HERO_CLASSES[hero.heroClass]?.name ?? hero.heroClass;
 }
@@ -205,7 +208,7 @@ function syncRows<T>(container: HTMLElement, items: T[], key: (t: T) => string, 
       el.dataset.key = k;
     }
     update(el, it);
-    const want = prev ? prev.nextElementSibling : container.firstElementChild;
+    const want: Element | null = prev ? prev.nextElementSibling : container.firstElementChild;
     if (want !== el) container.insertBefore(el, want);
     prev = el;
   }
@@ -562,7 +565,7 @@ class SidePanel {
       row.dataset.sig = sig;
       clear(row);
       const frac = maxMove > 0 ? Math.max(0, Math.min(1, x.movement / maxMove)) : 0;
-      row.append(
+      append(row,
         h('span', { class: 'mini-frame' }, iconEl(heroPortrait(x, 30))),
         h('span', { class: 'list-row-main' },
           h('span', { class: 'list-row-name' }, x.name),
@@ -593,10 +596,11 @@ class SidePanel {
       if (row.dataset.sig === sig) return;
       row.dataset.sig = sig;
       clear(row);
-      const hallId = `hall${hall}` as const;
-      const sub = [buildingName(t.faction, hallId), fort ? buildingName(t.faction, `fort${fort}` as 'fort1') : null].filter(Boolean).join(' · ');
-      row.append(
-        h('span', { class: 'mini-frame' }, iconEl(buildingIcon(t.faction, fort >= 3 ? 'fort3' : hallId, 30))),
+      const hallId = HALL_IDS[Math.min(HALL_IDS.length, hall) - 1];
+      const fortId = fort > 0 ? FORT_IDS[Math.min(FORT_IDS.length, fort) - 1] : null;
+      const sub = [buildingName(t.faction, hallId), fortId ? buildingName(t.faction, fortId) : null].filter(Boolean).join(' · ');
+      append(row,
+        h('span', { class: 'mini-frame' }, iconEl(buildingIcon(t.faction, fortId === 'fort3' ? 'fort3' : hallId, 30))),
         h('span', { class: 'list-row-main' },
           h('span', { class: 'list-row-name' }, t.name),
           h('span', { class: 'list-row-sub' }, sub)),
@@ -636,7 +640,7 @@ class SidePanel {
       row.dataset.sig = sig;
       clear(row);
       const col = playerColor(p.color);
-      row.append(
+      append(row,
         h('span', { class: 'swatch', style: { background: `linear-gradient(180deg, ${col.light}, ${col.main} 55%, ${col.dark})` } }),
         tag ? h('span', { class: 'ally-tag' }, `[${tag}]`) : null,
         h('span', { class: 'list-row-name', style: { color: col.light } }, p.name),
