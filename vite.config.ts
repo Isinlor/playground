@@ -10,6 +10,10 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      // The game and the offline single-player sandbox; the art preview pages stay dev-only.
+      input: { main: 'index.html', offline: 'offline.html' },
+    },
   },
   server: {
     port: 5173,
