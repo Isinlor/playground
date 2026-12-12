@@ -169,7 +169,8 @@ export function openSpellbookDialog(ctx: ModalContext, heroId: string, mode: 'ad
             },
           }, h('span', { class: 'sb-ribbon-label' }, t === 'all' ? 'All' : roman(Number(t))), h('span', { class: 'sb-ribbon-count' }, String(count)));
         }));
-      const nav = spreads > 1 ? h('div', { class: 'sb-nav' },
+      // always present (arrows hidden for a single spread) so the book keeps its height between tabs
+      const nav = h('div', { class: ['sb-nav', spreads <= 1 && 'is-single'] },
         button('‹', () => {
           st.spread = Math.max(0, st.spread - 1);
           modal.render(true);
@@ -178,7 +179,7 @@ export function openSpellbookDialog(ctx: ModalContext, heroId: string, mode: 'ad
         button('›', () => {
           st.spread = Math.min(spreads - 1, st.spread + 1);
           modal.render(true);
-        }, { id: 'spellbook-next', size: 'small', variant: 'ghost', disabled: st.spread >= spreads - 1, title: 'Next page' })) : null;
+        }, { id: 'spellbook-next', size: 'small', variant: 'ghost', disabled: st.spread >= spreads - 1, title: 'Next page' }));
       body.appendChild(h('div', { class: 'sb-book' },
         h('div', { class: 'sb-cover' }, h('div', { class: 'sb-pages' }, left, h('div', { class: 'sb-gutter', attrs: { 'aria-hidden': 'true' } }), right), nav),
         ribbons));

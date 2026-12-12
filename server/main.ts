@@ -142,6 +142,8 @@ function serveFile(req: http.IncomingMessage, res: http.ServerResponse, file: st
 function serveStatic(req: http.IncomingMessage, res: http.ServerResponse, staticDir: string, urlPath: string): void {
   const file = resolveStaticPath(staticDir, urlPath);
   if (!file) return sendText(res, 400, 'Bad Request');
+  // Hidden files (".env", ".git/...") are never served, even if someone copies them into the build.
+  if (path.relative(staticDir, file).split(path.sep).some((part) => part.startsWith('.'))) return sendText(res, 404, 'Not Found');
   const st = statFile(file);
   if (st) {
     const isHtml = file.endsWith('.html');

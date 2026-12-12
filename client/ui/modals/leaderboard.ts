@@ -5,7 +5,7 @@ import { FACTIONS } from '../../../shared/data/factions';
 import { button, fmtNum, h } from '../dom';
 import { factionCrest, iconEl, miscIcon } from '../icons';
 import type { ModalContext } from './context';
-import { colorSwatch, emptyNote } from './widgets';
+import { colorSwatch, emptyNote, youTag } from './widgets';
 
 export function openLeaderboardDialog(ctx: ModalContext): void {
   ctx.net.send({ t: 'requestLeaderboard' });
@@ -37,7 +37,7 @@ export function openLeaderboardDialog(ctx: ModalContext): void {
               h('td', { class: 'lb-rank' }, h('span', { class: 'rank-medal' }, String(e.rank))),
               h('td', { class: 'lb-banner' }, colorSwatch(color.main, color.dark, color.name)),
               h('td', { class: 'lb-name' }, h('span', { class: ['status-dot', online ? 'is-online' : 'is-offline'], title: online ? 'Online' : 'Offline' }), e.name,
-                e.playerId === meId ? h('span', { class: 'you-tag' }, ' (you)') : null),
+                e.playerId === meId ? youTag(e.name) : null),
               h('td', { class: 'lb-tag' }, e.allianceTag ? h('span', { class: 'alliance-tag-chip' }, e.allianceTag) : h('span', { class: 'muted' }, '—')),
               h('td', { class: 'lb-faction' }, iconEl(factionCrest(e.faction, 18)), h('span', FACTIONS[e.faction]?.short ?? e.faction)),
               h('td', { class: 'num' }, fmtNum(e.towns)),

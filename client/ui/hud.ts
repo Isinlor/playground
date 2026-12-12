@@ -6,14 +6,15 @@
 //     .tb-player                                  own crest + name (player color)
 //     .res[data-res=<gold|wood|ore|aether|moonstone>] > .res-amt   resource amounts
 //     #tb-date > #tb-day ("Week W, Day D") + #tb-countdown ("m:ss" to the next day)
-//     #btn-kingdom #btn-market #btn-alliance #btn-ranking #btn-menu   (#tb-menu dropdown: #btn-logout)
+//     #btn-kingdom #btn-market #btn-alliance #btn-ranking #btn-menu
+//     #tb-menu dropdown: #btn-logout; when the player holds no town also .menu-faction[data-faction] + #btn-restart
 //   #side-content
 //     #hero-card (selected hero; .portrait-frame opens the hero screen)   #btn-levelup (pending level-ups)
 //     #btn-next-hero #btn-hero #btn-spellbook #btn-town
 //     #hero-list > .hero-row[data-hero=<id>]      click: select + center map, double click: hero screen
 //     #town-list > .town-row[data-town=<id>]      click: center map, double click: town screen
 //     #online-list > .player-row[data-player=<id>] click: whisper to that player
-//   #bottom-bar > #ticker (latest event/notice; click toggles #event-log)
+//   #bottom-bar > #ticker (latest event/notice; click toggles #event-log > .event-row, repeats folded into .event-count)
 //   #chat-root (see client/ui/chat.ts: #chat-input, #chat-log, #chat-tab-*, #chat-toggle)
 //   #toast-root > .toast.toast-<info|good|bad>    (bridge.toast is implemented here)
 //   #reconnect-banner                              shown while the connection is lost after having been up
@@ -23,14 +24,16 @@
 import type { UIBridge } from '../bridge';
 import type { Net } from '../net';
 import type { Store } from '../store';
-import type { BuildingId, GameEvent, Hero, PlayerPublic, ResourceId, Resources, TownObj } from '../../shared/types';
-import { RESOURCE_IDS } from '../../shared/types';
-import { MAX_LEVEL, RESOURCE_NAMES, playerColor } from '../../shared/constants';
+import type {
+  BuildingId, FactionId, GameEvent, Hero, PlayerPublic, PrimaryStat, ResourceId, Resources, TerrainId, TownObj,
+} from '../../shared/types';
+import { FACTION_IDS, PRIMARY_STATS, RESOURCE_IDS, TERRAIN_IDS } from '../../shared/types';
+import { BASE_MANA_PER_KNOWLEDGE, MAX_LEVEL, RESOURCE_NAMES, playerColor } from '../../shared/constants';
 import { FACTIONS, HERO_CLASSES } from '../../shared/data/factions';
 import { getCreature } from '../../shared/data/creatures';
 import { buildingName } from '../../shared/data/buildings';
 import {
-  dailyIncome, dayOfWeek, heroMaxMana, heroMaxMovement, townLevel, weekOfDay, xpForLevel,
+  dailyIncome, dayOfWeek, heroMaxMana, heroMaxMovement, heroTotalStats, townLevel, weekOfDay, xpForLevel,
 } from '../../shared/rules';
 import { creatureSprite } from '../render/creatures';
 import { heroPortrait } from '../render/heroes';
@@ -174,6 +177,19 @@ function marketTown(store: Store): TownObj | undefined {
   return towns.find((t) => t.buildings.includes('market')) ?? (here && here.owner === store.playerId ? here : towns[0]);
 }
 
+const PORTRAIT_SIZE = 72;
+const ARMY_SPRITE_SIZE = 32;
+const STAT_GLYPH: Record<PrimaryStat, MiscIconName> = { attack: 'attack', defense: 'defense', power: 'power', knowledge: 'knowledge' };
+const STAT_LABEL: Record<PrimaryStat, string> = { attack: 'Attack', defense: 'Defense', power: 'Spell power', knowledge: 'Knowledge' };
+const STAT_HINT: Record<PrimaryStat, string> = {
+  attack: 'Added to the attack of every creature in the army.',
+  defense: 'Added to the defense of every creature in the army.',
+  power: 'Strength and duration of the spells the hero casts.',
+  knowledge: `Each point holds ${BASE_MANA_PER_KNOWLEDGE} mana.`,
+};
+const TERRAIN_LABEL: Record<TerrainId, string> = {
+  grass: 'Grassland', dirt: 'Dirt road', sand: 'Sands', snow: 'Snowfield', swamp: 'Swamp', rough: 'Rough land', lava: 'Ashlands', water: 'Shore',
+};
 const HALL_IDS: readonly BuildingId[] = ['hall1', 'hall2', 'hall3', 'hall4'];
 const FORT_IDS: readonly BuildingId[] = ['fort1', 'fort2', 'fort3'];
 
@@ -181,9 +197,11 @@ function heroClassName(hero: { heroClass: string }): string {
   return HERO_CLASSES[hero.heroClass]?.name ?? hero.heroClass;
 }
 
-function safeSprite(creature: string, size: number): HTMLCanvasElement | null {
+/** Creature sprite whose figure is about `height` px tall whatever the creature's art scale (null if unknown). */
+function safeSprite(creature: string, height: number): HTMLCanvasElement | null {
   try {
-    getCreature(creature);
+    const scale = getCreature(creature).art.scale || 1;
+    const size = Math.round(Math.max(height * 0.7, Math.min(height * 1.25, height / scale)));
     return creatureSprite(creature, size, 1);
   } catch {
     return null;
@@ -356,7 +374,7 @@ class TopBar {
 
   private toggleMenu(): void {
     if (this.closeMenu()) return;
-    const logout = button('Log out', () => this.logout(), { id: 'btn-logout', variant: 'danger', icon: iconEl(miscIcon('clock', 16)) });
+    const logout = button('Log out', () => this.logout(), { id: 'btn-logout', variant: 'danger', title: 'Leave the realm (you stay logged out on this device)' });
     const keys: [string, string][] = [
       ['H', 'Hero screen'], ['T', 'Town screen'], ['M', 'Market'], ['K', 'Kingdom overview'], ['L', 'Leaderboard'],
       ['C', 'Chat'], ['N', 'Next hero'], ['Esc', 'Close dialogs'],
@@ -366,11 +384,45 @@ class TopBar {
     this.menu = h('div', { id: 'tb-menu', class: 'panel dropdown tb-menu', attrs: { role: 'menu' } },
       h('h2', { class: 'panel-title' }, 'Menu'),
       sectionTitle('Shortcuts'), grid,
+      this.store.me && this.store.myTowns().length === 0 ? this.restartSection() : null,
       logout);
     this.menuBtn.parentElement?.appendChild(this.menu);
     this.menuBtn.classList.add('is-active');
     this.menuBtn.setAttribute('aria-expanded', 'true');
     logout.focus();
+  }
+
+  /** "Begin anew" (SPEC 2.2 restart): only offered while the player holds no town. */
+  private restartSection(): HTMLElement {
+    let pick: FactionId = this.store.me?.faction ?? FACTION_IDS[0];
+    const picks = h('div', { class: 'menu-factions', attrs: { role: 'radiogroup', 'aria-label': 'Faction for the new start' } });
+    const mark = () => {
+      for (const c of Array.from(picks.children) as HTMLElement[]) {
+        const on = c.dataset.faction === pick;
+        c.classList.toggle('selected', on);
+        c.setAttribute('aria-checked', String(on));
+      }
+    };
+    for (const f of FACTION_IDS) {
+      const b = h('button', { type: 'button', class: 'menu-faction', dataset: { faction: f }, attrs: { role: 'radio' } },
+        iconEl(factionCrest(f, 24)), h('span', FACTIONS[f]?.short ?? f));
+      tip(b, FACTIONS[f]?.name ?? f);
+      b.addEventListener('click', () => {
+        pick = f;
+        mark();
+      });
+      picks.appendChild(b);
+    }
+    mark();
+    const go = button('Begin anew', () => {
+      this.net.send({ t: 'restart', faction: pick });
+      this.closeMenu();
+      this.bridge.toast(`A new ${FACTIONS[pick]?.short ?? ''} banner rises…`, 'info');
+    }, { id: 'btn-restart', variant: 'primary', size: 'small', title: 'Claim a fresh start site with a new hero' });
+    return h('div', { class: 'menu-restart' },
+      sectionTitle('Begin anew'),
+      h('p', { class: 'menu-note' }, 'You hold no town. Raise your banner over a fresh start site; your heroes, mines and trade orders are given up.'),
+      picks, go);
   }
 
   /** Close the menu dropdown; returns true if it was open. */
@@ -439,6 +491,13 @@ class SidePanel {
       h('div', { class: 'side-section' }, sectionTitle(h('span', 'Online ', this.onlineCount)), this.onlineList));
   }
 
+  /** Display name of the terrain under (x, y) for the hero card status line. */
+  private terrainAt(x: number, y: number): string {
+    const map = this.store.map;
+    if (!map || x < 0 || y < 0 || x >= map.width || y >= map.height) return 'Wilds';
+    return TERRAIN_LABEL[TERRAIN_IDS[map.terrain[y * map.width + x]] ?? 'grass'] ?? 'Wilds';
+  }
+
   nextHero(): void {
     const heroes = this.store.myHeroes();
     if (!heroes.length) return;
@@ -467,20 +526,26 @@ class SidePanel {
       if (card.dataset.sig === 'none') return;
       card.dataset.sig = 'none';
       clear(card);
-      card.appendChild(h('div', { class: 'hero-card-empty' }, this.store.myHeroes().length ? 'Select a hero.' : 'No heroes. Hire one at a tavern.'));
+      const msg = this.store.myHeroes().length
+        ? 'Select a hero.'
+        : this.store.myTowns().length ? 'No heroes. Hire one at a tavern.' : 'Your realm has fallen. Open the Menu to begin anew.';
+      card.appendChild(h('div', { class: 'hero-card-empty' }, msg));
       return;
     }
     const maxMove = heroMaxMovement(hero);
     const maxMana = heroMaxMana(hero);
     const town = this.store.townOfHero(hero.id);
-    const sig = JSON.stringify([hero.id, hero.name, hero.level, hero.xp, hero.movement, maxMove, hero.mana, maxMana, hero.army, hero.levelUps.length, hero.inBattle, town?.id ?? null, hero.portrait]);
+    const stats = heroTotalStats(hero);
+    const terrain = this.terrainAt(hero.x, hero.y);
+    const sig = JSON.stringify([hero.id, hero.name, hero.level, hero.xp, hero.movement, maxMove, hero.mana, maxMana, hero.army,
+      hero.levelUps.length, hero.inBattle, town?.id ?? null, hero.portrait, stats, hero.x, hero.y]);
     if (card.dataset.sig === sig) return;
     card.dataset.sig = sig;
     clear(card);
     card.dataset.hero = hero.id;
 
     const portrait = h('div', { class: 'portrait-frame', tabIndex: 0, attrs: { role: 'button', 'aria-label': `Open ${hero.name}` } },
-      iconEl(heroPortrait(hero, 64)),
+      iconEl(heroPortrait(hero, PORTRAIT_SIZE)),
       h('span', { class: 'lvl-badge' }, String(hero.level)));
     portrait.addEventListener('click', () => this.bridge.openHero(hero.id));
     portrait.addEventListener('keydown', (ev) => {
@@ -494,22 +559,42 @@ class SidePanel {
     const xp1 = xpForLevel(Math.min(MAX_LEVEL, lvl + 1));
     tip(portrait, lvl >= MAX_LEVEL ? `${hero.name}\nLevel ${lvl} (max)` : `${hero.name}\nLevel ${lvl} — ${fmtNum(hero.xp)} / ${fmtNum(xp1)} xp\nClick for the hero screen (H)`);
 
-    const status = hero.inBattle ? 'In battle!' : town ? `In ${town.name}` : `${FACTIONS[hero.faction]?.short ?? ''}`;
-    const xpFrac = lvl >= MAX_LEVEL ? 1 : (hero.xp - xp0) / Math.max(1, xp1 - xp0);
+    // primary stats (totals incl. artifacts), as reported by the shared rules the server uses
+    const statRow = h('div', { class: 'hc-stats' });
+    for (const st of PRIMARY_STATS) {
+      const total = stats[st];
+      const bonus = total - hero[st];
+      const chip = h('span', { class: 'hc-stat', dataset: { stat: st } }, iconEl(miscIcon(STAT_GLYPH[st], 14)),
+        h('span', { class: ['num', bonus > 0 && 'boosted'] }, String(total)));
+      tip(chip, `${STAT_LABEL[st]} ${total}${bonus > 0 ? ` (${hero[st]} + ${bonus} from artifacts)` : ''}\n${STAT_HINT[st]}`);
+      statRow.appendChild(chip);
+    }
+    const status = hero.inBattle
+      ? { icon: 'attack' as const, text: 'In battle!', cls: 'is-battle' }
+      : town
+        ? { icon: 'castle' as const, text: `In ${town.name}`, cls: 'is-town' }
+        : hero.movement <= 0
+          ? { icon: 'clock' as const, text: 'Resting until dawn', cls: 'is-tired' }
+          : { icon: 'movement' as const, text: `${terrain} · ${hero.x}, ${hero.y}`, cls: '' };
     const info = h('div', { class: 'hero-card-info' },
       h('div', { class: 'hero-card-name' }, hero.name),
-      h('div', { class: 'hero-card-class' }, `Level ${lvl} ${heroClassName(hero)} · ${status}`),
-      h('div', { class: 'hero-card-bars' },
-        h('div', { class: 'bar-row' }, iconEl(miscIcon('movement', 15)),
-          meter(hero.movement, maxMove, { kind: 'movement', title: `Movement points: ${fmtNum(hero.movement)} of ${fmtNum(maxMove)} today` })),
-        h('div', { class: 'bar-row' }, iconEl(miscIcon('mana', 15)),
-          meter(hero.mana, maxMana, { kind: 'mana', title: `Mana: ${fmtNum(hero.mana)} of ${fmtNum(maxMana)}` })),
-        h('div', { class: 'bar-row' }, iconEl(miscIcon('xp', 15)),
-          meter(Math.round(xpFrac * 100), 100, {
-            kind: 'xp', textOverride: lvl >= MAX_LEVEL ? 'Max level' : `${fmtNum(hero.xp)} / ${fmtNum(xp1)} xp`,
-            title: `Experience: ${fmtNum(hero.xp)} (next level at ${fmtNum(xp1)})`,
-          }))));
+      h('div', { class: 'hero-card-class' }, `Level ${lvl} ${heroClassName(hero)}`),
+      statRow,
+      h('div', { class: ['hero-card-status', status.cls] }, iconEl(miscIcon(status.icon, 13)), h('span', status.text)));
     card.append(h('div', { class: 'hero-card-top' }, portrait, info));
+
+    const xpFrac = lvl >= MAX_LEVEL ? 1 : (hero.xp - xp0) / Math.max(1, xp1 - xp0);
+    const bar = (icon: MiscIconName, m: HTMLElement, cls?: string) => h('div', { class: ['bar-row', cls] }, iconEl(miscIcon(icon, 15)), m);
+    card.append(h('div', { class: 'hero-card-bars' },
+      bar('movement', meter(hero.movement, maxMove, {
+        kind: 'movement', title: `Movement points: ${fmtNum(hero.movement)} of ${fmtNum(maxMove)} today\nRefilled every new day`,
+      }), 'bar-move'),
+      h('div', { class: 'bar-pair' },
+        bar('mana', meter(hero.mana, maxMana, { kind: 'mana', title: `Mana: ${fmtNum(hero.mana)} of ${fmtNum(maxMana)}` })),
+        bar('xp', meter(Math.round(xpFrac * 100), 100, {
+          kind: 'xp', textOverride: lvl >= MAX_LEVEL ? 'Max' : `${fmtShort(hero.xp)} / ${fmtShort(xp1)}`,
+          title: lvl >= MAX_LEVEL ? `Experience: ${fmtNum(hero.xp)} (max level)` : `Experience: ${fmtNum(hero.xp)}\nLevel ${lvl + 1} at ${fmtNum(xp1)} xp`,
+        })))));
 
     const strip = h('div', { class: 'army-strip', attrs: { 'aria-label': 'Army' } });
     for (let i = 0; i < 7; i++) {
@@ -518,7 +603,7 @@ class SidePanel {
         strip.appendChild(h('div', { class: 'army-mini empty' }));
         continue;
       }
-      const sprite = safeSprite(stack.creature, 22);
+      const sprite = safeSprite(stack.creature, ARMY_SPRITE_SIZE);
       let name = stack.creature;
       try {
         const def = getCreature(stack.creature);
@@ -604,8 +689,8 @@ class SidePanel {
         h('span', { class: 'list-row-main' },
           h('span', { class: 'list-row-name' }, t.name),
           h('span', { class: 'list-row-sub' }, sub)),
-        visitor ? h('span', { class: 'row-flag' }, iconEl(miscIcon('morale', 14))) : null,
-        !t.builtToday ? h('span', { class: 'row-dot' }) : null);
+        visitor ? h('span', { class: 'row-visitor' }, iconEl(heroPortrait(visitor, 20))) : null,
+        !t.builtToday ? h('span', { class: 'row-build' }, iconEl(miscIcon('hammer', 16))) : null);
       tip(row, `${t.name} (${FACTIONS[t.faction]?.short ?? t.faction})\n${sub}${visitor ? `\n${visitor.name} is in town` : ''}${t.builtToday ? '\nAlready built today' : '\nA building can be raised today'}\nClick: center · double click: town screen`);
     }, 'No towns');
   }
@@ -642,9 +727,9 @@ class SidePanel {
       const col = playerColor(p.color);
       append(row,
         h('span', { class: 'swatch', style: { background: `linear-gradient(180deg, ${col.light}, ${col.main} 55%, ${col.dark})` } }),
-        tag ? h('span', { class: 'ally-tag' }, `[${tag}]`) : null,
+        tag ? h('span', { class: 'pl-tag' }, `[${tag}]`) : null,
         h('span', { class: 'list-row-name', style: { color: col.light } }, p.name),
-        me ? h('span', { class: 'you-tag' }, '(you)') : null,
+        me ? h('span', { class: 'pl-you' }, '(you)') : null,
         h('span', { class: 'score' }, fmtShort(p.score)));
       row.classList.toggle('is-me', me);
       tip(row, `${p.name}${tag ? ` [${tag}]` : ''} — ${FACTIONS[p.faction]?.short ?? p.faction}\nScore ${fmtNum(p.score)}${me ? '' : this.store.isAlly(p.id) ? '\nAlly · click to whisper' : '\nClick to whisper'}`);
@@ -654,7 +739,7 @@ class SidePanel {
 
 // ----- bottom bar (status ticker + event log) -------------------------------------------------------------------
 
-interface LogEntry { ts: number; text: string; kind: Kind; icon: HTMLCanvasElement | null }
+interface LogEntry { ts: number; text: string; kind: Kind; icon: HTMLCanvasElement | null; count: number }
 
 class BottomBar {
   private entries: LogEntry[] = [];
@@ -663,13 +748,13 @@ class BottomBar {
   private ticker = h('button', { id: 'ticker', type: 'button', class: 'ticker', attrs: { 'aria-label': 'Event log', 'aria-expanded': 'false' } });
   private log: HTMLElement | null = null;
   private online = h('span', { class: 'bb-online' });
-  private dot = h('span', { class: 'status-dot ok' });
+  private dot = h('span', { class: 'conn-dot ok' });
   private mapName = h('span', { class: 'bb-map' });
 
   constructor(private root: HTMLElement | null, private store: Store) {
     if (!root) return;
     clear(root);
-    this.ticker.append(iconEl(miscIcon('morale', 16)), this.tickTime, this.tickText, h('span', { class: 'ticker-more' }, 'log ▴'));
+    this.ticker.append(iconEl(miscIcon('scroll', 17)), this.tickTime, this.tickText, h('span', { class: 'ticker-more' }, 'Chronicle ▴'));
     this.ticker.addEventListener('click', () => (this.log ? this.closeLog() : this.openLog()));
     const info = h('div', { class: 'bb-info' }, this.mapName, h('span', { class: 'icon-text' }, this.dot, this.online));
     root.append(this.ticker, info);
@@ -686,17 +771,27 @@ class BottomBar {
     for (const p of this.store.players.values()) if (p.online) n++;
     if (this.store.me && !this.store.players.has(this.store.me.id)) n++;
     this.online.textContent = `${n} online`;
-    this.dot.className = `status-dot ${this.store.connected ? 'ok' : 'bad'}`;
+    this.dot.className = `conn-dot ${this.store.connected ? 'ok' : 'bad'}`;
     this.mapName.textContent = this.store.mapStatic?.name ?? '';
   }
 
   push(text: string, kind: Kind, icon: HTMLCanvasElement | null): void {
     if (!text) return;
-    const e: LogEntry = { ts: Date.now(), text, kind, icon };
-    this.entries.push(e);
-    if (this.entries.length > 60) this.entries.shift();
+    const now = Date.now();
+    const last = this.entries[this.entries.length - 1];
+    let e: LogEntry;
+    if (last && last.text === text && last.kind === kind && now - last.ts < 10_000) {
+      // the same message again (e.g. repeated server errors): count it instead of flooding the log
+      e = last;
+      e.count++;
+      e.ts = now;
+    } else {
+      e = { ts: now, text, kind, icon, count: 1 };
+      this.entries.push(e);
+      if (this.entries.length > 60) this.entries.shift();
+    }
     this.tickTime.textContent = fmtClock(e.ts);
-    this.tickText.textContent = text;
+    this.tickText.textContent = e.count > 1 ? `${text} (×${e.count})` : text;
     this.tickText.className = `ticker-text ${kind === 'info' ? '' : kind}`;
     void this.tickText.offsetWidth;
     this.tickText.classList.add('fresh');
@@ -719,8 +814,9 @@ class BottomBar {
     for (const e of [...this.entries].reverse()) {
       list.appendChild(h('div', { class: ['event-row', e.kind] },
         h('span', { class: 'ticker-time' }, fmtClock(e.ts)),
-        e.icon ? iconEl(e.icon) : iconEl(miscIcon('morale', 16)),
-        h('span', { class: `ticker-text ${e.kind === 'info' ? '' : e.kind}` }, e.text)));
+        h('span', { class: 'event-ico' }, iconEl(e.icon ?? miscIcon('scroll', 16))),
+        h('span', { class: `ticker-text ${e.kind === 'info' ? '' : e.kind}` }, e.text),
+        e.count > 1 ? h('span', { class: 'chip event-count' }, `×${e.count}`) : null));
     }
   }
 
@@ -809,7 +905,7 @@ class Toasts {
 }
 
 function defaultToastIcon(kind: Kind): HTMLCanvasElement {
-  return miscIcon(kind === 'good' ? 'xp' : kind === 'bad' ? 'damage' : 'morale', 22);
+  return miscIcon(kind === 'good' ? 'xp' : kind === 'bad' ? 'damage' : 'scroll', 22);
 }
 
 /** Toast for a structured game event (null = log it in the ticker only). */

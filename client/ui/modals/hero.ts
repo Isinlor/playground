@@ -1,11 +1,12 @@
 // Hero screen (owner: agent "ui-modals"): portrait, level & experience, primary stats with artifact
 // bonuses, mana / movement / morale / luck, secondary skills, army, equipment paper doll and backpack,
 // spellbook, pending level-ups, locate and dismiss. Other players' heroes show public information.
-import type { ArtifactSlot, Hero, HeroPublic, PrimaryStat } from '../../../shared/types';
+import type { ArtifactSlot, Hero, HeroPublic, PrimaryStat, SpellId } from '../../../shared/types';
 import { ARTIFACT_SLOTS, PRIMARY_STATS } from '../../../shared/types';
 import { getArtifact } from '../../../shared/data/artifacts';
 import { FACTIONS, HERO_CLASSES } from '../../../shared/data/factions';
 import { SKILLS, SKILL_LEVEL_NAMES, skillDescription } from '../../../shared/data/skills';
+import { getSpell } from '../../../shared/data/spells';
 import { BACKPACK_MAX, MAX_LEVEL, MAX_SKILLS, playerColor } from '../../../shared/constants';
 import {
   heroArtifactBonus, heroLuck, heroManaRegen, heroMaxMana, heroMaxMovement, heroMorale, heroTotalStats, xpForLevel,
@@ -13,12 +14,12 @@ import {
 import { armyValue } from '../../../shared/data/creatures';
 import { isFullHero } from '../../store';
 import { button, fmtNum, fmtShort, h, meter, sectionTitle, tip } from '../dom';
-import { artifactIcon, factionCrest, iconEl, miscIcon, skillIcon, statIcon } from '../icons';
+import { artifactIcon, factionCrest, iconEl, miscIcon, skillIcon, spellIcon, statIcon } from '../icons';
 import { dollSilhouette } from './art';
 import { isFriendlyHero, playerName, type ModalContext } from './context';
 import type { Modal } from './manager';
 import { ArmyTransfer, type ArmyRowSpec } from './transfer';
-import { armySlot, canvasImg, colorSwatch, dpr, portraitImg, signed } from './widgets';
+import { armySlot, canvasImg, colorSwatch, dpr, portraitImg, roman, signed, strengthEstimate } from './widgets';
 import { openCreatureInfo } from './creature';
 
 const STAT_LABEL: Record<PrimaryStat, string> = { attack: 'Attack', defense: 'Defense', power: 'Power', knowledge: 'Knowledge' };
@@ -45,17 +46,31 @@ export function openHeroScreen(ctx: ModalContext, heroId: string): void {
     id: 'hero-screen',
     size: 'lg',
     className: 'modal-hero',
-    title: () => ctx.store.hero(st.heroId)?.name ?? 'Hero',
+    title: () => heroTitle(ctx, st.heroId),
     events: ['sync', 'you'],
     alive: () => !!ctx.store.hero(st.heroId),
     signature: () => JSON.stringify([ctx.store.hero(st.heroId), ctx.store.myHeroes().map((x) => x.id), ctx.store.myTowns().length]),
     render: (body, m) => {
       const hero = ctx.store.hero(st.heroId);
       if (!hero) return;
-      if (isFullHero(hero) && hero.owner === ctx.store.playerId) renderOwnHero(ctx, st, hero, body, m);
+      const own = isFullHero(hero) && hero.owner === ctx.store.playerId;
+      m.dialog.classList.toggle('is-public', !own);
+      if (own) renderOwnHero(ctx, st, hero, body, m);
       else renderPublicHero(ctx, hero, body);
     },
   });
+}
+
+/** Dialog title: "Hero" / "Hero 2 of 3" for own heroes (the name is shown large inside), otherwise whose. */
+function heroTitle(ctx: ModalContext, heroId: string): string {
+  const hero = ctx.store.hero(heroId);
+  if (!hero) return 'Hero';
+  if (hero.owner === ctx.store.playerId) {
+    const mine = ctx.store.myHeroes();
+    const idx = mine.findIndex((x) => x.id === heroId);
+    return mine.length > 1 && idx >= 0 ? `Hero ${idx + 1} of ${mine.length}` : 'Hero';
+  }
+  return ctx.store.isAlly(hero.owner) ? 'Allied Hero' : 'Foreign Hero';
 }
 
 // ----- own hero ----------------------------------------------------------------------------------------------
@@ -144,7 +159,8 @@ function renderOwnHero(ctx: ModalContext, st: HeroState, hero: Hero, body: HTMLE
     top, stats, vitals,
     sectionTitle('Skills'), skills,
     sectionTitle('Army'), army,
-    h('p', { class: 'hero-army-hint' }, 'Click a stack for details · drag a stack onto another slot to rearrange'));
+    h('p', { class: 'hero-army-hint' }, 'Click a stack for details · drag a stack onto another slot to rearrange'),
+    sectionTitle(`Spells (${hero.spells.length})`), spellStrip(ctx, hero));
   const right = h('div', { class: 'hero-col-gear' }, sectionTitle('Equipment'), paperDoll(ctx, hero), sectionTitle(`Backpack (${hero.backpack.length}/${BACKPACK_MAX})`), backpack(ctx, hero));
 
   const keepsHero = mine.length > 1 || ctx.store.myTowns().length > 0;
@@ -164,6 +180,35 @@ function renderOwnHero(ctx: ModalContext, st: HeroState, hero: Hero, body: HTMLE
     }));
   body.appendChild(h('div', { class: 'hero-layout' }, left, right));
   body.appendChild(actions);
+}
+
+/** Known spells as small icons (by circle, then name); any click opens the spellbook. */
+function spellStrip(ctx: ModalContext, hero: Hero): HTMLElement {
+  const known: { id: SpellId; level: number; name: string; mana: number; description: string }[] = [];
+  for (const id of hero.spells) {
+    try {
+      const d = getSpell(id);
+      known.push({ id, level: d.level, name: d.name, mana: d.mana, description: d.description });
+    } catch {
+      /* unknown spell id: skip */
+    }
+  }
+  known.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  const strip = h('div', { class: 'hero-spells', id: 'hero-spells' });
+  if (!known.length) {
+    strip.appendChild(h('span', { class: 'hero-spells-empty' },
+      hero.spells.length ? 'Unknown spells.' : 'No spells known yet. Mage guilds and wayside shrines teach them.'));
+    return strip;
+  }
+  for (const s of known) {
+    strip.appendChild(tip(h('button', {
+      type: 'button', class: 'hero-spell', dataset: { spell: s.id, key: `hero-spell-${s.id}` },
+      attrs: { 'aria-label': `${s.name}, ${s.mana} mana. Open the spellbook` },
+      onClick: () => ctx.bridge.openSpellbook(hero.id, 'adventure'),
+    }, iconEl(spellIcon(s.id, 36), 'hero-spell-icon')),
+    () => h('div', { class: 'tip-spell' }, h('b', s.name), h('div', { class: 'tip-sub' }, `Circle ${roman(s.level)} · ${s.mana} mana`), h('div', s.description))));
+  }
+  return strip;
 }
 
 async function dismiss(ctx: ModalContext, hero: Hero): Promise<void> {
@@ -276,13 +321,18 @@ function renderPublicHero(ctx: ModalContext, hero: Hero | HeroPublic, body: HTML
       onInfo: s ? () => openCreatureInfo(ctx, s.creature, { count: s.count, exact: friendly }) : undefined,
     }));
   });
+  const sel = ctx.store.selectedHero();
+  const est = !friendly && sel ? strengthEstimate(armyValue(hero.army), armyValue(sel.army)) : null;
   body.appendChild(h('div', { class: 'hero-public' },
     h('div', { class: 'hero-top' },
       h('div', { class: 'hero-portrait-frame' }, portraitImg(hero, 132, 'hero-portrait')),
       h('div', { class: 'hero-ident' },
         h('h3', { class: 'hero-name' }, hero.name),
         h('div', { class: 'hero-class' }, iconEl(factionCrest(hero.faction, 20), 'hero-crest'), `Level ${hero.level} ${cls?.name ?? hero.heroClass}`),
-        h('div', { class: 'hero-owner' }, colorSwatch(color.main, color.dark), playerName(ctx, hero.owner), friendly && hero.owner !== ctx.store.playerId ? h('span', { class: 'ally-tag' }, 'Ally') : null))),
+        h('div', { class: 'hero-owner' }, colorSwatch(color.main, color.dark), playerName(ctx, hero.owner), friendly && hero.owner !== ctx.store.playerId ? h('span', { class: 'ally-tag' }, 'Ally') : null),
+        est && sel ? h('div', { class: 'hero-threat' }, h('span', { class: 'hero-threat-label' }, `Threat to ${sel.name}`),
+          h('span', { class: ['threat', `threat-${est.level}`] }, est.label)) : null,
+        hero.inBattle ? h('div', { class: 'hero-loc' }, 'Currently in battle.') : null)),
     sectionTitle('Army'), slots,
     h('p', { class: 'hero-army-hint' }, friendly ? 'An allied hero.' : 'Scouts can only estimate the size of a foreign army.')));
 }

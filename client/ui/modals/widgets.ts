@@ -38,16 +38,102 @@ export function dpr(css: number): number {
   return Math.round(css * Math.min(2, Math.max(1, window.devicePixelRatio || 1)));
 }
 
-/** Creature idle sprite as an <img> whose box is `box` CSS px square (feet at the bottom). */
+/** Creature idle sprite as an <img> whose box is `box` CSS px square (feet at the bottom). Small creatures are
+ *  zoomed so every figure fills its frame similarly (see fittedSprite). */
 export function creatureImg(id: CreatureId, box: number, cls = 'creature-img', facing: 1 | -1 = 1): HTMLImageElement {
   let canvas: HTMLCanvasElement;
   try {
-    canvas = creatureSprite(id, dpr(box) / 1.6, facing);
+    canvas = fittedSprite(id, dpr(box), facing);
   } catch {
     canvas = document.createElement('canvas');
   }
   const img = canvasImg(canvas, cls, getCreatureSafe(id)?.name ?? '', box);
   return img;
+}
+
+interface Bounds { x0: number; y0: number; x1: number; y1: number }
+const boundsCache = new WeakMap<HTMLCanvasElement, Bounds | null>();
+const fitCache = new Map<string, HTMLCanvasElement>();
+
+let scratch: CanvasRenderingContext2D | null = null;
+
+/** RGBA pixels of a canvas, read through one reusable scratch canvas created with `willReadFrequently`
+ *  (reading the art canvases themselves would make the browser keep them on the CPU and warn). */
+export function readPixels(src: HTMLCanvasElement): Uint8ClampedArray | null {
+  const w = src.width, hh = src.height;
+  if (!w || !hh) return null;
+  try {
+    if (!scratch) scratch = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    if (!scratch) return null;
+    const c = scratch.canvas;
+    if (c.width < w || c.height < hh) {
+      c.width = Math.max(c.width, w);
+      c.height = Math.max(c.height, hh);
+    }
+    scratch.clearRect(0, 0, w, hh);
+    scratch.drawImage(src, 0, 0);
+    return scratch.getImageData(0, 0, w, hh).data;
+  } catch {
+    return null;
+  }
+}
+
+/** Bounding box of the visible pixels of a canvas (null when fully transparent). */
+function alphaBounds(c: HTMLCanvasElement): Bounds | null {
+  if (boundsCache.has(c)) return boundsCache.get(c) ?? null;
+  let out: Bounds | null = null;
+  try {
+    const w = c.width, hh = c.height;
+    const data = readPixels(c);
+    if (data) {
+      let x0 = w, y0 = hh, x1 = -1, y1 = -1;
+      for (let y = 0; y < hh; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] > 40) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 >= 0) out = { x0, y0, x1: x1 + 1, y1: y1 + 1 };
+    }
+  } catch {
+    out = null;
+  }
+  boundsCache.set(c, out);
+  return out;
+}
+
+/** A `px`-square canvas with the creature's idle figure standing on the bottom edge, zoomed (up to 1.9x) so
+ *  that it fills ~90% of the height without being cut at the sides. The renderer draws figures in proportion
+ *  to their art scale (a militiaman is about half the square, a colossus fills it), which reads well on the
+ *  battlefield but leaves small creatures lost in a slot. */
+function fittedSprite(id: CreatureId, px: number, facing: 1 | -1): HTMLCanvasElement {
+  const key = `${id}|${px}|${facing}`;
+  const hit = fitCache.get(key);
+  if (hit) return hit;
+  const base = creatureSprite(id, px / 1.6, facing);
+  const b = alphaBounds(base);
+  const side = base.width;
+  let z = 1;
+  if (b) {
+    const half = Math.max(side / 2 - b.x0, b.x1 - side / 2, 1);
+    z = Math.min(1.9, (0.9 * side) / Math.max(1, side - b.y0), (0.49 * side) / half);
+  }
+  let out = base;
+  if (z > 1.04) {
+    const big = creatureSprite(id, Math.round(px * z) / 1.6, facing);
+    out = document.createElement('canvas');
+    out.width = out.height = side;
+    const g = out.getContext('2d');
+    // keep the feet on the bottom edge and the figure centred
+    g?.drawImage(big, Math.round((side - big.width) / 2), side - big.height);
+  }
+  if (fitCache.size > 400) fitCache.clear();
+  fitCache.set(key, out);
+  return out;
 }
 
 /** Hero portrait as an <img> (`box` CSS px square). */
@@ -278,6 +364,11 @@ export function colorSwatch(main: string, dark: string, title?: string): HTMLEle
     el.setAttribute('aria-label', title);
   }
   return el;
+}
+
+/** Dim " (you)" marker after the player's own name (omitted when the name already reads "You"). */
+export function youTag(name: string | null | undefined): HTMLElement | null {
+  return (name ?? '').trim().toLowerCase() === 'you' ? null : h('span', { class: 'you-tag' }, ' (you)');
 }
 
 /** Empty-state message box. */

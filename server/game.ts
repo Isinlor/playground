@@ -86,6 +86,19 @@ function dispatch(ctx: CoreContext, playerId: string, msg: C2S): void {
 }
 
 export function createGame(ctx: CoreContext): GameApi {
+  /**
+   * Runs a helper called by another module (battle results, social, ...). Helpers never throw into the
+   * caller: a failure is logged, so e.g. a battle can still finish its cleanup.
+   */
+  const helper = (what: string, fn: () => void): void => {
+    try {
+      fn();
+    } catch (e) {
+      ctx.core.log.error(`game.${what} failed`, e);
+    } finally {
+      ctx.markDirty();
+    }
+  };
   return {
     handle(playerId: string, msg: C2S): void {
       try {
@@ -112,25 +125,30 @@ export function createGame(ctx: CoreContext): GameApi {
       sendInitialState(ctx, playerId);
     },
     grantXp(heroId: string, xp: number): void {
-      grantXp(ctx, heroId, xp);
+      helper('grantXp', () => grantXp(ctx, heroId, xp));
     },
     respawnDefeatedHero(heroId: string, keepArmy?: boolean): void {
-      respawnDefeatedHero(ctx, heroId, keepArmy === true);
+      helper('respawnDefeatedHero', () => respawnDefeatedHero(ctx, heroId, keepArmy === true));
     },
     captureTown(townId: string, playerId: string, heroId: string | null): void {
-      captureTown(ctx, townId, playerId, heroId);
+      helper('captureTown', () => captureTown(ctx, townId, playerId, heroId));
     },
     removeObject(objId: string): void {
-      removeObject(ctx, objId);
+      helper('removeObject', () => removeObject(ctx, objId));
     },
     emitEvent(playerId: string, event: GameEvent): void {
-      emitEvent(ctx, playerId, event);
+      helper('emitEvent', () => emitEvent(ctx, playerId, event));
     },
     announce(text: string): void {
-      announce(ctx, text);
+      helper('announce', () => announce(ctx, text));
     },
     interact(heroId: string): void {
-      interactAtHero(ctx, heroId);
+      helper('interact', () => {
+        const hero = getOwn(ctx.world.heroes, heroId);
+        // Interactions never run for a hero in battle: the battle manager must clear inBattle first.
+        if (hero && hero.inBattle !== null) ctx.core.log.warn(`game.interact(${heroId}) ignored: the hero is still in battle ${hero.inBattle}`);
+        interactAtHero(ctx, heroId);
+      });
     },
   };
 }

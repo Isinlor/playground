@@ -20,13 +20,15 @@
 //               .town-build-btn[data-building=<id>][data-state=built|ready|today|locked|short] -> confirm -> {t:'build'}
 //               .recruit-card[data-creature]  .recruit-btn[data-creature=<id>]  #recruit-to-hero  #recruit-to-garrison
 //               .amount-picker (.amt-range .amt-num .amt-max)  .hire-btn[data-offer=0|1]  #town-market-btn  #town-hero-btn
-//               #town-garrison-row  #town-visitor-row  #town-visitor-portrait  .guild-spell[data-spell]
+//               #town-garrison-row  #town-visitor-row  #town-visitor-portrait  #town-treasury  .guild-spell[data-spell]
+//               .tavern-talk (gossip panel)  .modal-town.is-public (non-owner view)
 // Army slots    .army-slot[data-army=hero|garrison][data-army-id][data-slot=0..6] (.is-selected .is-empty .is-target)
 //               click = select, click another slot = move/merge/swap, Shift+click = split (count prompt),
 //               drag & drop = move, right-click = creature card · .transfer-hint
 // Creature card #creature-info
 // Hero          #hero-screen  #hero-prev #hero-next  .stat-tile[data-stat]  .skill-tile[data-skill]
 //               .doll-slot[data-slot=<artifact slot>] (click = unequip)  .pack-cell[data-index] (click = equip)
+//               #hero-spells .hero-spell[data-spell] (click = spellbook)
 //               #hero-spellbook-btn  #hero-levelup-btn  #hero-town-btn  #hero-locate-btn  #hero-dismiss-btn
 // Exchange      #exchange-dialog  #exchange-done
 // Dwelling      #dwelling-dialog  #dwelling-recruit-btn  #dwelling-close

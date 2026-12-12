@@ -4,7 +4,9 @@ import { MAX_MESSAGE_BYTES } from '../../shared/protocol';
 import { START_RESOURCES } from '../../shared/constants';
 import type { Hero } from '../../shared/types';
 import { tokenDigest } from '../../server/auth';
-import { KICK_CLOSE_CODE } from '../../server/session';
+import {
+  KICK_CLOSE_CODE, MAX_REGISTRATIONS_PER_HOUR, REGISTRATION_LIMIT_TEXT, clientAddress, isLoopback,
+} from '../../server/session';
 import { TEST_PASSWORD, TestClient, firstHero, sleep, startTestServer, uniqueName, type TestServer } from './helpers';
 
 let srv: TestServer;
@@ -17,7 +19,8 @@ async function client(): Promise<TestClient> {
 }
 
 beforeAll(async () => {
-  srv = await startTestServer();
+  // Many registrations share this server: a 128x128 world has 21 start sites (a 64x64 one only 6).
+  srv = await startTestServer({ mapSize: 128 });
 });
 
 afterEach(async () => {
@@ -46,7 +49,7 @@ describe('registration', () => {
 
     expect(init.you.id).toBe(auth.playerId);
     expect(init.you.resources).toEqual(START_RESOURCES);
-    expect(init.map.width).toBe(64);
+    expect(init.map.width).toBe(srv.ctx.world.map.width);
     expect(init.config).toMatchObject({ dayLengthMs: srv.ctx.config.dayLengthMs, maxHeroes: srv.ctx.config.maxHeroes, heroCost: srv.ctx.config.heroCost });
     expect(you.you.online).toBe(true);
 
@@ -169,6 +172,8 @@ describe('login, resume and logout', () => {
     await b.resume(reg.token);
     const kickNotice = await a.next('notice');
     expect(kickNotice.kind).toBe('bad');
+    // authError makes the old client drop its token, so its auto-reconnect cannot kick the new one back.
+    expect((await a.next('authError')).error).toMatch(/another window/);
     const closed = await a.closed;
     expect(closed.code).toBe(KICK_CLOSE_CODE);
     expect(srv.ctx.hub.isOnline(reg.playerId)).toBe(true);
@@ -220,7 +225,7 @@ describe('message validation', () => {
       [{ t: 'move', heroId: hero.id, y: 2 }, /missing x/],
       [{ t: 'move', heroId: 7, x: 1, y: 2 }, /bad heroId/],
       [{ t: 'move', heroId: hero.id, x: -1, y: 2 }, /Invalid target tile/],
-      [{ t: 'move', heroId: hero.id, x: 64, y: 2 }, /Invalid target tile/],
+      [{ t: 'move', heroId: hero.id, x: srv.ctx.world.map.width, y: 2 }, /Invalid target tile/],
       [{ t: 'move', heroId: '__proto__', x: 1, y: 2 }, /Unknown hero/],
       [{ t: 'move', heroId: 'constructor', x: 1, y: 2 }, /Unknown hero/],
       [{ t: 'build', townId: 'toString', building: 'market' }, /Unknown town/],
@@ -295,6 +300,48 @@ describe('world capacity', () => {
     } finally {
       await Promise.all(local.map((c) => c.close()));
       await small.close();
+    }
+  });
+});
+
+describe('client addresses and the registration limit', () => {
+  it('believes X-Forwarded-For only from a local reverse proxy', () => {
+    const req = (peer: string | undefined, xff?: string): Parameters<typeof clientAddress>[0] => ({
+      socket: { remoteAddress: peer },
+      headers: xff === undefined ? {} : { 'x-forwarded-for': xff },
+    });
+    expect(clientAddress(req('198.51.100.7', '203.0.113.1'))).toBe('198.51.100.7');
+    expect(clientAddress(req('127.0.0.1', '203.0.113.1, 10.0.0.1'))).toBe('203.0.113.1');
+    expect(clientAddress(req('::ffff:127.0.0.1', '203.0.113.2'))).toBe('203.0.113.2');
+    expect(clientAddress(req('::1', ' '))).toBe('::1');
+    expect(clientAddress(req('127.0.0.1'))).toBe('127.0.0.1');
+    expect(clientAddress(req(undefined))).toBe('unknown');
+    expect(isLoopback('127.0.0.1') && isLoopback('::1') && !isLoopback('10.0.0.1')).toBe(true);
+  });
+
+  it(`accepts at most ${MAX_REGISTRATIONS_PER_HOUR} new accounts per address and hour`, async () => {
+    const big = await startTestServer({ mapSize: 128 });
+    const local: TestClient[] = [];
+    try {
+      const viaProxy = async (ip: string): Promise<TestClient> => {
+        const c = await TestClient.connect(big.url, { 'X-Forwarded-For': ip });
+        local.push(c);
+        return c;
+      };
+      for (let i = 0; i < MAX_REGISTRATIONS_PER_HOUR; i++) await (await viaProxy('203.0.113.9')).register(uniqueName('lim'));
+      const extra = await viaProxy('203.0.113.9');
+      const accounts = Object.keys(big.ctx.accounts).length;
+      extra.send({ t: 'register', name: uniqueName('lim'), password: TEST_PASSWORD, faction: 'dominion' });
+      expect((await extra.next('authError')).error).toBe(REGISTRATION_LIMIT_TEXT);
+      expect(Object.keys(big.ctx.accounts).length).toBe(accounts);
+      // Other addresses and direct local connections are not affected.
+      await (await viaProxy('203.0.113.10')).register(uniqueName('lim'));
+      const direct = await TestClient.connect(big.url);
+      local.push(direct);
+      await direct.register(uniqueName('lim'));
+    } finally {
+      await Promise.all(local.map((c) => c.close()));
+      await big.close();
     }
   });
 });

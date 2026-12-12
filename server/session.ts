@@ -13,6 +13,9 @@
 // Every message is size-limited, JSON-parsed, shape-validated against a per-type schema (unknown fields
 // are dropped) and rate-limited (token bucket 30/s, burst 60). Every handler runs inside try/catch: a
 // failure answers {t:'error'} and never takes the process down.
+// New accounts are limited per client address (MAX_REGISTRATIONS_PER_HOUR; loopback is exempt) so one
+// person cannot claim every start site. The client address is the socket peer; X-Forwarded-For is only
+// believed from a reverse proxy on the same machine.
 // =============================================================================
 import type { IncomingMessage } from 'node:http';
 import type { RawData, WebSocket } from 'ws';
@@ -29,6 +32,7 @@ export const RATE_PER_SECOND = 30;
 export const RATE_BURST = 60;
 /** Close code sent to a connection replaced by a newer connection of the same player. */
 export const KICK_CLOSE_CODE = 4000;
+export const KICK_TEXT = 'Your account was opened in another window. This session has been closed.';
 /** Close code for protocol abuse (flooding, repeated failed logins). */
 export const POLICY_CLOSE_CODE = 1008;
 const MAX_AUTH_FAILURES = 10;
@@ -37,6 +41,28 @@ const MAX_RATE_VIOLATIONS = 600;
 /** A client that does not read its socket is dropped once this much output is queued. */
 const MAX_BUFFERED_BYTES = 8 * 1024 * 1024;
 const WS_OPEN = 1;
+/** New accounts accepted per client address and hour (loopback addresses are not limited). */
+export const MAX_REGISTRATIONS_PER_HOUR = 10;
+const REGISTRATION_WINDOW_MS = 3600_000;
+export const REGISTRATION_LIMIT_TEXT = 'Too many new accounts from your address. Please try again later.';
+
+export function isLoopback(addr: string): boolean {
+  return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
+}
+
+/**
+ * The client's address: the socket peer. X-Forwarded-For is only believed when the peer is a reverse
+ * proxy on this machine (loopback); from anyone else it could be an arbitrary, spoofed value.
+ */
+export function clientAddress(req: Pick<IncomingMessage, 'headers'> & { socket: { remoteAddress?: string } }): string {
+  const peer = req.socket.remoteAddress ?? 'unknown';
+  const forwarded = req.headers['x-forwarded-for'];
+  if (isLoopback(peer) && typeof forwarded === 'string') {
+    const first = forwarded.split(',')[0].trim();
+    if (first !== '' && first.length <= 64) return first;
+  }
+  return peer;
+}
 
 export interface ClientConnection {
   readonly id: number;
@@ -136,6 +162,8 @@ function cleanBattleAction(v: unknown): Record<string, unknown> | null {
     if (hasOwn(v, key)) {
       const x = v[key];
       if (typeof x === 'number' || typeof x === 'boolean' || (typeof x === 'string' && x.length <= 32)) out[key] = x;
+      // A spell's target is a hex ({type:'cast', spell, target: Hex}, shared/types.ts).
+      else if (key === 'target' && isRecord(x) && typeof x.c === 'number' && typeof x.r === 'number') out[key] = { c: x.c, r: x.r };
       else return null;
     }
   }
@@ -204,6 +232,27 @@ export function createHub(ctx: CoreContext): HubImpl {
   const connections = new Set<ClientConnection>();
   const byPlayer = new Map<string, ClientConnection>();
   let nextConnId = 1;
+  /** Client address -> times of recent registrations (sliding one-hour window). */
+  const registrations = new Map<string, number[]>();
+
+  function recentRegistrations(remote: string, now: number): number[] {
+    const recent = (registrations.get(remote) ?? []).filter((t) => now - t < REGISTRATION_WINDOW_MS);
+    if (recent.length > 0) registrations.set(remote, recent);
+    else registrations.delete(remote);
+    return recent;
+  }
+
+  function registrationAllowed(remote: string, now: number): boolean {
+    return isLoopback(remote) || recentRegistrations(remote, now).length < MAX_REGISTRATIONS_PER_HOUR;
+  }
+
+  function noteRegistration(remote: string, now: number): void {
+    if (isLoopback(remote)) return;
+    registrations.set(remote, [...recentRegistrations(remote, now), now]);
+    if (registrations.size > 10_000) {
+      for (const key of [...registrations.keys()]) recentRegistrations(key, now);
+    }
+  }
   const log = (): CoreContext['core']['log'] => ctx.core.log;
 
   function sendRaw(conn: ClientConnection, data: string): void {
@@ -296,11 +345,18 @@ export function createHub(ctx: CoreContext): HubImpl {
     return null;
   }
 
+  /**
+   * Closes a connection replaced by a newer one of the same player. Besides the notice it gets an
+   * `authError`: the client then forgets its stored token, so its automatic reconnect does not resume
+   * the session and kick the new connection in turn (two tabs kicking each other forever).
+   */
   function kick(old: ClientConnection): void {
     old.playerId = null;
     old.accountId = null;
     old.token = null;
-    send(old, { t: 'notice', kind: 'bad', text: 'Your account was opened in another window. This session has been closed.' });
+    old.view = newConnectionView();
+    send(old, { t: 'notice', kind: 'bad', text: KICK_TEXT });
+    send(old, { t: 'authError', error: KICK_TEXT });
     old.ws.close(KICK_CLOSE_CODE, 'Session replaced');
   }
 
@@ -338,6 +394,9 @@ export function createHub(ctx: CoreContext): HubImpl {
     if (!isFaction(msg.faction)) return authError(conn, 'Unknown faction');
     if (ctx.core.accounts.nameTaken(name)) return authError(conn, 'That name is already taken');
     if (freeStartSites() === 0) return authError(conn, 'The world is full');
+    if (!registrationAllowed(conn.remote, Date.now())) return authError(conn, REGISTRATION_LIMIT_TEXT);
+    // Counted before the asynchronous hash, so parallel connections cannot slip past the limit.
+    noteRegistration(conn.remote, Date.now());
     const { salt, hash } = await hashPassword(msg.password);
     if (conn.closed || conn.playerId !== null) return;
     // Re-check after the asynchronous hash: another connection may have registered the name meanwhile.
@@ -350,7 +409,7 @@ export function createHub(ctx: CoreContext): HubImpl {
     }
     ctx.core.accounts.setPlayer(account, res.player.id);
     const token = ctx.core.accounts.issueToken(account);
-    log().info(`registered ${name} (${account.id}) as ${res.player.id}`);
+    log().info(`registered ${name} (${account.id}) as ${res.player.id} from ${conn.remote}`);
     completeAuth(conn, account, token);
   }
 
@@ -462,8 +521,7 @@ export function createHub(ctx: CoreContext): HubImpl {
 
   function handleConnection(ws: WebSocket, req: IncomingMessage): void {
     const now = Date.now();
-    const forwarded = req.headers['x-forwarded-for'];
-    const remote = (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) || req.socket.remoteAddress || 'unknown';
+    const remote = clientAddress(req);
     const conn: ClientConnection = {
       id: nextConnId++,
       ws,

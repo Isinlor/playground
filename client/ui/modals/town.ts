@@ -2,17 +2,18 @@
 // marketplace shortcut, and the garrison / visiting-hero army rows with transfers.
 // Non-owners see public information only (owner, faction, fortifications, garrison estimate).
 import type { BuildingId, CreatureId, Hero, Resources, TownObj } from '../../../shared/types';
+import { RESOURCE_IDS } from '../../../shared/types';
 import { BUILDINGS, BUILDING_ORDER, buildingName } from '../../../shared/data/buildings';
 import { FACTIONS, HERO_CLASSES } from '../../../shared/data/factions';
 import { getSpell } from '../../../shared/data/spells';
 import { SKILLS, SKILL_LEVEL_NAMES } from '../../../shared/data/skills';
 import { FORT_DEFENSE_BONUS, FORT_GROWTH_MULT, HALL_INCOME, HERO_COST, MAX_HEROES, RESOURCE_NAMES, playerColor } from '../../../shared/constants';
 import {
-  addToArmy, availableGuildSpells, canBuild, canLearnSpell, cloneArmy, dwellingTier, emptyArmy, maxAffordable,
-  recruitCost, townLevel, weeklyGrowth,
+  addToArmy, availableGuildSpells, canBuild, canLearnSpell, cloneArmy, dailyIncome, dayOfWeek, dwellingTier, emptyArmy,
+  maxAffordable, recruitCost, townLevel, weekOfDay, weeklyGrowth,
 } from '../../../shared/rules';
 import { buildingIcon, townPanorama } from '../../render/town';
-import { button, costView, fmtNum, h, tabs, tip, type Child } from '../dom';
+import { button, costView, fmtNum, fmtShort, h, tabs, tip, type Child } from '../dom';
 import { factionCrest, iconEl, resourceIcon, skillIcon, spellIcon, statIcon } from '../icons';
 import { playerName, townById, visitingHero, type ModalContext } from './context';
 import type { Modal } from './manager';
@@ -80,6 +81,8 @@ function renderTown(ctx: ModalContext, st: TownState, body: HTMLElement, modal: 
   const town = townById(ctx, st.townId);
   if (!town) return;
   const own = town.owner === ctx.store.playerId;
+  // the public view is short: let the dialog shrink to its content instead of the full town height
+  modal.dialog.classList.toggle('is-public', !own);
   body.appendChild(townHeader(ctx, town, own));
   if (!own) {
     body.appendChild(publicView(ctx, town));
@@ -291,7 +294,7 @@ function recruitCard(ctx: ModalContext, st: TownState, town: TownObj, tier: numb
   }, { variant: 'primary', class: 'recruit-btn', dataset: { creature: cid, key: `recruit-${cid}` } });
   const update = (n: number) => {
     st.counts.set(cid, n);
-    total.replaceChildren(costView(recruitCost(cid, Math.max(1, n)), res, { iconSize: 16 }));
+    total.replaceChildren(n > 0 ? costView(recruitCost(cid, n), res, { iconSize: 16 }) : h('span', { class: 'rc-total-none' }, '—'));
     recruitBtn.disabled = n < 1;
     const label = recruitBtn.querySelector('.btn-label');
     if (label) label.textContent = n > 0 ? `Recruit ${fmtNum(n)}` : 'Recruit';
@@ -363,7 +366,43 @@ function tavernTab(ctx: ModalContext, town: TownObj, res: Resources): HTMLElemen
         reason ? h('div', { class: 'offer-note' }, reason) : null)));
   });
   wrap.appendChild(grid);
+  wrap.appendChild(tavernTalk(ctx, town));
   return wrap;
+}
+
+/** Hints dressed up as tavern gossip; picked by the day number so they do not flicker on re-render. */
+const GOSSIP: string[] = [
+  'An old sergeant swears that a town behind stout walls breeds recruits faster and fights harder.',
+  'A grizzled prospector claims an unguarded mine pays its new owner every single day.',
+  'A hooded scholar insists the upper floors of a mage guild hold spells of the second and third circle.',
+  'Pilgrims speak of wayside shrines where a wise hero may learn a spell for free.',
+  'A carter grumbles that heroes march farther over roads than through swamp or snow.',
+  'A minstrel sings that in battle the swiftest creatures always strike first.',
+  'A tired courier warns that unspent movement is lost when a new day dawns.',
+  'Merchants mutter that every marketplace you own sweetens the rates of the next trade.',
+];
+
+function tavernTalk(ctx: ModalContext, town: TownObj): HTMLElement {
+  const lines: Child[] = [];
+  const day = ctx.store.time?.day ?? 1;
+  const left = 7 - dayOfWeek(day);
+  lines.push(left === 0
+    ? 'The innkeeper airs the guest rooms: new travellers arrive tomorrow, with the new week.'
+    : `New travellers are expected at the start of week ${weekOfDay(day) + 1}, in ${left} ${left === 1 ? 'day' : 'days'}.`);
+  const top = ctx.store.leaderboard[0];
+  if (top) {
+    lines.push(top.playerId === ctx.store.playerId
+      ? `Mugs are raised to your name: you lead the Hall of Renown with ${fmtNum(top.score)} renown.`
+      : `Folk say ${top.name} is the mightiest lord in Aethra, with ${fmtNum(top.score)} renown.`);
+  }
+  const offers = ctx.store.orders.filter((o) => o.seller !== ctx.store.playerId).length;
+  if (offers && town.buildings.includes('market')) {
+    lines.push(`Traders whisper of ${offers} open ${offers === 1 ? 'offer' : 'offers'} at the Trading Post.`);
+  }
+  lines.push(GOSSIP[day % GOSSIP.length], GOSSIP[(day + 3) % GOSSIP.length]);
+  return h('section', { class: 'tavern-talk', attrs: { 'aria-label': 'Tavern talk' } },
+    h('div', { class: 'tavern-talk-title' }, 'Overheard at the bar'),
+    h('ul', lines.map((l) => h('li', l))));
 }
 
 // ----- mage guild --------------------------------------------------------------------------------------------
@@ -424,9 +463,31 @@ function armySection(ctx: ModalContext, st: TownState, town: TownObj, hero: Hero
       h('span', { class: 'army-lead-name' }, hero.name))
     : h('div', { class: 'army-lead is-empty' }, h('span', { class: 'army-lead-art' }), h('span', { class: 'army-lead-name' }, 'No visiting hero'));
   return h('div', { class: 'town-armies' },
-    h('div', { class: 'army-row', id: 'town-garrison-row' }, gLead, st.transfer.slots(gRow)),
-    h('div', { class: 'army-row', id: 'town-visitor-row' }, hLead, st.transfer.slots(hRow)),
-    st.transfer.hint());
+    h('div', { class: 'town-army-rows' },
+      h('div', { class: 'army-row', id: 'town-garrison-row' }, gLead, st.transfer.slots(gRow)),
+      h('div', { class: 'army-row', id: 'town-visitor-row' }, hLead, st.transfer.slots(hRow)),
+      st.transfer.hint()),
+    treasuryBox(ctx));
+}
+
+/** The lord's treasury and kingdom-wide daily income, beside the army rows. */
+function treasuryBox(ctx: ModalContext): HTMLElement {
+  const res = ctx.store.me?.resources ?? ZERO;
+  let income: Resources = ZERO;
+  try {
+    income = dailyIncome(ctx.store.playerId ?? '', ctx.store.objects.values(), ctx.store.myHeroes());
+  } catch {
+    income = ZERO;
+  }
+  return h('div', { class: 'town-treasury', id: 'town-treasury', attrs: { role: 'group', 'aria-label': 'Treasury' } },
+    h('div', { class: 'town-treasury-title' }, 'Treasury'),
+    h('div', { class: 'town-treasury-grid' }, RESOURCE_IDS.map((r) => {
+      const cell = h('div', { class: ['tt-cell', `tt-${r}`] },
+        iconEl(resourceIcon(r, r === 'gold' ? 22 : 18), 'tt-icon'),
+        h('span', { class: 'tt-amount' }, r === 'gold' ? fmtNum(res[r]) : fmtShort(res[r])),
+        income[r] ? h('span', { class: 'tt-income' }, `+${fmtShort(income[r])}`) : null);
+      return tip(cell, `${RESOURCE_NAMES[r]}: ${fmtNum(res[r])}${income[r] ? ` (+${fmtNum(income[r])} per day)` : ''}`);
+    })));
 }
 
 // ----- public view (not your town) ---------------------------------------------------------------------------

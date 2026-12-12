@@ -95,7 +95,7 @@ export function mountLogin(root: HTMLElement, store: Store, net: Net): { destroy
   const btnLogin = button('Enter the Realm', () => submit(), { id: 'btn-login', variant: 'primary', size: 'large' });
   const btnRegister = button('Found your Kingdom', () => submit(), { id: 'btn-register', variant: 'primary', size: 'large' });
   const errorEl = h('div', { id: 'login-error', attrs: { role: 'alert', 'aria-live': 'assertive' } });
-  const statusDot = h('span', { class: 'status-dot wait' });
+  const statusDot = h('span', { class: 'conn-dot wait' });
   const statusText = h('span', 'Connecting to the realm…');
   const statusEl = h('div', { id: 'login-status', class: 'login-status', attrs: { 'aria-live': 'polite' } }, statusDot, statusText);
 
@@ -185,7 +185,7 @@ export function mountLogin(root: HTMLElement, store: Store, net: Net): { destroy
 
   // connection status
   function setStatus(kind: 'ok' | 'bad' | 'wait', text: string): void {
-    statusDot.className = `status-dot ${kind}`;
+    statusDot.className = `conn-dot ${kind}`;
     statusText.textContent = text;
   }
   const refreshStatus = () => {
@@ -596,6 +596,7 @@ class LoginBackdrop {
     // the great castle on a crag at the left
     const cx = w * 0.24;
     this.castle(l, cx, ridgeY(mid, cx) + 3, h * 0.16, '#2e1c34', 'rgba(255,205,110,0.95)', rng, true);
+    this.mist(l, h * 0.8, h * 0.09, 'rgba(150,85,125,0.16)'); // low mist veils the foot of the castle crag
     const near = ridge(h * 0.97, h * 0.12, 2.2, 41);
     fillRidge(near, '#1c1022', '#0b0610', null, h * 0.75);
     // pine silhouettes framing the sides
@@ -651,15 +652,29 @@ class LoginBackdrop {
   /** Castle silhouette with towers, roofs, battlements and lit windows. */
   private castle(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, light: string, rng: Rng, big: boolean): void {
     ctx.save();
-    ctx.fillStyle = color;
-    // crag under the castle
-    ctx.beginPath();
-    ctx.moveTo(x - s * 1.5, y + s * 0.5);
-    ctx.lineTo(x - s * 1.1, y - s * 0.02);
-    ctx.lineTo(x + s * 1.15, y - s * 0.04);
-    ctx.lineTo(x + s * 1.6, y + s * 0.5);
+    // crag under the castle: a hill that runs down behind the nearer ranges (no floating base)
+    const crag = () => {
+      ctx.beginPath();
+      ctx.moveTo(x - s * 2.5, this.h);
+      ctx.bezierCurveTo(x - s * 1.9, y + s * 1.2, x - s * 1.5, y + s * 0.1, x - s * 1.1, y - s * 0.02);
+      ctx.lineTo(x + s * 1.15, y - s * 0.04);
+      ctx.bezierCurveTo(x + s * 1.6, y + s * 0.1, x + s * 2.0, y + s * 1.2, x + s * 2.7, this.h);
+    };
+    crag();
     ctx.closePath();
+    const cg = ctx.createLinearGradient(0, y - s * 0.1, 0, y + s * 2.4);
+    cg.addColorStop(0, color);
+    cg.addColorStop(1, shade(color, -0.3));
+    ctx.fillStyle = cg;
     ctx.fill();
+    crag();
+    const rim = ctx.createLinearGradient(0, y - s * 0.1, 0, y + s * 0.9);
+    rim.addColorStop(0, 'rgba(255,175,125,0.32)');
+    rim.addColorStop(1, 'rgba(255,175,125,0)');
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = color;
     const battlement = (x0: number, x1: number, top: number) => {
       const n = Math.max(2, Math.round((x1 - x0) / (s * 0.09)));
       const cw = (x1 - x0) / n;

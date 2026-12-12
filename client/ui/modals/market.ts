@@ -86,10 +86,12 @@ function npcTab(ctx: ModalContext, st: MarketState, modal: Modal, towns: TownObj
   if (!towns.length) {
     return h('div', { class: 'market-npc' }, emptyNote(h('span',
       'Merchants only trade in a town with a Marketplace. Build one in any of your towns — every additional Marketplace improves the rates. ',
-      'Meanwhile you can trade with other lords at the ', button('Trading Post', () => {
-        st.tab = 'post';
-        modal.render(true);
-      }, { size: 'small', variant: 'ghost' }), '.')));
+      'Meanwhile you can trade with other lords at the ', h('button', {
+        type: 'button', class: 'text-link', onClick: () => {
+          st.tab = 'post';
+          modal.render(true);
+        },
+      }, 'Trading Post'), '.')));
   }
   const town = towns.find((t) => t.id === st.townId) ?? towns[0];
   const markets = towns.length;

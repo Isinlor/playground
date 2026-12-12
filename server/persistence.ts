@@ -12,14 +12,15 @@
 //  - Saver.save() snapshots (serializes) synchronously and writes asynchronously; writes are chained so
 //    two saves never overlap, and unchanged content is not rewritten.
 // =============================================================================
-import fs from 'node:fs';
 import fsp from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import type { Account, PlayerState, ServerConfig, WorldState } from './types';
 import type { WorldObject } from '../shared/types';
+import { RESOURCE_IDS } from '../shared/types';
 import { hashSeed } from '../shared/rng';
 import { generateWorld } from '../shared/worldgen';
-import { normalizeArmy } from '../shared/rules';
+import { emptyArmy, normalizeArmy } from '../shared/rules';
 
 export const WORLD_FILE = 'world.json';
 export const ACCOUNTS_FILE = 'accounts.json';
@@ -52,6 +53,19 @@ function recordOr<T>(v: unknown): Record<string, T> {
   if (!isRecord(v)) return {};
   const out: Record<string, T> = {};
   for (const k of Object.keys(v)) out[k] = v[k] as T;
+  return out;
+}
+
+/**
+ * A collection of entities keyed by id: entries that are not objects are dropped (with a note), so a
+ * damaged entry cannot make every later tick or sync throw.
+ */
+function entitiesOr<T>(v: unknown, what: string, notes: string[]): Record<string, T> {
+  const out: Record<string, T> = {};
+  for (const [k, e] of Object.entries(recordOr<unknown>(v))) {
+    if (isRecord(e)) out[k] = e as T;
+    else notes.push(`dropped malformed ${what} ${k}`);
+  }
   return out;
 }
 
@@ -117,14 +131,14 @@ export function normalizeWorld(raw: unknown, notes: string[] = []): WorldState {
     rngState: num(raw.rngState, 1) >>> 0,
     nextId: Math.max(1, Math.floor(num(raw.nextId, 1))),
     map: map as unknown as WorldState['map'],
-    objects: recordOr(raw.objects),
-    heroes: recordOr(raw.heroes),
-    players: recordOr(raw.players),
-    alliances: recordOr(raw.alliances),
-    orders: recordOr(raw.orders),
-    battles: recordOr(raw.battles),
-    battleMeta: recordOr(raw.battleMeta),
-    chat: Array.isArray(raw.chat) ? (raw.chat as WorldState['chat']) : [],
+    objects: entitiesOr(raw.objects, 'object', notes),
+    heroes: entitiesOr(raw.heroes, 'hero', notes),
+    players: entitiesOr(raw.players, 'player', notes),
+    alliances: entitiesOr(raw.alliances, 'alliance', notes),
+    orders: entitiesOr(raw.orders, 'order', notes),
+    battles: entitiesOr(raw.battles, 'battle', notes),
+    battleMeta: entitiesOr(raw.battleMeta, 'battle record', notes),
+    chat: Array.isArray(raw.chat) ? (raw.chat.filter(isRecord) as unknown as WorldState['chat']) : [],
     nextChatId: Math.max(1, Math.floor(num(raw.nextChatId, 1))),
   };
   // Ids must never collide with existing ones, whatever nextId says.
@@ -151,12 +165,20 @@ export function normalizeWorld(raw: unknown, notes: string[] = []): WorldState {
     if (hero.inBattle !== null && !(typeof hero.inBattle === 'string' && hasOwn(world.battles, hero.inBattle))) {
       hero.inBattle = null;
     }
-    if (Array.isArray(hero.army)) hero.army = normalizeArmy(hero.army);
+    hero.army = Array.isArray(hero.army) ? normalizeArmy(hero.army) : emptyArmy();
     if (!Array.isArray(hero.levelUps)) hero.levelUps = [];
     if (!Array.isArray(hero.backpack)) hero.backpack = [];
     if (!isRecord(hero.artifacts)) hero.artifacts = {};
   }
   for (const p of Object.values(world.players) as PlayerState[]) {
+    // Every resource is a non-negative integer (also fills in resources added by a newer version).
+    const res: Record<string, unknown> = isRecord(p.resources) ? p.resources : {};
+    const resources = {} as PlayerState['resources'];
+    for (const r of RESOURCE_IDS) {
+      const v = res[r];
+      resources[r] = typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+    }
+    p.resources = resources;
     if (typeof p.explored !== 'string') p.explored = '';
     if (!isRecord(p.stats)) p.stats = { battlesWon: 0, battlesLost: 0, townsCaptured: 0, monstersSlain: 0 };
     if (p.allianceId !== null && !(typeof p.allianceId === 'string' && hasOwn(world.alliances, p.allianceId))) p.allianceId = null;
@@ -213,38 +235,41 @@ export function normalizeAccounts(raw: unknown, world: WorldState | null, notes:
 
 let tmpCounter = 0;
 
-/** Writes `data` to `file` atomically (tmp file in the same directory + fsync + rename). */
+/**
+ * Writes `data` to `file` atomically: a temporary file in the same directory is written and fsynced,
+ * then renamed over the target (the temporary file is removed if anything fails).
+ */
 export async function writeFileAtomic(file: string, data: string): Promise<void> {
   const dir = path.dirname(file);
   await fsp.mkdir(dir, { recursive: true });
   const tmp = `${file}.tmp-${process.pid}-${++tmpCounter}`;
-  const fh = await fsp.open(tmp, 'w', 0o600);
   try {
-    await fh.writeFile(data, 'utf8');
-    await fh.sync();
-  } finally {
-    await fh.close();
-  }
-  try {
+    const fh = await fsp.open(tmp, 'w', 0o600);
+    try {
+      await fh.writeFile(data, 'utf8');
+      await fh.sync();
+    } finally {
+      await fh.close();
+    }
     await fsp.rename(tmp, file);
   } catch (e) {
     await fsp.rm(tmp, { force: true }).catch(() => undefined);
     throw e;
   }
+  await syncDir(dir);
 }
 
-/** Synchronous variant (used only as a last resort when the event loop is going away). */
-export function writeFileAtomicSync(file: string, data: string): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp-${process.pid}-${++tmpCounter}`;
-  const fd = fs.openSync(tmp, 'w', 0o600);
+/** Best effort: makes the rename itself durable (directories cannot be synced on every platform). */
+async function syncDir(dir: string): Promise<void> {
+  let fh: FileHandle | undefined;
   try {
-    fs.writeFileSync(fd, data, 'utf8');
-    fs.fsyncSync(fd);
+    fh = await fsp.open(dir, 'r');
+    await fh.sync();
+  } catch {
+    // Not supported here (e.g. Windows); the file content itself was synced before the rename.
   } finally {
-    fs.closeSync(fd);
+    await fh?.close().catch(() => undefined);
   }
-  fs.renameSync(tmp, file);
 }
 
 async function readJson(file: string): Promise<{ found: false } | { found: true; data: unknown }> {
@@ -262,7 +287,12 @@ async function readJson(file: string): Promise<{ found: false } | { found: true;
 async function moveAside(file: string, why: string): Promise<string> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const target = `${file}.${why}-${stamp}`;
-  await fsp.rename(file, target).catch(() => undefined);
+  try {
+    await fsp.rename(file, target);
+  } catch (e) {
+    // Refuse to start rather than overwrite a file that could not be preserved.
+    throw new Error(`cannot move unusable ${path.basename(file)} aside: ${(e as Error).message}`);
+  }
   return target;
 }
 

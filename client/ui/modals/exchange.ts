@@ -39,6 +39,8 @@ export function openExchangeDialog(ctx: ModalContext, a: ArmyRef, b: ArmyRef): v
   });
 }
 
+const STAT_NAME = { attack: 'Attack', defense: 'Defense', power: 'Power', knowledge: 'Knowledge' } as const;
+
 function label(ctx: ModalContext, r: ArmyRef): string {
   if (r.kind === 'hero') return ctx.store.hero(r.id)?.name ?? 'Hero';
   const t = townById(ctx, r.id);
@@ -50,17 +52,17 @@ function sideHeader(ctx: ModalContext, r: ArmyRef): HTMLElement {
     const hero = ownHero(ctx, r.id);
     if (!hero) return h('div', { class: 'exchange-head' });
     const t = heroTotalStats(hero);
-    return h('div', { class: 'exchange-head' },
+    return h('div', { class: 'exchange-head is-hero' },
       h('button', { type: 'button', class: 'exchange-portrait', onClick: () => ctx.bridge.openHero(hero.id), title: `Open ${hero.name}` }, portraitImg(hero, 64)),
       h('div', { class: 'exchange-ident' },
         h('div', { class: 'exchange-name' }, hero.name),
         h('div', { class: 'exchange-sub' }, `Level ${hero.level} ${HERO_CLASSES[hero.heroClass]?.name ?? ''}`)),
-      h('div', { class: 'exchange-stats' }, PRIMARY_STATS.map((s) => h('span', { class: 'mini-stat', title: s }, iconEl(statIcon(s, 22)), h('b', String(t[s]))))));
+      h('div', { class: 'exchange-stats' }, PRIMARY_STATS.map((s) => h('span', { class: 'mini-stat', title: STAT_NAME[s] }, iconEl(statIcon(s, 20)), h('b', String(t[s]))))));
   }
   const town = townById(ctx, r.id);
   if (!town) return h('div', { class: 'exchange-head' });
   const fort = townLevel(town, 'fort');
-  return h('div', { class: 'exchange-head' },
+  return h('div', { class: 'exchange-head is-garrison' },
     h('span', { class: 'exchange-portrait is-town' }, iconEl(factionCrest(town.faction, 52))),
     h('div', { class: 'exchange-ident' },
       h('div', { class: 'exchange-name' }, town.name),

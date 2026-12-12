@@ -8,7 +8,7 @@ import { button, fmtNum, h, sectionTitle } from '../dom';
 import { factionCrest, iconEl, miscIcon } from '../icons';
 import { playerName, type ModalContext } from './context';
 import type { Modal } from './manager';
-import { colorSwatch, emptyNote } from './widgets';
+import { colorSwatch, emptyNote, youTag } from './widgets';
 
 /** SPEC 2.9: at most 8 members per alliance. */
 const MAX_MEMBERS = 8;
@@ -55,7 +55,7 @@ function memberRow(ctx: ModalContext, a: Alliance, id: string): HTMLElement {
   return h('li', { class: ['member-row', leader && 'is-leader', id === ctx.store.playerId && 'is-self'], dataset: { player: id } },
     colorSwatch(color.main, color.dark),
     h('span', { class: 'member-crown' }, leader ? iconEl(miscIcon('crown', 18)) : null),
-    h('span', { class: 'member-name' }, p?.name ?? 'Unknown', id === ctx.store.playerId ? h('span', { class: 'you-tag' }, ' (you)') : null),
+    h('span', { class: 'member-name' }, p?.name ?? 'Unknown', id === ctx.store.playerId ? youTag(p?.name) : null),
     p ? h('span', { class: 'member-faction', title: FACTIONS[p.faction]?.name }, iconEl(factionCrest(p.faction, 18))) : null,
     h('span', { class: 'member-score', title: 'Score' }, p ? fmtNum(p.score) : ''),
     h('span', { class: ['member-status', online ? 'is-online' : 'is-offline'] }, h('span', { class: 'status-dot' }), online ? 'Online' : 'Offline'));

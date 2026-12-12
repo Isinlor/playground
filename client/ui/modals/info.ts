@@ -15,7 +15,7 @@ import { isFullHero } from '../../store';
 import { costView, fmtNum, h, meter, type Child } from '../dom';
 import { artifactIcon, iconEl, resourceIcon, spellIcon } from '../icons';
 import { playerName, type ModalContext } from './context';
-import { canvasImg, colorSwatch, countDescriptor, creatureImg, getCreatureSafe, portraitImg, strengthEstimate } from './widgets';
+import { canvasImg, colorSwatch, countDescriptor, creatureImg, getCreatureSafe, portraitImg, readPixels, strengthEstimate } from './widgets';
 
 const STATUE_NAMES: Record<PrimaryStat, string> = {
   attack: 'Statue of Valor', defense: 'Statue of the Warden', power: 'Statue of the Magus', knowledge: 'Statue of the Sage',
@@ -53,8 +53,10 @@ function row(label: string, value: Child, cls?: string): HTMLElement {
 function ownerLine(ctx: ModalContext, owner: string | null, neutralText = 'Neutral'): HTMLElement {
   if (!owner) return h('span', { class: 'info-owner is-neutral' }, neutralText);
   const c = playerColor(ctx.store.colorOf(owner));
-  const tag = owner === ctx.store.playerId ? ' (you)' : ctx.store.isAlly(owner) ? ' (ally)' : '';
-  return h('span', { class: 'info-owner' }, colorSwatch(c.main, c.dark), playerName(ctx, owner), tag);
+  const name = playerName(ctx, owner);
+  const mine = owner === ctx.store.playerId;
+  const tag = mine ? (name.trim().toLowerCase() === 'you' ? '' : ' (you)') : ctx.store.isAlly(owner) ? ' (ally)' : '';
+  return h('span', { class: 'info-owner' }, colorSwatch(c.main, c.dark), name, tag);
 }
 
 const thumbCache = new Map<string, HTMLCanvasElement>();
@@ -73,7 +75,8 @@ function objectThumb(ctx: ModalContext, obj: WorldObject): HTMLElement | null {
     } catch {
       return null;
     }
-    const d = tctx.getImageData(0, 0, tmp.width, tmp.height).data;
+    const d = readPixels(tmp);
+    if (!d) return null;
     let x0 = tmp.width, y0 = tmp.height, x1 = -1, y1 = -1;
     for (let yy = 0; yy < tmp.height; yy += 2) {
       for (let xx = 0; xx < tmp.width; xx += 2) {

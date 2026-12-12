@@ -9,7 +9,8 @@
 //   artifactIcon(id, size=32)        gold-framed tile, inner tint by rarity, item shape in its color
 //   statIcon(stat, size=32)          gold-framed tile: attack / defense / power / knowledge
 //   miscIcon(name, size=16)          small inline glyph (no frame): movement, mana, xp, morale, luck, hp,
-//                                    speed, damage, attack, defense, shots, crown, clock
+//                                    speed, damage, attack, defense, shots, crown, clock,
+//                                    power, knowledge, hammer, castle, scroll
 //   factionCrest(faction, size=32)   heraldic shield of a faction (additive helper)
 //   iconEl(canvas, cls?)             fresh <canvas class="icon ..."> copy, safe to insert many times
 //
@@ -27,7 +28,9 @@ import { mix, rgba, shade } from '../render/paint';
 
 export type MiscIconName =
   | 'movement' | 'mana' | 'xp' | 'morale' | 'luck' | 'hp' | 'speed' | 'damage' | 'attack' | 'defense'
-  | 'shots' | 'crown' | 'clock';
+  | 'shots' | 'crown' | 'clock'
+  // added later (additive): frameless primary-stat glyphs and HUD markers
+  | 'power' | 'knowledge' | 'hammer' | 'castle' | 'scroll';
 
 type C = CanvasRenderingContext2D;
 type Glyph = (ctx: C, px: number, color: string) => void;
@@ -1046,6 +1049,93 @@ const hourglass: Glyph = (ctx, px) => {
   }
 };
 
+/** Hammer (construction available): iron head, wooden haft, tilted 45 degrees. */
+const hammer: Glyph = (ctx, px, c = '#aab4be') => {
+  spin(ctx, Math.PI / 4, 1.04, () => {
+    rr(ctx, 0.445, 0.33, 0.11, 0.62, 0.045);
+    solid(ctx, px, '#9a6a3a', 0.35, -0.42);
+    rr(ctx, 0.2, 0.1, 0.6, 0.25, 0.05);
+    solid(ctx, px, c, 0.55, -0.42);
+    rr(ctx, 0.425, 0.08, 0.15, 0.29, 0.02);
+    solid(ctx, px, shade(c, -0.28), 0.25, -0.3, 0.8);
+  });
+};
+
+/** Rectangle whose top edge carries `n` merlons (battlements). */
+function crenellated(ctx: C, x: number, y: number, w: number, h: number, n: number): void {
+  const mw = w / (2 * n - 1);
+  const mh = Math.min(0.08, h * 0.16);
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y);
+  for (let i = 0; i < n; i++) {
+    ctx.lineTo(x + (2 * i + 1) * mw, y);
+    if (i < n - 1) {
+      ctx.lineTo(x + (2 * i + 1) * mw, y + mh);
+      ctx.lineTo(x + (2 * i + 2) * mw, y + mh);
+      ctx.lineTo(x + (2 * i + 2) * mw, y);
+    }
+  }
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+}
+
+/** Small stone fortress: two side towers, a central keep with a gate and a pennant. */
+const castle: Glyph = (ctx, px, c = '#c8b48a') => {
+  for (const x of [0.07, 0.65]) {
+    crenellated(ctx, x, 0.36, 0.28, 0.58, 2);
+    solid(ctx, px, shade(c, -0.12), 0.35, -0.42);
+  }
+  crenellated(ctx, 0.29, 0.2, 0.42, 0.74, 3);
+  solid(ctx, px, c, 0.45, -0.38);
+  // gate arch
+  ctx.beginPath();
+  ctx.moveTo(0.42, 0.94);
+  ctx.lineTo(0.42, 0.74);
+  ctx.arc(0.5, 0.74, 0.08, Math.PI, 0);
+  ctx.lineTo(0.58, 0.94);
+  ctx.closePath();
+  ctx.fillStyle = shade(c, -0.7);
+  ctx.fill();
+  // pennant
+  ctx.strokeStyle = shade(c, -0.6);
+  ctx.lineWidth = lw(px, 0.9);
+  ctx.beginPath();
+  ctx.moveTo(0.5, 0.2);
+  ctx.lineTo(0.5, 0.04);
+  ctx.stroke();
+  poly(ctx, [0.5, 0.04, 0.68, 0.08, 0.5, 0.13]);
+  solid(ctx, px, '#c0392b', 0.4, -0.3, 0.7);
+  if (px >= 18) {
+    ctx.fillStyle = shade(c, -0.6);
+    for (const x of [0.2, 0.78]) ctx.fillRect(x - 0.015, 0.52, 0.03, 0.1);
+    ctx.fillRect(0.485, 0.4, 0.03, 0.12);
+  }
+};
+
+/** Rolled parchment scroll with a wax seal (event log / chronicle). */
+const scroll: Glyph = (ctx, px, c = '#e8d8b0') => {
+  rr(ctx, 0.2, 0.2, 0.6, 0.58, 0.02);
+  solid(ctx, px, c, 0.25, -0.32);
+  if (px >= 14) {
+    ctx.strokeStyle = 'rgba(90,64,30,0.6)';
+    ctx.lineWidth = lw(px, 0.75);
+    ctx.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const y = 0.36 + i * 0.11;
+      ctx.moveTo(0.29, y);
+      ctx.lineTo(i === 2 ? 0.52 : 0.71, y);
+    }
+    ctx.stroke();
+  }
+  for (const y of [0.12, 0.72]) {
+    rr(ctx, 0.12, y, 0.76, 0.14, 0.07);
+    solid(ctx, px, shade(c, -0.14), 0.4, -0.48);
+  }
+  circle(ctx, 0.66, 0.66, 0.08);
+  solid(ctx, px, '#b3261e', 0.45, -0.4, 0.8);
+};
+
 function mailPath(ctx: C): void {
   ctx.beginPath();
   ctx.moveTo(0.36, 0.12);
@@ -1489,6 +1579,11 @@ const MISC_GLYPHS: Record<MiscIconName, [Glyph, string]> = {
   shots: [arrow, ''],
   crown: [crown, '#e8c547'],
   clock: [hourglass, ''],
+  power: [bolt, '#ffe36b'],
+  knowledge: [book, '#2e5a8a'],
+  hammer: [hammer, '#aab4be'],
+  castle: [castle, '#c8b48a'],
+  scroll: [scroll, '#e8d8b0'],
 };
 
 /** Small inline glyph without a frame (for stat rows, bars, labels). */

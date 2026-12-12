@@ -125,14 +125,25 @@ export function mountChat(root: HTMLElement, store: Store, net: Net): ChatApi {
     return h('div', { class: 'chat-empty' }, text);
   }
 
-  function renderAll(): void {
+  /** Re-render the active tab. keepScroll keeps the reader's position unless they were at the bottom. */
+  function renderAll(keepScroll = false): void {
+    const stick = !keepScroll || atBottom();
+    const prevTop = log.scrollTop;
     clear(log);
     const msgs = dedupe(store.chat).filter((m) => tabOf(m) === active).slice(-MAX_RENDERED);
     if (active === 'alliance' && !store.myAllianceId()) log.appendChild(hint('Found or join an alliance to speak with your allies here.'));
     else if (!msgs.length) log.appendChild(hint(active === 'whisper' ? 'No whispers yet. Click a player\'s name or type /w name message.' : 'No messages yet. Say hello to the realm!'));
     for (const m of msgs) log.appendChild(messageEl(m));
-    log.scrollTop = log.scrollHeight;
+    log.scrollTop = stick ? log.scrollHeight : prevTop;
     updateInputState();
+  }
+
+  /** Player colors can arrive after the messages (e.g. right after a reconnect): refresh sender colors. */
+  function recolor(): void {
+    for (const el of Array.from(log.querySelectorAll<HTMLElement>('.chat-from[data-player]'))) {
+      const id = el.dataset.player;
+      if (id) el.style.color = nameColor(id);
+    }
   }
 
   function dedupe(list: ChatMessage[]): ChatMessage[] {
@@ -322,9 +333,11 @@ export function mountChat(root: HTMLElement, store: Store, net: Net): ChatApi {
   // ----- store wiring -----
   for (const m of store.chat) seen.add(m.id);
   offs.push(store.on('chat', (msgs: ChatMessage[]) => onMessages(msgs)));
-  offs.push(store.on('alliances', () => {
-    if (active === 'alliance') renderAll();
-    else updateInputState();
+  // alliance tags and the alliance tab depend on the alliance list
+  offs.push(store.on('alliances', () => renderAll(true)));
+  offs.push(store.on('sync', (p: { upserts?: string[]; removes?: string[] } | undefined) => {
+    const isPlayer = (k: string) => k.startsWith('p:');
+    if (p && ((p.upserts ?? []).some(isPlayer) || (p.removes ?? []).some(isPlayer))) recolor();
   }));
   offs.push(store.on('you', () => updateInputState()));
   offs.push(store.on('init', () => renderAll()));

@@ -18,7 +18,7 @@ import { emitEvent, notice } from './events';
 import { grantXp } from './heroes';
 import { placeHero } from './position';
 import {
-  heroAt, isProtected, monsterInBattle, navFor, requirePlayer, townUnderSiege, visitObjectAt,
+  heroAt, isProtected, monsterInBattle, navFor, playerName, townUnderSiege, visitObjectAt,
 } from './queries';
 import { captureTown, visitOwnTown } from './towns';
 import { areAllied } from './vision';
@@ -58,7 +58,8 @@ export function interactAtHero(ctx: CoreContext, heroId: string): void {
 
 /** The hero entered `obj`'s visit tile: apply the object's effect (SPEC 2.3). */
 export function interact(ctx: CoreContext, hero: Hero, obj: WorldObject): void {
-  const player = requirePlayer(ctx, hero.owner);
+  const player = getOwn(ctx.world.players, hero.owner);
+  if (!player) return;
   const pid = player.id;
   switch (obj.kind) {
     case 'resource': {
@@ -174,9 +175,14 @@ export function interact(ctx: CoreContext, hero: Hero, obj: WorldObject): void {
         notice(ctx, pid, 'This town is reserved for new players.', 'info');
         break;
       }
+      // The walk checks these before entering; this path is reached after a guard fight on the gate.
+      if (isProtected(ctx, obj.owner)) {
+        notice(ctx, pid, `${playerName(ctx.world, obj.owner)} is still under newcomer protection.`, 'bad');
+        break;
+      }
       if (!armyIsEmpty(obj.garrison)) {
         // Only reachable after winning a guard fight on the gate: now face the garrison.
-        if (armyIsEmpty(hero.army) || townUnderSiege(ctx.world, obj.id) || isProtected(ctx, obj.owner)) {
+        if (armyIsEmpty(hero.army) || townUnderSiege(ctx.world, obj.id)) {
           notice(ctx, pid, `The garrison of ${obj.name} holds the gate.`, 'bad');
           break;
         }
