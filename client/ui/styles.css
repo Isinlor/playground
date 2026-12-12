@@ -1,0 +1,10 @@
+/* STUB (agent "ui-core" replaces this with the full theme). */
+html, body { margin: 0; height: 100%; background: #1a120b; color: #e8d8b0; font-family: Georgia, 'Palatino Linotype', serif; overflow: hidden; }
+#app { position: fixed; inset: 0; }
+#game-root { position: absolute; inset: 0; display: flex; flex-direction: column; }
+#main-area { flex: 1; display: flex; min-height: 0; }
+#map-wrap { position: relative; flex: 1; min-width: 0; }
+#map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#side-panel { width: 260px; }
+#battle-root { position: absolute; inset: 0; z-index: 50; }
+[hidden] { display: none !important; }
