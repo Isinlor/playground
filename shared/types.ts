@@ -468,6 +468,9 @@ export interface BattleState {
   retreated: 0 | 1 | null;
   /** Server-filled: epoch ms when the current human turn times out (null = no timer). */
   turnDeadline: number | null;
+  /** Engine-maintained running total of the hp of ENEMY creatures killed by each side (melee, retaliation,
+   *  shots, breath splash, spells; friendly fire is not credited). Basis of BattleOutcome.killedHp. */
+  killedHp?: [number, number];
 }
 
 export type BattleAction =
