@@ -100,3 +100,4 @@ export const MAX_OPEN_ORDERS = 10;
 export const ORDER_TTL_MS = 3 * 24 * 3600 * 1000;
 export const CHAT_HISTORY = 100;
 export const LEADERBOARD_SIZE = 25;
+export const NEWCOMER_PROTECTION_DAYS = 3;

@@ -139,6 +139,7 @@ Rules for every agent:
 | portal | teleport the hero to the paired portal's tile (or the nearest free passable neighbor) |
 | own town | hero stands in the town: learns all guild spells it can (`canLearnSpell`, level <= guild level), mana restored to max if guild >= 1; `townEntered` event |
 | allied town | stop before it (cannot enter) |
+| unowned start-site town | stop before it: reserved for new players, cannot be entered or attacked |
 | enemy / neutral town | a visiting hero on the gate is handled as an enemy hero (PvP). Otherwise, if the garrison has creatures: stop before the gate and start a town battle against the garrison. If the garrison is empty: capture the town and move onto the gate. |
 
 ### 2.4 Vision
@@ -326,6 +327,8 @@ monsters, players who toggled auto) are played by the AI instantly. The `auto` a
   floor(Σ armyValue(heroes and garrisons) / 200)`. Recomputed every 30 s, stored in PlayerState.score,
   broadcast to online players (top LEADERBOARD_SIZE).
 - **Presence:** PlayerPublic.online. Connecting from a second client kicks the first.
+- **Newcomer protection:** while `now - player.createdAt < NEWCOMER_PROTECTION_DAYS * dayLengthMs`, other
+  players cannot attack that player's heroes or towns (move stops before the target with an error notice).
 
 ---------------------------------------------------------------------------------------------------
 
