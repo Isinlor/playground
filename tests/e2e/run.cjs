@@ -113,6 +113,40 @@ async function nearestMonsters(page, max) {
   }, max);
 }
 
+/** An explored, passable, unoccupied tile at the edge of what the player has seen, far from the hero. */
+async function exploreTarget(page) {
+  return page.evaluate(() => {
+    const { store } = window.__game;
+    const map = store.map;
+    const hero = store.myHeroes()[0];
+    const W = map.width;
+    const H = map.height;
+    let best = null;
+    for (let y = 1; y < H - 1; y++) {
+      for (let x = 1; x < W - 1; x++) {
+        if (!store.isExplored(x, y)) continue;
+        const i = y * W + x;
+        if (map.terrain[i] === 7 || map.obstacles[i] !== 0 || store.objectByTile.has(i)) continue;
+        let unexploredNear = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (!store.isExplored(x + dx, y + dy)) unexploredNear++;
+        if (!unexploredNear) continue;
+        const d = Math.hypot(x - hero.x, y - hero.y);
+        if (d > 9) continue;
+        const score = d + unexploredNear * 0.3;
+        if (!best || score > best.score) best = { x, y, score };
+      }
+    }
+    return best;
+  });
+}
+
+/** Waits until the game day changes. */
+async function waitNextDay(page) {
+  const day = await page.evaluate(() => window.__game.store.time && window.__game.store.time.day);
+  await page.waitForFunction((d) => window.__game.store.time && window.__game.store.time.day !== d, day, { timeout: DAY_MS * 2 });
+  await page.waitForTimeout(500);
+}
+
 async function main() {
   const serverFile = path.join(ROOT, 'dist', 'server.mjs');
   const clientIndex = path.join(ROOT, 'dist', 'client', 'index.html');
@@ -182,15 +216,12 @@ async function main() {
     await a.waitForSelector('.town-build-btn[data-building]', { timeout: STEP_TIMEOUT });
     await shot(a, '04-town');
     const before = await a.evaluate((id) => window.__game.store.objects.get(id).buildings.length, townId);
-    const candidates = await a.$$eval('.town-build-btn[data-building]', (els) =>
-      els.filter((e) => !e.disabled && !e.classList.contains('disabled') && !e.classList.contains('built')).map((e) => e.dataset.building),
-    );
+    const candidates = await a.$$eval('.town-build-btn[data-state="ready"]', (els) => els.map((e) => e.dataset.building));
     if (!candidates.length) throw new Error('no buildable building offered in the town screen');
     const pick = candidates.includes('market') ? 'market' : candidates.includes('tavern') ? 'tavern' : candidates[0];
     await a.click(`.town-build-btn[data-building="${pick}"]`);
-    // A confirmation dialog may follow; accept it if present.
-    const confirm = await a.waitForSelector('.modal-confirm-yes, [data-action="confirm"], .btn-confirm', { timeout: 3000 }).catch(() => null);
-    if (confirm) await confirm.click();
+    await a.waitForSelector('#confirm-ok', { state: 'visible', timeout: STEP_TIMEOUT });
+    await a.click('#confirm-ok');
     await a.waitForFunction(
       ([id, n]) => window.__game.store.objects.get(id).buildings.length > n,
       [townId, before],
@@ -200,12 +231,26 @@ async function main() {
     await shot(a, '05-town-built');
     await a.evaluate(() => window.__game.bridge.closeModals());
 
-    // 5. Walk to the nearest monster and fight it with auto-combat.
-    const { hero, list } = await nearestMonsters(a, 12);
-    if (!list.length) throw new Error('no monster within 12 tiles of the starting hero');
+    // 5. Explore until a monster is in sight, walk into it and fight it with auto-combat.
+    let found = await nearestMonsters(a, 64);
+    for (let trip = 0; trip < 8 && !found.list.length; trip++) {
+      const target = await exploreTarget(a);
+      if (!target) throw new Error('no explored tile to walk to');
+      log(`no monster in sight; exploring towards ${target.x},${target.y}`);
+      await a.evaluate(([hid, x, y]) => window.__game.net.send({ t: 'move', heroId: hid, x, y }), [found.hero.id, target.x, target.y]);
+      await a.waitForTimeout(3500);
+      found = await nearestMonsters(a, 64);
+      if (!found.list.length && found.hero.movement < 200) {
+        log('out of movement; waiting for the next day');
+        await waitNextDay(a);
+        found = await nearestMonsters(a, 64);
+      }
+    }
+    const { hero, list } = found;
+    if (!list.length) throw new Error('no monster found after exploring');
     log(`hero ${hero.id} at ${hero.x},${hero.y} (movement ${hero.movement}); nearest monster ${list[0].creature} x${list[0].count} at ${list[0].x},${list[0].y}`);
     let battleStarted = false;
-    for (let attempt = 0; attempt < 4 && !battleStarted; attempt++) {
+    for (let attempt = 0; attempt < 5 && !battleStarted; attempt++) {
       const target = list[0];
       await a.evaluate(([hid, x, y]) => window.__game.net.send({ t: 'move', heroId: hid, x, y }), [hero.id, target.x, target.y]);
       battleStarted = await a
@@ -214,7 +259,7 @@ async function main() {
         .catch(() => false);
       if (!battleStarted) {
         log('no battle yet (out of movement?); waiting for the next day');
-        await a.waitForTimeout(DAY_MS / 2);
+        await waitNextDay(a);
       }
     }
     if (!battleStarted) throw new Error('could not start a battle against the nearest monster');
