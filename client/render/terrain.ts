@@ -19,7 +19,8 @@ import { PFbm, hash32 } from './map/noise';
 import { getTerrainTextures, type TerrainTextures } from './map/textures';
 import { drawRoads } from './map/roads';
 import { treeSprite, forestTreeKinds, type Sprite } from './map/trees';
-import { mountainSprite, boulderSprite, mountainStyleFor } from './map/rocks';
+import { boulderSprite, mountainStyleFor } from './map/rocks';
+import { MountainField, MAX_MOUNTAIN_H, drawMountainBand, type MountainLayer } from './map/mountains';
 import { decorFor, glintSprite } from './map/decor';
 
 export const CHUNK_TILES = 16;
@@ -157,11 +158,45 @@ function getTables(T: number): Tables {
 
 interface Glint { x: number; y: number; tx: number; ty: number; ph: number; sp: number }
 
+/** A rectangle of a half-resolution foam canvas that contains foam (runs of non-empty 32 px blocks). */
+interface FoamRect { x: number; y: number; w: number; h: number }
+
 interface WaterFx {
   /** Half-resolution foam bands (white with alpha), drawn pulsing with opposite phases. */
   foamA: HTMLCanvasElement | null;
   foamB: HTMLCanvasElement | null;
+  /** Only these parts of the foam canvases are drawn, so open water and land cost nothing per frame. */
+  rectsA: FoamRect[];
+  rectsB: FoamRect[];
   glints: Glint[];
+}
+
+/** Runs of 32x32 blocks (per block row) whose alpha exceeds a small threshold. */
+function foamRects(data: Uint8ClampedArray, w: number, h: number): FoamRect[] {
+  const BS = 32;
+  const nbx = Math.ceil(w / BS), nby = Math.ceil(h / BS);
+  const rects: FoamRect[] = [];
+  for (let by = 0; by < nby; by++) {
+    const y0 = by * BS, y1 = Math.min(h, y0 + BS);
+    let run = -1;
+    for (let bx = 0; bx <= nbx; bx++) {
+      let any = false;
+      if (bx < nbx) {
+        const x0 = bx * BS, x1 = Math.min(w, x0 + BS);
+        for (let y = y0; y < y1 && !any; y++) {
+          let i = (y * w + x0) * 4 + 3;
+          for (let x = x0; x < x1; x++, i += 4) if (data[i] > 6) { any = true; break; }
+        }
+      }
+      if (any && run < 0) run = bx;
+      else if (!any && run >= 0) {
+        const x0 = run * BS;
+        rects.push({ x: x0, y: y0, w: Math.min(w, bx * BS) - x0, h: y1 - y0 });
+        run = -1;
+      }
+    }
+  }
+  return rects;
 }
 
 interface Placed {
@@ -181,16 +216,21 @@ export class TerrainRenderer {
   /** Distance (tiles) from each water tile centre to the nearest land tile centre, minus 0.5. */
   private depth: Float32Array;
   private top: number;
+  /** Continuous mountain ranges (world-space height field). */
+  private mountains: MountainField;
   /** Milliseconds spent baking the most recent chunk (for diagnostics / the preview page). */
   lastBakeMs = 0;
   /** Phase timings of the most recent bake (ms). */
-  lastBakeBreakdown = { ground: 0, roads: 0, decor: 0, sprites: 0 };
+  lastBakeBreakdown = { ground: 0, roads: 0, decor: 0, mountains: 0, sprites: 0 };
 
   constructor(readonly map: DecodedMap, readonly seed: number, tile = 48) {
     this.tile = tile;
     this.tables = getTables(tile);
     this.depth = computeWaterDepth(map);
-    this.top = Math.ceil(tile * 1.15);
+    this.mountains = new MountainField(map, seed);
+    // the top margin must hold the tallest massif standing on the chunk's first row
+    this.top = Math.ceil(tile * (MAX_MOUNTAIN_H + 0.05));
+    this.startSpriteWarmup();
   }
 
   /** Chunk (cx, cy) covers tiles [cx*CHUNK_TILES, (cx+1)*CHUNK_TILES) x [cy*CHUNK_TILES, ...). Draw chunks top-to-bottom. */
@@ -234,14 +274,22 @@ export class TerrainRenderer {
         const fx = this.water.get(cy * 10000 + cx);
         if (!fx) continue;
         const ox = cx * CT * T, oy = cy * CT * T;
-        const size = CT * T;
+        // visible window in this chunk's half-resolution foam space
+        const vx0 = (x0 * T - ox) / 2, vy0 = (y0 * T - oy) / 2;
+        const vx1 = ((x1 + 1) * T - ox) / 2, vy1 = ((y1 + 1) * T - oy) / 2;
         if (fx.foamA) {
           ctx.globalAlpha = aA;
-          ctx.drawImage(fx.foamA, ox, oy, size, size);
+          for (const r of fx.rectsA) {
+            if (r.x >= vx1 || r.y >= vy1 || r.x + r.w <= vx0 || r.y + r.h <= vy0) continue;
+            ctx.drawImage(fx.foamA, r.x, r.y, r.w, r.h, ox + r.x * 2, oy + r.y * 2, r.w * 2, r.h * 2);
+          }
         }
         if (fx.foamB) {
           ctx.globalAlpha = aB;
-          ctx.drawImage(fx.foamB, ox, oy, size, size);
+          for (const r of fx.rectsB) {
+            if (r.x >= vx1 || r.y >= vy1 || r.x + r.w <= vx0 || r.y + r.h <= vy0) continue;
+            ctx.drawImage(fx.foamB, r.x, r.y, r.w, r.h, ox + r.x * 2, oy + r.y * 2, r.w * 2, r.h * 2);
+          }
         }
         for (const g of fx.glints) {
           if (g.tx < x0 - 1 || g.tx > x1 + 1 || g.ty < y0 - 1 || g.ty > y1 + 1) continue;
@@ -291,18 +339,32 @@ export class TerrainRenderer {
       this.drawDecor(ctx, tx0, ty0, ox, oy);
       bd.decor = performance.now() - tm;
       tm = performance.now();
+      const layer = this.mountains.renderChunk(tx0, ty0, Math.ceil(vw / T), Math.ceil(vh / T), T, TOP);
+      bd.mountains = performance.now() - tm;
+      tm = performance.now();
       const sprites = this.collectSprites(tx0, ty0, ox, oy);
       // contact shadows first (flat, ground level), then the sprites of the row above (clipped to the
       // ground so the margin of the chunk above is not painted twice)
       for (const p of sprites) if (p.shadow > 0) drawContactShadow(ctx, p.x, p.y, p.shadow);
       for (const p of sprites) if (p.row < ty0) ctx.drawImage(p.s.c, Math.round(p.x - p.s.ax), Math.round(p.y - p.s.ay));
       ctx.restore();
-      // own rows: may overhang into the top margin
+      // own rows, back to front: the massif band of each row, then that row's sprites (all may overhang
+      // into the top margin)
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, vw, TOP + vh);
       ctx.clip();
-      for (const p of sprites) if (p.row >= ty0) ctx.drawImage(p.s.c, Math.round(p.x - p.s.ax), Math.round(p.y - p.s.ay));
+      const rows = Math.ceil(vh / T);
+      let band = 0;
+      const flushBands = (upTo: number, L: MountainLayer | null): void => {
+        for (; band <= upTo && band < rows; band++) if (L) drawMountainBand(ctx, L, band, 0, 0);
+      };
+      for (const p of sprites) {
+        if (p.row < ty0) continue;
+        flushBands(p.row - ty0, layer);
+        ctx.drawImage(p.s.c, Math.round(p.x - p.s.ax), Math.round(p.y - p.s.ay));
+      }
+      flushBands(rows - 1, layer);
       ctx.restore();
       bd.sprites = performance.now() - tm;
     }
@@ -594,10 +656,12 @@ export class TerrainRenderer {
     ctx.putImageData(img, 0, this.top);
 
     if (!anyWater) return null;
-    const fx: WaterFx = { foamA: null, foamB: null, glints: [] };
+    const fx: WaterFx = { foamA: null, foamB: null, rectsA: [], rectsB: [], glints: [] };
     if (foamA && foamB) {
-      fx.foamA = toCanvas(foamA, hw, hh);
-      fx.foamB = toCanvas(foamB, hw, hh);
+      fx.rectsA = foamRects(foamA, hw, hh);
+      fx.rectsB = foamRects(foamB, hw, hh);
+      if (fx.rectsA.length) fx.foamA = toCanvas(foamA, hw, hh);
+      if (fx.rectsB.length) fx.foamB = toCanvas(foamB, hw, hh);
     }
     // glints on open water tiles (away from the shore)
     for (let j = 0; j < CT; j++) {
@@ -648,70 +712,78 @@ export class TerrainRenderer {
 
   /** Obstacle sprites for rows ty0-1 .. ty0+CT-1 and columns tx0-2 .. tx0+CT+1, sorted by base line. */
   private collectSprites(tx0: number, ty0: number, ox: number, oy: number): Placed[] {
-    const T = this.tile;
     const CT = CHUNK_TILES;
-    const map = this.map;
-    const mw = map.width, mh = map.height;
+    const mw = this.map.width, mh = this.map.height;
     const out: Placed[] = [];
-    const isMountain = (x: number, y: number) =>
-      x >= 0 && y >= 0 && x < mw && y < mh && map.obstacles[y * mw + x] === MOUNTAIN;
-    const isForest = (x: number, y: number) =>
-      x < 0 || y < 0 || x >= mw || y >= mh || map.obstacles[y * mw + x] === FOREST;
     for (let ty = ty0 - 1; ty < ty0 + CT; ty++) {
       if (ty < 0 || ty >= mh) continue;
       for (let tx = tx0 - 2; tx <= tx0 + CT + 1; tx++) {
         if (tx < 0 || tx >= mw) continue;
-        const mi = ty * mw + tx;
-        const ob = map.obstacles[mi];
-        if (ob === 0) continue;
-        const ter = map.terrain[mi];
-        const h = hash32(tx, ty, this.seed ^ 0x0b57);
-        const bx = tx * T + ox, by = ty * T + oy;
-        if (ob === FOREST) {
-          // dense clump: 4-6 trees on a jittered pattern; trees near non-forest edges are pulled inward
-          const kinds = forestTreeKinds(ter);
-          const openL = !isForest(tx - 1, ty), openR = !isForest(tx + 1, ty);
-          const openU = !isForest(tx, ty - 1), openD = !isForest(tx, ty + 1);
-          const slots = TREE_SLOTS[h % TREE_SLOTS.length];
-          for (let q = 0; q < slots.length; q++) {
-            const hq = hash32(tx * 31 + q, ty * 17 + q, this.seed ^ 0x7ee);
-            if (q >= 4 && (hq & 7) < 2) continue;
-            let u = slots[q][0] + (((hq & 255) / 255) - 0.5) * 0.14;
-            let v = slots[q][1] + ((((hq >>> 8) & 255) / 255) - 0.5) * 0.1;
-            if (openL) u = Math.max(u, 0.3);
-            if (openR) u = Math.min(u, 0.7);
-            if (openU) v = Math.max(v, 0.42);
-            if (openD) v = Math.min(v, 0.78);
-            const kind = kinds[(hq >>> 16) % kinds.length];
-            const s = treeSprite(kind, (hq >>> 20) & 7, T);
-            out.push({ s, x: bx + u * T, y: by + v * T, shadow: T * 0.22, row: ty });
-          }
-        } else if (ob === MOUNTAIN) {
-          const style = mountainStyleFor(ter);
-          // saddle between horizontally adjacent mountains (drawn behind both peaks)
-          if (isMountain(tx + 1, ty)) {
-            const s = mountainSprite(style, (h >>> 8) & 7, T, true);
-            out.push({ s, x: bx + T, y: by + T * 0.72, shadow: 0, row: ty });
-          }
-          // vertical filler so stacked mountain rows read as one massif
-          if (isMountain(tx, ty - 1)) {
-            const s = mountainSprite(style, (h >>> 12) & 7, T, true);
-            out.push({ s, x: bx + T * 0.5, y: by + T * 0.25, shadow: 0, row: ty });
-          }
-          // inside a range, alternate tall summits with broad lower humps so groups read as one massif
-          const nb = (isMountain(tx - 1, ty) ? 1 : 0) + (isMountain(tx + 1, ty) ? 1 : 0) + (isMountain(tx, ty - 1) ? 1 : 0) + (isMountain(tx, ty + 1) ? 1 : 0);
-          const hump = nb >= 2 && ((tx + ty * 2) % 3 !== 0) && ((h >>> 24) & 3) !== 0;
-          const s = mountainSprite(style, h & 7, T, false, hump);
-          const jx = (((h >>> 16) & 255) / 255 - 0.5) * T * 0.12;
-          out.push({ s, x: bx + T * 0.5 + jx, y: by + T * 0.93, shadow: 0, row: ty });
-        } else if (ob === ROCKS) {
-          const s = boulderSprite(mountainStyleFor(ter), h & 7, T);
-          out.push({ s, x: bx + T * 0.5, y: by + T * 0.8, shadow: T * 0.34, row: ty });
-        }
+        this.tileSprites(tx, ty, ox, oy, out);
       }
     }
     out.sort((a, b) => a.y - b.y || a.x - b.x);
     return out;
+  }
+
+  /**
+   * Renders the obstacle sprites this map needs in idle time (one tile at a time), so the first bake
+   * of a chunk with a new mountain or tree variant does not pay for painting it.
+   */
+  private startSpriteWarmup(): void {
+    if (typeof requestIdleCallback !== 'function') return;
+    const n = this.map.width * this.map.height;
+    let idx = 0;
+    const scratch: Placed[] = [];
+    const step = (d: IdleDeadline): void => {
+      do {
+        if (this.map.obstacles[idx] !== 0) {
+          scratch.length = 0;
+          this.tileSprites(idx % this.map.width, (idx / this.map.width) | 0, 0, 0, scratch);
+        }
+        idx++;
+      } while (idx < n && d.timeRemaining() > 4);
+      if (idx < n) requestIdleCallback(step, { timeout: 3000 });
+    };
+    requestIdleCallback(step, { timeout: 3000 });
+  }
+
+  /** Obstacle sprites of one tile (trees of a forest clump, a mountain with its saddles, a boulder). */
+  private tileSprites(tx: number, ty: number, ox: number, oy: number, out: Placed[]): void {
+    const T = this.tile;
+    const map = this.map;
+    const mw = map.width, mh = map.height;
+    const isForest = (x: number, y: number) =>
+      x < 0 || y < 0 || x >= mw || y >= mh || map.obstacles[y * mw + x] === FOREST;
+    const mi = ty * mw + tx;
+    const ob = map.obstacles[mi];
+    if (ob === 0) return;
+    const ter = map.terrain[mi];
+    const h = hash32(tx, ty, this.seed ^ 0x0b57);
+    const bx = tx * T + ox, by = ty * T + oy;
+    if (ob === FOREST) {
+      // dense clump: 4-6 trees on a jittered pattern; trees near non-forest edges are pulled inward
+      const kinds = forestTreeKinds(ter);
+      const openL = !isForest(tx - 1, ty), openR = !isForest(tx + 1, ty);
+      const openU = !isForest(tx, ty - 1), openD = !isForest(tx, ty + 1);
+      const slots = TREE_SLOTS[h % TREE_SLOTS.length];
+      for (let q = 0; q < slots.length; q++) {
+        const hq = hash32(tx * 31 + q, ty * 17 + q, this.seed ^ 0x7ee);
+        if (q >= 4 && (hq & 7) < 2) continue;
+        let u = slots[q][0] + (((hq & 255) / 255) - 0.5) * 0.14;
+        let v = slots[q][1] + ((((hq >>> 8) & 255) / 255) - 0.5) * 0.1;
+        if (openL) u = Math.max(u, 0.3);
+        if (openR) u = Math.min(u, 0.7);
+        if (openU) v = Math.max(v, 0.42);
+        if (openD) v = Math.min(v, 0.78);
+        const kind = kinds[(hq >>> 16) % kinds.length];
+        const s = treeSprite(kind, (hq >>> 20) & 7, T);
+        out.push({ s, x: bx + u * T, y: by + v * T, shadow: T * 0.22, row: ty });
+      }
+    } else if (ob === ROCKS) {
+      const s = boulderSprite(mountainStyleFor(ter), h & 7, T);
+      out.push({ s, x: bx + T * 0.5, y: by + T * 0.8, shadow: T * 0.34, row: ty });
+    }
   }
 }
 

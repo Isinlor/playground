@@ -118,14 +118,18 @@ export interface GameApi {
   sendInitialState(playerId: string): void;
   // ---- helpers used by the battle manager ----
   grantXp(heroId: string, xp: number): void; // handles level-ups (queues LevelUpChoice, emits event)
-  /** Defeated hero: army emptied, moved to the owner's nearest owned town (or a free safe tile), inBattle cleared. */
-  respawnDefeatedHero(heroId: string): void;
+  /** Defeated hero: army emptied, moved to the owner's nearest owned town (or a free safe tile), inBattle cleared.
+   *  keepArmy = true is the retreat variant (same move, movement 0, army kept). */
+  respawnDefeatedHero(heroId: string, keepArmy?: boolean): void;
   /** Transfer town ownership (garrison must already be resolved). heroId = capturing hero (moves into the town). */
   captureTown(townId: string, playerId: string, heroId: string | null): void;
   removeObject(objId: string): void;
   emitEvent(playerId: string, event: GameEvent): void;
   /** Announce to everyone (chat 'system' line + world event). */
   announce(text: string): void;
+  /** Run the interaction of the object whose visit tile the hero stands on (no-op if none), e.g. after the
+   *  hero won a fight against the guard of that tile. */
+  interact(heroId: string): void;
 }
 
 /** Battle lifecycle (server/battles.ts). */

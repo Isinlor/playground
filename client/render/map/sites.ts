@@ -6,7 +6,7 @@ import { makeCanvas, shade, mix, type Ctx } from '../paint';
 import { Prng } from './noise';
 import { cachedSprite, type Sprite } from './sprite';
 import { renderMassif, type MassifStyle, type RGB } from './massif';
-import { treeSprite } from './trees';
+import { treeSprite, type TreeKind } from './trees';
 import {
   DX, DY, archDoor, blobShadow, box, coneRoof, cylinder, fillPath, gableFront, gableRoof, mat, poly, pyramidRoof,
   windowLit, type Mat,
@@ -45,6 +45,7 @@ const hx = (c: string): RGB => {
 
 const HILL: MassifStyle = { ramp: ['#2e261e', '#4c3e30', '#725e48', '#9a8466', '#c2ae8a'].map(hx), outline: hx('#221a12'), snow: 9, foot: hx('#5e6e34'), moss: true };
 const PALE: MassifStyle = { ramp: ['#4e4860', '#6e6888', '#9890b0', '#c4bcd8', '#e8e2f4'].map(hx), outline: hx('#363048'), snow: 9, foot: hx('#7a7a5a'), strata: true };
+const ORE: MassifStyle = { ramp: ['#2a2622', '#463e38', '#6a5e54', '#928472', '#b8aa94'].map(hx), outline: hx('#1c1814'), snow: 9, foot: hx('#5e6a38'), strata: true };
 const CAVE: MassifStyle = { ramp: ['#2e2a26', '#4a443c', '#6e665a', '#968c7c', '#bcb2a0'].map(hx), outline: hx('#1e1a16'), snow: 9, foot: hx('#5e6a38') };
 
 function hill(ctx: Ctx, T: number, st: MassifStyle, seed: number, dx: number, dy: number, scale = 1): void {
@@ -58,7 +59,7 @@ function hill(ctx: Ctx, T: number, st: MassifStyle, seed: number, dx: number, dy
 // mines (2x2, entrance on the bottom-right visit tile). Anchor = bottom-centre of the footprint.
 
 export function mineArt(res: ResourceId, T: number): SiteArt {
-  const w = Math.ceil(T * 2.4), h = Math.ceil(T * 2.5);
+  const w = Math.ceil(T * 2.4), h = Math.ceil(T * 2.75);
   return site(`mine|${res}|${Math.round(T)}`, w, h, Math.round(w / 2), h - Math.ceil(T * 0.15), (ctx, a) => {
     const k = T / 48, u = T;
     if (res === 'gold') goldMine(ctx, k, u, a);
@@ -234,31 +235,47 @@ function logPile(ctx: Ctx, k: number, x: number, yb: number, rows: number[], r: 
 }
 
 function lumberCamp(ctx: Ctx, k: number, u: number, a: SiteArt): void {
-  const pine = treeSprite('pine', 2, u), pine2 = treeSprite('pine', 5, u), oak = treeSprite('oak2', 3, u);
-  for (const [s, x, y] of [[pine, -0.72, -1.18], [pine2, -0.38, -1.3], [oak, 0.62, -1.22]] as const) {
+  // the forest edge behind the camp, back row first
+  const trees: [TreeKind, number, number, number][] = [
+    ['pine', 2, -0.95, -1.34], ['pine', 5, -0.6, -1.46], ['oak2', 3, -0.18, -1.42], ['pine', 1, 0.2, -1.5],
+    ['pine', 6, 0.55, -1.38], ['oak2', 1, 0.9, -1.2], ['pine', 3, -1.0, -0.98],
+  ];
+  for (const [kind, v, x, y] of trees) {
+    const s = treeSprite(kind, v, u);
     blobShadow(ctx, x * u + 2 * k, y * u, 7 * k, 2.4 * k, 0.3);
     ctx.drawImage(s.c, Math.round(x * u - s.ax), Math.round(y * u - s.ay));
   }
-  // timber shed with a plank roof
+  // felled clearing: stumps among the trees
+  stump(ctx, k, 0.02 * u, -1.0 * u, false);
+  stump(ctx, k, 0.62 * u, -0.92 * u, false);
+  // front-gabled log cabin with a plank lean-to
   const wood = mat('#9a6a3c', '#3a2410', 0.3);
   const roof = mat('#7a5634', '#2e1c0c', 0.3);
-  blobShadow(ctx, -0.25 * u, -0.62 * u, 0.5 * u, 4 * k, 0.3);
-  box(ctx, k, -0.78 * u, -0.6 * u, 0.62 * u, 0.3 * u, 0.36 * u, wood, 'log', null);
-  archDoor(ctx, k, -0.47 * u, -0.6 * u, 5 * k, 9 * k, wood, 'dark');
-  windowLit(ctx, k, -0.7 * u, -0.6 * u - 0.22 * u, 3 * k, 3 * k, '#ffe08a', wood.outline, false);
-  gableRoof(ctx, k, -0.78 * u, -0.9 * u, 0.62 * u, 0.36 * u, 0.24 * u, roof, wood, 'shingle');
-  // log piles and the saw horse
-  logPile(ctx, k, -0.5 * u, -0.1 * u, [4, 3, 2], 2.8 * k);
-  sawHorse(ctx, k, 0.38 * u, -0.3 * u);
+  blobShadow(ctx, -0.5 * u, -0.5 * u, 0.42 * u, 4 * k, 0.32);
+  const cx0 = -0.86 * u, cw = 0.48 * u, cyb = -0.5 * u;
+  const lean = mat('#8a5e34', '#2e1c0c', 0.3);
+  box(ctx, k, cx0 + cw - 1 * k, cyb, 0.22 * u, 0.2 * u, 0.32 * u, lean, 'plank', lean);
+  logPile(ctx, k, cx0 + cw + 0.11 * u, cyb - 1 * k, [3, 2], 2.2 * k);
+  gableFront(ctx, k, cx0, cyb, cw, 0.26 * u, 0.5 * u, 0.24 * u, wood, roof, 'log', 'shingle', 3);
+  archDoor(ctx, k, cx0 + cw / 2, cyb, 0.13 * u, 0.19 * u, wood, 'dark');
+  windowLit(ctx, k, cx0 + cw * 0.18, cyb - 0.17 * u, 2.6 * k, 3 * k, '#ffe08a', wood.outline, false);
+  a.glows.push({ x: cx0 + cw * 0.18 + 1.3 * k, y: cyb - 0.17 * u + 1.5 * k, r: 5 * k, color: '255,210,120' });
+  // big log stack, saw horse with a log, chopping stumps
+  logPile(ctx, k, -0.42 * u, -0.06 * u, [5, 4, 3, 2], 2.9 * k);
+  sawHorse(ctx, k, 0.4 * u, -0.36 * u);
   stump(ctx, k, 0.12 * u, -0.06 * u, true);
-  stump(ctx, k, 0.72 * u, -0.08 * u, false);
-  // wood chips
+  stump(ctx, k, 0.76 * u, -0.1 * u, false);
+  // wood chips and sawdust
   const r = new Prng(55);
-  for (let i = 0; i < 14; i++) {
+  ctx.fillStyle = 'rgba(224,192,138,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(0.38 * u, -0.28 * u, 0.22 * u, 0.06 * u, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < 22; i++) {
     ctx.fillStyle = r.chance(0.5) ? '#e0c08a' : '#b08850';
-    ctx.fillRect(0.2 * u + r.range(-14, 14) * k, -0.2 * u + r.range(-4, 6) * k, 1.4 * k, 0.8 * k);
+    ctx.fillRect(0.3 * u + r.range(-16, 16) * k, -0.2 * u + r.range(-5, 7) * k, 1.4 * k, 0.8 * k);
   }
-  a.flag = { x: -0.86 * u, y: -0.62 * u, h: 22 * k, dir: 1, s: 1 };
+  a.flag = { x: -0.98 * u, y: -0.5 * u, h: 24 * k, dir: 1, s: 1 };
 }
 
 function sawHorse(ctx: Ctx, k: number, x: number, yb: number): void {
@@ -302,10 +319,13 @@ function stump(ctx: Ctx, k: number, x: number, yb: number, axe: boolean): void {
 }
 
 function orePit(ctx: Ctx, k: number, u: number, a: SiteArt): void {
+  // a rocky ridge with rusty streaks behind the workings
+  hill(ctx, u, ORE, 919, -0.3 * u, -0.86 * u, 0.9);
+  hill(ctx, u, ORE, 927, 0.45 * u, -0.8 * u, 0.7);
   // terraced pit: concentric ledges descending to a dark floor
-  const cx = -0.05 * u, cy = -0.55 * u;
+  const cx = -0.02 * u, cy = -0.46 * u;
   blobShadow(ctx, cx, cy + 0.1 * u, 0.85 * u, 0.4 * u, 0.25);
-  const rings = [[0.82, 0.4, '#8a8478'], [0.66, 0.31, '#6e685e'], [0.5, 0.23, '#565048'], [0.34, 0.15, '#3e3a34'], [0.2, 0.08, '#24221e']] as const;
+  const rings = [[0.8, 0.38, '#8a8478'], [0.64, 0.3, '#6e685e'], [0.48, 0.22, '#565048'], [0.33, 0.14, '#3e3a34'], [0.19, 0.075, '#24221e']] as const;
   rings.forEach(([rx, ry, col], i) => {
     ctx.fillStyle = col;
     ctx.beginPath();
@@ -1213,20 +1233,44 @@ export function dwellingArt(def: CreatureDef, T: number): SiteArt {
       crypt(ctx, k, u, prim, a);
       a.flag = { x: -0.12 * u, y: -1.45 * u, h: 12 * k, dir: 1, s: 1 };
     } else {
-      // barracks hut / longhouse with banners in the creature colours
+      // war camp: front-gabled longhouse with crossed gable beams, a striped porch tent over the entrance,
+      // a campfire, a weapon rack, a short palisade and banners in the creature colours
       const wood = mat('#94643a', '#34200c', 0.3);
-      const roof = mat(mix(prim, '#7a4a2a', 0.5), undefined, 0.3);
-      blobShadow(ctx, 0, -0.32 * u, 0.85 * u, 5 * k, 0.32);
-      box(ctx, k, -0.8 * u, -0.5 * u, 0.9 * u, 0.36 * u, 0.4 * u, wood, 'log', null);
-      windowLit(ctx, k, -0.68 * u, -0.5 * u - 0.27 * u, 3.2 * k, 4 * k, '#ffd27a', wood.outline, false);
-      windowLit(ctx, k, -0.3 * u, -0.5 * u - 0.27 * u, 3.2 * k, 4 * k, '#ffd27a', wood.outline, false);
-      gableRoof(ctx, k, -0.8 * u, -0.86 * u, 0.9 * u, 0.4 * u, 0.36 * u, roof, wood, 'thatch');
+      const thatch = mat(mix(prim, '#a07a3a', 0.62), undefined, 0.3);
+      palisadeRun(ctx, k, -1.02 * u, -0.98 * u, 0.12 * u, -1.08 * u);
+      blobShadow(ctx, -0.42 * u, -0.46 * u, 0.5 * u, 5 * k, 0.32);
+      const hx0 = -0.9 * u, hw = 0.6 * u, hyb = -0.46 * u;
+      const [ax, ay] = gableFront(ctx, k, hx0, hyb, hw, 0.3 * u, 0.62 * u, 0.34 * u, wood, thatch, 'log', 'thatch', 11);
+      archDoor(ctx, k, hx0 + hw / 2, hyb, 0.16 * u, 0.22 * u, wood, 'dark');
+      windowLit(ctx, k, hx0 + hw * 0.14, hyb - 0.2 * u, 2.8 * k, 3.4 * k, '#ffd27a', wood.outline, false);
+      windowLit(ctx, k, hx0 + hw * 0.8, hyb - 0.2 * u, 2.8 * k, 3.4 * k, '#ffd27a', wood.outline, false);
+      // crossed beam ends above the gable apex, a shield with the creature colours under it
+      ctx.strokeStyle = '#4a2e16';
+      ctx.lineWidth = 1.6 * k;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ax - 4 * k, ay + 4.5 * k);
+      ctx.lineTo(ax + 3 * k, ay - 4 * k);
+      ctx.moveTo(ax + 4 * k, ay + 4.5 * k);
+      ctx.lineTo(ax - 3 * k, ay - 4 * k);
+      ctx.stroke();
+      const shield = new Path2D();
+      shield.arc(ax, ay + 0.13 * u, 3.4 * k, 0, Math.PI * 2);
+      const sg = ctx.createRadialGradient(ax - 1 * k, ay + 0.13 * u - 1 * k, 0, ax, ay + 0.13 * u, 3.4 * k);
+      sg.addColorStop(0, shade(prim, 0.35));
+      sg.addColorStop(1, shade(prim, -0.35));
+      fillPath(ctx, shield, sg, shade(prim, -0.65), 0.7 * k);
+      ctx.fillStyle = sec;
+      ctx.beginPath();
+      ctx.arc(ax, ay + 0.13 * u, 1.2 * k, 0, Math.PI * 2);
+      ctx.fill();
       // porch tent on the right over the entrance (visit tile)
-      tent(ctx, k, 0.42 * u, -0.22 * u, 0.24 * u, 0.42 * u, prim, sec);
-      // training dummy and weapon rack
-      rack(ctx, k, -0.45 * u, -0.1 * u);
-      banner(ctx, k, -0.92 * u, -0.25 * u, prim, sec);
-      a.flag = { x: 0.42 * u, y: -0.64 * u, h: 12 * k, dir: 1, s: 1 };
+      tent(ctx, k, 0.5 * u, -0.26 * u, 0.26 * u, 0.44 * u, prim, sec);
+      // campfire between the hall and the tent
+      campfire(ctx, k, 0.0 * u, -0.2 * u, a);
+      rack(ctx, k, -0.6 * u, -0.08 * u);
+      banner(ctx, k, -1.0 * u, -0.28 * u, prim, sec);
+      a.flag = { x: 0.5 * u, y: -0.7 * u, h: 12 * k, dir: 1, s: 1 };
     }
   });
 }
@@ -1237,6 +1281,54 @@ export function dwellingStyle(def: CreatureDef): 'cave' | 'grove' | 'crypt' | 'h
   if (b === 'spirit' || tr.includes('skeletal') || def.faction === 'covenant') return 'crypt';
   if (b === 'beast' || b === 'dragon' || b === 'brute' || b === 'golem') return 'cave';
   return 'hut';
+}
+
+/** A row of sharpened stakes from (x0, y0) to (x1, y1) (both ground points). */
+function palisadeRun(ctx: Ctx, k: number, x0: number, y0: number, x1: number, y1: number): void {
+  const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / (3.4 * k)));
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    const x = x0 + (x1 - x0) * f, yb = y0 + (y1 - y0) * f;
+    const h = (11 + ((i * 7) % 5)) * k;
+    const p = poly([x - 1.6 * k, yb, x - 1.6 * k, yb - h, x, yb - h - 2.6 * k, x + 1.6 * k, yb - h, x + 1.6 * k, yb]);
+    const g = ctx.createLinearGradient(x - 1.6 * k, 0, x + 1.6 * k, 0);
+    g.addColorStop(0, '#a87a4a');
+    g.addColorStop(1, '#5a3a1e');
+    fillPath(ctx, p, g, '#2e1a0a', 0.6 * k);
+  }
+  ctx.strokeStyle = '#3a2410';
+  ctx.lineWidth = 1 * k;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 - 6 * k);
+  ctx.lineTo(x1, y1 - 6 * k);
+  ctx.stroke();
+}
+
+/** Ring of stones with crossed logs; the flame itself is a per-frame fire spot. */
+function campfire(ctx: Ctx, k: number, x: number, yb: number, a: SiteArt): void {
+  blobShadow(ctx, x + 1 * k, yb + 0.5 * k, 7 * k, 2.4 * k, 0.35);
+  for (let i = 0; i < 9; i++) {
+    const ang = (i / 9) * Math.PI * 2;
+    const sx = x + Math.cos(ang) * 5 * k, sy = yb + Math.sin(ang) * 2 * k;
+    const g = ctx.createRadialGradient(sx - 0.5 * k, sy - 0.6 * k, 0, sx, sy, 1.6 * k);
+    g.addColorStop(0, '#c8c0b0');
+    g.addColorStop(1, '#5a544c');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 1.6 * k, 1.2 * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#3a2410';
+  ctx.lineWidth = 1.4 * k;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - 3.4 * k, yb + 0.6 * k);
+  ctx.lineTo(x + 3 * k, yb - 1.4 * k);
+  ctx.moveTo(x + 3.4 * k, yb + 0.6 * k);
+  ctx.lineTo(x - 3 * k, yb - 1.4 * k);
+  ctx.stroke();
+  a.fires.push({ x, y: yb - 0.5 * k, s: 0.85 });
+  a.glows.push({ x, y: yb - 3 * k, r: 12 * k, color: '255,170,80' });
 }
 
 function caveMouth(ctx: Ctx, k: number, x: number, yb: number, w: number, h: number): void {

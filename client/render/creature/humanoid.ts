@@ -4,7 +4,7 @@
 import type { CreatureDef } from '../../../shared/types';
 import { bipedPose, HUMAN, limpPose, solveBiped, type BipedDims, type BipedPoseOpts, type BipedRig, type Grip } from './biped';
 import {
-  add, along, blobShape, clamp, ell, eyeGlow, fillOl, flameCluster, glow, has, kf, leaf, limb, litGrad, mid, mix, ol,
+  add, along, blobShape, clamp, ell, boneLimb, eyeGlow, fillOl, fireBand, flameCluster, glow, has, kf, leaf, limb, litGrad, mid, mix, ol,
   osc, poly, polyShape, pt, radLit, rgba, shade, smooth, smoothPath, stroke, TAU, vGrad, type P, type Pt,
 } from './kit';
 import { drawBow, drawShield, drawWeapon, type WeaponStyle } from './weapons';
@@ -83,9 +83,9 @@ const FLAVOR: Record<string, Flavor> = {
   skyguard: (d) => ({ head: 'winged', tabard: '#2c5aa0', plume: null, weapon: { cloth: '#2c5aa0', trim: d.art.accent }, trim: d.art.accent }),
   briar_archer: (d) => ({ head: 'leafhood', torso: 'leather', torsoColor: d.art.primary, armColor: shade(d.art.primary, 0.08), legColor: d.art.secondary, recurve: true, skin: '#e8c49c', cape: shade(d.art.primary, -0.12), weapon: {} }),
   elk_rider: (d) => ({ head: 'antler', torso: 'leather', torsoColor: d.art.primary, armColor: shade(d.art.primary, 0.05), cape: d.art.secondary, beard: '#6a4a2a', hair: '#6a4a2a', skin: '#d39a70', weapon: { cloth: d.art.secondary, trim: d.art.accent } }),
-  thrall: (d) => ({ weapon: { style: 'spiked', wood: '#6b4a2e' }, rags: d.art.secondary }),
+  thrall: (d) => ({ weapon: { style: 'spiked', wood: '#6b4a2e' }, rags: d.art.secondary, cape: shade(d.art.secondary, -0.08), bulk: 1.3 }),
   hexcaster: (d) => ({ head: 'deephood', torsoColor: d.art.primary, armColor: d.art.primary, trim: d.art.secondary, weapon: { style: 'hex', glowColor: d.art.accent, wood: '#4a3328' } }),
-  bone_reaver: (d) => ({ twin: true, metal: '#5b4d66', weapon: { style: 'cleaver', metal: '#6a6470', glowColor: d.art.accent, wood: '#3d2c24' }, rags: d.art.secondary, bulk: 1.25 }),
+  bone_reaver: (d) => ({ twin: true, metal: '#5b4d66', weapon: { style: 'cleaver', metal: '#6a6470', glowColor: d.art.accent, wood: '#3d2c24' }, rags: d.art.secondary, cape: shade(d.art.secondary, -0.15), bulk: 1.42 }),
   pyre_knight: (d) => ({ head: 'pyrehelm', metal: d.art.primary, tabard: shade(d.art.primary, -0.25), trim: d.art.secondary, eye: d.art.accent, weapon: { cloth: '#2a2430', trim: d.art.secondary, metal: '#6d6470' } }),
   brigand: (d) => ({ head: 'bandit', torso: 'leather', torsoColor: d.art.primary, armColor: shade(d.art.primary, -0.05), cape: d.art.secondary, legColor: '#3e3a36', skin: '#c8926a', weapon: { style: 'sabre', trim: d.art.accent } }),
 };
@@ -110,7 +110,7 @@ function restGrips(P: P, L: HumanLook, mounted: boolean): { n: Grip; f: Grip; me
     case 'sword':
       return { n: { hand: pt(11, -10), ang: -1.05 }, f: L.shield ? shieldF : relaxedF, melee: 'swing', two: false };
     case 'axe':
-      return { n: { hand: pt(10, -6), ang: -1.15 }, f: L.twin ? { hand: pt(4, -4), ang: -1.45 } : relaxedF, melee: 'swing', two: false };
+      return { n: { hand: pt(10, -6), ang: -1.15 }, f: L.twin ? { hand: pt(13, -2), ang: 0.3 } : relaxedF, melee: 'swing', two: false };
     case 'club':
       return { n: { hand: pt(9, -2), ang: P.def.id === 'thrall' ? 0.55 : -1.9 }, f: relaxedF, melee: 'swing', two: false };
     case 'staff':
@@ -222,9 +222,10 @@ export function paintHumanoidFront(P: P, B: HumanoidBuild, mounted: boolean): vo
   if (has(P, 'flaming')) {
     P.front.push(() => {
       const hc = R.headC;
-      flameCluster(P, R.shNw.x - 1, R.shNw.y - 3, 9, 6, 2, 1, P.art.secondary, P.art.accent);
-      flameCluster(P, R.shFw.x, R.shFw.y - 3, 8, 5, 2, 4, P.art.secondary, P.art.accent);
-      flameCluster(P, hc.x - 1, hc.y - 9, 14, 8, 3, 7, P.art.secondary, P.art.accent);
+      const lean = -0.45 - (P.st.pose === 'move' ? 0.3 : 0);
+      fireBand(P, [add(R.shFw, 3, -3), add(R.shFw, -3, -2)], 8, 4, P.art.secondary, P.art.accent, '#fff0b0', lean, 2);
+      fireBand(P, [add(R.shNw, 3.5, -3.5), add(R.shNw, -4, -2)], 10, 1, P.art.secondary, P.art.accent, '#fff0b0', lean, 2);
+      fireBand(P, [add(hc, 4, -10), add(hc, -2, -10.5), add(hc, -7, -7)], 17, 7, P.art.secondary, P.art.accent, '#fff0b0', lean - 0.1, 3);
     });
   }
 }
@@ -236,11 +237,17 @@ function drawLeg(P: P, L: HumanLook, hip: Pt, knee: Pt, ankle: Pt, far: boolean)
   const dk = far ? -0.16 : 0;
   if (L.legs === 'bones') {
     const bc = shade(L.bone, dk);
-    limb(P, hip, knee, 3.4, 2.8, bc, { w: 0.8 });
-    limb(P, knee, ankle, 2.8, 2.4, bc, { w: 0.8 });
-    ell(P, knee.x, knee.y, 2.4, 2.2, bc, 0, { w: 0.6 });
-    // bony foot
-    polyShape(P, [add(ankle, -2, -1), add(ankle, 7, 1.8), add(ankle, 7.5, 3), add(ankle, -2.4, 3)], bc, { w: 0.7 });
+    const s = b / 1.2;
+    boneLimb(P, hip, knee, 4.8 * s, bc);
+    boneLimb(P, knee, ankle, 4.1 * s, bc);
+    ell(P, knee.x + 1.2, knee.y - 0.4, 1.9 * s, 2.1 * s, shade(bc, 0.06), 0, { w: 0.6 }); // kneecap
+    // bony foot: heel, arch and splayed toes
+    const ctx = P.ctx;
+    blobShape(P, [add(ankle, -2.6, -1.2), add(ankle, 1.6, -1.8), add(ankle, 5.4, 0.6), add(ankle, 8.4, 1.6), add(ankle, 8.6, 3.1), add(ankle, -2.8, 3.1)], bc, { tension: 0.4, w: 0.7 });
+    if (P.detail > 0) for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.moveTo(ankle.x + 3 + i * 1.6, ankle.y + 0.6); ctx.lineTo(ankle.x + 4.4 + i * 1.6, ankle.y + 3);
+      stroke(P, rgba(ol(bc), 0.7), 0.5);
+    }
     return;
   }
   if (L.legs === 'plate') {
@@ -285,10 +292,18 @@ function drawArm(P: P, L: HumanLook, sh: Pt, elb: Pt, hand: Pt, far: boolean): v
   switch (L.arms) {
     case 'bones': {
       const bc = shade(L.bone, dk);
-      limb(P, sh, elb, 3, 2.6, bc, { w: 0.8 });
-      limb(P, elb, hand, 2.6, 2.2, bc, { w: 0.8 });
-      ell(P, elb.x, elb.y, 2, 2, bc, 0, { w: 0.5 });
-      ell(P, hand.x, hand.y, 2.6, 2.3, bc, 0, { w: 0.7 });
+      const s = b / 1.2;
+      boneLimb(P, sh, elb, 4.2 * s, bc);
+      boneLimb(P, elb, hand, 3.6 * s, bc);
+      // knuckly hand: palm plus three finger bones curled around the grip
+      ell(P, hand.x, hand.y, 2.9 * s, 2.5 * s, bc, 0, { w: 0.7 });
+      if (P.detail > 0) {
+        const a = Math.atan2(hand.y - elb.y, hand.x - elb.x);
+        for (let i = 0; i < 3; i++) {
+          const f0 = along(along(hand, a, 1.6), a + Math.PI / 2, (i - 1) * 1.4);
+          limb(P, f0, along(f0, a + 0.9, 2.6), 1.3, 1.1, bc, { w: 0.5 });
+        }
+      }
       if (P.def.id === 'bone_reaver') drawPauldron(P, L, sh, far, '#5b4d66');
       return;
     }
@@ -503,41 +518,85 @@ function drawBelt(P: P, L: HumanLook, b: number): void {
 function drawRibcage(P: P, L: HumanLook, mounted: boolean): void {
   const ctx = P.ctx;
   const bone = L.bone;
-  // rags / loincloth
+  const ember = P.art.accent;
+  const s = L.bulk / 1.2;
+  // rags / tattered loincloth
   if (L.rags && !mounted) {
     const r = L.rags;
     const sway = P.st.pose === 'move' ? Math.sin(P.st.cyc * TAU * 2) * 1.2 : osc(P, 0.4) * 0.4;
-    const pts = [pt(-7, -2), pt(7, -2), pt(7.6 + sway, 8), pt(4 + sway, 12), pt(1.5 + sway, 8.5), pt(-2 + sway, 13), pt(-6 + sway, 9)];
+    const pts = [pt(-8 * s, -3), pt(8 * s, -3.5), pt(8.6 * s + sway, 6), pt(6 + sway, 14), pt(3.6 + sway, 8.5), pt(1 + sway, 15.5), pt(-1.6 + sway, 9), pt(-4.6 + sway, 13.5), pt(-7.4 * s + sway, 7)];
     ctx.beginPath(); poly(ctx, pts);
-    fillOl(P, r, vGrad(P, -2, 13, r, 0.2, -0.35), 0.8);
+    fillOl(P, r, vGrad(P, -3, 15, r, 0.22, -0.4), 0.8);
+    if (P.detail > 0) {
+      ctx.beginPath(); ctx.moveTo(-2, -1); ctx.lineTo(-1 + sway, 10); ctx.moveTo(4, -1); ctx.lineTo(4.6 + sway, 11);
+      stroke(P, rgba(shade(r, -0.5), 0.6), 0.7);
+    }
   }
+  // dark chest cavity with a smoldering cinder heart, so the ribcage reads as a volume
+  const cav = [pt(-5 * s, -28), pt(4 * s, -29), pt(9.2 * s, -24), pt(9.6 * s, -14), pt(5 * s, -8.5), pt(-3.5 * s, -9), pt(-6.2 * s, -16)];
+  ctx.beginPath(); smoothPath(ctx, cav, true, 0.9);
+  const cg = ctx.createRadialGradient(2 * s, -17, 0.5, 2 * s, -17, 12 * s);
+  cg.addColorStop(0, mix(ember, '#fff0c0', 0.35));
+  cg.addColorStop(0.28, mix(ember, '#2a0c06', 0.25));
+  cg.addColorStop(0.7, mix(bone, '#140a10', 0.84));
+  cg.addColorStop(1, mix(bone, '#140a10', 0.9));
+  ctx.fillStyle = cg; ctx.fill();
   // pelvis
-  blobShape(P, [pt(-5.5, -4), pt(5.5, -4.5), pt(6, 0), pt(0, 2.2), pt(-6, 0)], bone, { w: 0.8 });
-  // spine
-  ctx.beginPath(); ctx.moveTo(-3, -4); ctx.quadraticCurveTo(-5.5, -16, -2.5, -29);
-  stroke(P, ol(bone), 3.6);
-  ctx.beginPath(); ctx.moveTo(-3, -4); ctx.quadraticCurveTo(-5.5, -16, -2.5, -29);
-  stroke(P, bone, 2.2);
-  // ember glow inside the ribs
-  const glowC = P.art.accent;
-  P.front.push(() => glow(P, 1.5, -17, 9, glowC, 0.32));
-  // ribs
-  for (let i = 0; i < 5; i++) {
-    const y = -26 + i * 3.6;
-    const w = 7.8 - Math.abs(i - 1.5) * 0.9;
-    ctx.beginPath();
-    ctx.moveTo(-4.4, y);
-    ctx.quadraticCurveTo(w * 0.9, y - 2.2, w, y + 2.2);
-    stroke(P, ol(bone), 2.9);
-    ctx.beginPath();
-    ctx.moveTo(-4.4, y);
-    ctx.quadraticCurveTo(w * 0.9, y - 2.2, w, y + 2.2);
-    stroke(P, bone, 1.6);
+  blobShape(P, [pt(-6.5 * s, -5), pt(-2, -6.5), pt(6.5 * s, -5.5), pt(7 * s, -0.5), pt(2, 2.6), pt(-1.5, 1.6), pt(-7 * s, -0.5)], bone, { w: 0.8, tension: 0.7 });
+  if (P.detail > 0) { ctx.beginPath(); ctx.ellipse(1.6, -2.2, 1.6 * s, 1.3, 0, 0, TAU); ctx.fillStyle = rgba(mix(bone, '#140a10', 0.8), 0.9); ctx.fill(); }
+  // spine (segmented)
+  ctx.beginPath(); ctx.moveTo(-3, -4); ctx.quadraticCurveTo(-6 * s, -16, -2.5, -29);
+  stroke(P, ol(bone), 4.8);
+  ctx.beginPath(); ctx.moveTo(-3, -4); ctx.quadraticCurveTo(-6 * s, -16, -2.5, -29);
+  stroke(P, bone, 3.2);
+  if (P.detail > 0) for (let i = 0; i < 6; i++) {
+    const u = (i + 0.5) / 6;
+    const x = (1 - u) * (1 - u) * -3 + 2 * (1 - u) * u * (-6 * s) + u * u * -2.5, y = -4 - 25 * u;
+    ctx.beginPath(); ctx.moveTo(x - 1.4, y); ctx.lineTo(x + 1.4, y + 0.3);
+    stroke(P, rgba(ol(bone), 0.6), 0.5);
   }
+  // ribs: thick arcs with a lit upper edge
+  for (let i = 0; i < 5; i++) {
+    const y = -26 + i * 3.7;
+    const w = (8.6 - Math.abs(i - 1.5) * 0.95) * s;
+    const path = () => { ctx.beginPath(); ctx.moveTo(-4.6, y); ctx.quadraticCurveTo(w * 0.9, y - 2.6, w, y + 2.4); };
+    path(); stroke(P, ol(bone), 3.8);
+    path(); stroke(P, bone, 2.4);
+    if (P.detail > 0) { ctx.beginPath(); ctx.moveTo(-3, y - 0.7); ctx.quadraticCurveTo(w * 0.8, y - 3.1, w - 0.6, y + 1.2); stroke(P, rgba(shade(bone, 0.4), 0.6), 0.6); }
+  }
+  // sternum
+  ctx.beginPath(); ctx.moveTo(7.2 * s, -26.5); ctx.lineTo(8 * s, -15);
+  stroke(P, ol(bone), 3.4); ctx.beginPath(); ctx.moveTo(7.2 * s, -26.5); ctx.lineTo(8 * s, -15); stroke(P, bone, 2);
   // clavicle
-  ctx.beginPath(); ctx.moveTo(-5, -28); ctx.lineTo(7, -27.5);
-  stroke(P, ol(bone), 3); ctx.beginPath(); ctx.moveTo(-5, -28); ctx.lineTo(7, -27.5); stroke(P, bone, 1.8);
+  ctx.beginPath(); ctx.moveTo(-5, -28); ctx.lineTo(7.5 * s, -27.5);
+  stroke(P, ol(bone), 3.6); ctx.beginPath(); ctx.moveTo(-5, -28); ctx.lineTo(7.5 * s, -27.5); stroke(P, bone, 2.2);
+  // cinders: glowing heart, hairline cracks of fire, embers drifting up
+  const st = P.st;
+  P.front.push(() => {
+    const pulse = 0.85 + 0.15 * osc(P, 1.3);
+    glow(P, 2 * s, -17, 13 * s, ember, 0.42 * pulse);
+    glow(P, 2 * s, -17, 4.5 * s, '#fff0c0', 0.5 * pulse);
+    if (P.detail > 0) {
+      const c2 = P.ctx;
+      c2.save();
+      c2.globalCompositeOperation = 'lighter';
+      c2.strokeStyle = rgba(ember, 0.75);
+      c2.lineWidth = P.lw * 0.8;
+      c2.beginPath(); c2.moveTo(-4.2, -21); c2.lineTo(-2.2, -19.4); c2.lineTo(-3, -17.5);
+      c2.moveTo(5.5 * s, -12.6); c2.lineTo(7, -11.2);
+      c2.stroke();
+      c2.restore();
+    }
+    if (st.pose !== 'dead') for (let i = 0; i < 4; i++) {
+      const ph = frac(st.cyc * (st.loop > 0 ? 1 : 0) + st.k * 0.7 + i / 4 + hashf(i) * 0.1);
+      const ex = 2 * s + Math.sin(i * 2.4 + ph * 5) * 5 * s - ph * 3, ey = -20 - ph * 34;
+      glow(P, ex, ey, 2.2 * (1 - ph) + 0.6, ember, 0.85 * (1 - ph));
+    }
+  });
 }
+
+const hashf = (i: number): number => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const frac = (v: number): number => v - Math.floor(v);
 
 function drawDarkPlate(P: P, L: HumanLook): void {
   const m = L.metal;
@@ -596,6 +655,22 @@ function drawCape(P: P, L: HumanLook, R: BipedRig, mounted: boolean): void {
   const len = mounted ? 34 : 40;
   const top0 = add(sh, -9, -1), top1 = add(sh, 4, -2);
   const bot = add(R.root, -10 - flow, len - 30);
+  const tattered = L.torso === 'bones' || L.torso === 'bonesplate';
+  if (tattered) {
+    // ragged shroud: torn strips along the hem
+    const hemL = add(bot, -5, -1), hemR = add(R.root, 0, len - 34);
+    const pts: Pt[] = [top1, top0, add(R.root, -13 - flow * 0.6, -8)];
+    const n = 5;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n;
+      const p = { x: hemL.x + (hemR.x - hemL.x) * u, y: hemL.y + (hemR.y - hemL.y) * u };
+      pts.push(add(p, 0, i % 2 ? -5 - (i % 3) : 1.5 + osc(P, 0.6, i) * 0.8));
+    }
+    pts.push(add(R.root, -1, -6));
+    P.ctx.beginPath(); poly(P.ctx, pts);
+    fillOl(P, c, vGrad(P, top0.y, bot.y, shade(c, -0.12), 0.2, -0.45), 0.8);
+    return;
+  }
   const pts = [top1, top0, add(R.root, -13 - flow * 0.6, -8), add(bot, -4, 0), add(bot, 5, 2), add(R.root, -2, -2)];
   P.ctx.beginPath(); smoothPath(P.ctx, pts, true, 0.7);
   fillOl(P, c, vGrad(P, top0.y, bot.y, shade(c, -0.12), 0.2, -0.4));

@@ -2,7 +2,7 @@
 // Agent: battle-art.
 import { buildRider, paintHumanoidBack, paintHumanoidFront, type HumanoidBuild } from './humanoid';
 import {
-  add, along, blobShape, clamp, ell, eyeGlow, fillOl, flameCluster, flameRow, flameTongue, frac, glow, has, ik2, kf, leaf, limb,
+  add, along, blobShape, clamp, ell, eyeGlow, fillOl, fireBand, flameCluster, flameTongue, frac, glow, has, ik2, kf, leaf, limb,
   litGrad, mid, mix, ol, osc, poly, polyShape, pt, rgba, ribbon, rot, sampleCurve, shade, smooth, smoothPath,
   stroke, TAU, vGrad, type P, type Pt,
 } from './kit';
@@ -131,7 +131,7 @@ function mountRig(P: P, elk: boolean): MountRig {
     const aw = bodyToWorld(M, a.x, a.y - legH * 0);
     let hoof: Pt;
     if (phase !== null) hoof = gallopHoof(phase + off, aw.x, front);
-    else hoof = pt(a.x + (front ? 2 : -1) + (far ? 3 : 0), -2);
+    else hoof = pt(a.x + (front ? 2 : -4) + (far ? 3 : 0), -2);
     if (st.pose === 'idle' && !front && !far) hoof = add(hoof, 2, -3); // resting hind leg
     if (st.pose === 'attack' && front) {
       hoof = add(hoof, 10 * M.rear, -26 * M.rear);
@@ -147,35 +147,151 @@ function mountRig(P: P, elk: boolean): MountRig {
   return M;
 }
 
-function drawLeg(P: P, S: Steed, L: LegState, elk: boolean): void {
-  const dk = L.far ? -0.2 : 0;
+const lerpP = (a: Pt, b: Pt, t: number): Pt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+/** Barrel outlines in body space (shared by the body painter and the near-leg outline clip). */
+const HORSE_BARREL: readonly Pt[] = [pt(34, -54), pt(40, -45), pt(33, -33), pt(14, -29), pt(-10, -29.5), pt(-27, -33), pt(-38, -39), pt(-43, -47), pt(-38, -56), pt(-24, -56.5), pt(-6, -52.5), pt(12, -55.5)];
+const ELK_BARREL: readonly Pt[] = [pt(30, -58), pt(36, -47), pt(30, -35), pt(12, -32), pt(-10, -32), pt(-26, -35), pt(-36, -42), pt(-40, -50), pt(-35, -58), pt(-20, -59), pt(-4, -56), pt(14, -60)];
+
+/** Adds a tapered capsule (a -> b) to the current path. */
+function capsule(ctx: P['ctx'], a: Pt, b: Pt, wa: number, wb: number): void {
+  const ang = Math.atan2(b.y - a.y, b.x - a.x);
+  ctx.moveTo(a.x + Math.cos(ang + Math.PI / 2) * wa / 2, a.y + Math.sin(ang + Math.PI / 2) * wa / 2);
+  ctx.arc(a.x, a.y, wa / 2, ang + Math.PI / 2, ang + Math.PI * 1.5);
+  ctx.arc(b.x, b.y, wb / 2, ang - Math.PI / 2, ang + Math.PI / 2);
+  ctx.closePath();
+}
+
+/** Clips to everything outside the barrel, so a near leg's outline does not ring the flank. */
+function clipOutsideBarrel(P: P, M: MountRig, elk: boolean): void {
+  const ctx = P.ctx;
+  ctx.beginPath();
+  ctx.save();
+  ctx.translate(M.pivot.x, M.pivot.y);
+  ctx.rotate(M.pitch);
+  ctx.translate(-BODY_PIVOT.x, -BODY_PIVOT.y);
+  smoothPath(ctx, elk ? ELK_BARREL : HORSE_BARREL, true, 1);
+  ctx.restore();
+  ctx.rect(-400, -400, 800, 800);
+  ctx.clip('evenodd');
+}
+
+/**
+ * One horse/elk leg as a single outlined shape: forearm (or gaskin), knee (hock), slim cannon,
+ * fetlock bump, sloped pastern and a hoof whose sole stays flat while planted.
+ */
+function drawLeg(P: P, S: Steed, L: LegState, M: MountRig, elk: boolean): void {
+  const ctx = P.ctx;
+  const dk = L.far ? -0.22 : 0;
   const coat = shade(S.coat, dk);
-  const up = elk ? 21 : 19, low = elk ? 20 : 17;
-  const pole = L.front ? pt(1, 0.1) : pt(-1, 0.1);
-  const j = ik2(L.attach, L.hoof, up, low, pole);
-  limb(P, L.attach, j.m, 8.5, 5.2, coat);
-  limb(P, j.m, j.e, 4.6, 3.6, coat);
-  ell(P, j.m.x, j.m.y, 3, 2.8, coat, 0, { w: 0.7 });
-  // fetlock + hoof
-  const a = Math.atan2(j.e.y - j.m.y, j.e.x - j.m.x);
-  ell(P, j.e.x, j.e.y - 0.5, 2.8, 2.6, shade(coat, -0.05), 0, { w: 0.6 });
-  if (!elk && P.detail > 0) {
-    // feathering above the hoof
-    const fc = S.fire ? '#ff7a2e' : shade(S.mane, 0.1);
-    ribbon(P, [add(j.e, -2.6, -4), add(j.e, -3.4, -0.5), add(j.e, -2.2, 2.2)], (u) => 2.5 - u, rgba(fc, 0.9), null);
+  const sc = elk ? 1.13 : 1;
+  const ws = elk ? 0.82 : 1;
+  const dead = M.dead;
+  const lift = clamp((-2.5 - L.hoof.y) / 11, 0, 1);
+  // coronet (top of the hoof) and fetlock; the pastern flexes so a lifted hoof trails behind
+  const cor = add(L.hoof, 0, -1.2);
+  let fo = L.front ? lerpP(pt(-2.4, -4.6), pt(3.6, -3.2), lift) : lerpP(pt(-2.0, -4.8), pt(3.2, -3.6), lift);
+  if (dead > 0) fo = lerpP(fo, L.front ? pt(-4.6, -1.4) : pt(4.6, -1.4), dead);
+  const fet = add(cor, fo.x * sc, fo.y * sc);
+  const up = (L.front ? 16.6 : 19) * sc, low = (L.front ? 13.8 : 15.5) * sc;
+  const pole = lerpP(L.front ? pt(1, 0.05) : pt(-1, 0.12), pt(0, 1), dead);
+  const ik = ik2(L.attach, fet, up, low, pole);
+  const knee = ik.m;
+  const fetlock = ik.e;
+  const coronet = add(fetlock, -fo.x * sc, -fo.y * sc);
+  const canMid = lerpP(knee, fetlock, 0.55);
+  const pts = [L.attach, knee, canMid, fetlock, coronet];
+  const wd = (L.front ? [10, 5.8, 3.9, 4.9, 3.9] : [13, 5.6, 4.0, 4.9, 3.9]).map((w) => w * ws);
+  // point of hock: a short knob projecting back from the hock
+  const hockKnob = L.front ? null : add(knee, -2.2 * ws, -1.6);
+  const build = (grow: number) => {
+    for (let i = 0; i < pts.length - 1; i++) capsule(ctx, pts[i], pts[i + 1], wd[i] + grow, wd[i + 1] + grow);
+    if (hockKnob) capsule(ctx, add(knee, 0.6, 0.6), hockKnob, wd[1] + grow, 2.6 * ws + grow);
+  };
+  // outline pass: one union shape, so the joints show no seams
+  ctx.save();
+  if (!L.far) clipOutsideBarrel(P, M, elk);
+  ctx.beginPath(); build(1.5);
+  ctx.fillStyle = ol(coat);
+  ctx.fill();
+  ctx.restore();
+  // fill pass: cylinder shading across the leg, darker toward the hoof
+  const axA = Math.atan2(fetlock.y - L.attach.y, fetlock.x - L.attach.x);
+  let nx = -Math.sin(axA), ny = Math.cos(axA);
+  if (nx * P.lx * 0.6 + ny * -1 < 0) { nx = -nx; ny = -ny; }
+  const m = lerpP(L.attach, fetlock, 0.45);
+  const W = (L.front ? 5 : 6.5) * ws;
+  const g = ctx.createLinearGradient(m.x + nx * W, m.y + ny * W, m.x - nx * W, m.y - ny * W);
+  g.addColorStop(0, shade(coat, 0.3));
+  g.addColorStop(0.42, coat);
+  g.addColorStop(1, shade(coat, -0.36));
+  ctx.beginPath(); build(0);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // lower-leg tone: elk have dark legs, horses darken softly toward the hoof
+  const topY = Math.min(knee.y, fetlock.y) - 2, lowY = Math.max(coronet.y, fetlock.y) + 1;
+  if (lowY - topY > 2) {
+    const lc = elk ? shade(S.mane, dk) : shade(coat, -0.42);
+    const v = ctx.createLinearGradient(0, topY, 0, lowY);
+    v.addColorStop(0, rgba(lc, 0));
+    v.addColorStop(0.55, rgba(lc, elk ? 0.6 : 0.16));
+    v.addColorStop(1, rgba(lc, elk ? 0.85 : 0.34));
+    ctx.fillStyle = v;
+    ctx.fill();
   }
-  const hc = S.hoof;
-  const hp = along(j.e, a, 2.5);
-  P.ctx.save();
-  P.ctx.translate(hp.x, hp.y);
-  P.ctx.rotate(a - Math.PI / 2);
-  polyShape(P, elk ? [pt(-2, -1.5), pt(2.4, -1.5), pt(3.4, 2.6), pt(-2.6, 2.6)] : [pt(-2.6, -2), pt(2.4, -2), pt(3.6, 2.8), pt(-3, 2.8)], shade(hc, dk), { w: 0.7 });
-  P.ctx.restore();
+  if (P.detail > 0) {
+    // muscle contour on the forearm / gaskin, and the tendon line down the cannon
+    const a0 = L.attach;
+    ctx.beginPath();
+    if (L.front) { ctx.moveTo(a0.x - 3.6 * ws, a0.y + 3); ctx.quadraticCurveTo(knee.x - 2.6 * ws, (a0.y + knee.y) / 2 + 2, knee.x - 1.4 * ws, knee.y - 1); }
+    else { ctx.moveTo(a0.x + 5.4 * ws, a0.y + 2); ctx.quadraticCurveTo(knee.x + 3.6 * ws, (a0.y + knee.y) / 2, knee.x + 1.6 * ws, knee.y - 1.5); }
+    stroke(P, rgba(shade(coat, -0.5), 0.42), 0.8);
+    const back = Math.atan2(fetlock.y - knee.y, fetlock.x - knee.x) + Math.PI / 2; // points to the rear side
+    const t0 = along(lerpP(knee, fetlock, 0.18), back, 1.25 * ws), t1 = along(lerpP(knee, fetlock, 0.86), back, 1.3 * ws);
+    ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y);
+    stroke(P, rgba(shade(coat, 0.35), L.far ? 0.25 : 0.45), 0.6);
+  }
+  // fetlock feathering on the heavy horses (fire on the infernal steed)
+  if (!elk && P.detail > 0 && !S.fire) {
+    const fc = shade(S.mane, 0.06 + dk);
+    const pa = Math.atan2(coronet.y - fetlock.y, coronet.x - fetlock.x);
+    const rear = along(fetlock, pa + Math.PI / 2, 1.8);
+    for (let i = 0; i < 4; i++) {
+      const b = lerpP(add(fetlock, 0, -1.5), rear, i / 3);
+      const tip = along(b, pa + 0.45 + i * 0.1, 3.6 + (i % 2) * 1.1);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.quadraticCurveTo(b.x - 1.6, (b.y + tip.y) / 2, tip.x, tip.y);
+      stroke(P, rgba(i % 2 ? shade(fc, -0.25) : fc, 0.9), 1.3);
+    }
+  }
+  // hoof: front wall parallel to the pastern, flat sole, dark horn with a lit top-left
+  const u = (() => { const dx = coronet.x - fetlock.x, dy = coronet.y - fetlock.y, d = Math.hypot(dx, dy) || 1; return pt(dx / d, dy / d); })();
+  const v = pt(u.y, -u.x); // toward the toe
+  const hw = (elk ? 1.8 : 2.3) * ws, hl = elk ? 4.2 : 4.4;
+  const P0 = add(coronet, v.x * hw, v.y * hw);
+  const P1 = add(coronet, -v.x * (hw + 0.2), -v.y * (hw + 0.2));
+  const toe = add(P0, u.x * hl, u.y * hl);
+  const heel = add(P1, u.x * hl * 0.48, u.y * hl * 0.48);
+  const hc = shade(S.hoof, dk);
+  ctx.beginPath(); ctx.moveTo(P0.x, P0.y); ctx.lineTo(toe.x, toe.y);
+  ctx.quadraticCurveTo((toe.x + heel.x) / 2, (toe.y + heel.y) / 2 + 0.5, heel.x, heel.y);
+  ctx.lineTo(P1.x, P1.y); ctx.closePath();
+  const hg = ctx.createLinearGradient(P1.x, P1.y, toe.x, toe.y);
+  hg.addColorStop(0, shade(hc, -0.25)); hg.addColorStop(0.5, hc); hg.addColorStop(1, shade(hc, 0.32));
+  fillOl(P, hc, hg, 0.8);
+  if (elk) {
+    // cloven split
+    const sm = lerpP(P0, P1, 0.42), se = lerpP(toe, heel, 0.4);
+    ctx.beginPath(); ctx.moveTo(sm.x, sm.y); ctx.lineTo(se.x, se.y);
+    stroke(P, rgba(shade(hc, -0.6), 0.8), 0.6);
+  } else if (P.detail > 0) {
+    ctx.beginPath(); ctx.moveTo(P0.x, P0.y); ctx.lineTo(P1.x, P1.y);
+    stroke(P, rgba(shade(S.hoof, 0.5), 0.55), 0.8); // coronet band
+  }
   if (S.fire) {
-    const e = j.e;
+    const e = mid(toe, heel);
     P.front.push(() => {
-      glow(P, e.x, e.y + 2, 6, '#ff6a1f', 0.55);
-      flameTongue(P, e.x, e.y + 3, 6, 4, e.x * 0.1, '#ff5a1f', '#ffcf5a');
+      glow(P, e.x, e.y - 1, 7, '#ff6a1f', 0.5);
+      flameTongue(P, e.x - 0.5, e.y, 7, 4.5, e.x * 0.1, '#ff5a1f', '#ffcf5a', undefined, -0.25);
     });
   }
 }
@@ -192,12 +308,9 @@ function drawSteedBody(P: P, S: Steed, M: MountRig, elk: boolean): void {
   const tailPts = sampleCurve([pt(-41, -50), pt(-50 - sw * 4, -44 + sw * 6), pt(-55 - sw * 9, -30 + sw * 4), pt(-52 - sw * 8, -14 + sw * 2)], 8);
   if (S.fire) {
     P.front.push(() => {
-      const list = [];
-      for (let i = 1; i < tailPts.length; i++) {
-        const w = tailPts[i]; // body frame (closure runs in the body transform)
-        list.push({ x: w.x, y: w.y + 4, h: 14 - i * 0.6, w: 9, seed: i * 0.9, lean: -0.7 });
-      }
-      flameRow(P, list, '#ff5a1f', '#ffcf5a');
+      // body frame (closure runs in the body transform)
+      glow(P, tailPts[3].x, tailPts[3].y, 20, '#ff5a1f', 0.3);
+      fireBand(P, tailPts.map((q) => add(q, 1, 1)), 13, 5, '#ff5a1f', '#ffb43a', '#fff0b0', -0.55, 5);
     });
     ribbon(P, tailPts, (u) => 7 * (1 - u * 0.6), rgba('#3a1a10', 0.9), null);
   } else if (elk) {
@@ -210,10 +323,7 @@ function drawSteedBody(P: P, S: Steed, M: MountRig, elk: boolean): void {
     }
   }
   // body barrel
-  const body = elk
-    ? [pt(30, -58), pt(36, -47), pt(30, -35), pt(12, -32), pt(-10, -32), pt(-26, -35), pt(-36, -42), pt(-40, -50), pt(-35, -58), pt(-20, -59), pt(-4, -56), pt(14, -60)]
-    : [pt(34, -54), pt(40, -45), pt(33, -33), pt(14, -29), pt(-10, -29.5), pt(-27, -33), pt(-38, -39), pt(-43, -47), pt(-38, -56), pt(-24, -56.5), pt(-6, -52.5), pt(12, -55.5)];
-  blobShape(P, body, coat, { radial: true, hi: 0.3, lo: -0.38 });
+  blobShape(P, elk ? ELK_BARREL : HORSE_BARREL, coat, { radial: true, hi: 0.3, lo: -0.38 });
   // muscle shading: shoulder and haunch
   if (P.detail > 0) {
     ctx.beginPath(); ctx.moveTo(20, -52); ctx.quadraticCurveTo(14, -40, 24, -34);
@@ -238,6 +348,16 @@ function drawSteedBody(P: P, S: Steed, M: MountRig, elk: boolean): void {
       stroke(P, rgba(shade(sh, 0.35), 0.7), 0.6);
     }
   }
+  ctx.restore();
+}
+
+/** Body-frame parts drawn over the near legs: caparison, barding, saddle, head and mane. */
+function drawSteedTop(P: P, S: Steed, M: MountRig, elk: boolean): void {
+  const ctx = P.ctx;
+  ctx.save();
+  ctx.translate(M.pivot.x, M.pivot.y);
+  ctx.rotate(M.pitch);
+  ctx.translate(-BODY_PIVOT.x, -BODY_PIVOT.y);
   // barding / caparison
   if (S.cap) drawCaparison(P, S, elk);
   if (S.plate) drawPlateBarding(P, S);
@@ -250,10 +370,8 @@ function drawSteedBody(P: P, S: Steed, M: MountRig, elk: boolean): void {
     const manePts = [pt(34, -88), pt(28, -80), pt(21, -71), pt(14, -62), pt(9, -56)];
     if (S.fire) {
       P.front.push(() => {
-        flameRow(P, manePts.map((q, i) => {
-          const w = q; // body frame (closure runs in the body transform)
-          return { x: w.x - 1, y: w.y + 3, h: 16 - i * 1.2, w: 10, seed: i * 1.7, lean: -0.6 };
-        }), '#ff5a1f', '#ffcf5a');
+        // body frame (closure runs in the body transform)
+        fireBand(P, [add(manePts[0], 2, 0), ...manePts.slice(1).map((q) => add(q, -0.5, 2.5))], 18, 3, '#ff5a1f', '#ffb43a', '#fff0b0', -0.6 - (P.st.pose === 'move' ? 0.25 : 0), 5);
       });
     } else {
       const mc = S.mane;
@@ -595,10 +713,11 @@ export function paintMounted(P: P): void {
   const M = mountRig(P, elk);
   const B = buildRider(P, M.seat, M.pitch);
   applyRiderDeath(P, B, M.dead);
-  for (const L of M.legs) if (L.far) drawLeg(P, S, L, elk);
+  for (const L of M.legs) if (L.far) drawLeg(P, S, L, M, elk);
   paintHumanoidBack(P, B, true);
   drawSteedBody(P, S, M, elk);
-  for (const L of M.legs) if (!L.far) drawLeg(P, S, L, elk);
+  for (const L of M.legs) if (!L.far) drawLeg(P, S, L, M, elk);
+  drawSteedTop(P, S, M, elk);
   paintHumanoidFront(P, B, true);
   // reins from the bit to the rider's far hand
   const bit = bodyToWorld(M, elk ? 62 : 61, elk ? -76 : -63);

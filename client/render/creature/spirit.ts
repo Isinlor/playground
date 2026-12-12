@@ -1,7 +1,7 @@
 // Spirits: the Glimmer Wisp (a darting mote of forest light) and the Ember Wraith (a burning,
 // hooded shade with a scythe). Agent: battle-art.
 import {
-  add, along, blobShape, clamp, ell, eyeGlow, fillOl, flameRow, flameTongue, glow, has, ik2, kf, limb, litGrad, mid, mix, ol,
+  add, along, blobShape, clamp, ell, eyeGlow, fillOl, fireBand, flameRow, flameTongue, glow, has, ik2, kf, limb, litGrad, mid, mix, ol,
   osc, poly, pt, rgba, ribbon, sampleCurve, shade, smooth, smoothPath, stroke, TAU, vGrad, type P, type Pt,
 } from './kit';
 import { drawWeapon } from './weapons';
@@ -235,7 +235,7 @@ function paintWraith(P: P): void {
     c2.rotate(lean);
     c2.translate(-base.x, -base.y);
     glow(P, base.x - 4, by - 4, 30, fire, 0.35);
-    flameRow(P, hem.map((p, i) => ({ x: p.x, y: p.y + 3, h: 15 + (i % 3) * 5, w: 10, seed: i * 1.7, lean: flow * -0.5 - 0.1 })), fire, hot);
+    fireBand(P, hem.map((p) => add(p, 0, -1)), 22, 2, fire, hot, '#fff3c0', flow * -0.55 - 0.12);
     flameRow(P, [
       { x: hc.x - 5, y: hc.y - 9, h: 17, w: 10, seed: 9, lean: -0.15 },
       { x: hc.x + 2, y: hc.y - 11, h: 12, w: 8, seed: 4 },

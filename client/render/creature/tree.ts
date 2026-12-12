@@ -241,9 +241,14 @@ export function paintPlant(P: P): void {
     const fx = bx + (st.pose === 'move' ? Math.cos(ph * TAU) * 6 : (i - 1.5) * 3);
     const foot = wilt > 0 ? pt(bx + (i - 1.5) * 8 * wilt, -1) : pt(fx, -1 - lift);
     const knee = pt((bx + foot.x) / 2 + (i - 1.5) * 2.5, (c.y + r * 0.6 + foot.y) / 2 - 4);
-    const col = shade(vine, far ? -0.2 : 0);
-    limb(P, pt(bx, c.y + r * 0.5), knee, 4.5, 3.4, col, { w: 0.7 });
-    limb(P, knee, foot, 3.4, 1.6, col, { w: 0.6 });
+    const col = shade(vine, far ? -0.24 : -0.06);
+    const rp = sampleCurve([pt(bx, c.y + r * 0.45), knee, add(foot, 0, -1)], 7);
+    ribbon(P, rp, (u) => 6.2 - u * 4, litGrad(P, knee.x, knee.y, 8, col, 0.3, -0.34), ol(col), { w: 0.7 });
+    // root toes splaying on the ground
+    if (P.detail > 0) for (const dx of [-2.6, 2.8]) {
+      ctx.beginPath(); ctx.moveTo(foot.x, foot.y - 1); ctx.quadraticCurveTo(foot.x + dx * 0.6, foot.y, foot.x + dx, foot.y + 0.6);
+      stroke(P, ol(col), 2.2); ctx.beginPath(); ctx.moveTo(foot.x, foot.y - 1); ctx.quadraticCurveTo(foot.x + dx * 0.6, foot.y, foot.x + dx, foot.y + 0.6); stroke(P, col, 1.1);
+    }
   }
   ctx.save();
   ctx.translate(c.x, c.y);
@@ -251,26 +256,46 @@ export function paintPlant(P: P): void {
   ctx.scale(1 + sq, 1 - sq);
   // far arm
   twigArm(P, pt(8, -2), claw, shade(vine, -0.2), true);
-  // bramble ball body: twisted strands
-  blobShape(P, [pt(-r, 2), pt(-r * 0.8, -r * 0.7), pt(0, -r), pt(r * 0.8, -r * 0.7), pt(r, 2), pt(r * 0.7, r * 0.75), pt(0, r * 0.95), pt(-r * 0.7, r * 0.75)], vine, { radial: true, tension: 1 });
-  if (P.detail > 0) {
-    for (let i = 0; i < 7; i++) {
-      const a0 = (i / 7) * TAU + 0.3;
-      ctx.beginPath();
-      ctx.arc(Math.cos(a0) * 5, Math.sin(a0) * 4, r * (0.55 + (i % 3) * 0.13), a0, a0 + 2.1);
-      stroke(P, rgba(shade(vine, i % 2 ? 0.35 : -0.4), 0.75), i % 2 ? 1.1 : 1.4);
+  // bramble knot body: a dark core wrapped by twisted, lit strands with hooked thorns
+  const rx = 21, ry = 24;
+  const E = (a: number, k = 1): Pt => pt(Math.cos(a) * rx * k, Math.sin(a) * ry * k);
+  blobShape(P, [E(3.2), E(3.9, 1.03), E(4.7, 1.06), E(5.5, 1.02), E(6.1), E(0.75, 0.98), E(1.57, 1.02), E(2.4, 0.98)], shade(vine, -0.34), { radial: true, tension: 1 });
+  const strands: readonly [number, number, number, number][] = [
+    [3.05, 0.15, -0.5, 8], [3.95, 1.25, 0.42, 7.2], [2.25, 5.35, 0.36, 6.6],
+    [4.55, 1.95, -0.44, 7], [3.5, 5.95, 0.58, 6], [0.85, 4.05, -0.34, 5.6], [5.0, 2.6, 0.3, 5.2],
+  ];
+  for (let i = 0; i < strands.length; i++) {
+    const [a0, a1, bend, w] = strands[i];
+    const p0 = E(a0, 1.1), p2 = E(a1, 1.1);
+    const m = mid(p0, p2);
+    const d = Math.hypot(p2.x - p0.x, p2.y - p0.y) || 1;
+    const p1 = add(m, (-(p2.y - p0.y) / d) * bend * ry, ((p2.x - p0.x) / d) * bend * ry);
+    const pts: Pt[] = [];
+    for (let j = 0; j <= 8; j++) {
+      const u = j / 8, v = 1 - u;
+      pts.push(pt(v * v * p0.x + 2 * v * u * p1.x + u * u * p2.x, v * v * p0.y + 2 * v * u * p1.y + u * u * p2.y));
+    }
+    const sc = shade(vine, (i % 3) * 0.07 - 0.05);
+    ribbon(P, pts, (u) => w * (0.5 + 0.5 * Math.sin(Math.PI * (0.1 + 0.8 * u))), litGrad(P, m.x, m.y, d / 2, sc, 0.34, -0.32), ol(sc), { w: 0.8 });
+    if (P.detail > 0) {
+      ctx.beginPath(); smoothPath(ctx, pts.slice(2, -2).map((q) => add(q, -0.5, -1.1)), false);
+      stroke(P, rgba(shade(sc, 0.5), 0.5), 0.7);
     }
   }
-  // thorns
-  for (let i = 0; i < 11; i++) {
-    const a = (i / 11) * TAU + 0.2;
-    const b = pt(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.9);
-    const tip = along(b, a + 0.3, 6);
-    polyShape(P, [along(b, a + 1.8, 2), tip, along(b, a - 1.2, 2)], i % 2 ? '#c8a070' : '#a87a50', { w: 0.5 });
+  // hooked thorns: dark red base, pale tip, spread around the silhouette
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * TAU + 0.15 + hash01(i * 3.1) * 0.25;
+    const b = E(a, 0.96);
+    const len = 6.5 + hash01(i * 7.7) * 4.5;
+    const hook = (hash01(i * 5.3) - 0.5) * 0.9;
+    thorn(P, b, a, len, hook);
   }
   // face hollow with glowing eyes
-  ctx.beginPath(); ctx.ellipse(r * 0.42, -r * 0.08, r * 0.38, r * 0.26, -0.1, 0, TAU);
-  ctx.fillStyle = '#10180a'; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(r * 0.42, -r * 0.08, r * 0.4, r * 0.28, -0.1, 0, TAU);
+  const fg = ctx.createRadialGradient(r * 0.45, -r * 0.1, 0, r * 0.42, -r * 0.08, r * 0.4);
+  fg.addColorStop(0, '#2a3a10'); fg.addColorStop(1, '#0c1206');
+  ctx.fillStyle = fg; ctx.fill();
+  stroke(P, rgba(shade(vine, -0.6), 0.9), 0.9);
   const eye = '#f6ff8a';
   if (wilt < 0.7) {
     eyeGlow(P, r * 0.3, -r * 0.1, 2, eye);
@@ -278,9 +303,15 @@ export function paintPlant(P: P): void {
   }
   // leaf crown + flower
   const droop = wilt * 1.6;
-  leaf(P, pt(-6, -r * 0.92), -2.1 + droop, 13, leafC, 0.8);
-  leaf(P, pt(4, -r * 0.95), -1.2 + droop * 0.6, 12, shade(leafC, -0.12), 0.8);
-  leaf(P, pt(-12, -r * 0.7), -2.7 + droop * 0.4, 10, shade(leafC, 0.1), 0.8);
+  // curling tendrils with leaves
+  for (const [bx, dir, len] of [[-9, -1, 16], [7, 1, 13]] as const) {
+    const sw = osc(P, 0.5, bx) * 1.2;
+    const t0 = pt(bx, -ry * 0.86), t1 = pt(bx + dir * 5 + sw, -ry - len * 0.55 + droop * 8), t2 = pt(bx + dir * 11 + sw, -ry - len * 0.8 + droop * 12), t3 = pt(bx + dir * 13 + sw, -ry - len * 0.45 + droop * 14);
+    const tp = sampleCurve([t0, t1, t2, t3], 8);
+    ribbon(P, tp, (u) => 3.4 * (1 - u * 0.7), shade(vine, 0.05), ol(vine), { w: 0.7 });
+    leaf(P, tp[3], dir > 0 ? -0.5 + droop : -2.6 + droop, 9, leafC, 0.8);
+    leaf(P, tp[5], dir > 0 ? 0.6 + droop : -3.6 + droop, 7, shade(leafC, -0.12), 0.8);
+  }
   const fp = add(pt(-1, -r - 3), 0, 0);
   const sway = osc(P, 0.55) * 1.5;
   ctx.save();
@@ -300,15 +331,35 @@ export function paintPlant(P: P): void {
 }
 
 function twigArm(P: P, sh: Pt, claw: number, c: string, far: boolean): void {
-  const elb = add(sh, 9 + claw * 4, 6 - claw * 10);
-  const hand = add(elb, 9 + claw * 8, -2 - claw * 6);
-  limb(P, sh, elb, 4.2, 3.4, c, { w: 0.7 });
-  limb(P, elb, hand, 3.4, 2.6, c, { w: 0.7 });
-  for (let i = 0; i < 3; i++) {
-    const a = -0.6 + i * 0.5 - claw * 0.3;
-    const tip = along(hand, a, 6);
-    polyShape(P, [along(hand, a + 1.5, 1.2), tip, along(hand, a - 1.5, 1.2)], far ? '#9a7048' : '#c8a070', { w: 0.5 });
+  const elb = add(sh, 10 + claw * 4, 7 - claw * 11);
+  const hand = add(elb, 10 + claw * 9, -2 - claw * 7);
+  const vp = sampleCurve([sh, add(mid(sh, elb), 0, 1.5), elb, add(mid(elb, hand), 0.5, -1), hand], 9);
+  ribbon(P, vp, (u) => 4.8 - u * 2.2, litGrad(P, elb.x, elb.y, 10, c, 0.3, -0.32), ol(c), { w: 0.75 });
+  // thorns along the whip and a three-thorn claw
+  for (let i = 2; i < 8; i += 2) {
+    const a = Math.atan2(vp[i + 1].y - vp[i - 1].y, vp[i + 1].x - vp[i - 1].x);
+    thorn(P, vp[i], a - Math.PI / 2 - 0.5, 3.6, -0.3, far);
   }
+  for (let i = 0; i < 3; i++) {
+    const a = -0.65 + i * 0.55 - claw * 0.35;
+    thorn(P, hand, a, 7, 0.35, far);
+  }
+}
+
+/** Hooked thorn rising from base b in direction a (hook bends it sideways). */
+function thorn(P: P, b: Pt, a: number, len: number, hook: number, far = false): void {
+  const ctx = P.ctx;
+  const n = a + Math.PI / 2;
+  const w = Math.max(1.4, len * 0.24);
+  const tip = along(along(b, a, len), n, hook * len * 0.4);
+  const l = along(b, n, -w), r = along(b, n, w);
+  const cl = along(along(b, a, len * 0.5), n, -w * 0.4 + hook * len * 0.1), cr = along(along(b, a, len * 0.5), n, w * 0.4 + hook * len * 0.1);
+  ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.quadraticCurveTo(cl.x, cl.y, tip.x, tip.y); ctx.quadraticCurveTo(cr.x, cr.y, r.x, r.y); ctx.closePath();
+  const base = far ? '#6a3a26' : '#8a4a2c', point = far ? '#b8a07a' : '#ecd8a8';
+  const g = ctx.createLinearGradient(b.x, b.y, tip.x, tip.y);
+  g.addColorStop(0, base); g.addColorStop(0.55, mix(base, point, 0.6)); g.addColorStop(1, point);
+  ctx.fillStyle = g; ctx.fill();
+  stroke(P, ol(base), 0.6);
 }
 
 export { glow, has, litGrad, mix, poly, ribbon, rot, vGrad };

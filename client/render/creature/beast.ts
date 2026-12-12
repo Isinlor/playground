@@ -1,7 +1,7 @@
 // Quadruped beasts: dire wolves, moss-maned grove hounds and skeletal gravehounds. Agent: battle-art.
 import {
-  add, along, blobShape, clamp, ell, eyeGlow, fillOl, frac, glow, has, ik2, kf, leaf, limb, mid, ol, poly,
-  polyShape, pt, rgba, ribbon, rot, sampleCurve, shade, smooth, smoothPath, stroke, TAU, vGrad, type P, type Pt,
+  add, along, blobShape, boneLimb, clamp, ell, eyeGlow, fillOl, frac, glow, has, ik2, kf, leaf, limb, mid, mix, ol, poly,
+  polyShape, pt, radLit, rgba, ribbon, rot, sampleCurve, shade, smooth, smoothPath, stroke, TAU, vertebrae, vGrad, type P, type Pt,
 } from './kit';
 
 interface BeastRig {
@@ -152,10 +152,9 @@ function drawLeg(P: P, C: Coat, L: BeastRig['legs'][number], R: BeastRig): void 
     const pole = L.front ? pt(1, 0.2) : pt(-1, 0.2);
     const j = ik2(L.attach, L.paw, L.front ? 15 : 15.5, L.front ? 14 : 13.5, pole);
     const b = shade(C.bone, dk);
-    limb(P, L.attach, j.m, 3.4, 2.8, b, { w: 0.8 });
-    limb(P, j.m, j.e, 2.8, 2.4, b, { w: 0.8 });
-    ell(P, j.m.x, j.m.y, 2.3, 2.2, b, 0, { w: 0.6 });
-    for (let t = 0; t < 3; t++) limb(P, j.e, along(j.e, 0.2 + t * 0.35, 5), 1.6, 1, b, { w: 0.5 });
+    boneLimb(P, L.attach, j.m, 4.4, b);
+    boneLimb(P, j.m, j.e, 3.7, b);
+    for (let t = 0; t < 3; t++) limb(P, j.e, along(j.e, 0.15 + t * 0.32, 5.4), 1.9, 1.2, b, { w: 0.55 });
     return;
   }
   // Three segments: front = upper arm, forearm, pastern (elbow points back);
@@ -250,7 +249,7 @@ function drawBody(P: P, C: Coat, R: BeastRig): void {
     ? sampleCurve([pt(-33, -44), pt(-44, -50 + tw * 6), pt(-55, -48 + tw * 10), pt(-63, -42 + tw * 14)], 8)
     : sampleCurve([pt(-33, -44), pt(-45, -47 + tw * 8), pt(-54, -40 + tw * 12), pt(-58, -29 + tw * 16)], 9);
   if (C.skel) {
-    tail.forEach((p, i) => ell(P, p.x, p.y, 2.6 - i * 0.2, 2.2 - i * 0.18, shade(C.bone, -0.05 * (i % 2)), 0, { w: 0.6 }));
+    vertebrae(P, tail, 4.4, 2.2, C.bone, false);
   } else {
     // bushy brush: thick in the middle, pointed tip
     ribbon(P, tail, (u) => 6 + Math.sin(Math.min(1, u * 1.15) * Math.PI) * 9 * (1 - u * 0.35), vGrad(P, -52, -26, C.fur, 0.22, -0.32), ol(C.fur));
@@ -286,14 +285,39 @@ function drawBody(P: P, C: Coat, R: BeastRig): void {
       const m = C.mane;
       // the part that runs up the neck folds away as the neck sinks in death
       const fold = (p: Pt): Pt => (p.x > 14 ? pt(14 + (p.x - 14) * (1 - 0.7 * R.dead), p.y + (-51 - p.y) * 0.7 * R.dead) : p);
-      blobShape(P, [pt(30, -60), pt(36, -66), pt(24, -50), pt(10, -50), pt(-4, -47), pt(-20, -48), pt(-6, -53), pt(12, -57), pt(22, -64)].map(fold), m, { tension: 0.85, hi: 0.3 });
-      if (P.detail > 0) {
-        for (let i = 0; i < 6; i++) leaf(P, fold(pt(22 - i * 7, -55 + i * 1.3)), -1.9 - i * 0.12, 6, i % 2 ? shade(m, 0.2) : shade(m, -0.1), 0.6);
-        for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(-14 + i * 4.2, -50 + (i % 3) * 1.2, 0.9, 0, TAU); ctx.fillStyle = rgba(shade(m, 0.45), 0.8); ctx.fill(); }
-      }
+      if (P.detail > 0) for (let i = 0; i < 5; i++) leaf(P, fold(pt(8 - i * 7.5, -53 + i * 0.9)), -1.75 - i * 0.16, 6.5, i % 2 ? shade(m, 0.2) : shade(m, -0.1), 0.6);
+      mossClumps(P, ([[10, -52.5, 4.8], [3, -51.5, 4.6], [-4.5, -50.5, 4.4], [-12, -50, 4.2], [-19, -49.5, 3.8], [-25, -47.5, 3.2]] as const).map(([x, y, r]) => { const q = fold(pt(x, y)); return [q.x, q.y, r] as [number, number, number]; }), m);
     }
   }
   drawHead(P, C, R);
+  ctx.restore();
+}
+
+/** Lumpy moss made of overlapping clumps: one outlined union, lit top-left, with soft per-clump highlights. */
+function mossClumps(P: P, cl: readonly (readonly [number, number, number])[], color: string): void {
+  const ctx = P.ctx;
+  const build = (g: number) => { for (const [x, y, r] of cl) { ctx.moveTo(x + r + g, y); ctx.arc(x, y, r + g, 0, TAU); } };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y, r] of cl) { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); }
+  ctx.beginPath(); build(P.lw * 0.8);
+  ctx.fillStyle = ol(color); ctx.fill();
+  ctx.beginPath(); build(0);
+  ctx.fillStyle = radLit(P, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) / 2, color, 0.3, -0.42);
+  ctx.fill();
+  if (P.detail === 0) return;
+  ctx.save();
+  ctx.clip();
+  for (const [x, y, r] of cl) {
+    const hx = x + P.lx * r * 0.3, hy = y - r * 0.35;
+    const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, r * 0.75);
+    g.addColorStop(0, rgba(shade(color, 0.42), 0.55));
+    g.addColorStop(1, rgba(shade(color, 0.42), 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    // darker crease along the clump's lower edge
+    ctx.beginPath(); ctx.arc(x, y, r * 0.92, 0.2, Math.PI - 0.2);
+    ctx.strokeStyle = rgba(shade(color, -0.5), 0.35); ctx.lineWidth = P.lw * 0.7; ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -303,18 +327,25 @@ function drawSkeletonBody(P: P, C: Coat): void {
   // tattered hide
   const hide = P.art.secondary;
   blobShape(P, [pt(-26, -44), pt(4, -48), pt(18, -50), pt(10, -38), pt(0, -34), pt(-8, -40), pt(-16, -33), pt(-24, -38)], hide, { tension: 0.4, w: 0.8, hi: 0.15 });
-  // ember glow inside the ribs
-  P.front.push(() => glow(P, 8, -36, 14, P.art.accent, 0.35));
+  // dark cavity with a cinder heart behind the ribs, then the ember glow over everything
+  ctx.beginPath(); smoothPath(ctx, [pt(-6, -46), pt(14, -49), pt(27, -40), pt(22, -28), pt(4, -26), pt(-6, -33)], true, 0.9);
+  const cg = ctx.createRadialGradient(9, -37, 0.5, 9, -37, 16);
+  cg.addColorStop(0, mix(P.art.accent, '#fff0c0', 0.3));
+  cg.addColorStop(0.3, mix(P.art.accent, '#2a0c06', 0.3));
+  cg.addColorStop(0.75, mix(b, '#140a10', 0.85));
+  cg.addColorStop(1, mix(b, '#140a10', 0.9));
+  ctx.fillStyle = cg; ctx.fill();
+  P.front.push(() => { glow(P, 8, -36, 16, P.art.accent, 0.38); glow(P, 9, -37, 5, '#fff0c0', 0.4); });
   // pelvis
   blobShape(P, [pt(-34, -40), pt(-24, -44), pt(-20, -36), pt(-28, -30), pt(-35, -33)], b, { w: 0.8 });
   // spine
-  const spine = sampleCurve([pt(-30, -42), pt(-12, -47), pt(8, -48), pt(22, -50), pt(30, -56)], 12);
-  spine.forEach((p) => ell(P, p.x, p.y, 2.4, 2, b, 0, { w: 0.6 }));
+  const spine = sampleCurve([pt(-30, -42), pt(-12, -47), pt(8, -48), pt(22, -50), pt(30, -56)], 11);
+  vertebrae(P, spine, 4.6, 4.2, b, true);
   // ribs
   for (let i = 0; i < 6; i++) {
     const x = -6 + i * 5;
     ctx.beginPath(); ctx.moveTo(x, -47); ctx.quadraticCurveTo(x + 5, -36, x + 1, -26 - Math.abs(i - 3));
-    stroke(P, ol(b), 2.8); ctx.beginPath(); ctx.moveTo(x, -47); ctx.quadraticCurveTo(x + 5, -36, x + 1, -26 - Math.abs(i - 3)); stroke(P, b, 1.6);
+    stroke(P, ol(b), 3.6); ctx.beginPath(); ctx.moveTo(x, -47); ctx.quadraticCurveTo(x + 5, -36, x + 1, -26 - Math.abs(i - 3)); stroke(P, b, 2.3);
   }
   // sternum
   ctx.beginPath(); ctx.moveTo(0, -26); ctx.quadraticCurveTo(14, -24, 26, -32);
@@ -342,7 +373,18 @@ function drawNeckHead(P: P, C: Coat, R: BeastRig): void {
     neck.forEach((p) => ell(P, p.x, p.y, 2.6, 2.2, C.bone, 0, { w: 0.6 }));
   } else {
     blobShape(P, [pt(13, -53), pt(29, -66), pt(43, -66), pt(42, -50), pt(31, -36), pt(19, -39)], C.fur, { hi: 0.3 });
-    if (!C.mane) {
+    if (C.mane) {
+      // lush moss ruff wrapping the neck and shoulders, sprouting leaves and little flowers
+      const m = C.mane;
+      if (P.detail > 0) {
+        for (const [x, y, a, l] of [[34, -67, -1.9, 8], [27, -64, -2.3, 9], [19, -59, -2.6, 8], [13, -51, -2.9, 7]] as const) leaf(P, pt(x, y), a, l, shade(m, (x % 3) * 0.06 - 0.05), 0.7);
+      }
+      mossClumps(P, [[33, -63, 6], [27, -60.5, 6.8], [21, -56.5, 6.8], [16, -51.5, 6.2], [13.5, -46, 5.6], [31, -55, 5.2], [24.5, -50, 5.8], [18.5, -43.5, 5.2], [26, -43, 4.4]], m);
+      if (P.detail > 0) for (const [x, y] of [[29, -62], [19, -52], [24, -45]] as const) {
+        for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 1.3, y + Math.sin(a) * 1.3, 1.05, 0, TAU); ctx.fillStyle = C.eye; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(x, y, 0.8, 0, TAU); ctx.fillStyle = '#b8562a'; ctx.fill();
+      }
+    } else {
       // shaggy fur collar with a jagged lower edge
       const ruff: Pt[] = [pt(16, -56), pt(28, -66), pt(36, -64)];
       for (let i = 0; i <= 6; i++) ruff.push(pt(38 - i * 3.6 + (i % 2) * 1.5, -54 + i * 3.2 + (i % 2 ? 4 : 0)));

@@ -277,7 +277,7 @@ function dominion(b: Builder, fort: number): void {
       finial(b, tx, top);
     }
     // side houses in front of the keep
-    house(b, -1.3 * u, -0.48 * u, 0.56 * u, 0.28 * u, 0.32 * u, { wall: stone, roof, tex: 'plaster', glass, door: true, rh: 0.26 * u });
+    house(b, -1.3 * u, -0.48 * u, 0.56 * u, 0.28 * u, 0.32 * u, { wall: stone, roof, tex: 'plaster', glass, door: true, rh: 0.26 * u, front: true });
     house(b, 0.72 * u, -0.52 * u, 0.52 * u, 0.28 * u, 0.3 * u, { wall: stone, roof, tex: 'plaster', glass, door: true, rh: 0.26 * u, chimney: true });
   } else {
     // town hall with a chapel tower

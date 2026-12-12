@@ -215,14 +215,14 @@ function worldSection(): void {
   // re-bake timing without one-time setup
   const tr2 = new TerrainRenderer(m, 999, T);
   const times: number[] = [];
-  const bd = { ground: 0, roads: 0, decor: 0, sprites: 0 };
+  const bd = { ground: 0, roads: 0, decor: 0, mountains: 0, sprites: 0 };
   for (let cy = 0; cy < 2; cy++) for (let cx = 0; cx < 3; cx++) {
     tr2.getChunk(cx, cy);
     times.push(tr2.lastBakeMs);
     for (const k of Object.keys(bd) as (keyof typeof bd)[]) bd[k] += tr2.lastBakeBreakdown[k] / 6;
   }
   stats.push(`re-bake (warm tables): avg ${(times.reduce((a, b) => a + b, 0) / times.length).toFixed(1)} ms, max ${Math.max(...times).toFixed(1)} ms ` +
-    `[ground ${bd.ground.toFixed(1)}, roads ${bd.roads.toFixed(1)}, decor ${bd.decor.toFixed(1)}, sprites ${bd.sprites.toFixed(1)}]`);
+    `[ground ${bd.ground.toFixed(1)}, roads ${bd.roads.toFixed(1)}, decor ${bd.decor.toFixed(1)}, mountains ${bd.mountains.toFixed(1)}, sprites ${bd.sprites.toFixed(1)}]`);
   // per-frame cost of animated overlay + objects + heroes (chunks cached)
   const f0 = performance.now();
   const N = 30;
@@ -230,9 +230,14 @@ function worldSection(): void {
   stats.push(`full frame (6 chunks + water anim + ${objs.length} objects + ${heroes.length} heroes): ${((performance.now() - f0) / N).toFixed(2)} ms`);
   {
     // component breakdown of a frame
+    // each sample ends with a 1-px readback so deferred rasterization is included in the timing
     const part = (fn: (i: number) => void): string => {
+      ctx.getImageData(0, 0, 1, 1);
       const s0 = performance.now();
-      for (let i = 0; i < N; i++) fn(i);
+      for (let i = 0; i < N; i++) {
+        fn(i);
+        ctx.getImageData(0, 0, 1, 1);
+      }
       return ((performance.now() - s0) / N).toFixed(2);
     };
     const ncx = Math.ceil(m.width / CHUNK_TILES), ncy = Math.ceil(m.height / CHUNK_TILES);
@@ -310,6 +315,30 @@ function objectsSection(): void {
   const dwell = ['brigand', 'dire_wolf', 'cave_troll', 'militia', 'thornling', 'wisp', 'gravehound', 'colossus'];
   dwell.forEach((c, i) => objs.push({ obj: { id: id(), kind: 'dwelling', creature: c, available: 4, owner: i % 3 === 0 ? 'p' : null, x: 20 + (i % 4) * 3 + 1, y: 15 + Math.floor(i / 4) * 3 + 4 }, color: i % 3 === 0 ? playerColor(i) : null }));
   drawWorld(ctx, tr, objs, [], tParam, null);
+  {
+    // per-frame cost of drawing every gallery object (animated overlays included), rasterization flushed
+    const N = 20;
+    ctx.getImageData(0, 0, 1, 1);
+    const s0 = performance.now();
+    for (let i = 0; i < N; i++) {
+      for (const p of objs) drawMapObject(ctx, p.obj, p.obj.x * T, p.obj.y * T, T, tParam + i / 60, p.color);
+      ctx.getImageData(0, 0, 1, 1);
+    }
+    stats.push(`objects gallery: ${objs.length} objects per frame ${((performance.now() - s0) / N).toFixed(2)} ms`);
+    const per = objs.map((p) => {
+      ctx.getImageData(0, 0, 1, 1);
+      const q0 = performance.now();
+      for (let i = 0; i < N; i++) {
+        drawMapObject(ctx, p.obj, p.obj.x * T, p.obj.y * T, T, tParam + i / 60, p.color);
+        ctx.getImageData(0, 0, 1, 1);
+      }
+      const o = p.obj as { kind: string; creature?: string; resource?: string; faction?: string };
+      return { k: `${o.kind}:${o.creature ?? o.resource ?? o.faction ?? ''}`, ms: (performance.now() - q0) / N };
+    });
+    per.sort((a, b) => b.ms - a.ms);
+    stats.push(`heaviest: ${per.slice(0, 8).map((q) => `${q.k} ${q.ms.toFixed(2)}`).join(', ')}; lightest: ${per.slice(-3).map((q) => `${q.k} ${q.ms.toFixed(2)}`).join(', ')}`);
+    drawWorld(ctx, tr, objs, [], tParam, null);
+  }
   void CREATURE_LIST;
 }
 

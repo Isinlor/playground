@@ -305,14 +305,17 @@ function paintSwamp(ctx: Ctx, S: number, k: number): void {
     t = (t - 0.5) * 1.35 + 0.5;
     let c = mud(t);
     const p = np.at(u, v);
-    if (p > 0.6) {
+    if (p > 0.56) {
+      // wet dark mud around each puddle (all transitions are smooth so the edges stay anti-aliased)
+      c = mixRGB(c, [36, 40, 22], smoothstep(0.56, 0.6, p) * 0.5 * (1 - smoothstep(0.6, 0.625, p)));
       // puddle: dark murky water, lighter rim on the lower-right (reflected sky), shadowed upper-left bank
       const inner = smoothstep(0.6, 0.7, p);
-      const pg = np.at(u - 0.008, v - 0.008) - p; // >0: we are on the lower-right side of the slope
-      c = mixRGB(c, mixRGB(water, deep, smoothstep(0.66, 0.8, p)), inner);
-      if (p < 0.635) c = mixRGB(c, pg > 0 ? rim : [26, 30, 18], 0.55);
-    } else if (p > 0.56) {
-      c = mixRGB(c, [36, 40, 22], (p - 0.56) / 0.04 * 0.5);
+      if (inner > 0) c = mixRGB(c, mixRGB(water, deep, smoothstep(0.66, 0.8, p)), inner);
+      const rw = smoothstep(0.59, 0.606, p) * (1 - smoothstep(0.624, 0.642, p)) * 0.55;
+      if (rw > 0) {
+        const pg = np.at(u - 0.008, v - 0.008) - p; // >0: we are on the lower-right side of the slope
+        c = mixRGB(c, mixRGB([26, 30, 18], rim, smoothstep(-0.006, 0.006, pg)), rw);
+      }
     }
     return c;
   });
