@@ -456,6 +456,12 @@ battle replays identically.
   close(): Promise<void>; ctx: ServerContext }>` and runs it when executed directly. Tests start it on port
   0 with a temp `dataDir`.
 - Config from env (see ServerConfig comments). Defaults: port 8080, dataDir ./data, mapSize 96.
+- **Module factories** (fixed names; stubs exist): `server/battles.ts` `createBattles(ctx): BattleApi`;
+  `server/battleResults.ts` `applyBattleOutcome: ApplyOutcomeFn`; `server/social.ts` `createSocial(ctx)`;
+  `server/market.ts` `createMarket(ctx)`; `server/leaderboard.ts` `createLeaderboard(ctx)`. The context is
+  assembled in `server/context.ts` (server-core): base fields first, then hub/game/battles/social/market/
+  leaderboard are created and attached. Modules access other modules only lazily inside methods, never in
+  their factory.
 - **Persistence:** `data/world.json` and `data/accounts.json`, atomic write (tmp + rename), every
   `saveIntervalMs` when changed and on SIGINT/SIGTERM/close. On start: load or generate a new world.
 - **Session:** JSON messages only, max `MAX_MESSAGE_BYTES`; unknown or malformed messages → `error`.
