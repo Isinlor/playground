@@ -24,7 +24,18 @@ Done and pushed (branch claude/busy-darwin-10fg2r; pushing works again):
   retired realms leave their alliance.
 - Checks: reconnect after restart OK; 33-bot load p99 11 ms; 61-day soak OK; e2e PASSED (auto battle ~20 s).
 
-Pending after the polish workflow (ww988pzod) ends:
-- Do NOT commit client/render/_old/ (art agent's comparison copy, dev-only import in preview-map.ts).
-- Adventure camera for a player with no hero and no town: centre on the explored area (it shows 0,0 now).
-- Re-run tsc, vitest, npm run build && npm run e2e; commit the agents' work; republish the demo.
+Polish workflow (ww988pzod) finished; everything below is committed and pushed:
+- Agents' final work: mountains drawn as peaks, terrain bakes ~35% faster, readback warning gone, camera follows
+  teleports, toasts clear of dialogs and battles, level-up and battle text fixes.
+- Lead: camera for a player with no hero/town (explored centre, moves to the new town after Begin anew); the
+  no-realm notice is dropped once a realm exists (text now in shared/protocol.ts); dead patchSeam removed.
+- Review workflow (find -> adversarial verify -> fix, render and UI areas): no regressions in the agents' work;
+  fixed a level-up double pick (5 s timer), server notices held during battles, and the dark line along
+  chunk-row joins at dpr > 1.5 (bottom chunk margin). Lead: on a kick the battle overlay and dialogs close, no
+  reconnect banner without a session, toasts in the corner on the login screen; reopening a dialog runs the
+  replaced spec's onClose.
+- Checks at 1ccfc8a: tsc clean, 727 tests, build OK, e2e PASSED; kick/reconnect scenario passes against the real
+  server; demo republished (version 3) with no console errors at 1440x900 and 1280x720.
+
+Known limits: warm chunk bakes ~30-34 ms (target 20 ms met on light chunks only; per-pixel ground is the floor),
+cold start-up bakes ~77 ms, first creature frame ~15 ms of JIT warm-up.
