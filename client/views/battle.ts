@@ -724,7 +724,7 @@ export class BattleView {
 
   /** Auto-battle flag from the newest state received (the board may still be animating older ones). */
   private autoOn(side: 0 | 1): boolean {
-    const st = this.latest && this.state && this.latest.id === this.state.id ? this.latest : this.state;
+    const st = this.latest && (!this.state || this.latest.id === this.state.id) ? this.latest : this.state;
     return !!st && st.sides[side].auto;
   }
 
@@ -773,13 +773,16 @@ export class BattleView {
       this.hud.setButtons({ speed: { enabled: true, label: `${this.speed}×`, active: this.speed === 2 } });
       return;
     }
-    const st = this.state;
-    if (!st || this.side === null) return;
     if (id === 'auto') {
-      if (st.status !== 'active' || this.summary) return;
+      // The toggle needs no board state: it must also work while the opening moves are still animating
+      // (the displayed state is only adopted after the first message has played).
+      const cur = this.latest && this.latest.id === this.battleId ? this.latest : this.state;
+      if (!cur || this.side === null || cur.status !== 'active' || this.summary) return;
       this.send({ type: 'auto', on: !this.autoOn(this.side) });
       return;
     }
+    const st = this.state;
+    if (!st || this.side === null) return;
     if (!this.canAct()) return;
     switch (id) {
       case 'wait':

@@ -127,6 +127,9 @@ export class AdventureView {
   private baked = new Map<number, number>();
   private chunkTopPx = 0; // terrain chunk top margin (terrain px), learned from the first bake
   private lastBakeAt = 0;
+  /** No idle pre-baking before this time (performance.now() ms): keeps the first moments after the map
+   *  reappears (battle closed) free of long bake frames. */
+  private prebakeQuietUntil = 0;
   private visible: Uint8Array | null = null;
   private visionDirty = true;
   private seenTileVersion = -1;
@@ -599,6 +602,7 @@ export class AdventureView {
     this.warmDirty = true;
     this.visionDirty = true;
     this.lastCamVersion = -1; // recompute offsets + hover on the next update
+    this.prebakeQuietUntil = performance.now() + 1500;
     // A hero that was moved while the map was hidden (e.g. sent home after a lost battle) is brought into
     // view instead of leaving the camera on the old battlefield.
     const p = this.pausedHero;
@@ -850,7 +854,9 @@ export class AdventureView {
 
   /** While the camera rests, bake chunks around the view so panning stays smooth. */
   private prebake(now: number, cxA: number, cyA: number, cxB: number, cyB: number, ncx: number, ncy: number): void {
-    if (this.drag || this.walks.size > 0 || now - this.lastCamMove < 400 || performance.now() - this.lastBakeAt < 160) return;
+    if (this.drag || this.walks.size > 0 || now - this.lastCamMove < 400) return;
+    const tNow = performance.now();
+    if (tNow - this.lastBakeAt < 160 || tNow < this.prebakeQuietUntil) return;
     const whole = ncx * ncy <= CHUNK_LRU;
     const rx0 = whole ? 0 : Math.max(0, cxA - 1), rx1 = whole ? ncx - 1 : Math.min(ncx - 1, cxB + 1);
     const ry0 = whole ? 0 : Math.max(0, cyA - 1), ry1 = whole ? ncy - 1 : Math.min(ncy - 1, cyB + 1);
