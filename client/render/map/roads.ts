@@ -1,8 +1,9 @@
 // Continuous roads through road tiles (agent: map-art).
 // Each road tile connects to its road neighbours (8 directions; a diagonal link is used only when neither
 // orthogonal tile it passes is a road). A tile with exactly two links becomes a smooth quadratic curve
-// through its centre; other tiles draw straight spokes. Geometry depends only on world coordinates, so
-// the same road drawn by two neighbouring chunks lines up perfectly at the seam.
+// through its centre; other tiles draw straight spokes. Geometry depends only on world coordinates and is
+// stroked in world space (translated by the chunk offset), so two neighbouring chunks produce identical
+// pixels where they overlap.
 import type { DecodedMap } from '../../../shared/types';
 import { makeCanvas, type Ctx } from '../paint';
 import { Prng } from './noise';
@@ -93,7 +94,7 @@ export function drawRoads(ctx: Ctx, map: DecodedMap, tx0: number, ty0: number, t
         if (dx !== 0 && dy !== 0 && (isRoad(tx + dx, ty) || isRoad(tx, ty + dy))) continue;
         links.push([dx, dy]);
       }
-      const cx = (tx + 0.5) * T + ox, cy = (ty + 0.5) * T + oy;
+      const cx = (tx + 0.5) * T, cy = (ty + 0.5) * T; // world px: the canvas transform adds (ox, oy)
       if (terrain[ty * w + tx] === WATER_ID) {
         // wooden bridge: straight spokes, reaching a little onto the banks
         anyBridge = true;
@@ -121,6 +122,10 @@ export function drawRoads(ctx: Ctx, map: DecodedMap, tx0: number, ty0: number, t
   }
   if (!any) return;
   ctx.save();
+  // The path is built (and stroked) in world coordinates and only translated by the integer offset, so
+  // two chunks rasterise a shared road with exactly the same sub-pixel geometry (identical pixels where
+  // their canvases overlap); stroking pre-offset coordinates gave slightly different anti-aliasing.
+  ctx.translate(ox, oy);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   // worn verge, dark edge, packed earth, cobbles, soft centre highlight
@@ -135,7 +140,7 @@ export function drawRoads(ctx: Ctx, map: DecodedMap, tx0: number, ty0: number, t
   ctx.stroke(path);
   const pat = ctx.createPattern(cobbleTile(T), 'repeat');
   if (pat) {
-    pat.setTransform(new DOMMatrix([1, 0, 0, 1, ox, oy]));
+    // patterns live in the current (world) coordinate space: cobbles stay world-aligned
     ctx.strokeStyle = pat;
     ctx.lineWidth = T * 0.36;
     ctx.stroke(path);

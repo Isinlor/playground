@@ -21,11 +21,16 @@ export interface DamageRange {
 }
 
 export interface Retaliation {
-  /** Damage range of the retaliation strike if the target survives an average hit. */
+  /**
+   * Damage range of the strike back: from what the survivors of our strongest hit deal (0 when that hit
+   * destroys the stack) up to what the survivors of our weakest hit deal.
+   */
   min: number;
   max: number;
   killsMin: number;
   killsMax: number;
+  /** Our strongest hit would destroy the stack, so it may never strike back. */
+  maybe: boolean;
 }
 
 export interface SpellHit {
@@ -101,19 +106,25 @@ export function chooseStrikeHex(target: Hex, options: readonly Hex[], mouseAngle
   return best;
 }
 
-/** Expected retaliation after an average-damage strike (null if the target cannot or will not strike back). */
+/**
+ * Possible retaliation after our strike (null if the target cannot strike back, or even our weakest hit
+ * destroys it). The range spans our strongest hit (fewest survivors) to our weakest (most survivors).
+ */
 export function estimateRetaliation(state: BattleState, attacker: BattleUnit, target: BattleUnit, est: DamageRange): Retaliation | null {
   if (target.retaliations <= 0 || unitHas(attacker, 'noRetaliation')) return null;
-  const avg = Math.floor((est.min + est.max) / 2);
-  const left = simulateDamage(target.count, target.hpTop, creatureHp(target), avg);
-  if (left.count <= 0) return null;
-  const r = strikeDamageRange(state, target, attacker, { ranged: false, retaliation: true, count: left.count });
+  const thp = creatureHp(target);
+  const weak = simulateDamage(target.count, target.hpTop, thp, est.min);
+  if (weak.count <= 0) return null;
+  const strong = simulateDamage(target.count, target.hpTop, thp, est.max);
+  const hi = strikeDamageRange(state, target, attacker, { ranged: false, retaliation: true, count: weak.count });
+  const lo = strong.count > 0 ? strikeDamageRange(state, target, attacker, { ranged: false, retaliation: true, count: strong.count }) : null;
   const hp = creatureHp(attacker);
   return {
-    min: r.min,
-    max: r.max,
-    killsMin: simulateDamage(attacker.count, attacker.hpTop, hp, r.min).kills,
-    killsMax: simulateDamage(attacker.count, attacker.hpTop, hp, r.max).kills,
+    min: lo ? lo.min : 0,
+    max: hi.max,
+    killsMin: lo ? simulateDamage(attacker.count, attacker.hpTop, hp, lo.min).kills : 0,
+    killsMax: simulateDamage(attacker.count, attacker.hpTop, hp, hi.max).kills,
+    maybe: !lo,
   };
 }
 

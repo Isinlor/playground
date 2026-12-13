@@ -350,6 +350,11 @@ export function mountChat(root: HTMLElement, store: Store, net: Net): ChatApi {
   const api: ChatApi = {
     focus() {
       if (collapsed) setCollapsed(false);
+      // the alliance tab has a disabled input without an alliance: fall back to the realm channel
+      if (input.disabled) {
+        setTab('global');
+        updateInputState();
+      }
       input.focus();
     },
     whisper(name: string) {

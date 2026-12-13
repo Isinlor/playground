@@ -81,7 +81,11 @@
   color: #1d1406; background: linear-gradient(180deg, #ffe49a, #d1a443); box-shadow: 0 0 0 1px #3a280c;
 }
 
-/* ----- status pill ------------------------------------------------------------------------------- */
+/* ----- status pill + skip button (center column of the top bar) -------------------------------------- */
+.bv-top > .bv-center { pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.bv-center > * { pointer-events: auto; }
+.bv-skip { box-shadow: 0 0 0 1px #0d0804, 0 4px 12px rgba(0, 0, 0, 0.55); animation: aethra-fade-in 0.25s ease-out; }
+.bv-skip[hidden] { display: none; }
 .bv-status {
   margin-top: 6px; min-width: 220px; max-width: 46vw;
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -157,6 +161,7 @@
 .bv-log-line.is-bad { color: #ffb6a4; }
 .bv-log-line.is-magic { color: #dacbff; }
 .bv-log-line.is-end { color: var(--gold-hi); font-weight: 700; }
+.bv-log-name { font-weight: 700; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85); }
 .bv-log-line.is-round { justify-content: center; }
 .bv-log-round {
   flex: 1; display: flex; align-items: center; gap: 8px;

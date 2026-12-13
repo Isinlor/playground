@@ -5,7 +5,7 @@ import { chooseAIAction } from '../../shared/battle/ai';
 import { hexNeighbor, hexToPixel, hexIndex, HEX_COUNT, hexFromIndex } from '../../shared/hex';
 import type { Army, ArmyStack, BattleAction, BattleHero, BattleState } from '../../shared/types';
 import { computeLayout, defaultInsets, directionAngle, hexAtPoint, hexCenter, sectorDirection } from '../../client/views/battle/layout';
-import { actionIntent, chooseStrikeHex, spellIntent, turnInfo } from '../../client/views/battle/intent';
+import { actionIntent, chooseStrikeHex, estimateRetaliation, spellIntent, turnInfo } from '../../client/views/battle/intent';
 import { nextRoundOrder, turnOrder } from '../../client/views/battle/order';
 
 function army(...stacks: ArmyStack[]): Army {
@@ -129,5 +129,31 @@ describe('battle intent', () => {
     expect(entries[0].active).toBe(true);
     expect(entries.filter((e) => e.round === 0).map((e) => e.uid)).toEqual(state.queue);
     expect(nextRoundOrder(state).length).toBe(state.units.filter((u) => u.count > 0).length);
+  });
+});
+
+describe('retaliation estimate', () => {
+  const st = battle(7);
+  const attacker = st.units.find((u) => u.side === 0 && u.creature === 'militia')!;
+  const target = st.units.find((u) => u.side === 1 && u.creature === 'brigand')!;
+  const est = (min: number, max: number) => ({ min, max, killsMin: 0, killsMax: 0 });
+
+  it('spans the strongest to the weakest hit when the stack always survives', () => {
+    const r = estimateRetaliation(st, attacker, target, est(10, 30))!;
+    expect(r.maybe).toBe(false);
+    expect(r.min).toBeGreaterThan(0);
+    expect(r.max).toBeGreaterThanOrEqual(r.min);
+  });
+
+  it('marks a retaliation that only follows a weak hit', () => {
+    const r = estimateRetaliation(st, attacker, target, est(10, 100000))!;
+    expect(r.maybe).toBe(true);
+    expect(r.min).toBe(0);
+    expect(r.killsMin).toBe(0);
+    expect(r.max).toBeGreaterThan(0);
+  });
+
+  it('is null when even the weakest hit destroys the stack', () => {
+    expect(estimateRetaliation(st, attacker, target, est(100000, 200000))).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 // Dev preview for the adventure-map art (agent: map-art). Open /preview-map.html with the Vite dev server.
-// Query params: ?only=terrain|objects|heroes|portraits  &t=<seconds>  &anim=1 (live animation + fps)
+// Query params: ?only=terrain|objects|heroes|portraits|seams|bench  &t=<seconds>  &anim=1 (live animation + fps)
+//   bench: &tiles=48,72 &reps=2 &seed=1234 &size=64 (A/B chunk bake timings, cold and re-bake)
 import type { BuildingId, DecodedMap, FactionId, HeroPublic, WorldObject, TownObj, PrimaryStat, SpellId, ResourceId } from '../../shared/types';
 import { RESOURCE_IDS, ARMY_SLOTS } from '../../shared/types';
 import { playerColor, type PlayerColor } from '../../shared/constants';
@@ -376,10 +377,107 @@ function portraitsSection(): void {
   }
 }
 
+
+// ----- A/B bake benchmark (?only=bench): chunk bakes of the harness world and the synthetic world ------
+/* eslint-disable @typescript-eslint/no-explicit-any */
+async function benchSection(): Promise<void> {
+  const oldMod: any = await import(/* @vite-ignore */ '../render/_old/terrain').catch(() => null);
+  const { generateWorld } = await import('../../shared/worldgen');
+  const { decodeMap } = await import('../../shared/grid');
+  const world = decodeMap(generateWorld({ seed: Number(params.get('seed') ?? 1234), size: Number(params.get('size') ?? 64) }).map);
+  const maps: [string, DecodedMap][] = [['harness64', world], ['synthetic', buildWorld()]];
+  const tiles = (params.get('tiles') ?? '48,72').split(',').map(Number);
+  const reps = Number(params.get('reps') ?? 2);
+  const fc = document.createElement('canvas');
+  fc.width = fc.height = 1;
+  const fctx = fc.getContext('2d', { willReadFrequently: true })!;
+  // drawing the chunk into a 1x1 canvas and reading it back forces its deferred raster work
+  const flush = (c: HTMLCanvasElement) => { fctx.drawImage(c, 0, 0, 1, 1); fctx.getImageData(0, 0, 1, 1); };
+  type R = { getChunk(cx: number, cy: number): { canvas: HTMLCanvasElement }; invalidate(): void; lastBakeBreakdown: Record<string, number> };
+  const make = (kind: string, m: DecodedMap, seed: number, T: number): R =>
+    kind === 'old' ? new oldMod.OldTerrainRenderer(m, seed, T) : new TerrainRenderer(m, seed, T) as unknown as R;
+  const kinds = (params.get('kinds') ?? 'old,new').split(',').filter((k) => k === 'new' || oldMod);
+  const fmt = (a: number[]) => {
+    const s = a.slice().sort((x, y) => x - y);
+    return `avg ${(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)} p50 ${s[s.length >> 1].toFixed(1)} max ${s[s.length - 1].toFixed(1)}`;
+  };
+  let seed = 5000;
+  for (const T of tiles) {
+    // warm the shared tables / sprite caches of this tile size first
+    for (const kind of kinds) for (const [, m] of maps) { const tr = make(kind, m, 1, T); for (let i = 0; i < 4; i++) flush(tr.getChunk(i % 2, i >> 1).canvas); }
+    for (const [name, m] of maps) {
+      const ncx = Math.ceil(m.width / CHUNK_TILES), ncy = Math.ceil(m.height / CHUNK_TILES);
+      const res: Record<string, { cold: number[]; warm: number[]; bd: Record<string, number> }> = {};
+      for (let rep = 0; rep < reps; rep++) {
+        seed++;
+        for (const kind of kinds) {
+          const r = (res[kind] ??= { cold: [], warm: [], bd: { ground: 0, roads: 0, decor: 0, mountains: 0, sprites: 0 } });
+          const tr = make(kind, m, seed, T);
+          for (const pass of ['cold', 'warm'] as const) {
+            if (pass === 'warm') tr.invalidate();
+            for (let cy = 0; cy < ncy; cy++) for (let cx = 0; cx < ncx; cx++) {
+              const t0 = performance.now();
+              flush(tr.getChunk(cx, cy).canvas);
+              r[pass].push(performance.now() - t0);
+              if (pass === 'warm') for (const k of Object.keys(r.bd)) r.bd[k] += tr.lastBakeBreakdown[k] / (ncx * ncy * reps);
+            }
+          }
+        }
+      }
+      for (const kind of kinds) {
+        const r = res[kind];
+        stats.push(`${name} T=${T} ${kind}: cold ${fmt(r.cold)} | re-bake ${fmt(r.warm)} [${Object.entries(r.bd).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}]`);
+      }
+    }
+  }
+}
+
+/** Ground-painting micro benchmark (?only=gbench): min over runs of paintGround per chunk (robust to noise). */
+async function groundBenchSection(): Promise<void> {
+  const { generateWorld } = await import('../../shared/worldgen');
+  const { decodeMap } = await import('../../shared/grid');
+  const world = decodeMap(generateWorld({ seed: Number(params.get('seed') ?? 1234), size: Number(params.get('size') ?? 64) }).map);
+  const T = Number(params.get('tile') ?? 48);
+  const runs = Number(params.get('runs') ?? 5);
+  (globalThis as any).__gexp = params.get('exp') ?? '';
+  for (const [name, m] of [['harness64', world], ['synthetic', buildWorld()]] as [string, DecodedMap][]) {
+    const tr = new TerrainRenderer(m, 1, T) as any;
+    const ncx = Math.ceil(m.width / CHUNK_TILES), ncy = Math.ceil(m.height / CHUNK_TILES);
+    const c = document.createElement('canvas');
+    c.width = CHUNK_TILES * T + 4; c.height = CHUNK_TILES * T + 200;
+    const ctx = c.getContext('2d')!;
+    const best: number[] = [];
+    const pieces: Record<string, number[]> = {};
+    for (let cy = 0; cy < ncy; cy++) for (let cx = 0; cx < ncx; cx++) {
+      const tx0 = cx * CHUNK_TILES, ty0 = cy * CHUNK_TILES;
+      const vw = Math.min(CHUNK_TILES, m.width - tx0) * T, vh = Math.min(CHUNK_TILES, m.height - ty0) * T;
+      const xa = tx0 > 0 ? -2 : 0, xb = vw + (tx0 + CHUNK_TILES < m.width ? 2 : 0);
+      let b = 1e9;
+      for (let r = 0; r < runs; r++) {
+        const t0 = performance.now();
+        tr.paintGround(ctx, tx0, ty0, xa, xb, vw, vh);
+        b = Math.min(b, performance.now() - t0);
+      }
+      best.push(b);
+      let bm = 1e9;
+      for (let r = 0; r < runs; r++) {
+        const t0 = performance.now();
+        tr.mountains.renderChunk(tx0, ty0, vw / T, vh / T, T, tr.top, 2);
+        bm = Math.min(bm, performance.now() - t0);
+      }
+      (pieces.mountains ??= []).push(bm);
+    }
+    const avg = (a: number[]) => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2);
+    stats.push(`${name} T=${T} ground min-of-${runs}: avg ${avg(best)} max ${Math.max(...best).toFixed(2)} | mountains avg ${avg(pieces.mountains)} max ${Math.max(...pieces.mountains).toFixed(2)}`);
+  }
+}
+
 (window as unknown as { __buildWorld: () => DecodedMap }).__buildWorld = buildWorld;
 
-function run(): void {
+async function run(): Promise<void> {
   const t0 = performance.now();
+  if (only === 'bench') await benchSection();
+  if (only === 'gbench') await groundBenchSection();
   if (!only || only === 'terrain') worldSection();
   if (!only || only === 'objects') objectsSection();
   if (!only || only === 'heroes') heroesSection();
@@ -390,10 +488,8 @@ function run(): void {
   (window as unknown as { __previewDone: boolean }).__previewDone = true;
 }
 
-try {
-  run();
-} catch (e) {
+run().catch((e) => {
   statsEl.textContent = 'ERROR: ' + (e instanceof Error ? e.stack : String(e));
   console.error(e);
   (window as unknown as { __previewDone: boolean }).__previewDone = true;
-}
+});

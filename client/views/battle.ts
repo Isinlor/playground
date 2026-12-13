@@ -29,7 +29,7 @@ import { computeLayout, defaultInsets, hexAtPoint, hexCenter, type BattleLayout 
 import { rewindUnits, sameLayout, snapshotUnits, type UnitMap } from './battle/model';
 import { turnOrder } from './battle/order';
 import { BattleScene, emptyOverlay, heroCastPoint, type HeroFigure, type Overlay } from './battle/scene';
-import { UNIT_SIZE, assignInfo, createSprite, placeSprite, type Sprite } from './battle/sprites';
+import { assignInfo, createSprite, placeSprite, unitSize, type Sprite } from './battle/sprites';
 import { describeEvent, stackLabel, type TextContext } from './battle/text';
 import { viewState } from './adventure/shared';
 
@@ -44,6 +44,12 @@ const AWAIT_TIMEOUT = 8000;
 const REVEAL_MAX_WAIT = 2500;
 /** Short beat between the end of that walk and the overlay, so the arrival is seen (ms). */
 const REVEAL_BEAT = 150;
+/** Playback rate of battles the viewer does not command (their side is on auto, or they only watch). */
+const FAST_SPEED = 4;
+/** Floating numbers and icons never age faster than this, so they stay readable in fast playback. */
+const TEXT_MAX_RATE = 2;
+/** Delay before the result dialog after "Skip to result" (ms). */
+const SKIP_RESULT_DELAY = 200;
 
 /** Messages of a battle that arrived while the attacker was still walking on the map (overlay not shown yet). */
 interface DeferredReveal {
@@ -181,6 +187,13 @@ export class BattleView {
   private stage: Stage;
   /** A battle whose overlay waits for the walk animation on the map (see deferReveal). */
   private deferred: DeferredReveal | null = null;
+  /** Creatures present on both sides of the current battle (see noteSharedCreatures). */
+  private sharedCreatures = new Set<CreatureId>();
+  /** "Skip to result" was chosen: every animation is completed at once until the battle is over. */
+  private skipToEnd = false;
+  /** Event of the animation step shown last frame (the status pill describes it). */
+  private lastStepEv: BattleEvent | null = null;
+  private speedLabel = '';
 
   constructor(readonly root: HTMLElement, readonly store: Store, readonly net: Net, readonly bridge: UIBridge) {
     this.hud = new BattleHud(root, {
@@ -200,7 +213,7 @@ export class BattleView {
     this.scene = new BattleScene(this.hud.canvas);
     this.stage = this.makeStage();
     this.director = new Director(this.stage);
-    this.hud.setButtons({ speed: { enabled: true, label: `${this.speed}×`, active: this.speed === 2 } });
+    this.updateSpeedLabel(false, this.speed);
 
     const c = this.hud.canvas;
     c.addEventListener('mousemove', this.onMouseMove);
@@ -374,6 +387,7 @@ export class BattleView {
     this.battleId = msg.state.id;
     this.side = msg.side;
     this.hud.clearLog();
+    this.noteSharedCreatures(msg.state);
     this.setupFigures(msg.state);
     this.show();
     const first = msg.events[0];
@@ -403,9 +417,13 @@ export class BattleView {
     this.spellMode = null;
     this.overlay = emptyOverlay();
     this.hoverQueue = null;
+    this.skipToEnd = false;
+    this.lastStepEv = null;
     this.clearAwaiting();
     this.hud.closeDialog();
     this.hud.hideTip();
+    this.hud.hideBanner();
+    this.hud.setSkip(false);
     this.root.classList.remove('bv-result-only');
   }
 
@@ -471,27 +489,44 @@ export class BattleView {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(0.1, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
-    // a backlog of server messages (e.g. an AI turn burst) plays faster
-    const backlog = this.director.pending > 2 ? 2.5 : 1;
-    const speed = this.speed * backlog;
-    this.director.speed = speed;
+    const fast = this.fastMode();
+    if (!fast) this.skipToEnd = false;
+    // Battles the viewer does not command play fast (deaths and the end are slowed down again by the
+    // director); a backlog of server messages (e.g. an AI turn burst) also plays faster.
+    const base = this.playbackSpeed(fast);
+    const backlog = !fast && this.director.pending > 2 ? 2.5 : 1;
+    this.director.speed = base * backlog;
+    this.director.capFloor = this.speed;
+    this.updateSpeedLabel(fast, base);
+    if (this.skipToEnd && this.director.busy) {
+      this.director.skip();
+      this.hoverDirty = true;
+    }
     this.timeS += dt;
-    this.clockS += dt * speed;
     try {
       this.director.update(dt);
     } catch (e) {
       console.error('[battle] animation step failed', e);
       this.director.skip();
     }
-    this.fx.update(dt * speed);
+    const rate = this.director.rate();
+    this.clockS += dt * rate;
+    this.fx.update(dt * rate, dt * Math.min(rate, Math.max(TEXT_MAX_RATE, this.speed)));
+    const stepEv = this.director.currentEvent();
+    if (stepEv !== this.lastStepEv) {
+      this.lastStepEv = stepEv;
+      this.hudDirty = true;
+    }
     if (this.director.busy) {
       this.lastBusyAt = now;
       if (this.overlay.reach || this.overlay.path) this.hoverDirty = true;
     }
+    this.hud.setSkip(fast && this.director.busy && !this.resultShown && !this.hud.dialogOpen);
     if (this.hoverDirty) this.refreshHover();
     if (this.hudDirty) this.updateHud();
     this.updateTimer();
-    if (this.summary && !this.resultShown && !this.director.busy && now - this.lastBusyAt > RESULT_DELAY) this.showResult();
+    const resultDelay = this.skipToEnd ? SKIP_RESULT_DELAY : RESULT_DELAY;
+    if (this.summary && !this.resultShown && !this.director.busy && now - this.lastBusyAt > resultDelay) this.showResult();
     this.runPrewarm();
     const st = this.animMsg?.state ?? this.state;
     if (st && this.layout.width > 0) {
@@ -511,6 +546,25 @@ export class BattleView {
       });
     }
   };
+
+  /** True when the viewer does not command this battle: their side is on auto, or they only watch it. */
+  private fastMode(): boolean {
+    if (!this.battleId) return false;
+    return this.side === null || this.autoOn(this.side);
+  }
+
+  /** Base playback rate: the chosen speed, or a fast rate for battles the viewer only watches. */
+  private playbackSpeed(fast: boolean): number {
+    return fast ? Math.max(FAST_SPEED, this.speed * 2.5) : this.speed;
+  }
+
+  private updateSpeedLabel(fast: boolean, base: number): void {
+    const label = `${base}×`;
+    const key = `${label}|${fast}`;
+    if (key === this.speedLabel) return;
+    this.speedLabel = key;
+    this.hud.setButtons({ speed: { enabled: true, label, active: fast || this.speed === 2 } });
+  }
 
   private onWindowResize = (): void => this.resize();
 
@@ -689,7 +743,15 @@ export class BattleView {
       },
       heroName: (side) => st?.sides[side].hero?.name ?? null,
       mySide: this.side,
+      bothSides: (creature) => this.sharedCreatures.has(creature),
     };
+  }
+
+  /** Creatures that fight on both sides: the combat log then says whose stack it means. */
+  private noteSharedCreatures(state: BattleState): void {
+    const seen: [Set<CreatureId>, Set<CreatureId>] = [new Set(), new Set()];
+    for (const u of state.units) seen[u.side].add(u.creature);
+    this.sharedCreatures = new Set([...seen[0]].filter((c) => seen[1].has(c)));
   }
 
   private logEvent(ev: BattleEvent): void {
@@ -707,7 +769,7 @@ export class BattleView {
     if (!line) return;
     const st = this.animMsg?.state ?? this.state;
     const color = line.side !== null && st ? playerColor(st.sides[line.side].color).main : null;
-    this.hud.addLog(line, color);
+    this.hud.addLog(line, color, (side) => (st ? playerColor(st.sides[side].color).light : '#e8d8b0'));
   }
 
   // ----- turn & input state -------------------------------------------------------------------------
@@ -770,7 +832,18 @@ export class BattleView {
       } catch {
         /* ignore */
       }
-      this.hud.setButtons({ speed: { enabled: true, label: `${this.speed}×`, active: this.speed === 2 } });
+      const fast = this.fastMode();
+      this.updateSpeedLabel(fast, this.playbackSpeed(fast));
+      return;
+    }
+    if (id === 'skip') {
+      // auto battle / watching: jump to the end, and keep skipping whatever else arrives until it is over
+      if (!this.visible || this.resultShown || !this.fastMode()) return;
+      this.skipToEnd = true;
+      if (this.director.busy) this.director.skip();
+      this.hud.setSkip(false);
+      this.hoverDirty = true;
+      this.hudDirty = true;
       return;
     }
     if (id === 'auto') {
@@ -1073,8 +1146,10 @@ export class BattleView {
       case 'melee': {
         const rows: Node[] = [h('div', { class: 'bv-tip-title is-attack' }, 'Attack ', h('b', unitName(intent.target))), ...dmgRows(intent.est)];
         if (intent.retaliation) {
+          const r = intent.retaliation;
           rows.push(h('div', { class: 'bv-tip-row is-bad' }, iconEl(miscIcon('defense', 14)), h('span', 'Retaliation'),
-            h('b', `${fmtRange(intent.retaliation.min, intent.retaliation.max)} (${fmtRange(intent.retaliation.killsMin, intent.retaliation.killsMax)} lost)`)));
+            h('b', `${fmtRange(r.min, r.max)} (${fmtRange(r.killsMin, r.killsMax)} lost)`)));
+          if (r.maybe) rows.push(h('div', { class: 'bv-tip-note' }, 'Only if the stack survives your strike'));
         } else {
           const t = getUnit(st, intent.target);
           if (t && t.count > 0) rows.push(h('div', { class: 'bv-tip-note' }, intent.est.killsMax >= t.count && intent.est.killsMin >= t.count ? 'The stack will be destroyed' : 'No retaliation'));
@@ -1192,7 +1267,8 @@ export class BattleView {
     }
     if (key === ' ' || key === 'Spacebar') {
       ev.preventDefault();
-      if (this.director.busy) this.director.skip();
+      if (this.director.busy && this.fastMode()) this.onAction('skip');
+      else if (this.director.busy) this.director.skip();
       return;
     }
     if (key.length !== 1) return;
@@ -1261,10 +1337,19 @@ export class BattleView {
       text = '';
     } else if (mine === null) {
       text = `${st.sides[activeSide].hero?.name ?? st.sides[activeSide].name} to act`;
+    } else if (activeSide === mine && !this.store.connected) {
+      text = 'Connection lost · waiting…';
     } else if (activeSide === mine) {
-      if (this.autoOn(mine)) text = 'Auto battle';
-      else text = activeSprite ? `Your turn · ${stackLabel(activeSprite.creature, activeSprite.count)}` : 'Your turn';
-      tone = 'mine';
+      if (this.autoOn(mine)) {
+        text = 'Auto battle';
+        tone = 'mine';
+      } else if (this.canAct() || this.hud.dialogOpen) {
+        text = activeSprite ? `Your turn · ${stackLabel(activeSprite.creature, activeSprite.count)}` : 'Your turn';
+        tone = 'mine';
+      } else {
+        // the order was given: the unit is carrying it out (or the server has not answered yet)
+        text = this.actingText(activeSprite ?? null);
+      }
     } else {
       text = st.sides[activeSide].playerId ? "Opponent's turn" : 'Enemy turn';
       tone = 'enemy';
@@ -1304,6 +1389,27 @@ export class BattleView {
     this.root.classList.toggle('is-targeting', !!this.spellMode);
   }
 
+  /** Status text while the viewer's own unit carries out its order. */
+  private actingText(active: Sprite | null): string {
+    const ev = this.director.busy ? this.director.currentEvent() : null;
+    const name = active ? `Your ${stackLabel(active.creature, active.count)}` : 'Your troops';
+    const many = !active || active.count !== 1;
+    if (!ev) return this.awaiting ? 'Carrying out your orders…' : name;
+    switch (ev.type) {
+      case 'move': return `${name} ${many ? 'advance' : 'advances'}`;
+      case 'attack': return ev.retaliation ? 'The enemy strikes back' : `${name} ${many ? 'attack' : 'attacks'}`;
+      case 'shoot': return `${name} ${many ? 'shoot' : 'shoots'}`;
+      case 'wait': return `${name} ${many ? 'wait' : 'waits'}`;
+      case 'defend': return `${name} ${many ? 'defend' : 'defends'}`;
+      case 'cast': {
+        const hero = (this.animMsg?.state ?? this.state)?.sides[ev.side].hero?.name ?? 'Your hero';
+        return `${hero} casts ${SPELLS[ev.spell]?.name ?? 'a spell'}`;
+      }
+      case 'retreat': return 'Retreating…';
+      default: return name;
+    }
+  }
+
   // ----- creature frame prewarm -------------------------------------------------------------------------
 
   private runPrewarm(): void {
@@ -1335,7 +1441,7 @@ export class BattleView {
     }
     const draw = (id: CreatureId, facing: 1 | -1, pose: CreaturePose, poseT: number, t: number) => {
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      drawCreature(ctx, id, 4, 4, UNIT_SIZE * this.layout.size, { facing, pose, poseT, t, shadow: false });
+      drawCreature(ctx, id, 4, 4, unitSize(getCreature(id).art.scale) * this.layout.size, { facing, pose, poseT, t, shadow: false });
     };
     // idle loops first (every stack plays them right away), then the one-shot poses
     for (const k of kinds.values()) {

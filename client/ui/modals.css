@@ -1402,6 +1402,8 @@ button.exchange-portrait:hover { filter: brightness(1.12); box-shadow: 0 0 0 1px
   box-shadow: 0 0 0 1px #2a1a0a, inset 0 0 16px rgba(110, 70, 25, 0.25), 0 0 18px rgba(255, 215, 110, 0.55), 0 8px 16px rgba(0, 0, 0, 0.5);
 }
 .levelup-choice:disabled { cursor: default; filter: grayscale(0.4) brightness(0.85); }
+.levelup-choice.is-obsolete { cursor: not-allowed; filter: grayscale(0.85) brightness(0.7); }
+.levelup-choice.is-obsolete .lu-choice-tag { color: #8a2a14; font-weight: 700; }
 .lu-choice-icon { flex: none; filter: drop-shadow(0 3px 3px rgba(60, 30, 5, 0.45)); }
 .lu-choice-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .lu-choice-tag { font-size: 11px; font-variant: small-caps; letter-spacing: 0.08em; color: #8a5a1a; }

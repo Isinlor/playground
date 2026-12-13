@@ -6,8 +6,17 @@ import { getCreature } from '../../../shared/data/creatures';
 import { hexUnit } from './layout';
 import type { UnitInfo } from './model';
 
-/** Nominal creature height (drawCreature `size`) in hex radii, before the creature's art scale. */
-export const UNIT_SIZE = 2.0;
+/** Nominal creature height (drawCreature `size`) in hex radii for art scale 1. Classic proportions: a
+ *  foot soldier stands about two rows tall, big creatures overlap the neighbouring hexes. */
+export const UNIT_SIZE = 2.9;
+/** The creature's art scale is compressed (drawn height ~ scale^0.65) so the largest creatures do not
+ *  swallow half the field while small ones stay readable. */
+const SCALE_EXPONENT = -0.35;
+
+/** drawCreature `size` (grid units) of a creature with the given art scale (the art scale is applied on top). */
+export function unitSize(artScale: number): number {
+  return UNIT_SIZE * Math.pow(Math.max(0.3, artScale), SCALE_EXPONENT);
+}
 /** Feet sit this far below the hex center (grid units). */
 export const FEET_OFFSET = 0.48;
 
@@ -32,6 +41,8 @@ export interface Sprite extends UnitInfo {
   /** 1 = fully visible; fleeing units fade to 0. */
   fade: number;
   artScale: number;
+  /** drawCreature `size` in grid units (see unitSize). */
+  size: number;
 }
 
 export function defaultFacing(side: 0 | 1): 1 | -1 {
@@ -57,6 +68,7 @@ export function createSprite(info: UnitInfo): Sprite {
     deathAt: -1,
     fade: 1,
     artScale: getCreature(info.creature).art.scale,
+    size: unitSize(getCreature(info.creature).art.scale),
   };
 }
 
@@ -90,16 +102,21 @@ export function feetPoint(s: Sprite): { x: number; y: number } {
   return { x: s.x + s.dx, y: s.y + s.dy + FEET_OFFSET };
 }
 
+/** Drawn figure height in grid units (approximately: the frame's height above the feet). */
+export function figureHeight(s: Sprite): number {
+  return s.size * s.artScale;
+}
+
 /** Roughly the middle of the body (projectile targets, impact bursts). */
 export function bodyPoint(s: Sprite): { x: number; y: number } {
   const f = feetPoint(s);
-  return { x: f.x, y: f.y - s.lift - UNIT_SIZE * s.artScale * 0.5 };
+  return { x: f.x, y: f.y - s.lift - figureHeight(s) * 0.5 };
 }
 
 /** Above the head (floating text, icons). */
 export function headPoint(s: Sprite): { x: number; y: number } {
   const f = feetPoint(s);
-  return { x: f.x, y: f.y - s.lift - UNIT_SIZE * s.artScale * 1.05 };
+  return { x: f.x, y: f.y - s.lift - figureHeight(s) * 1.05 };
 }
 
 /** Where a shooter's missile starts (in front of the chest). */

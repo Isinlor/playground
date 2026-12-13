@@ -41,10 +41,27 @@ function trimSprite(s: Sprite): Sprite {
     }
   }
   if (x1 < 0) return s;
-  if (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === h - 1) return s;
+  if (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === h - 1) {
+    pixelCache.set(c, a); // already read back: keep it, a second readback would cost (and warn)
+    return s;
+  }
   const [t, tctx] = makeCanvas(x1 - x0 + 1, y1 - y0 + 1);
   tctx.drawImage(c, -x0, -y0);
   return { c: t, ax: s.ax - x0, ay: s.ay - y0 };
+}
+
+const pixelCache = new WeakMap<HTMLCanvasElement, Uint32Array>();
+
+/** RGBA pixels of a sprite canvas (packed ABGR, not premultiplied); read back at most once per canvas. */
+export function spritePixels(s: Sprite): Uint32Array {
+  let p = pixelCache.get(s.c);
+  if (!p) {
+    const w = s.c.width, h = s.c.height;
+    const ctx = w > 0 && h > 0 ? s.c.getContext('2d') : null;
+    p = ctx ? new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer) : new Uint32Array(w * h);
+    pixelCache.set(s.c, p);
+  }
+  return p;
 }
 
 const spriteCache = new Map<string, Sprite>();

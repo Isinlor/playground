@@ -12,7 +12,7 @@ import { drawCreature, type CreaturePose } from '../../render/creatures';
 import { drawHeroOnMap } from '../../render/heroes';
 import type { Fx } from './fx';
 import type { BattleLayout } from './layout';
-import { FEET_OFFSET, UNIT_SIZE, feetPoint, type Sprite } from './sprites';
+import { feetPoint, figureHeight, type Sprite } from './sprites';
 
 const TAU = Math.PI * 2;
 
@@ -379,7 +379,7 @@ export class BattleScene {
     const fp = feetPoint(s);
     const x = l.ox + fp.x * l.size;
     const y = l.oy + fp.y * l.size;
-    const size = UNIT_SIZE * l.size;
+    const size = s.size * l.size;
     let pose: CreaturePose = 'idle';
     let poseT = 0;
     if (!s.alive) {
@@ -472,7 +472,7 @@ export class BattleScene {
       const s = sprites.find((q) => q.uid === uid);
       if (!s) continue;
       const fp = feetPoint(s);
-      pts.push({ x: l.ox + fp.x * l.size, y: l.oy + (fp.y - UNIT_SIZE * s.artScale * 0.55) * l.size });
+      pts.push({ x: l.ox + fp.x * l.size, y: l.oy + (fp.y - figureHeight(s) * 0.55) * l.size });
     }
     ctx.save();
     ctx.setLineDash([5, 5]);

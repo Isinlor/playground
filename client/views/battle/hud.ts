@@ -4,8 +4,9 @@
 // The canvas battlefield underneath is drawn by scene.ts; this module only builds and updates DOM.
 //
 // Stable ids: #battle-btn-wait #battle-btn-defend #battle-btn-spell #battle-btn-auto #battle-btn-retreat
-// #battle-btn-speed #battle-result-close #battle-retreat-ok #battle-retreat-cancel #battle-log
-// #battle-queue #battle-status; classes .bv-qitem[data-uid] .bv-spell-pick[data-spell]
+// #battle-btn-speed #battle-btn-skip (auto battles: skip to the result) #battle-result-close #battle-retreat-ok
+// #battle-retreat-cancel #battle-log #battle-queue #battle-status; classes .bv-qitem[data-uid]
+// .bv-spell-pick[data-spell]
 import type { ArmyStack, BattleHero, BattleSide, BattleSummary, CreatureId, SpellId } from '../../../shared/types';
 import { playerColor } from '../../../shared/constants';
 import { getCreature } from '../../../shared/data/creatures';
@@ -16,9 +17,9 @@ import { creatureSprite } from '../../render/creatures';
 import { heroPortrait } from '../../render/heroes';
 import { button, clear, fmtNum, h, tip } from '../../ui/dom';
 import { iconEl, miscIcon, spellIcon, statIcon } from '../../ui/icons';
-import type { LogLine } from './text';
+import { resultText, type LogLine } from './text';
 
-export type ActionId = 'wait' | 'defend' | 'spell' | 'auto' | 'retreat' | 'speed';
+export type ActionId = 'wait' | 'defend' | 'spell' | 'auto' | 'retreat' | 'speed' | 'skip';
 
 export interface HudCallbacks {
   action(id: ActionId): void;
@@ -195,6 +196,7 @@ export class BattleHud {
   private tipSig = '';
   private overlay: HTMLElement;
   private timerText = '';
+  private skipBtn: HTMLButtonElement;
 
   constructor(root: HTMLElement, private cb: HudCallbacks) {
     this.root = root;
@@ -219,19 +221,27 @@ export class BattleHud {
       }, { id: `battle-btn-${id}`, icon: iconEl(icon), hotkey: key, title, class: `bv-act bv-act-${id}`, variant });
       return b;
     };
+    this.skipBtn = button('Skip to result', () => {
+      this.skipBtn.blur();
+      this.cb.action('skip');
+    }, { id: 'battle-btn-skip', icon: iconEl(miscIcon('speed', 16)), hotkey: 'Space', class: 'bv-skip', size: 'small', title: 'Skip the rest of the animation and show the result' });
+    this.skipBtn.hidden = true;
     this.buttons = {
       wait: mk('wait', 'Wait', miscIcon('clock', 18), 'W', 'Wait: act later this round'),
       defend: mk('defend', 'Defend', miscIcon('defense', 18), 'D', 'Defend: +30% defense until the next turn'),
       spell: mk('spell', 'Spells', miscIcon('mana', 18), 'S', 'Open the spellbook'),
       auto: mk('auto', 'Auto', miscIcon('attack', 18), 'A', 'Let your captains fight on their own'),
       retreat: mk('retreat', 'Retreat', miscIcon('morale', 18), 'R', 'Flee the battle with the surviving troops'),
-      speed: mk('speed', '1×', miscIcon('speed', 18), undefined, 'Animation speed'),
+      speed: mk('speed', '1×', miscIcon('speed', 18), undefined, 'Animation speed (auto battles play faster)'),
+      skip: this.skipBtn,
     };
-    const actions = h('div', { class: 'bv-actions' }, Object.values(this.buttons));
+    const bar = (Object.keys(this.buttons) as ActionId[]).filter((id) => id !== 'skip').map((id) => this.buttons[id]);
+    const actions = h('div', { class: 'bv-actions' }, bar);
     this.console = h('div', { class: 'bv-console' }, log, queue, actions);
     this.tip = h('div', { class: 'bv-tip', hidden: true, attrs: { role: 'tooltip' } });
     this.overlay = h('div', { class: 'bv-overlay', hidden: true });
-    const top = h('div', { class: 'bv-top' }, this.heroes[0].el, this.status, this.heroes[1].el);
+    const center = h('div', { class: 'bv-center' }, this.status, this.skipBtn);
+    const top = h('div', { class: 'bv-top' }, this.heroes[0].el, center, this.heroes[1].el);
     root.append(this.canvas, top, this.banner, this.console, this.tip, this.overlay);
   }
 
@@ -265,6 +275,18 @@ export class BattleHud {
     if (this.statusTimer.hidden) this.statusTimer.hidden = false;
   }
 
+  /** Shows or hides the "Skip to result" button (auto battles). */
+  setSkip(visible: boolean): void {
+    if (this.skipBtn.hidden === visible) this.skipBtn.hidden = !visible;
+  }
+
+  /** Stops the center banner at once (e.g. when the result dialog opens over it). */
+  hideBanner(): void {
+    if (this.bannerTimer) clearTimeout(this.bannerTimer);
+    this.bannerTimer = null;
+    this.banner.classList.remove('is-on');
+  }
+
   showBanner(text: string, kind: 'round' | 'good' | 'bad' | 'info'): void {
     this.banner.textContent = text;
     this.banner.dataset.kind = kind;
@@ -277,7 +299,8 @@ export class BattleHud {
 
   // ----- console --------------------------------------------------------------------------------------
 
-  addLog(line: LogLine, color: string | null): void {
+  /** Appends a combat-log line; `color` tints its marker, `sideColor` the names of each side's stacks. */
+  addLog(line: LogLine, color: string | null, sideColor?: (side: 0 | 1) => string): void {
     const box = this.logBox.parentElement as HTMLElement;
     const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 6;
     const row = h('div', { class: ['bv-log-line', `is-${line.kind}`] });
@@ -285,7 +308,12 @@ export class BattleHud {
       row.appendChild(h('span', { class: 'bv-log-round' }, line.text));
     } else {
       row.appendChild(h('span', { class: 'bv-log-dot', style: { background: color ?? '#8c8c8c' } }));
-      row.appendChild(h('span', line.text));
+      const text = h('span');
+      for (const p of line.parts ?? [line.text]) {
+        if (typeof p === 'string') text.append(p);
+        else text.appendChild(h('b', { class: 'bv-log-name', style: sideColor ? { color: sideColor(p.side) } : undefined }, p.text));
+      }
+      row.appendChild(text);
     }
     this.logBox.appendChild(row);
     while (this.logBox.childElementCount > MAX_LOG) this.logBox.firstElementChild?.remove();
@@ -414,6 +442,8 @@ export class BattleHud {
 
   showResult(summary: BattleSummary, sideNames: [string, string], crest: HTMLCanvasElement): void {
     this.closeDialog();
+    this.hideBanner();
+    this.setSkip(false);
     const you = summary.yourSide;
     const won = you !== null && summary.winner === you;
     const fled = you !== null && summary.retreated === you;
@@ -437,7 +467,7 @@ export class BattleHud {
       h('div', { class: 'bv-result-head' },
         copyCanvas(crest, 96, 96, 'bv-result-crest'),
         h('h2', { class: 'bv-result-title' }, title),
-        h('p', { class: 'bv-result-text' }, summary.text)),
+        h('p', { class: 'bv-result-text' }, resultText(summary.text, { titled: you !== null, xpShown: summary.xpGained > 0, raisedShown: !!summary.raised }))),
       h('div', { class: 'bv-dialog-body' },
         h('div', { class: 'bv-result-cols' },
           col(mineIdx, you === null ? `${sideNames[0]} losses` : 'Your losses'),

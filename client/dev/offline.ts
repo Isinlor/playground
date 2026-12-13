@@ -1040,6 +1040,7 @@ export class OfflineServer {
     if (why) return this.err(why);
     subtractResources(me.resources, BUILDINGS[building].cost);
     applyBuilding(town, building);
+    this.notice(`${buildingName(town.faction, building)} built in ${town.name}.`, 'good'); // as server/game/towns.ts
     this.markDirty();
   }
 
@@ -1085,6 +1086,7 @@ export class OfflineServer {
     this.heroes.set(hero.id, hero);
     me.resources.gold -= HERO_COST;
     town.tavernOffers[offer] = rollTavernOffers(this.rng, town.faction, this.usedHeroNames())[offer];
+    this.notice(`${hero.name} joins your cause in ${town.name}.`, 'good'); // as server/game/towns.ts
     this.markDirty();
   }
 
@@ -1101,6 +1103,7 @@ export class OfflineServer {
     if (got < 1) return this.err('The merchants will not trade for so little');
     me.resources[give] -= amount;
     me.resources[get] += got;
+    this.notice(`Traded ${amount} ${RESOURCE_NAMES[give]} for ${got} ${RESOURCE_NAMES[get]}.`, 'good'); // as the server
     this.markDirty();
   }
 
@@ -1256,6 +1259,7 @@ export class OfflineServer {
     if (hero.inBattle) return this.err('That hero is in battle');
     if (this.heroesOf(ME).length <= 1 && this.townsOf(ME).length === 0) return this.err('You must keep at least one hero');
     this.heroes.delete(hero.id);
+    this.notice(`${hero.name} has left your service.`); // as server/game/heroes.ts
     this.markDirty();
   }
 

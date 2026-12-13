@@ -56,7 +56,14 @@ interface Step {
   tick?: (u: number, t: number) => void;
   /** Always runs exactly once: on completion or when skipped. */
   end: () => void;
+  /** The event this step animates. */
+  ev?: BattleEvent;
+  /** Highest playback rate for this step when the battle plays fast (deaths, the end): see Director.rateOf. */
+  cap?: number;
 }
+
+/** Fast playback (auto battles) slows down to at most these rates for the moments that must stay readable. */
+const STEP_CAPS: Partial<Record<BattleEvent['type'], number>> = { death: 1.6, end: 1, retreat: 1.5, round: 2.5 };
 
 const once = (fn: () => void): (() => void) => {
   let done = false;
@@ -96,9 +103,30 @@ export class Director {
   private index = 0;
   private stepTime = 0;
   private begun = false;
+  /** Playback rate (1 = normal). */
   speed = 1;
+  /** Steps with a cap (deaths, the end...) never play faster than max(cap, capFloor): the speed the player
+   *  chose. Only a faster playback (auto battle, a backlog of turns) is slowed down for them. */
+  capFloor = 1;
 
   constructor(private stage: Stage) {}
+
+  /** Event of the step being animated right now (null when idle). */
+  currentEvent(): BattleEvent | null {
+    if (!this.current) return null;
+    return this.steps[this.index]?.ev ?? null;
+  }
+
+  /** Effective playback rate of the current step (the battle clock and effects follow it). */
+  rate(): number {
+    const step = this.current ? this.steps[this.index] : undefined;
+    return step ? this.rateOf(step) : this.speed;
+  }
+
+  private rateOf(step: Step): number {
+    const r = step.cap !== undefined ? Math.min(this.speed, Math.max(step.cap, this.capFloor)) : this.speed;
+    return Math.max(0.05, r);
+  }
 
   /** True while a message is animating or waiting. */
   get busy(): boolean {
@@ -122,9 +150,9 @@ export class Director {
     this.begun = false;
   }
 
-  /** Advances the animation by dt real seconds. */
+  /** Advances the animation by dt real seconds (each step plays at its own rate, see rateOf). */
   update(dt: number): void {
-    let budget = dt * this.speed;
+    let real = dt;
     for (let guard = 0; guard < 500; guard++) {
       if (!this.current && !this.startNext()) return;
       const step = this.steps[this.index];
@@ -137,17 +165,18 @@ export class Director {
         this.stepTime = 0;
         step.begin?.();
       }
-      const remaining = step.dur - this.stepTime;
-      if (budget >= remaining) {
-        budget -= Math.max(0, remaining);
+      const rate = this.rateOf(step);
+      const need = Math.max(0, step.dur - this.stepTime) / rate; // real seconds to finish this step
+      if (real >= need) {
+        real -= need;
         step.tick?.(1, step.dur);
         step.end();
         this.index++;
         this.begun = false;
-        if (budget <= 0 && this.index < this.steps.length) return;
+        if (real <= 0 && this.index < this.steps.length) return;
         continue;
       }
-      this.stepTime += budget;
+      this.stepTime += real * rate;
       step.tick?.(step.dur > 0 ? clamp01(this.stepTime / step.dur) : 1, this.stepTime);
       return;
     }
@@ -199,7 +228,11 @@ export class Director {
     events.forEach((ev, i) => {
       const last = i === events.length - 1;
       const s = this.stepFor(ev, ctx, last);
-      if (s) steps.push(s);
+      if (!s) return;
+      s.ev = ev;
+      const cap = STEP_CAPS[ev.type];
+      if (cap !== undefined) s.cap = cap;
+      steps.push(s);
     });
     return steps;
   }

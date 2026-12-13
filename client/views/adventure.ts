@@ -41,9 +41,14 @@ import {
 import { mapPixels } from './adventure/palette';
 import { viewState } from './adventure/shared';
 import { ArtWarmer } from './adventure/warmup';
+import { heroArtBox, isBuilding, objectArtBox } from './adventure/artbox';
 
 /** CSS pixels per map tile. */
 export const TILE = 48;
+/** A monster's word plaque hangs this far down its tile (its top edge, in tiles). */
+const PLAQUE_DROP = 0.8;
+/** Gap between a sprite's painted top and a plaque or badge floating above it (tiles). */
+const PLAQUE_GAP = 0.04;
 const CT = CHUNK_TILES;
 const MAX_DPR = 2;
 /** Terrain chunks are baked at most at this device-pixel ratio (baking is expensive); scaled above it. */
@@ -167,6 +172,8 @@ export class AdventureView {
   private ghostIds: string[] = []; // walking heroes the store no longer (or not yet) holds
   private drawList: DrawHero[] = [];
   private drawPool: DrawHero[] = [];
+  /** Monsters whose word plaque floats above their head this frame: id -> plaque top (device px). */
+  private plaqueTops = new Map<string, number>();
   private scratchHeroes = new Map<string, HeroPublic>();
   private visionHeroes: VisionHero[] = [];
   /** Pre-renders art the camera is likely to reach (see adventure/warmup.ts). */
@@ -992,17 +999,82 @@ export class AdventureView {
     drawHeroOnMap(this.ctx, e.rec, e.x * TD, e.y * TD, TD, color, t, e.moving);
   }
 
+  /**
+   * Word plaques ("Pack", "Horde"...) under map monsters. A plaque normally hangs just under the feet; when
+   * something on the tile below reaches up into that spot it moves above the monster's head (if that space
+   * is clear) so neither covers the other, and only when boxed in on both sides does it sit over the
+   * monster's own feet. Drawn after all sprites so a plaque is never hidden.
+   */
   private drawPlaques(tx0: number, ty0: number, tx1: number, ty1: number): void {
     const objs = this.sortedObjects;
     const TD = this.TD;
     const ctx = this.ctx;
+    this.plaqueTops.clear();
     for (let i = this.firstObjectAtRow(ty0 - 1); i < objs.length; i++) {
       const o = objs[i];
       if (o.y > ty1 + 1) break;
       if (o.kind !== 'monster' || o.x < tx0 - 1 || o.x > tx1 + 1) continue;
       const p = monsterPlaque(monsterDescriptorIndex(o.count), TD);
-      ctx.drawImage(p, Math.round(o.x * TD + TD / 2 - p.width / 2), Math.round(o.y * TD + TD * 0.8));
+      const ph = p.height / TD;
+      const x = Math.round(o.x * TD + TD / 2 - p.width / 2);
+      let y: number;
+      if (this.bandClear(o.x, o.y + PLAQUE_DROP, o.y + PLAQUE_DROP + ph, o.y + 1, o.y + 1)) {
+        y = (o.y + PLAQUE_DROP) * TD;
+      } else {
+        const top = o.y + objectArtBox(o, TD).top - PLAQUE_GAP;
+        if (this.bandClear(o.x, top - ph, top, Math.floor(top - ph), o.y - 1)) {
+          y = (top - ph) * TD;
+          this.plaqueTops.set(o.id, Math.round(y));
+        } else {
+          y = (o.y + 1) * TD - p.height;
+        }
+      }
+      ctx.drawImage(p, x, Math.round(y));
     }
+  }
+
+  /** Top of the tallest sprite standing on tile (x,y), in tiles below the tile's top edge (Infinity: none). */
+  private spriteTopAt(x: number, y: number): number {
+    if (!this.inMap(x, y)) return Infinity;
+    const TD = this.TD;
+    let top = Infinity;
+    const obj = this.store.objectAt(x, y);
+    if (obj) top = obj.y + objectArtBox(obj, TD).top - y;
+    for (const e of this.drawList) {
+      if (Math.round(e.x) === x && Math.round(e.y) === y) top = Math.min(top, e.y + heroArtBox(e.rec, TD).top - y);
+    }
+    return top;
+  }
+
+  /** No sprite on rows r0..r1 of column x paints into the band [b0, b1] (absolute tile rows). */
+  private bandClear(x: number, b0: number, b1: number, r0: number, r1: number): boolean {
+    for (let r = r0; r <= r1; r++) {
+      if (r + 1 <= b0) continue;
+      if (r + this.spriteTopAt(x, r) < b1) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Where the path's target badge floats: centred over the target's painted art and just above its top
+   * (a building's roof, a creature's or hero's head, or a plaque floating there).
+   */
+  private badgeAnchor(x: number, y: number): { cx: number; top: number } {
+    const TD = this.TD;
+    let cx = (x + 0.5) * TD;
+    let top = (y + 0.2) * TD; // low sites (piles, chests): just above the tile's middle
+    const obj = this.store.visitObjectAt(x, y);
+    if (obj) {
+      const b = objectArtBox(obj, TD);
+      if (isBuilding(obj)) cx = (x + b.cx) * TD;
+      top = Math.min(top, (y + b.top) * TD);
+      const pt = this.plaqueTops.get(obj.id);
+      if (pt !== undefined) top = Math.min(top, pt);
+    }
+    for (const e of this.drawList) {
+      if (Math.round(e.x) === x && Math.round(e.y) === y) top = Math.min(top, (e.y + heroArtBox(e.rec, TD).top) * TD);
+    }
+    return { cx, top };
   }
 
   private drawVoid(mw: number, mh: number, ox: number, oy: number, W: number, H: number): void {
@@ -1078,12 +1150,13 @@ export class AdventureView {
       ctx.drawImage(ring, lx + (TD - ring.width) / 2, ly + (TD - ring.height) / 2);
     }
     if (withMarker) {
-      // creatures and heroes stand taller than most sites: float their badge higher
-      const obj = this.store.visitObjectAt(last.x, last.y);
-      const tall = (obj && obj.kind === 'monster') || p.action === 'meet' || (p.action === 'attack' && !obj);
+      // float above whatever stands there (a town's roof, a dragon's wings) so the target stays visible;
+      // near the top edge it stays on screen instead
       const icon = targetIcon(p.action, reach, TD);
       const bob = Math.sin(t * 3.2) * TD * 0.04;
-      ctx.drawImage(icon, lx + (TD - icon.width) / 2, ly - TD * (tall ? 0.5 : 0.22) - icon.height / 2 + bob);
+      const a = this.badgeAnchor(last.x, last.y);
+      const cy = Math.max(a.top - TD * PLAQUE_GAP - icon.height / 2, this.oy + icon.height / 2 + TD * 0.06);
+      ctx.drawImage(icon, Math.round(a.cx - icon.width / 2), Math.round(cy + bob - icon.height / 2));
     }
   }
 

@@ -1,4 +1,4 @@
-// World-space mountain massifs (agent: map-art).
+// World-space mountain massifs (agent: map-art; seams + speed: art-polish).
 //
 // Instead of stamping one sprite per mountain tile (which reads as a pile of cones), every mountain range
 // is a single procedural height field defined in world space:
@@ -6,13 +6,19 @@
 //     range, so long walls get a continuous spine and wide ranges grow taller in the middle;
 //   * the sampling position is domain-warped, so the foot of the range wanders organically instead of
 //     following tile edges;
-//   * a smooth "summit" noise splits ranges into distinct peaks and passes, and a ridged multifractal
-//     carves crests and gullies.
-// Each chunk renders the ground rows it owns with a front-to-back voxel-span pass in the 3/4 projection
-// (screen y = ground y - height). Lighting comes from the top-left; slope, curvature (crests lit, gullies
-// dark), snow caps, strata, moss and lava glow are style dependent. Every pixel remembers the tile row
-// that produced it, so the terrain baker can interleave the massif with tree sprites row by row and
-// keep occlusion correct. The field is deterministic, so chunk seams are invisible.
+//   * faceted pyramids (peak sites) give crisp lit and shadowed faces, a ridged multifractal carves crests
+//     and gullies.
+// Heights and colours live on a lattice of SUBS x SUBS samples per tile that does not depend on the tile
+// size. Samples are computed once per map tile (on demand or ahead of time in idle callbacks) and cached in
+// the MountainField, which is shared by every renderer of the same map (mountainField()).
+// A chunk renders its massif with a front-to-back voxel-span pass in the 3/4 projection (screen y = ground
+// y - height) over its own ground rows PLUS KN rows behind and KS rows in front, and over its own columns
+// plus the side margin plus one pixel. The extra pixels only decide outlines and crest lines exactly like a
+// render of the whole map would, then they are dropped: neighbouring chunks produce identical pixels on both
+// sides of every join (the old renderer outlined the first/last pixel column of each chunk as a silhouette
+// edge and dithered with chunk-local indices, which left dark double columns at the joins).
+// Every pixel remembers the tile row that produced it, so the terrain baker keeps occlusion with tree
+// sprites correct.
 import type { DecodedMap } from '../../../shared/types';
 import { makeCanvas, type Ctx } from '../paint';
 import { PNoise, Prng, hash32 } from './noise';
@@ -24,16 +30,18 @@ const WATER = 7;
 const SUB = 4;
 /** Distance-field margin in cells (cells outside the map copy the nearest edge cell). */
 const MARGIN = 12;
+/** Height/colour samples per tile edge (independent of the tile size in pixels). */
+const SUBS = 24;
 /** Tallest allowed massif, in tiles (the chunk top margin must cover it). */
 export const MAX_MOUNTAIN_H = 1.9;
+/** Tile rows behind / in front of a chunk that can overlap its massif pixels (ceil(MAX_MOUNTAIN_H)). */
+const KN = 2, KS = 2;
 /** Terrace step (tiles) of sandstone ledges. */
 const TERRACE = 0.34;
 /** Faces stored per peak site. */
 const MAX_FACES = 6;
-
-function hashInt(x: number, y: number, seed: number): number {
-  return hash32(x, y, seed);
-}
+/** Band code of an empty layer pixel. */
+const EMPTY = 255;
 
 type RGB = [number, number, number];
 
@@ -80,17 +88,31 @@ const LOOKS: Look[] = [
 // Light from the upper left (west, a little from the viewer, mostly above). x = east, y = south, z = up.
 const LX = -0.66, LY = 0.12, LZ = 0.74;
 
-/** Rendered mountains of one chunk: RGBA pixels plus the tile row (band) that produced each pixel. */
+/**
+ * Rendered mountains of one chunk: RGBA pixels plus the tile row (band) that produced each pixel, in the
+ * chunk canvas' coordinates (x = side margin + chunk px, y = top margin + ground y).
+ */
 export interface MountainLayer {
+  /** Buffer size (px); canvas pixel (x, y) is buffer index y * w + x + xo. */
   w: number;
   h: number;
+  /** Buffer column of canvas x = 0. */
+  xo: number;
   px: Uint32Array;
-  /** Row band (0..rows-1) per pixel, 255 = empty. */
+  /** Band code per pixel: the chunk's own rows are b0 .. b0 + rows - 1; other codes belong to neighbouring
+   *  rows (rendered only for the outline decisions), 255 = empty. */
   band: Uint8Array;
-  /** Per band: x0, y0, x1, y1 (inclusive) of its pixels, x0 > x1 when empty. */
+  b0: number;
+  /** Per own row: x0, y0, x1, y1 (inclusive, canvas coordinates) of its pixels, x0 > x1 when empty. */
   box: Int32Array;
   rows: number;
 }
+
+// Scratch buffers of renderChunk (reused: a layer is valid until the next renderChunk call) and the flat
+// index range written by the last call, cleared before the next one.
+let bufPx: Uint32Array | null = null;
+let bufBand: Uint8Array | null = null;
+let dirtyA = 0, dirtyB = 0;
 
 let grain: Float32Array | null = null;
 /** 64 x 64 periodic grain in [-1, 1] (slightly smoothed white noise) for crisp rock texture. */
@@ -114,6 +136,31 @@ function grainTable(): Float32Array {
   return g;
 }
 
+/** Height (tiles) and packed ABGR colour of the SUBS x SUBS samples of one tile. */
+interface TileSamples {
+  h: Float32Array;
+  c: Uint32Array;
+  /** True if any sample has a height. */
+  any: boolean;
+}
+
+const fieldCache = new WeakMap<DecodedMap, Map<number, MountainField>>();
+
+/** The mountain field of a map (shared by all renderers of that map, whatever their tile size). */
+export function mountainField(map: DecodedMap, seed: number): MountainField {
+  let bySeed = fieldCache.get(map);
+  if (!bySeed) {
+    bySeed = new Map();
+    fieldCache.set(map, bySeed);
+  }
+  let f = bySeed.get(seed);
+  if (!f) {
+    f = new MountainField(map, seed);
+    bySeed.set(seed, f);
+  }
+  return f;
+}
+
 /** Signed distance (tiles) from points to the edge of the mountain ranges, plus per-tile helpers. */
 export class MountainField {
   readonly any: boolean;
@@ -124,9 +171,6 @@ export class MountainField {
   private readonly near: Uint8Array;
   private readonly nWarp: PNoise;
   private readonly nRidge: PNoise;
-  /** Per tile: index of its first peak site (-1 = none); every mountain tile owns 1-2 sites. */
-  private readonly siteOf: Int32Array;
-  private readonly siteN: Uint8Array;
   /** Site data: x, y (tiles), summit height (tiles), squared radius, face count. */
   private readonly sx: Float32Array;
   private readonly sy: Float32Array;
@@ -135,8 +179,15 @@ export class MountainField {
   private readonly sf: Uint8Array;
   /** Face normals scaled by the face slope: MAX_FACES pairs (nx, ny) per site. */
   private readonly fn: Float32Array;
+  /** Spatial index: sites whose influence disc reaches tile i are idxList[idxStart[i] .. idxStart[i+1]). */
+  private readonly idxStart: Int32Array;
+  private readonly idxList: Int32Array;
   private readonly ox: number;
   private readonly oy: number;
+  /** Cached samples per tile index (only tiles near a mountain). */
+  private readonly samples = new Map<number, TileSamples>();
+  private warmIdx = 0;
+  private warming = false;
 
   constructor(private readonly map: DecodedMap, seed: number) {
     const { width: w, height: h } = map;
@@ -161,8 +212,6 @@ export class MountainField {
     this.ox = ((seed * 0.6180339) % 1) * 200;
     this.oy = ((seed * 0.4142135) % 1) * 200;
     // ---- peak sites: faceted pyramids whose summits scale with the depth inside the range
-    this.siteOf = new Int32Array(w * h).fill(-1);
-    this.siteN = new Uint8Array(w * h);
     let n = 0;
     for (let i = 0; i < w * h; i++) if (map.obstacles[i] === MOUNTAIN) n += 3;
     this.sx = new Float32Array(n);
@@ -176,8 +225,7 @@ export class MountainField {
       for (let tx = 0; tx < w; tx++) {
         const ti = ty * w + tx;
         if (map.obstacles[ti] !== MOUNTAIN) continue;
-        this.siteOf[ti] = k;
-        const r = new Prng(hashInt(tx, ty, seed ^ 0x6d7a));
+        const r = new Prng(hash32(tx, ty, seed ^ 0x6d7a));
         const count = r.next() < 0.45 ? 3 : 2;
         for (let q = 0; q < count; q++) {
           const main = q === 0;
@@ -206,9 +254,30 @@ export class MountainField {
           this.sf[k] = faces;
           k++;
         }
-        this.siteN[ti] = count;
       }
     }
+    // ---- spatial index: every site is listed in each tile its influence disc reaches
+    const nSites = k;
+    const counts = new Int32Array(w * h + 1);
+    const visit = (s: number, fn: (ti: number) => void): void => {
+      const rad = Math.sqrt(this.sr2[s]);
+      const cx = this.sx[s], cy = this.sy[s];
+      const x0 = Math.max(0, Math.floor(cx - rad)), x1 = Math.min(w - 1, Math.floor(cx + rad));
+      const y0 = Math.max(0, Math.floor(cy - rad)), y1 = Math.min(h - 1, Math.floor(cy + rad));
+      for (let ty = y0; ty <= y1; ty++) {
+        const dy = cy < ty ? ty - cy : cy > ty + 1 ? cy - ty - 1 : 0;
+        for (let tx = x0; tx <= x1; tx++) {
+          const dx = cx < tx ? tx - cx : cx > tx + 1 ? cx - tx - 1 : 0;
+          if (dx * dx + dy * dy < this.sr2[s]) fn(ty * w + tx);
+        }
+      }
+    };
+    for (let s = 0; s < nSites; s++) visit(s, (ti) => { counts[ti + 1]++; });
+    for (let i = 0; i < w * h; i++) counts[i + 1] += counts[i];
+    this.idxStart = counts;
+    this.idxList = new Int32Array(counts[w * h]);
+    const fill = counts.slice(0, w * h);
+    for (let s = 0; s < nSites; s++) visit(s, (ti) => { this.idxList[fill[ti]++] = s; });
   }
 
   /** Chamfer distance transform on the sub-cell grid: >0 inside a range (tiles to its edge), <0 outside. */
@@ -281,34 +350,24 @@ export class MountainField {
   height(x: number, y: number, wx: number, wy: number, tw: number, out: Float32Array): number {
     const F = this.sdf(wx, wy);
     if (F <= 0) { out[0] = 0; return 0; }
-    const mw = this.map.width, mh = this.map.height;
-    const tx = Math.floor(x), ty = Math.floor(y);
+    const mw = this.map.width;
     let best = 0;
-    const { sx, sy, sh, sr2, sf, fn, siteOf, siteN } = this;
-    for (let dy = -2; dy <= 2; dy++) {
-      const yy = ty + dy;
-      if (yy < 0 || yy >= mh) continue;
-      for (let dx = -2; dx <= 2; dx++) {
-        const xx = tx + dx;
-        if (xx < 0 || xx >= mw) continue;
-        const ti = yy * mw + xx;
-        const s0 = siteOf[ti];
-        if (s0 < 0) continue;
-        const s1 = s0 + siteN[ti];
-        for (let k = s0; k < s1; k++) {
-          const ddx = x - sx[k], ddy = y - sy[k];
-          if (ddx * ddx + ddy * ddy >= sr2[k]) continue;
-          let m = -1e9;
-          const nf = sf[k];
-          let o = k * MAX_FACES * 2;
-          for (let f = 0; f < nf; f++, o += 2) {
-            const v = fn[o] * ddx + fn[o + 1] * ddy;
-            if (v > m) m = v;
-          }
-          const hp = sh[k] - m;
-          if (hp > best) best = hp;
-        }
+    const { sx, sy, sh, sr2, sf, fn, idxStart, idxList } = this;
+    const ti = Math.floor(y) * mw + Math.floor(x);
+    const e = idxStart[ti + 1];
+    for (let n = idxStart[ti]; n < e; n++) {
+      const k = idxList[n];
+      const ddx = x - sx[k], ddy = y - sy[k];
+      if (ddx * ddx + ddy * ddy >= sr2[k]) continue;
+      let m = -1e9;
+      const nf = sf[k];
+      let o = k * MAX_FACES * 2;
+      for (let f = 0; f < nf; f++, o += 2) {
+        const v = fn[o] * ddx + fn[o + 1] * ddy;
+        if (v > m) m = v;
       }
+      const hp = sh[k] - m;
+      if (hp > best) best = hp;
     }
     // crags: ridged noise roughens the facets and marks crests/gullies for shading
     const ox = this.ox, oy = this.oy;
@@ -339,8 +398,8 @@ export class MountainField {
     // soft ceiling: heights above 70% of the maximum are compressed, so summits stay pointed
     const knee = MAX_MOUNTAIN_H * 0.7;
     if (H > knee) {
-      const e = H - knee, room = MAX_MOUNTAIN_H - knee;
-      H = knee + e / (1 + e / room);
+      const e2 = H - knee, room = MAX_MOUNTAIN_H - knee;
+      H = knee + e2 / (1 + e2 / room);
     }
     return H;
   }
@@ -362,49 +421,71 @@ export class MountainField {
   }
 
   /**
-   * Render the massif parts whose ground lies in tile rows [ty0, ty0 + rows) and tile columns
-   * [tx0, tx0 + cols) into a layer of (cols*T) x (top + rows*T) px; ground row 0 of the chunk is at
-   * pixel y = top. Returns null when no mountain is involved.
+   * Pre-compute the samples of every tile near a mountain in idle callbacks (a few tiles at a time), so
+   * later chunk bakes only render. Safe to call repeatedly.
    */
-  renderChunk(tx0: number, ty0: number, cols: number, rows: number, T: number, top: number): MountainLayer | null {
-    if (!this.touches(tx0 - 1, ty0 - 1, tx0 + cols, ty0 + rows)) return null;
+  warmUp(): void {
+    if (this.warming || !this.any || typeof requestIdleCallback !== 'function') return;
+    this.warming = true;
+    const n = this.map.width * this.map.height;
+    const step = (d: IdleDeadline): void => {
+      while (this.warmIdx < n && d.timeRemaining() > 3) {
+        const i = this.warmIdx++;
+        if (this.near[i] && !this.samples.has(i)) this.tileSamples(i % this.map.width, (i / this.map.width) | 0);
+      }
+      if (this.warmIdx < n) requestIdleCallback(step, { timeout: 2000 });
+      else this.warming = false;
+    };
+    requestIdleCallback(step, { timeout: 2000 });
+  }
+
+  /** Samples of a tile near a mountain (computed on first use). */
+  private tileSamples(tx: number, ty: number): TileSamples {
+    const ti = ty * this.map.width + tx;
+    let s = this.samples.get(ti);
+    if (!s) {
+      s = this.computeTile(tx, ty);
+      this.samples.set(ti, s);
+    }
+    return s;
+  }
+
+  /**
+   * Heights of the (SUBS + 2)^2 samples around tile (tx, ty) (one ring from the neighbours for the
+   * gradients), then the shaded colours of the tile's own SUBS^2 samples. Sample (I, J) sits at world tile
+   * coordinates (I / SUBS, J / SUBS); every value is a pure function of (I, J).
+   */
+  private computeTile(tx: number, ty: number): TileSamples {
     const map = this.map;
-    const mw = map.width;
-    const W = cols * T, GH = rows * T;
-    const LH = top + GH;
-    const s = Math.max(1, Math.round(T / 24)); // coarse sample step (px)
-    const inv = 1 / T;
-    // coarse grid: sample (i, j) at chunk px x = (i - 1) * s, ground y = (j - 1) * s
-    const cw = Math.ceil(W / s) + 3, ch = Math.ceil(GH / s) + 3;
-    const Hc = new Float32Array(cw * ch);
-    const Rc = new Float32Array(cw * ch);
-    const La = new Uint8Array(cw * ch); // main look (terrain index) per sample
-    const Lb = new Uint8Array(cw * ch); // secondary look
-    const Lw = new Float32Array(cw * ch); // weight of the secondary look
-    const out = new Float32Array(1);
-    const wx0 = tx0 * T, wy0 = ty0 * T;
-    const mh = map.height;
+    const mw = map.width, mh = map.height;
     const ter = map.terrain;
+    const N = SUBS + 2;
+    const Hs = new Float32Array(N * N);
+    const Rs = new Float32Array(N * N);
+    const La = new Uint8Array(N * N);
+    const Lb = new Uint8Array(N * N);
+    const Lw = new Float32Array(N * N);
+    const out = new Float32Array(1);
+    const wsum = new Float32Array(8);
     const nw = this.nWarp;
     const ox = this.ox, oy = this.oy;
-    const wsum = new Float32Array(8);
-    let anyH = false;
-    for (let j = 0; j < ch; j++) {
-      const gy = wy0 + (j - 1) * s;
-      const ty = Math.floor(gy * inv);
-      if (ty < 0 || ty >= mh) continue;
-      const y = gy * inv;
-      for (let i = 0; i < cw; i++) {
-        const gx = wx0 + (i - 1) * s;
-        const tx = Math.floor(gx * inv);
-        if (tx < 0 || tx >= mw || !this.near[ty * mw + tx]) continue;
-        const x = gx * inv;
+    const I0 = tx * SUBS - 1, J0 = ty * SUBS - 1;
+    for (let jj = 0; jj < N; jj++) {
+      const J = J0 + jj;
+      const y = J / SUBS;
+      const sty = Math.floor(y);
+      if (sty < 0 || sty >= mh) continue;
+      for (let ii = 0; ii < N; ii++) {
+        const I = I0 + ii;
+        const x = I / SUBS;
+        const stx = Math.floor(x);
+        if (stx < 0 || stx >= mw || !this.near[sty * mw + stx]) continue;
         // domain warp so the foot wanders across tile edges
         const wx = x + (nw.at(x * 0.55 + ox, y * 0.55 + oy) - 0.5) * 0.75;
         const wy = y + (nw.at(x * 0.55 + oy + 37.3, y * 0.55 + ox + 11.9) - 0.5) * 0.75;
         // look weights: smooth bilinear weights of the four nearest tile centres (warped position)
         const lx = wx - 0.5, ly = wy - 0.5;
-        let ia = Math.floor(lx), ja = Math.floor(ly);
+        const ia = Math.floor(lx), ja = Math.floor(ly);
         let ax = lx - ia, ay = ly - ja;
         ax = ax * ax * (3 - 2 * ax);
         ay = ay * ay * (3 - 2 * ay);
@@ -431,71 +512,151 @@ export class MountainField {
         }
         const Hv = this.height(x, y, wx, wy, tw, out);
         if (Hv <= 0) continue;
-        const q = j * cw + i;
-        Hc[q] = Hv;
-        Rc[q] = out[0];
+        const q = jj * N + ii;
+        Hs[q] = Hv;
+        Rs[q] = out[0];
         La[q] = la === WATER ? lb : la;
         Lb[q] = lb === WATER ? la : lb;
         Lw[q] = lwb;
-        anyH = true;
       }
     }
-    if (!anyH) return null;
-
-    // ---- colour per coarse sample (packed ABGR, alpha from the foot fade)
-    const Cc = new Uint32Array(cw * ch);
-    const sT = s * inv; // coarse step in tiles
+    // ---- shaded colour per own sample (packed ABGR)
+    const h = new Float32Array(SUBS * SUBS);
+    const c = new Uint32Array(SUBS * SUBS);
+    const sT = 1 / SUBS; // sample step in tiles
     const g2 = 1 / (2 * sT);
-    for (let j = 1; j < ch - 1; j++) {
-      for (let i = 1; i < cw - 1; i++) {
-        const q = j * cw + i;
-        const H = Hc[q];
+    let any = false;
+    for (let jj = 1; jj <= SUBS; jj++) {
+      for (let ii = 1; ii <= SUBS; ii++) {
+        const q = jj * N + ii;
+        const H = Hs[q];
         if (H <= 0) continue;
-        const hl = Hc[q - 1], hr = Hc[q + 1], hu = Hc[q - cw], hd = Hc[q + cw];
+        any = true;
+        const hl = Hs[q - 1], hr = Hs[q + 1], hu = Hs[q - N], hd = Hs[q + N];
         const dx = (hr - hl) * g2, dy = (hd - hu) * g2;
         const nl = 1 / Math.sqrt(dx * dx + dy * dy + 1);
         const nx = -dx * nl, ny = -dy * nl, nz = nl;
         const lam = nx * LX + ny * LY + nz * LZ;
         // curvature: crests (convex) brighter, gullies (concave) darker
         const lap = (hl + hr + hu + hd - 4 * H) / (sT * sT);
-        const dither = (i * 7 + j * 13) & 15;
-        const ca = shadeSample(LOOKS[La[q]], H, lam, nz, Rc[q], lap, dither);
+        // dither from the global sample index, so it continues across chunk and tile borders
+        const dither = ((I0 + ii) * 7 + (J0 + jj) * 13) & 15;
+        const ca = shadeSample(LOOKS[La[q]], H, lam, nz, Rs[q], lap, dither);
         const wb = Lw[q];
-        Cc[q] = wb > 0.02 ? mixPacked(ca, shadeSample(LOOKS[Lb[q]], H, lam, nz, Rc[q], lap, dither), wb) : ca;
+        const o = (jj - 1) * SUBS + (ii - 1);
+        h[o] = H;
+        c[o] = wb > 0.02 ? mixPacked(ca, shadeSample(LOOKS[Lb[q]], H, lam, nz, Rs[q], lap, dither), wb) : ca;
+      }
+    }
+    return { h, c, any };
+  }
+
+  /**
+   * Render the massif parts whose ground lies in tile rows [ty0, ty0 + rows) and tile columns
+   * [tx0, tx0 + cols) into a layer of (cols*T + 2*margin) x (top + rows*T) px: ground row 0 of the chunk is
+   * at pixel y = top and chunk column 0 at pixel x = margin (the side margins repeat the neighbours' own
+   * pixels, so overlapping chunk canvases agree). Returns null when no mountain is involved.
+   */
+  renderChunk(tx0: number, ty0: number, cols: number, rows: number, T: number, top: number, margin = 0): MountainLayer | null {
+    if (!this.touches(tx0 - 1, ty0 - 1, tx0 + cols, ty0 + rows)) return null;
+    const map = this.map;
+    const mw = map.width, mh = map.height;
+    const M = margin;
+    const W = cols * T, GH = rows * T;
+    const LW = W + 2 * M, LH = top + GH;
+    const EW = LW + 2; // extended columns: one more on each side for the silhouette test
+    const wxBase = tx0 * T - M - 1; // world px of extended column 0
+    const wy0 = ty0 * T;
+    const gyMin = -KN * T, gyMax = (rows + KS) * T; // ground rows (relative to wy0) that can overlap the layer
+    const sub = SUBS / T; // lattice units per px
+    // coarse lattice window (with one sample of slack on every side for the bilinear interpolation)
+    const I0 = Math.floor(wxBase * sub) - 1, I1 = Math.floor((wxBase + EW - 1) * sub) + 2;
+    const J0 = Math.floor((wy0 + gyMin) * sub) - 1, J1 = Math.floor((wy0 + gyMax - 1) * sub) + 2;
+    const cw = I1 - I0 + 1, ch = J1 - J0 + 1;
+    const Hc = new Float32Array(cw * ch);
+    const Cc = new Uint32Array(cw * ch);
+    let anyH = false;
+    const txa = Math.max(0, Math.floor(I0 / SUBS)), txb = Math.min(mw - 1, Math.floor(I1 / SUBS));
+    const tya = Math.max(0, Math.floor(J0 / SUBS)), tyb = Math.min(mh - 1, Math.floor(J1 / SUBS));
+    for (let ty = tya; ty <= tyb; ty++) {
+      for (let tx = txa; tx <= txb; tx++) {
+        if (!this.near[ty * mw + tx]) continue;
+        const s = this.tileSamples(tx, ty);
+        if (!s.any) continue;
+        anyH = true;
+        const ia = Math.max(I0, tx * SUBS), ib = Math.min(I1, tx * SUBS + SUBS - 1);
+        const ja = Math.max(J0, ty * SUBS), jb = Math.min(J1, ty * SUBS + SUBS - 1);
+        for (let J = ja; J <= jb; J++) {
+          const src = (J - ty * SUBS) * SUBS - tx * SUBS;
+          const dst = (J - J0) * cw - I0;
+          for (let I = ia; I <= ib; I++) {
+            Hc[dst + I] = s.h[src + I];
+            Cc[dst + I] = s.c[src + I];
+          }
+        }
+      }
+    }
+    if (!anyH) return null;
+    // per lattice column: first/last row with any height, and the running maximum height from the top
+    // (bounds how high anything at or behind a row can rise, so hidden ground can be skipped)
+    const colMin = new Int32Array(cw).fill(ch), colMax = new Int32Array(cw).fill(-1);
+    const pmax = new Float32Array(cw * ch);
+    for (let j = 0, q = 0; j < ch; j++) {
+      for (let i = 0; i < cw; i++, q++) {
+        const h = Hc[q];
+        const above = j > 0 ? pmax[q - cw] : 0;
+        if (h > 0) {
+          if (j < colMin[i]) colMin[i] = j;
+          colMax[i] = j;
+          pmax[q] = h > above ? h : above;
+        } else pmax[q] = above;
       }
     }
 
-    // ---- voxel-span render, front to back per pixel column
-    const px = new Uint32Array(W * LH);
-    const band = new Uint8Array(W * LH).fill(255);
-    const box = new Int32Array(rows * 4);
-    for (let b = 0; b < rows; b++) { box[b * 4] = W; box[b * 4 + 1] = LH; box[b * 4 + 2] = -1; box[b * 4 + 3] = -1; }
+    // ---- voxel-span render, front to back per pixel column, into the extended (scratch) buffers
+    const n = EW * LH;
+    if (!bufPx || bufPx.length < n) {
+      bufPx = new Uint32Array(n);
+      bufBand = new Uint8Array(n).fill(EMPTY);
+      dirtyA = dirtyB = 0;
+    } else if (dirtyB > dirtyA) {
+      bufPx.fill(0, dirtyA, dirtyB);
+      bufBand!.fill(EMPTY, dirtyA, dirtyB);
+    }
+    const px = bufPx;
+    const band = bufBand!;
     const gtab = grainTable();
     const gap = Math.max(4, Math.round(T * 0.16)); // hidden ground run that counts as a crest
-    const invS = 1 / s;
-    for (let X = 0; X < W; X++) {
-      const fxs = X * invS;
-      const i0 = Math.floor(fxs) + 1;
-      const fx = fxs - (i0 - 1);
-      // rows with any height in the two coarse columns used by this pixel column
-      let jmin = ch, jmax = -1;
-      for (let j = 0; j < ch; j++) {
-        if (Hc[j * cw + i0] > 0 || Hc[j * cw + i0 + 1] > 0) { if (j < jmin) jmin = j; jmax = j; }
-      }
+    const own0 = KN, own1 = KN + rows; // band codes of the chunk's own rows: [own0, own1)
+    const box = new Int32Array(rows * 4);
+    for (let b = 0; b < rows; b++) { box[b * 4] = LW; box[b * 4 + 1] = LH; box[b * 4 + 2] = -1; box[b * 4 + 3] = -1; }
+    let bx0 = EW, by0 = LH, bx1 = -1, by1 = -1; // bounding box of own pixels (extended coordinates)
+    let minY = LH, maxY = -1; // rows written at all
+    for (let ex = 0; ex < EW; ex++) {
+      const wxp = wxBase + ex;
+      const u = wxp * sub - I0;
+      const i0 = Math.floor(u);
+      const fx = u - i0;
+      const jmin = Math.min(colMin[i0], colMin[i0 + 1]);
+      const jmax = Math.max(colMax[i0], colMax[i0 + 1]);
       if (jmax < 0) continue;
-      const gyStart = Math.min(GH - 1, (jmax - 1) * s + s);
-      const gyEnd = Math.max(0, (jmin - 2) * s);
+      const gyStart = Math.min(gyMax - 1, Math.ceil((J0 + jmax + 1) / sub - wy0) - 1);
+      const gyEnd = Math.max(gyMin, Math.floor((J0 + jmin - 1) / sub - wy0));
       let ybuf = top + gyStart + 1;
       let lastGy = 1e9;
-      const wxg = (wx0 + X) & 63;
+      const wxg = wxp & 63;
       for (let gy = gyStart; gy >= gyEnd; gy--) {
         // flat ground at this row hides nothing behind it, but bounds the span of the next sample
         const ground = top + gy + 1;
         if (ground < ybuf) ybuf = ground;
-        const fys = gy * invS;
-        const j0 = Math.floor(fys) + 1;
-        const fy = fys - (j0 - 1);
+        const v = (wy0 + gy) * sub - J0;
+        const j0 = Math.floor(v);
         const q = j0 * cw + i0;
+        // nothing at or behind this row rises above ybuf - 0.5 unless gy < gyVis: skip straight there
+        const pa = pmax[q + cw], pb = pmax[q + cw + 1];
+        const gyVis = ybuf - 0.5 - top + (pa > pb ? pa : pb) * T;
+        if (gy >= gyVis) { gy = Math.ceil(gyVis); continue; }
+        const fy = v - j0;
         const h00 = Hc[q], h10 = Hc[q + 1], h01 = Hc[q + cw], h11 = Hc[q + cw + 1];
         if (h00 + h10 + h01 + h11 === 0) continue;
         const a = h00 + (h10 - h00) * fx;
@@ -505,8 +666,7 @@ export class MountainField {
         if (ys >= ybuf) continue;
         // bilinear colour of the four coarse samples (missing ones borrow a neighbour)
         let c00 = Cc[q], c10 = Cc[q + 1], c01 = Cc[q + cw], c11 = Cc[q + cw + 1];
-        const any = c00 || c10 || c01 || c11;
-        if (!any) continue;
+        if (!(c00 || c10 || c01 || c11)) continue;
         if (!c00) c00 = c10 || c01 || c11;
         if (!c10) c10 = c00 || c11 || c01;
         if (!c01) c01 = c00 || c11 || c10;
@@ -516,11 +676,11 @@ export class MountainField {
         let g = ((c00 >>> 8) & 255) * w00 + ((c10 >>> 8) & 255) * w10 + ((c01 >>> 8) & 255) * w01 + ((c11 >>> 8) & 255) * w11;
         let bl = ((c00 >>> 16) & 255) * w00 + ((c10 >>> 16) & 255) * w10 + ((c01 >>> 16) & 255) * w01 + ((c11 >>> 16) & 255) * w11;
         const y0 = ys < 0 ? 0 : ys;
-        const b = (gy * inv) | 0;
+        const b = Math.floor(gy / T) + KN;
         // crest line: a nearer ridge hid a run of ground, so outline the nearer ridge's top pixel
-        if (lastGy - gy > gap) {
-          const p = ybuf * W + X;
-          if (ybuf < LH && band[p] !== 255) px[p] = darken(px[p], 0.55);
+        if (lastGy - gy > gap && ybuf < LH) {
+          const p = ybuf * EW + ex;
+          if (band[p] !== EMPTY) px[p] = darken(px[p], 0.55);
         }
         // per-pixel grain keeps the rock crisp (texture sticks to the ground position)
         const f = 1 + gtab[((wy0 + gy) & 63) * 64 + wxg] * 0.08;
@@ -528,23 +688,45 @@ export class MountainField {
         r = r > 255 ? 255 : r; g = g > 255 ? 255 : g; bl = bl > 255 ? 255 : bl;
         const alpha = H * T < 2.6 ? Math.round(255 * (H * T) / 2.6) : 255;
         const col = ((alpha << 24) | ((bl & 255) << 16) | ((g & 255) << 8) | (r & 255)) >>> 0;
-        for (let y = y0; y < ybuf; y++) {
-          const p = y * W + X;
-          px[p] = col;
-          band[p] = b;
+        const yEnd = ybuf < LH ? ybuf : LH;
+        if (y0 < yEnd) {
+          for (let y = y0, p = y0 * EW + ex; y < yEnd; y++, p += EW) {
+            px[p] = col;
+            band[p] = b;
+          }
+          if (y0 < minY) minY = y0;
+          if (yEnd - 1 > maxY) maxY = yEnd - 1;
+          if (b >= own0 && b < own1) {
+            if (ex < bx0) bx0 = ex;
+            if (ex > bx1) bx1 = ex;
+            if (y0 < by0) by0 = y0;
+            if (yEnd - 1 > by1) by1 = yEnd - 1;
+            const bb = (b - own0) * 4, x = ex - 1;
+            if (x < box[bb]) box[bb] = x;
+            if (y0 < box[bb + 1]) box[bb + 1] = y0;
+            if (x > box[bb + 2]) box[bb + 2] = x;
+            if (yEnd - 1 > box[bb + 3]) box[bb + 3] = yEnd - 1;
+          }
         }
-        const bb = b * 4;
-        if (X < box[bb]) box[bb] = X;
-        if (y0 < box[bb + 1]) box[bb + 1] = y0;
-        if (X > box[bb + 2]) box[bb + 2] = X;
-        if (ybuf - 1 > box[bb + 3]) box[bb + 3] = ybuf - 1;
         ybuf = y0;
         lastGy = gy;
         if (ybuf <= 0) break;
       }
     }
-    outlineSilhouette(px, band, W, LH, box, rows);
-    return { w: W, h: LH, px, band, box, rows };
+    if (maxY >= 0) { dirtyA = minY * EW; dirtyB = (maxY + 1) * EW; } else dirtyA = dirtyB = 0;
+    if (bx1 < 0) return null;
+    // own pixels never touch the extra columns; clamp for safety
+    bx0 = Math.max(1, bx0);
+    bx1 = Math.min(EW - 2, bx1);
+    outlineSilhouette(px, band, EW, LH, bx0, Math.max(0, by0 - 1), bx1, by1);
+    // own band boxes never include the extra columns either
+    for (let b = 0; b < rows; b++) {
+      const bb = b * 4;
+      if (box[bb + 2] < 0) continue;
+      box[bb] = Math.max(0, box[bb]);
+      box[bb + 2] = Math.min(LW - 1, box[bb + 2]);
+    }
+    return { w: EW, h: LH, px, band, b0: own0, xo: 1, box, rows };
   }
 }
 
@@ -607,58 +789,129 @@ function darken(c: number, f: number): number {
   return ((c & 0xff000000) | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0)) >>> 0;
 }
 
-/** Darken the pixels on the top, left and right edges of the silhouette (inner outline). */
-function outlineSilhouette(px: Uint32Array, band: Uint8Array, W: number, H: number, box: Int32Array, rows: number): void {
-  let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let b = 0; b < rows; b++) {
-    if (box[b * 4 + 2] < 0) continue;
-    x0 = Math.min(x0, box[b * 4]); y0 = Math.min(y0, box[b * 4 + 1]);
-    x1 = Math.max(x1, box[b * 4 + 2]); y1 = Math.max(y1, box[b * 4 + 3]);
-  }
-  if (x1 < 0) return;
-  const edge = new Uint8Array((x1 - x0 + 1) * (y1 - y0 + 1));
-  const bw = x1 - x0 + 1;
+/**
+ * Darken the pixels on the top, left and right edges of the silhouette (inner outline) plus a softer ring
+ * below the top edge, inside the box [x0, x1] x [y0, y1] of a buffer of width W (all bands count: a pixel
+ * is on the silhouette only if no massif at all borders it). The box must leave one column on each side.
+ */
+function outlineSilhouette(px: Uint32Array, band: Uint8Array, W: number, H: number, x0: number, y0: number, x1: number, y1: number): void {
+  // one pass: an opaque massif pixel with no massif above, left or right is a silhouette edge (darker on
+  // the lit top/left side); the pixel below a top edge gets a softer second ring unless it is an edge
+  // itself (its "above" is massif, so only its left/right neighbours can make it one)
   for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const p = y * W + x;
-      if (band[p] === 255 || px[p] >>> 24 < 200) continue;
-      const up = y === 0 || band[p - W] === 255;
-      const lf = x === 0 || band[p - 1] === 255;
-      const rt = x === W - 1 || band[p + 1] === 255;
-      if (up || lf || rt) edge[(y - y0) * bw + (x - x0)] = up || lf ? 1 : 2;
-    }
-  }
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const e = edge[(y - y0) * bw + (x - x0)];
-      if (!e) continue;
-      const p = y * W + x;
-      px[p] = darken(px[p], e === 1 ? 0.5 : 0.42);
-      // second, softer ring below the top edge
-      if (y + 1 < H && band[p + W] !== 255 && !edge[(y + 1 - y0) * bw + (x - x0)]) px[p + W] = darken(px[p + W], 0.82);
+    let p = y * W + x0;
+    for (let x = x0; x <= x1; x++, p++) {
+      if (band[p] === EMPTY || px[p] >>> 24 < 200) continue;
+      const up = y === 0 || band[p - W] === EMPTY;
+      const lf = band[p - 1] === EMPTY;
+      const rt = band[p + 1] === EMPTY;
+      if (!(up || lf || rt)) continue;
+      px[p] = darken(px[p], up || lf ? 0.5 : 0.42);
+      const q = p + W;
+      if (y + 1 < H && band[q] !== EMPTY) {
+        const qEdge = px[q] >>> 24 >= 200 && (band[q - 1] === EMPTY || band[q + 1] === EMPTY);
+        if (!qEdge) px[q] = darken(px[q], 0.82);
+      }
     }
   }
 }
 
 let scratch: { c: HTMLCanvasElement; ctx: Ctx } | null = null;
 
+function scratchCanvas(w: number, h: number): { c: HTMLCanvasElement; ctx: Ctx } {
+  if (!scratch || scratch.c.width < w || scratch.c.height < h) {
+    const [c, sctx] = makeCanvas(Math.max(w, scratch?.c.width ?? 0), Math.max(h, scratch?.c.height ?? 0));
+    scratch = { c, ctx: sctx };
+  }
+  return scratch;
+}
+
+/** Copy the pixels of bands [b0, b1] inside [x0, x1] x [y0, y1] (layer coordinates) to ctx at (dx, dy). */
+function blitBands(ctx: Ctx, L: MountainLayer, b0: number, b1: number, x0: number, y0: number, x1: number, y1: number, dx: number, dy: number): void {
+  x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+  x1 = Math.min(L.w - L.xo - 1, x1); y1 = Math.min(L.h - 1, y1);
+  if (x1 < x0 || y1 < y0) return;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  const s = scratchCanvas(bw, bh);
+  const img = s.ctx.createImageData(bw, bh);
+  const out = new Uint32Array(img.data.buffer);
+  const { px, band, w } = L;
+  const lo = L.b0 + b0, n = b1 - b0; // own rows b0..b1 have codes lo..lo+n
+  let any = false;
+  for (let y = 0; y < bh; y++) {
+    let p = (y0 + y) * w + x0 + L.xo;
+    let o = y * bw;
+    for (let x = 0; x < bw; x++, p++, o++) {
+      if (((band[p] - lo) >>> 0) <= n) { out[o] = px[p]; any = true; }
+    }
+  }
+  if (!any) return;
+  s.ctx.putImageData(img, 0, 0);
+  ctx.drawImage(s.c, 0, 0, bw, bh, dx + x0, dy + y0, bw, bh);
+}
+
 /** Draw the pixels of one row band of a mountain layer at (dx, dy) on ctx. */
 export function drawMountainBand(ctx: Ctx, L: MountainLayer, b: number, dx: number, dy: number): void {
   const x0 = L.box[b * 4], y0 = L.box[b * 4 + 1], x1 = L.box[b * 4 + 2], y1 = L.box[b * 4 + 3];
   if (x1 < x0 || y1 < y0) return;
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-  if (!scratch || scratch.c.width < bw || scratch.c.height < bh) {
-    const [c, sctx] = makeCanvas(Math.max(bw, scratch?.c.width ?? 0), Math.max(bh, scratch?.c.height ?? 0));
-    scratch = { c, ctx: sctx };
+  blitBands(ctx, L, b, b, x0, y0, x1, y1, dx, dy);
+}
+
+/** Bounding box [x0, y0, x1, y1] of the bands [b0, rows) of a layer, or null if they are empty. */
+export function layerBox(L: MountainLayer, b0 = 0): [number, number, number, number] | null {
+  let x0 = L.w, y0 = L.h, x1 = -1, y1 = -1;
+  for (let b = Math.max(0, b0); b < L.rows; b++) {
+    if (L.box[b * 4 + 2] < 0) continue;
+    x0 = Math.min(x0, L.box[b * 4]); y0 = Math.min(y0, L.box[b * 4 + 1]);
+    x1 = Math.max(x1, L.box[b * 4 + 2]); y1 = Math.max(y1, L.box[b * 4 + 3]);
   }
-  const img = scratch.ctx.createImageData(bw, bh);
-  const out = new Uint32Array(img.data.buffer);
-  const { px, band, w } = L;
-  for (let y = 0; y < bh; y++) {
-    let p = (y0 + y) * w + x0;
-    let o = y * bw;
-    for (let x = 0; x < bw; x++, p++, o++) if (band[p] === b) out[o] = px[p];
+  return x1 < 0 ? null : [x0, y0, x1, y1];
+}
+
+/** Draw every own row of a layer at once (one upload, one blit). */
+export function drawMountainLayer(ctx: Ctx, L: MountainLayer, dx: number, dy: number): void {
+  const bb = layerBox(L);
+  if (bb) blitBands(ctx, L, 0, L.rows - 1, bb[0], bb[1], bb[2], bb[3], dx, dy);
+}
+
+/**
+ * Blend a sprite standing in band (tile row) `row`, drawn at (sx, sy) with size sw x sh (layer
+ * coordinates), into the layer pixels of bands <= row that it covers: it stands in front of those.
+ * Drawing all sprites first and the layer over them afterwards then gives the same picture as drawing
+ * bands and sprites interleaved row by row: a covered pixel takes the sprite's colour by the sprite's
+ * alpha and keeps the layer's own alpha. `pixels` returns the sprite's RGBA (packed, not premultiplied)
+ * and is only called when the sprite overlaps such pixels.
+ */
+export function mergeSprite(L: MountainLayer, row: number, sx: number, sy: number, sw: number, sh: number, pixels: () => Uint32Array): void {
+  let x0 = L.w, y0 = L.h, x1 = -1, y1 = -1;
+  const last = Math.min(row, L.rows - 1);
+  for (let b = 0; b <= last; b++) {
+    const bb = b * 4;
+    if (L.box[bb + 2] < 0) continue;
+    if (L.box[bb] < x0) x0 = L.box[bb];
+    if (L.box[bb + 1] < y0) y0 = L.box[bb + 1];
+    if (L.box[bb + 2] > x1) x1 = L.box[bb + 2];
+    if (L.box[bb + 3] > y1) y1 = L.box[bb + 3];
   }
-  scratch.ctx.putImageData(img, 0, 0);
-  ctx.drawImage(scratch.c, 0, 0, bw, bh, dx + x0, dy + y0, bw, bh);
+  x0 = Math.max(x0, sx); y0 = Math.max(y0, sy);
+  x1 = Math.min(x1, sx + sw - 1); y1 = Math.min(y1, sy + sh - 1);
+  if (x1 < x0 || y1 < y0) return;
+  const spx = pixels();
+  const { px, band, w, b0 } = L;
+  for (let y = y0; y <= y1; y++) {
+    let p = y * w + x0 + L.xo;
+    let q = (y - sy) * sw + (x0 - sx);
+    for (let x = x0; x <= x1; x++, p++, q++) {
+      if (((band[p] - b0) >>> 0) > row) continue; // nearer row, a neighbour's row, or no massif
+      const c = spx[q];
+      const a = c >>> 24;
+      if (a === 0) continue;
+      const m = px[p];
+      if (a === 255) { px[p] = (m & 0xff000000) | (c & 0xffffff); continue; }
+      const k = a / 255;
+      const mr = m & 255, mg = (m >>> 8) & 255, mb = (m >>> 16) & 255;
+      const r = mr + ((c & 255) - mr) * k, g = mg + (((c >>> 8) & 255) - mg) * k, b = mb + (((c >>> 16) & 255) - mb) * k;
+      px[p] = (m & 0xff000000) | (((b + 0.5) | 0) << 16) | (((g + 0.5) | 0) << 8) | ((r + 0.5) | 0);
+    }
+  }
 }

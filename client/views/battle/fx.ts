@@ -281,7 +281,9 @@ export class Fx {
 
   // ----- update ------------------------------------------------------------------------------------
 
-  update(dt: number): void {
+  /** Advances every effect by dt (battle-clock seconds); floating text and icons by `textDt`, so they stay
+   *  readable when the battle plays fast. */
+  update(dt: number, textDt = dt): void {
     if (dt <= 0) return;
     this.shake = Math.max(0, this.shake - dt * 2.5 * Math.max(0.3, this.shake));
     for (let i = this.emitters.length - 1; i >= 0; i--) {
@@ -328,17 +330,17 @@ export class Fx {
       p.rot += p.vr * dt;
       p.size = Math.max(0.005, p.size + p.grow * dt);
     }
-    ageList(this.texts, dt, (t) => {
+    ageList(this.texts, textDt, (t) => {
       if (t.delay > 0) return;
-      t.y += t.vy * dt;
-      t.vy *= Math.exp(-1.6 * dt);
+      t.y += t.vy * textDt;
+      t.vy *= Math.exp(-1.6 * textDt);
     });
     ageList(this.rings, dt);
     ageList(this.flashes, dt);
     ageList(this.columns, dt);
-    ageList(this.icons, dt, (ic) => {
-      ic.y += ic.vy * dt;
-      ic.vy *= Math.exp(-1.2 * dt);
+    ageList(this.icons, textDt, (ic) => {
+      ic.y += ic.vy * textDt;
+      ic.vy *= Math.exp(-1.2 * textDt);
     });
     for (let i = this.bolts.length - 1; i >= 0; i--) {
       const b = this.bolts[i];
