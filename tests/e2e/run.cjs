@@ -281,6 +281,19 @@ async function main() {
     await b.evaluate(() => window.__game.bridge.openLeaderboard());
     await b.waitForTimeout(1500);
     await shot(b, '09-leaderboard-B');
+    await b.keyboard.press('Escape');
+    await b.waitForSelector('#leaderboard-dialog', { state: 'hidden', timeout: STEP_TIMEOUT });
+
+    // 7. The help dialog opens from the game menu and with the ? key.
+    await b.click('#btn-menu');
+    await b.click('#btn-help');
+    await b.waitForSelector('#help-dialog', { state: 'visible', timeout: STEP_TIMEOUT });
+    await shot(b, '10-help-B');
+    await b.keyboard.press('Escape');
+    await b.waitForSelector('#help-dialog', { state: 'hidden', timeout: STEP_TIMEOUT });
+    await a.keyboard.press('Shift+Slash');
+    await a.waitForSelector('#help-dialog', { state: 'visible', timeout: STEP_TIMEOUT });
+    log('help dialog opens from the menu and with ?');
 
     if (errors.length) throw new Error(`page errors:\n  ${errors.join('\n  ')}`);
     log('E2E PASSED');
