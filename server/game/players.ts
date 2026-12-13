@@ -200,6 +200,7 @@ export function restartPlayer(ctx: CoreContext, playerId: string, faction: Facti
   player.resources = { ...START_RESOURCES };
   player.createdAt = ctx.now();
   settle(ctx, player, town, faction);
+  announce(ctx, `${player.name} raises a new banner of the ${FACTIONS[faction].name} over ${town.name}.`);
   ctx.markPlayerDirty(playerId);
   ctx.markDirty();
   return null;

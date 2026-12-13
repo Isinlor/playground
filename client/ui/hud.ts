@@ -425,9 +425,9 @@ class TopBar {
     }
     mark();
     const go = button('Begin anew', () => {
+      // Success shows as the herald's announcement and the new town; a refusal as an error toast.
       this.net.send({ t: 'restart', faction: pick });
       this.closeMenu();
-      this.bridge.toast(`A new ${FACTIONS[pick]?.short ?? ''} banner rises…`, 'info');
     }, { id: 'btn-restart', variant: 'primary', size: 'small', title: 'Claim a fresh start site with a new hero' });
     return h('div', { class: 'menu-restart' },
       sectionTitle('Begin anew'),
