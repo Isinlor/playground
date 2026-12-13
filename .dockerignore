@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+dist-demo
+data
+screenshots
+test-results
+docs/progress
+*.log

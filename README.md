@@ -56,6 +56,19 @@ npm start
 health check at `/healthz`. The world and accounts are saved as JSON in `./data` every 30 seconds and
 on shutdown (SIGINT or SIGTERM).
 
+### Docker
+
+```bash
+docker build -t aethra .
+```
+
+```bash
+docker run -p 8080:8080 -v aethra-data:/data aethra
+```
+
+The image builds the client and server, runs as an unprivileged user, keeps the world in the `/data`
+volume, and saves it on `docker stop`. Pass settings with `-e`, for example `-e MAP_SIZE=128`.
+
 ### Configuration
 
 The server reads these environment variables:
