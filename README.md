@@ -34,6 +34,13 @@ with three bot rivals. You don't need an account and nothing is saved. Query par
 `?battle=1`, `?open=town`, `?rich=1` and `?explore=1` jump straight to a feature; see
 [docs/dev-harness.md](docs/dev-harness.md).
 
+```bash
+npm run demo
+```
+
+builds the same sandbox as one self-contained page, `dist-demo/index.html`, with every script and style
+inline. It needs no server and can be hosted as a single static file.
+
 ### Production
 
 ```bash
@@ -65,6 +72,16 @@ The server reads these environment variables:
 | `STATIC_DIR` | `dist/client` | directory of the built client |
 
 The world is generated on first start and kept afterwards. Delete `DATA_DIR` to start a fresh world.
+
+### Limits against abuse
+
+Every message is limited to 16 KB, checked against a schema for its type, and rate-limited per
+connection (30 per second, bursts of 60); chat has its own limit of a few lines in a row. Per client
+address, the server accepts at most 10 new accounts an hour, 32 open connections, and 30 failed logins
+in 15 minutes; a connection that has not logged in after 10 minutes is closed. Connections from the
+same machine (loopback) are exempt, so tests and a local reverse proxy are not throttled. Behind a
+reverse proxy on the same machine, the server takes the client address from `X-Forwarded-For`; it
+ignores that header from anyone else.
 
 ## How to play
 

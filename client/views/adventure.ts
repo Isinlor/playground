@@ -194,6 +194,8 @@ export class AdventureView {
   private readonly hoverTgt = { x: 0, y: 0 };
   private tipKey = '';
   private tipShown = false;
+  /** The tooltip content for tipKey was empty. */
+  private tipEmpty = false;
   private cursor = '';
   private readonly world: ActionWorld;
 
@@ -1260,8 +1262,13 @@ export class AdventureView {
     this.hideTooltip();
   };
 
-  private onPointerEnter = (): void => {
+  private onPointerEnter = (e: PointerEvent): void => {
+    // Also fires without a move when an overlay above the map goes away: take the position from the event.
+    const [mx, my] = this.localPos(e);
+    this.mouseX = mx;
+    this.mouseY = my;
     this.mouseInside = true;
+    if (!this.drag) this.updateHover(mx, my, performance.now());
   };
 
   private onAuxClick = (e: MouseEvent): void => {
@@ -1491,6 +1498,7 @@ export class AdventureView {
     if (key !== this.tipKey) {
       this.tipKey = key;
       const content = this.tooltipContent(x, y);
+      this.tipEmpty = !content;
       if (!content) {
         tip.hidden = true;
         this.tipShown = false;
@@ -1508,6 +1516,8 @@ export class AdventureView {
         tip.appendChild(span);
       }
     }
+    // Same tile as the last call, which had nothing to show (outside the map): stay hidden.
+    if (this.tipEmpty) return;
     tip.hidden = false;
     this.tipShown = true;
     this.placeTooltip();
