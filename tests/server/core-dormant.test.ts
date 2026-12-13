@@ -76,6 +76,12 @@ describe('dormant realms', () => {
     awayFor(c.id, 20);
     awayFor(b.id, 40);
 
+    // b leads an alliance with the watcher: the watcher takes over the lead.
+    const alliance = { id: 'al-dormant', name: 'Old Guard', tag: 'OG', leader: b.id, members: [b.id, watcher.id], invites: [], createdAt: 0 };
+    ctx.world.alliances[alliance.id] = alliance as never;
+    ctx.world.players[b.id].allianceId = alliance.id;
+    ctx.world.players[watcher.id].allianceId = alliance.id;
+
     const bTown = homeTown(ctx, b.id);
     const bHeroIds = heroesOf(ctx, b.id).map((h) => h.id);
     const mine = Object.values(ctx.world.objects).find((o): o is MineObj => o.kind === 'mine')!;
@@ -97,6 +103,9 @@ describe('dormant realms', () => {
     expect(ctx.world.players[b.id].homeTownId).toBeNull();
     // c keeps its realm.
     expect(homeTown(ctx, c.id).owner).toBe(c.id);
+    expect(ctx.world.players[b.id].allianceId).toBeNull();
+    expect(ctx.world.alliances[alliance.id].members).toEqual([watcher.id]);
+    expect(ctx.world.alliances[alliance.id].leader).toBe(watcher.id);
 
     const line = await watcher.client!.waitFor(
       (m: S2C) => m.t === 'chat' && m.messages.some((x) => x.channel === 'system' && x.text.includes(`banners of ${b.name}`)),

@@ -82,14 +82,23 @@ export function findDormantRealm(ctx: CoreContext, now: number = ctx.now()): Pla
 
 /**
  * Retires a dormant realm to make room for a new player: its heroes leave the map, its mines and dwellings
- * are released, its open trade orders are cancelled, its start-site towns become free start sites again
- * and its other towns turn neutral with whatever garrison they hold. The account and player record stay:
+ * are released, its open trade orders are cancelled, it leaves its alliance, its start-site towns become
+ * free start sites again and its other towns turn neutral with whatever garrison they hold. The account
+ * and player record stay:
  * at the next login the owner holds nothing and can start over wherever a start site is free.
  */
 export function retireRealm(ctx: CoreContext, player: PlayerState): void {
   const world = ctx.world;
   const pid = player.id;
   cancelOrdersOf(ctx, pid);
+  // Leaving hands the alliance's leadership to its longest-standing member.
+  if (player.allianceId !== null) {
+    try {
+      ctx.social.handle(pid, { t: 'allianceLeave' });
+    } catch (e) {
+      ctx.core.log.error('alliance leave while retiring a realm failed', e);
+    }
+  }
   for (const h of heroesOf(world, pid)) delete world.heroes[h.id];
   const freed: string[] = [];
   for (const o of Object.values(world.objects)) {
