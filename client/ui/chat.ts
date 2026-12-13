@@ -41,9 +41,11 @@ function tabOf(msg: ChatMessage): ChatTab {
 export function mountChat(root: HTMLElement, store: Store, net: Net): ChatApi {
   clear(root);
   let active: ChatTab = 'global';
-  let collapsed = false;
+  // Folded by default in a narrow window, where the open chat would cover much of the map.
+  let collapsed = typeof window !== 'undefined' && window.innerWidth < 900;
   try {
-    collapsed = localStorage.getItem(COLLAPSE_KEY) === '1';
+    const saved = localStorage.getItem(COLLAPSE_KEY);
+    if (saved === '1' || saved === '0') collapsed = saved === '1';
   } catch {
     /* ignore */
   }

@@ -541,6 +541,16 @@ label { cursor: pointer; }
   .tb-player-name { display: none; }
   .res { padding: 0 7px 0 4px; }
 }
+/* Narrow windows (a side pane, a small laptop window): tighter top bar, so the buttons stay on screen. */
+@media (max-width: 860px) {
+  #top-bar { gap: 5px; padding: 0 6px 0 5px; }
+  .tb-sep { display: none; }
+  .tb-res { gap: 3px; }
+  .res { gap: 3px; padding: 0 6px 0 3px; }
+  .res-amt { min-width: 0; font-size: 13.5px; }
+  .tb-date { min-width: 112px; }
+  .tb-buttons { gap: 4px; }
+}
 
 /* =============================================================================
    HUD — side panel
