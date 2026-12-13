@@ -132,16 +132,18 @@ ignores that header from anyone else.
 - **Battles.** Battles are fought on a 15×11 hex field. Creatures act in order of speed. Each creature
   can move, attack, shoot, wait or defend. Defenders retaliate, and many creatures have special
   abilities. Your hero can cast one spell per round. Battles against monsters can be played manually or
-  left to the computer. In player-versus-player battles each turn has a time limit, and an offline
-  defender is played by the computer.
+  left to the computer; a battle on auto plays at four times the speed, and Skip to result jumps to the
+  end. In player-versus-player battles each turn has a time limit, and an offline defender is played by
+  the computer.
 - **Other players.** Chat on the global, alliance and whisper channels. Found or join an alliance:
   allies share vision and cannot attack each other. Post or accept offers on the trading post (the
   goods are held in escrow). Climb the leaderboard. New players are protected from attacks for their
   first three game days.
 
 Keyboard shortcuts: `H` hero, `T` town, `M` market, `K` kingdom overview, `L` leaderboard, `C` chat,
-`Space` next hero, arrow keys or `WASD` to scroll the map, `Esc` to close a dialog. In battle: `W` wait,
-`D` defend, `S` spellbook, `A` auto, `R` retreat.
+`N` or `Space` next hero, arrow keys or `WASD` to scroll the map, `?` how to play, `Esc` to close a
+dialog. In battle: `W` wait, `D` defend, `S` spellbook, `A` auto, `R` retreat, `Space` skip the
+animation (on auto: skip to the result).
 
 ## Architecture
 
