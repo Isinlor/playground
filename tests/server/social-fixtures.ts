@@ -163,7 +163,7 @@ export function makeTestBed(): TestBed {
   };
   const config: ServerConfig = {
     port: 0, dataDir: '/nonexistent', dayLengthMs: 180_000, mapSize: 64, seed: 1, maxHeroes: 4, heroCost: 2500,
-    turnTimeMs: 45_000, pveIdleAutoMs: 600_000, saveIntervalMs: 30_000, staticDir: null, dev: false,
+    turnTimeMs: 45_000, pveIdleAutoMs: 600_000, saveIntervalMs: 30_000, dormantDays: 14, staticDir: null, dev: false,
   };
   const markDirty = vi.fn<() => void>();
   const markPlayerDirty = vi.fn<(playerId: string) => void>();

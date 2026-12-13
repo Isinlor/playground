@@ -17,6 +17,7 @@ export interface ServerConfig {
   turnTimeMs: number;      // env TURN_MS (default PVP_TURN_MS)
   pveIdleAutoMs: number;
   saveIntervalMs: number;  // default 30000
+  dormantDays: number;     // env DORMANT_DAYS (default 14): a full world retires realms away this long; 0 = never
   staticDir: string | null; // directory with the built client (dist/client) or null in dev
   dev: boolean;            // env DEV=1
 }

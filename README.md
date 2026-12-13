@@ -69,9 +69,26 @@ The server reads these environment variables:
 | `SEED` | random | world generation seed for a new world |
 | `MAX_HEROES` | `4` | heroes per player |
 | `TURN_MS` | `45000` | turn time limit in player-versus-player battles |
+| `DORMANT_DAYS` | `14` | when the world is full, a realm whose owner has been away this many days makes room for a newcomer (`0` turns this off) |
 | `STATIC_DIR` | `dist/client` | directory of the built client |
 
 The world is generated on first start and kept afterwards. Delete `DATA_DIR` to start a fresh world.
+
+### World capacity
+
+Every player starts in a start-site town, and a world has a fixed number of them:
+
+| `MAP_SIZE` | 64 | 96 | 128 | 160 | 192 |
+|---|---|---|---|---|---|
+| Players | 6 | 12 | 21 | 33 | 48 |
+
+When every start site is taken, a newcomer takes over the realm of the player who has been away the
+longest, if that is at least `DORMANT_DAYS`. That player's heroes leave the map, their mines and
+dwellings become free, their trade orders are cancelled and their towns turn neutral. Their account
+stays: when they come back they can start over from the game menu wherever a start site is free. A
+player who is online, fighting a battle or defending a town is never retired. If nobody qualifies, the
+registration is refused with "The world is full". For more players, run several worlds (one server
+process and `DATA_DIR` each).
 
 ### Limits against abuse
 

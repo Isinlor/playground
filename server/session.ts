@@ -29,6 +29,8 @@ import type { CoreContext } from './context';
 import { MAX_PASSWORD_LEN, hashPassword, validateCredentials, verifyDummy, verifyPassword } from './auth';
 import { newConnectionView, type ConnectionView } from './sync';
 import { GameError, getOwn } from './game/util';
+import { findDormantRealm } from './game/players';
+import { heroesOf, townsOf } from './game/queries';
 
 export const RATE_PER_SECOND = 30;
 export const RATE_BURST = 60;
@@ -55,6 +57,8 @@ const LOGIN_FAILURE_WINDOW_MS = 15 * 60_000;
 export const LOGIN_LOCK_TEXT = 'Too many failed logins from your address. Please try again in a few minutes.';
 /** A socket that has not logged in after this long is closed (the client reconnects on its own). */
 export const AUTH_TIMEOUT_MS = 10 * 60_000;
+/** Told at login to a player who holds no town and leads no hero (lost everything, or a retired dormant realm). */
+export const NO_REALM_TEXT = 'You hold no town and lead no hero. Open the Menu (top right) and choose Begin anew to raise your banner over a free start site.';
 
 export function isLoopback(addr: string): boolean {
   return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
@@ -415,6 +419,9 @@ export function createHub(ctx: CoreContext): HubImpl {
     guarded(null, 'social.sendInitial', () => ctx.social.sendInitial(playerId));
     guarded(null, 'market.sendInitial', () => ctx.market.sendInitial(playerId));
     guarded(null, 'leaderboard.sendTo', () => ctx.leaderboard.sendTo(playerId));
+    if (townsOf(ctx.world, playerId).length === 0 && heroesOf(ctx.world, playerId).length === 0) {
+      send(conn, { t: 'notice', kind: 'info', text: NO_REALM_TEXT });
+    }
     if (!previous || previous === conn) guarded(null, 'social.onPresence', () => ctx.social.onPresence(playerId, true));
     ctx.markDirty();
     log().info(`player ${player.name} (${playerId}) connected from ${conn.remote}`);
@@ -426,7 +433,7 @@ export function createHub(ctx: CoreContext): HubImpl {
     if (bad) return authError(conn, bad);
     if (!isFaction(msg.faction)) return authError(conn, 'Unknown faction');
     if (ctx.core.accounts.nameTaken(name)) return authError(conn, 'That name is already taken');
-    if (freeStartSites() === 0) return authError(conn, 'The world is full');
+    if (freeStartSites() === 0 && !findDormantRealm(ctx)) return authError(conn, 'The world is full');
     if (!registrationAllowed(conn.remote, Date.now())) return authError(conn, REGISTRATION_LIMIT_TEXT);
     // Counted before the asynchronous hash, so parallel connections cannot slip past the limit.
     noteRegistration(conn.remote, Date.now());

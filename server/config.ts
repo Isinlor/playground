@@ -13,6 +13,8 @@
 //   SEED        world seed for a NEW world (number or any text; default random)
 //   MAX_HEROES  heroes per player (default MAX_HEROES)
 //   TURN_MS     PvP battle turn timer (default PVP_TURN_MS)
+//   DORMANT_DAYS  when the world is full, a new player takes over the start site of a realm whose owner
+//              has been away this many days (default 14; 0 = never)
 //   STATIC_DIR  directory with the built client (default: none; main.ts detects dist/client when run directly)
 //   DEV         1/true = development mode (Vite serves the client)
 // =============================================================================
@@ -29,6 +31,7 @@ export const DEFAULT_MAP_SIZE = 96;
 export const MIN_MAP_SIZE = 64;
 export const MAX_MAP_SIZE = 192;
 export const DEFAULT_SAVE_INTERVAL_MS = 30_000;
+export const DEFAULT_DORMANT_DAYS = 14;
 /** Shortest accepted day (tests use very short days; anything below is clamped). */
 export const MIN_DAY_MS = 10;
 export const MAX_DAY_MS = 7 * 24 * 3600 * 1000;
@@ -83,6 +86,7 @@ export function sanitizeConfig(c: ServerConfig): ServerConfig {
     turnTimeMs: clampInt(num(c.turnTimeMs, PVP_TURN_MS), 1000, 24 * 3600 * 1000),
     pveIdleAutoMs: clampInt(num(c.pveIdleAutoMs, PVE_IDLE_AUTO_MS), 1000, 7 * 24 * 3600 * 1000),
     saveIntervalMs: clampInt(num(c.saveIntervalMs, DEFAULT_SAVE_INTERVAL_MS), 100, 24 * 3600 * 1000),
+    dormantDays: clampInt(num(c.dormantDays, DEFAULT_DORMANT_DAYS), 0, 3650),
     staticDir: typeof c.staticDir === 'string' && c.staticDir.trim() !== '' ? path.resolve(c.staticDir) : null,
     dev: c.dev === true,
   };
@@ -105,6 +109,7 @@ export function loadConfig(overrides: Partial<ServerConfig> = {}, env: Env = pro
     turnTimeMs: envInt(env, 'TURN_MS', PVP_TURN_MS, 1000, 24 * 3600 * 1000),
     pveIdleAutoMs: PVE_IDLE_AUTO_MS,
     saveIntervalMs: DEFAULT_SAVE_INTERVAL_MS,
+    dormantDays: envInt(env, 'DORMANT_DAYS', DEFAULT_DORMANT_DAYS, 0, 3650),
     staticDir: staticEnv ? staticEnv : null,
     dev: envFlag(env, 'DEV'),
   };
