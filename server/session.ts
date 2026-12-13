@@ -13,9 +13,11 @@
 // Every message is size-limited, JSON-parsed, shape-validated against a per-type schema (unknown fields
 // are dropped) and rate-limited (token bucket 30/s, burst 60). Every handler runs inside try/catch: a
 // failure answers {t:'error'} and never takes the process down.
-// New accounts are limited per client address (MAX_REGISTRATIONS_PER_HOUR; loopback is exempt) so one
-// person cannot claim every start site. The client address is the socket peer; X-Forwarded-For is only
-// believed from a reverse proxy on the same machine.
+// Per client address (loopback is exempt): new accounts (MAX_REGISTRATIONS_PER_HOUR, so one person cannot
+// claim every start site), open sockets (MAX_CONNECTIONS_PER_ADDRESS) and failed password logins over all
+// sockets (MAX_LOGIN_FAILURES_PER_ADDRESS per 15 minutes). A socket that never logs in is closed after
+// AUTH_TIMEOUT_MS. The client address is the socket peer; X-Forwarded-For is only believed from a reverse
+// proxy on the same machine.
 // =============================================================================
 import type { IncomingMessage } from 'node:http';
 import type { RawData, WebSocket } from 'ws';
@@ -45,6 +47,14 @@ const WS_OPEN = 1;
 export const MAX_REGISTRATIONS_PER_HOUR = 10;
 const REGISTRATION_WINDOW_MS = 3600_000;
 export const REGISTRATION_LIMIT_TEXT = 'Too many new accounts from your address. Please try again later.';
+/** Open sockets per client address (loopback exempt); more are closed at once. */
+export const MAX_CONNECTIONS_PER_ADDRESS = 32;
+/** Failed password logins per client address within LOGIN_FAILURE_WINDOW_MS, over all its sockets. */
+export const MAX_LOGIN_FAILURES_PER_ADDRESS = 30;
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60_000;
+export const LOGIN_LOCK_TEXT = 'Too many failed logins from your address. Please try again in a few minutes.';
+/** A socket that has not logged in after this long is closed (the client reconnects on its own). */
+export const AUTH_TIMEOUT_MS = 10 * 60_000;
 
 export function isLoopback(addr: string): boolean {
   return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
@@ -253,6 +263,29 @@ export function createHub(ctx: CoreContext): HubImpl {
       for (const key of [...registrations.keys()]) recentRegistrations(key, now);
     }
   }
+
+  /** Client address -> times of recent failed password logins (sliding window). The per-connection limit
+   *  alone would let one address guess passwords at any rate by opening more sockets. */
+  const loginFailures = new Map<string, number[]>();
+
+  function recentLoginFailures(remote: string, now: number): number[] {
+    const recent = (loginFailures.get(remote) ?? []).filter((t) => now - t < LOGIN_FAILURE_WINDOW_MS);
+    if (recent.length > 0) loginFailures.set(remote, recent);
+    else loginFailures.delete(remote);
+    return recent;
+  }
+
+  function loginLocked(remote: string, now: number): boolean {
+    return !isLoopback(remote) && recentLoginFailures(remote, now).length >= MAX_LOGIN_FAILURES_PER_ADDRESS;
+  }
+
+  function noteLoginFailure(remote: string, now: number): void {
+    if (isLoopback(remote)) return;
+    loginFailures.set(remote, [...recentLoginFailures(remote, now), now]);
+    if (loginFailures.size > 10_000) {
+      for (const key of [...loginFailures.keys()]) recentLoginFailures(key, now);
+    }
+  }
   const log = (): CoreContext['core']['log'] => ctx.core.log;
 
   function sendRaw(conn: ClientConnection, data: string): void {
@@ -414,10 +447,14 @@ export function createHub(ctx: CoreContext): HubImpl {
   }
 
   async function login(conn: ClientConnection, msg: Extract<C2S, { t: 'login' }>): Promise<void> {
+    if (loginLocked(conn.remote, Date.now())) return authFailed(conn, LOGIN_LOCK_TEXT);
     const account = ctx.core.accounts.byName(msg.name.trim());
     const ok = account ? await verifyPassword(msg.password, account.salt, account.hash) : await verifyDummy(msg.password);
     if (conn.closed || conn.playerId !== null) return;
-    if (!ok || !account) return authFailed(conn, 'Invalid name or password');
+    if (!ok || !account) {
+      noteLoginFailure(conn.remote, Date.now());
+      return authFailed(conn, 'Invalid name or password');
+    }
     const err = ensurePlayer(account, null);
     if (err) return authError(conn, err);
     completeAuth(conn, account, ctx.core.accounts.issueToken(account));
@@ -522,6 +559,15 @@ export function createHub(ctx: CoreContext): HubImpl {
   function handleConnection(ws: WebSocket, req: IncomingMessage): void {
     const now = Date.now();
     const remote = clientAddress(req);
+    if (!isLoopback(remote)) {
+      let open = 0;
+      for (const c of connections) if (c.remote === remote) open++;
+      if (open >= MAX_CONNECTIONS_PER_ADDRESS) {
+        log().warn(`refusing a connection from ${remote}: ${open} already open`);
+        ws.close(POLICY_CLOSE_CODE, 'Too many connections from your address');
+        return;
+      }
+    }
     const conn: ClientConnection = {
       id: nextConnId++,
       ws,
@@ -540,6 +586,10 @@ export function createHub(ctx: CoreContext): HubImpl {
       view: newConnectionView(),
     };
     connections.add(conn);
+    const authTimer = setTimeout(() => {
+      if (!conn.closed && conn.playerId === null) conn.ws.close(POLICY_CLOSE_CODE, 'Login timed out');
+    }, AUTH_TIMEOUT_MS);
+    authTimer.unref?.();
     ws.on('message', (data: RawData, isBinary: boolean) => {
       try {
         onMessage(conn, data, isBinary);
@@ -555,6 +605,7 @@ export function createHub(ctx: CoreContext): HubImpl {
       log().warn(`connection ${conn.id} error: ${e.message}`);
     });
     ws.on('close', () => {
+      clearTimeout(authTimer);
       try {
         conn.closed = true;
         connections.delete(conn);
