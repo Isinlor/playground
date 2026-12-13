@@ -12,3 +12,19 @@ Bugs found by the two-browser e2e run against the real server (tests/e2e/run.cjs
    them), a lone surrogate in chat is repaired rather than rejected, and the unauthenticated probe loop exceeded
    the per-connection rate limit. 39/39 pass; the full suite has 697 tests.
 3. Open: an auto battle takes ~70 s to animate at 1x (148 events) - too slow when the player chose Auto.
+
+## Session 3 (Dec 13, after the weekly limit reset)
+Done and pushed (branch claude/busy-darwin-10fg2r; pushing works again):
+- Offline demo artifact published: https://claude.ai/artifact/9jCMmqULUvTuvoaY3ZmBEq
+  (slug 46ad58ea-c0cf-44c8-acfe-a2be8bba2eea; build with `npm run demo`, publish dist-demo/index.html with
+  publish_files; republish = same slug + base_version from get_artifact).
+- Map tooltip fix (empty box after an overlay closes), favicon, help dialog (menu + ?), narrow-window top bar,
+  chat folded under 900 px, notifications below the reconnect banner, Dockerfile (tested with a real build).
+- Server: dormant realm recycling (DORMANT_DAYS), notice for realm-less players, restart announcement,
+  retired realms leave their alliance.
+- Checks: reconnect after restart OK; 33-bot load p99 11 ms; 61-day soak OK; e2e PASSED (auto battle ~20 s).
+
+Pending after the polish workflow (ww988pzod) ends:
+- Do NOT commit client/render/_old/ (art agent's comparison copy, dev-only import in preview-map.ts).
+- Adventure camera for a player with no hero and no town: centre on the explored area (it shows 0,0 now).
+- Re-run tsc, vitest, npm run build && npm run e2e; commit the agents' work; republish the demo.
