@@ -790,6 +790,8 @@ label { cursor: pointer; }
   box-shadow: 0 0 0 1px #000, 0 8px 22px rgba(0, 0, 0, 0.7);
   animation: aethra-drop 0.3s ease-out;
 }
+/* While the connection banner is up, the notification column starts below it instead of beside it. */
+#app:has(> #reconnect-banner) #toast-root { top: calc(var(--top-h) + 58px); }
 #reconnect-banner .spinner {
   width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255, 224, 192, 0.3); border-top-color: #ffe0c0;
   animation: aethra-spin 0.9s linear infinite;
