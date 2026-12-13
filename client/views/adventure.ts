@@ -24,7 +24,7 @@ import { playerColor } from '../../shared/constants';
 import { affordableSteps, buildNavGrid, findPath, pathCosts, type NavGrid } from '../../shared/pathfinding';
 import { skillValue } from '../../shared/data/skills';
 import { heroMaxMovement } from '../../shared/rules';
-import { CHUNK_TILES, TerrainRenderer, type TerrainChunk } from '../render/terrain';
+import { CHUNK_TILES, TerrainRenderer } from '../render/terrain';
 import { drawMapObject } from '../render/objects';
 import { drawHeroOnMap } from '../render/heroes';
 import { Camera } from './adventure/camera';
@@ -159,11 +159,15 @@ export class AdventureView {
   /** Selected hero and its tile when the view paused (see resume()). */
   private pausedHero: { id: string; x: number; y: number } | null = null;
   private cameraReady = false;
+  /** The camera was centred without an own hero or town (see initCamera). */
+  private cameraFallback = false;
   private lastCamVersion = -1;
   private lastCamMove = 0;
   /** Own hero whose walk the camera follows. */
   private followId: string | null = null;
   private userPanned = false;
+  /** Selected hero and its tile at the last sync, to bring it into view after a jump (Waygate, retreat home). */
+  private syncedHero: { id: string; x: number; y: number } | null = null;
 
   // world lists (rebuilt on sync)
   private sortedObjects: WorldObject[] = [];
@@ -393,6 +397,7 @@ export class AdventureView {
     this.warmDirty = true;
     this.visionDirty = true;
     this.cameraReady = false;
+    this.cameraFallback = false;
     this.rebuildHeroArray();
     this.initCamera();
     viewState.shown = this.explored.shown;
@@ -413,14 +418,36 @@ export class AdventureView {
     return c;
   }
 
-  /** First centring: the selected hero, else the first own hero, else the first own town. */
+  /**
+   * First centring: the selected hero, else the first own hero, else the first own town. A player with
+   * neither (a fallen or retired realm) sees the middle of what they have explored, and the camera moves to
+   * their own hero or town as soon as one appears.
+   */
   private initCamera(): void {
-    if (this.cameraReady || !this.store.map) return;
+    if (!this.store.map) return;
     const s = this.store;
-    const target: { x: number; y: number } | undefined = s.selectedHero() ?? s.myHeroes()[0] ?? s.myTowns()[0];
-    if (!target) return;
+    const own: { x: number; y: number } | undefined = s.selectedHero() ?? s.myHeroes()[0] ?? s.myTowns()[0];
+    if (this.cameraReady && !(this.cameraFallback && own)) return;
+    const target = own ?? this.exploredCentre();
     this.camera.jump(target.x + 0.5, target.y + 0.5);
     this.cameraReady = true;
+    this.cameraFallback = !own;
+  }
+
+  /** Centre of the tiles the player has seen, else the centre of the map. */
+  private exploredCentre(): { x: number; y: number } {
+    const map = this.store.map!;
+    let sx = 0, sy = 0, n = 0;
+    for (let y = 0; y < map.height; y++) {
+      for (let x = 0; x < map.width; x++) {
+        if (this.explored.isShown(y * map.width + x)) {
+          sx += x;
+          sy += y;
+          n++;
+        }
+      }
+    }
+    return n ? { x: Math.round(sx / n), y: Math.round(sy / n) } : { x: map.width >> 1, y: map.height >> 1 };
   }
 
   // ===== store events =============================================================================
@@ -432,6 +459,7 @@ export class AdventureView {
     this.rebuildHeroArray();
     if (this.store.explored) this.explored.sync(this.store.explored, this.ownWalkActive(), performance.now());
     this.initCamera();
+    this.followTeleport();
     const p = this.preview;
     if (p) {
       const h = this.store.selectedHero();
@@ -440,6 +468,20 @@ export class AdventureView {
     }
     this.tipKey = '';
     this.refreshCursor();
+  }
+
+  /**
+   * The selected hero jumped more than one tile without a walk (Waygate, sent home after a retreat): the camera
+   * goes with it. A walk that ends in a portal is settled by onWalkFinished instead.
+   */
+  private followTeleport(): void {
+    const h = this.store.selectedHero();
+    const prev = this.syncedHero;
+    this.syncedHero = h ? { id: h.id, x: h.x, y: h.y } : null;
+    if (!h || !prev || prev.id !== h.id || !this.cameraReady || this.walks.isWalking(h.id)) return;
+    if (Math.max(Math.abs(h.x - prev.x), Math.abs(h.y - prev.y)) <= 1) return;
+    this.userPanned = false;
+    this.centerOn(h.x, h.y);
   }
 
   private rebuildHeroArray(): void {
@@ -790,14 +832,12 @@ export class AdventureView {
     else this.prebake(now, cxA, cyA, cxB, cyB, ncx, ncy);
 
     for (let cy = cyA; cy <= cyB; cy++) {
-      let left: TerrainChunk | null = null; // previous fully drawn chunk in this row
       for (let cx = cxA; cx <= cxB; cx++) {
         const key = cy * 10000 + cx;
         const bakedAt = this.baked.get(key);
         const x = cx * CPt, y = cy * CPt;
         if (bakedAt === undefined) {
           this.drawPlaceholder(cx, cy, x, y, TT);
-          left = null;
           continue;
         }
         const chunk = terrain.getChunk(cx, cy);
@@ -808,27 +848,12 @@ export class AdventureView {
           ctx.globalAlpha = age / FADE_MS;
           ctx.drawImage(chunk.canvas, x + chunk.ox, y + chunk.oy);
           ctx.globalAlpha = 1;
-          left = null;
         } else {
           ctx.drawImage(chunk.canvas, x + chunk.ox, y + chunk.oy);
-          if (left) this.patchSeam(left, chunk, x, y);
-          left = chunk;
         }
       }
     }
     terrain.drawAnimated(ctx, Math.max(0, tx0), Math.max(0, ty0), Math.min(map.width - 1, tx1), Math.min(map.height - 1, ty1), t);
-  }
-
-  /** Baked chunks shade mountains that cross a chunk's left/right edge with a dark 1 px column on
-   *  both sides of the boundary; cover those two columns with their inner neighbours. Called right after
-   *  `right` is drawn, before the next chunk row (whose top margins may overlap this one). */
-  private patchSeam(left: TerrainChunk, right: TerrainChunk, x: number, y: number): void {
-    if (left.ox !== 0 || right.ox !== 0) return;
-    const lc = left.canvas, rc = right.canvas;
-    if (lc.width < 3 || rc.width < 3) return;
-    const ctx = this.ctx;
-    ctx.drawImage(lc, lc.width - 2, 0, 1, lc.height, x - 1, y + left.oy, 1, lc.height);
-    ctx.drawImage(rc, 1, 0, 1, rc.height, x, y + right.oy, 1, rc.height);
   }
 
   private drawPlaceholder(cx: number, cy: number, x: number, y: number, TT: number): void {

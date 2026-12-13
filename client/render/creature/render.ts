@@ -1,7 +1,10 @@
-// Creature frame renderer and cache (agent: battle-art).
+// Creature frame renderer and cache (agent: battle-art; light pass rewritten by art-polish).
 // Each animation frame is painted once per (creature, pixel size, facing, pose, frame index) into an
 // offscreen canvas, lit with a global rim-light / core-shadow pass, trimmed, and cached (LRU).
 // Per-frame drawing is then a single drawImage per unit (plus a cached shadow sprite).
+// The light pass runs in one JS loop over the body's pixels (it used to be ~12 full-canvas composite
+// operations on CPU canvases, ~7 ms per 120 px frame) and also yields the trim box, so frames without
+// back/front effects skip the compose canvas and the second readback.
 import type { CreatureDef } from '../../../shared/types';
 import { clamp, frac, hash01, type P, type Pose, type PoseState } from './kit';
 import { paintBody, bodyBox, shadowSpec } from './body';
@@ -83,26 +86,28 @@ export function frameSpec(def: CreatureDef, pose: Pose, t: number, poseT: number
 interface Scratch { c: HTMLCanvasElement; x: CanvasRenderingContext2D; }
 let scratch: Scratch[] | null = null;
 
-function getScratch(w: number, h: number): Scratch[] {
+function getScratch(): Scratch[] {
   if (!scratch) {
-    scratch = [0, 1, 2].map(() => {
+    scratch = [0, 1].map(() => {
       const c = document.createElement('canvas');
       const x = c.getContext('2d', { willReadFrequently: true })!;
       return { c, x };
     });
   }
-  for (const s of scratch) {
-    if (s.c.width !== w || s.c.height !== h) {
-      s.c.width = w;
-      s.c.height = h;
-    } else {
-      s.x.setTransform(1, 0, 0, 1, 0, 0);
-      s.x.globalAlpha = 1;
-      s.x.globalCompositeOperation = 'source-over';
-      s.x.clearRect(0, 0, w, h);
-    }
-  }
   return scratch;
+}
+
+/** Size and clear a scratch canvas (state reset to defaults). */
+function prepScratch(s: Scratch, w: number, h: number): void {
+  if (s.c.width !== w || s.c.height !== h) {
+    s.c.width = w;
+    s.c.height = h;
+  } else {
+    s.x.setTransform(1, 0, 0, 1, 0, 0);
+    s.x.globalAlpha = 1;
+    s.x.globalCompositeOperation = 'source-over';
+    s.x.clearRect(0, 0, w, h);
+  }
 }
 
 // ----- LRU cache ----------------------------------------------------------------------------------
@@ -172,7 +177,8 @@ function paintFrame(def: CreatureDef, sizePx: number, facing: 1 | -1, st: PoseSt
   const H = Math.ceil((box.y1 - box.y0) * k) + pad * 2;
   const ox = facing === 1 ? -box.x0 * k + pad : box.x1 * k + pad;
   const oy = -box.y0 * k + pad;
-  const [A, B, M] = getScratch(W, H);
+  const [A, B] = getScratch();
+  prepScratch(A, W, H);
   const lwPx = clamp(0.55 + k * 0.75, 0.75, 2.1);
   const P: P = {
     ctx: A.x, def, art: def.art, traits: new Set(def.art.traits), st,
@@ -204,9 +210,12 @@ function paintFrame(def: CreatureDef, sizePx: number, facing: 1 | -1, st: PoseSt
   A.x.lineCap = 'round';
   paintBody(P);
   A.x.setTransform(1, 0, 0, 1, 0, 0);
-  lightPass(A, M, W, H, k);
+  const lit = lightPass(A.x, W, H, k);
+  if (!P.back.length && !P.front.length) return cropLit(lit, W, H, ox, oy);
+  A.x.putImageData(lit.img, 0, 0);
 
   // compose: back effects, lit body, front effects
+  prepScratch(B, W, H);
   const fx = (list: (() => void)[]) => {
     if (!list.length) return;
     B.x.setTransform(k * facing, 0, 0, k, ox, oy);
@@ -222,56 +231,109 @@ function paintFrame(def: CreatureDef, sizePx: number, facing: 1 | -1, st: PoseSt
   return trim(B, W, H, ox, oy);
 }
 
-/** Rim light from the top-left, core shadow to the bottom-right, soft outer outline. */
-function lightPass(A: Scratch, M: Scratch, W: number, H: number, k: number): void {
-  const a = A.x, m = M.x;
+interface Lit { img: ImageData; x0: number; y0: number; x1: number; y1: number; }
+
+let alphaPlane = new Uint8Array(0);
+
+/**
+ * Rim light from the top-left, core shadow to the bottom-right, a gentle warm-to-cool light falloff and
+ * a soft dark outer outline, computed per pixel from the painted body (same maths as the former
+ * composite-operation chain: rim/shadow strength = edge alpha x opacity, outline = 4 offset copies of the
+ * silhouette at 55% drawn behind). Returns the lit pixels and their opaque bounding box.
+ */
+function lightPass(a: CanvasRenderingContext2D, W: number, H: number, k: number): Lit {
   const d1 = Math.max(1, Math.round(k * 1.3));
   const d2 = Math.max(1, Math.round(k * 2.2));
-  // rim light
-  m.clearRect(0, 0, W, H);
-  m.globalCompositeOperation = 'source-over';
-  m.drawImage(A.c, 0, 0);
-  m.globalCompositeOperation = 'source-in';
-  m.fillStyle = '#fff2d2';
-  m.fillRect(0, 0, W, H);
-  m.globalCompositeOperation = 'destination-out';
-  m.drawImage(A.c, d1, d1);
-  a.globalCompositeOperation = 'source-atop';
-  a.globalAlpha = 0.38;
-  a.drawImage(M.c, 0, 0);
-  // core shadow
-  m.globalCompositeOperation = 'source-over';
-  m.clearRect(0, 0, W, H);
-  m.drawImage(A.c, 0, 0);
-  m.globalCompositeOperation = 'source-in';
-  m.fillStyle = '#1e1030';
-  m.fillRect(0, 0, W, H);
-  m.globalCompositeOperation = 'destination-out';
-  m.drawImage(A.c, -d2, -d2);
-  a.globalAlpha = 0.3;
-  a.drawImage(M.c, 0, 0);
-  // gentle overall light falloff (warm top-left, cool bottom-right)
-  const g = a.createLinearGradient(0, 0, W * 0.6, H);
-  g.addColorStop(0, 'rgba(255,236,200,0.10)');
-  g.addColorStop(0.5, 'rgba(255,236,200,0)');
-  g.addColorStop(1, 'rgba(30,20,60,0.16)');
-  a.globalAlpha = 1;
-  a.fillStyle = g;
-  a.fillRect(0, 0, W, H);
-  // soft dark outer outline for readability on busy grounds
-  m.globalCompositeOperation = 'source-over';
-  m.clearRect(0, 0, W, H);
-  m.drawImage(A.c, 0, 0);
-  m.globalCompositeOperation = 'source-in';
-  m.fillStyle = 'rgba(28,16,12,0.55)';
-  m.fillRect(0, 0, W, H);
-  a.globalCompositeOperation = 'destination-over';
   const o = Math.max(1, Math.round(k * 0.7));
-  a.drawImage(M.c, -o, 0);
-  a.drawImage(M.c, o, 0);
-  a.drawImage(M.c, 0, -o);
-  a.drawImage(M.c, 0, o);
-  a.globalCompositeOperation = 'source-over';
+  const img = a.getImageData(0, 0, W, H);
+  const px = img.data;
+  const n = W * H;
+  if (alphaPlane.length < n) alphaPlane = new Uint8Array(n);
+  const al = alphaPlane;
+  for (let i = 0, j = 3; i < n; i++, j += 4) al[i] = px[j];
+  // light falloff along (0.6 W, H): warm (255,236,200) at 10% fading out by the middle, then fading in
+  // towards a cool shade (30,20,60) at 16% at the far corner
+  const gx = 0.6 * W, gy = H, gl = 1 / (gx * gx + gy * gy);
+  const oW = o * W, d1o = d1 * W + d1, d2o = d2 * W + d2;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    const up = y >= o, dn = y + o < H, tl = y >= d1, br = y + d2 < H;
+    const ty = (y + 0.5) * gy;
+    let rx0 = W, rx1 = -1;
+    for (let x = 0; x < W; x++) {
+      const i = row + x;
+      const a0 = al[i];
+      let q = 1;
+      if (a0 < 255) {
+        // outline coverage from the four offset silhouettes (destination-over)
+        const nl = x >= o ? al[i - o] : 0;
+        const nr = x + o < W ? al[i + o] : 0;
+        const nu = up ? al[i - oW] : 0;
+        const nd = dn ? al[i + oW] : 0;
+        if (a0 === 0 && (nl | nr | nu | nd) === 0) continue;
+        q = (1 - nl * 0.0021568627) * (1 - nr * 0.0021568627) * (1 - nu * 0.0021568627) * (1 - nd * 0.0021568627);
+      }
+      const j = i << 2;
+      const af = a0 * (1 / 255);
+      let r = 0, g = 0, b = 0;
+      if (a0 > 0) {
+        r = px[j]; g = px[j + 1]; b = px[j + 2];
+        // rim light where the pixel up-left (d1) is empty
+        const s1 = 0.38 * af * (1 - (tl && x >= d1 ? al[i - d1o] : 0) * (1 / 255));
+        r += (255 - r) * s1; g += (242 - g) * s1; b += (210 - b) * s1;
+        // core shadow where the pixel down-right (d2) is empty
+        const s2 = 0.3 * af * (1 - (br && x + d2 < W ? al[i + d2o] : 0) * (1 / 255));
+        r += (30 - r) * s2; g += (16 - g) * s2; b += (48 - b) * s2;
+        const t = ((x + 0.5) * gx + ty) * gl;
+        if (t < 0.5) {
+          const ga = 0.1 - 0.2 * t;
+          r += (255 - r) * ga; g += (236 - g) * ga; b += (200 - b) * ga;
+        } else {
+          // canvas gradients interpolate straight (non-premultiplied) colour between the stops
+          const u = t > 1 ? 1 : 2 * t - 1;
+          const ga = 0.16 * u;
+          r += (255 - 225 * u - r) * ga; g += (236 - 216 * u - g) * ga; b += (200 - 140 * u - b) * ga;
+        }
+      }
+      let ao = 255;
+      if (a0 < 255) {
+        // composite the outline (28,16,12) behind: premultiplied sum, then back to straight colour
+        const aOut = 1 - (1 - af) * q;
+        const e = aOut - af;
+        const inv = 1 / aOut;
+        r = (r * af + 28 * e) * inv; g = (g * af + 16 * e) * inv; b = (b * af + 12 * e) * inv;
+        ao = Math.round(aOut * 255);
+      }
+      px[j] = r + 0.5; px[j + 1] = g + 0.5; px[j + 2] = b + 0.5; px[j + 3] = ao;
+      if (ao > 2) {
+        if (x < rx0) rx0 = x;
+        rx1 = x;
+      }
+    }
+    if (rx1 >= 0) {
+      if (rx0 < x0) x0 = rx0;
+      if (rx1 > x1) x1 = rx1;
+      if (y < y0) y0 = y;
+      y1 = y;
+    }
+  }
+  return { img, x0, y0, x1, y1 };
+}
+
+/** Crop the lit body (no effects layers) straight into its frame canvas. */
+function cropLit(L: Lit, W: number, H: number, ox: number, oy: number): Frame {
+  const c = document.createElement('canvas');
+  if (L.x1 < 0) {
+    c.width = c.height = 1;
+    return { c, ox: 0, oy: 0 };
+  }
+  const x0 = Math.max(0, L.x0 - 1), y0 = Math.max(0, L.y0 - 1);
+  const x1 = Math.min(W - 1, L.x1 + 1), y1 = Math.min(H - 1, L.y1 + 1);
+  c.width = x1 - x0 + 1;
+  c.height = y1 - y0 + 1;
+  c.getContext('2d')!.putImageData(L.img, -x0, -y0, x0, y0, c.width, c.height);
+  return { c, ox: ox - x0, oy: oy - y0 };
 }
 
 function trim(S: Scratch, W: number, H: number, ox: number, oy: number): Frame {

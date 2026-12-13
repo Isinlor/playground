@@ -2062,6 +2062,10 @@ export class OfflineNet extends Net {
       this.target.setConnected(true);
       this.server.start((m) => this.deliver(m));
       this.server.sendInitialState();
+      // like the real Net, orders given while offline go out once the connection is back
+      const queued = this.pending;
+      this.pending = [];
+      for (const m of queued) this.server.handle(m);
     }, ms);
   }
 

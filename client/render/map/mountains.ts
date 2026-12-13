@@ -7,7 +7,9 @@
 //   * the sampling position is domain-warped, so the foot of the range wanders organically instead of
 //     following tile edges;
 //   * faceted pyramids (peak sites) give crisp lit and shadowed faces, a ridged multifractal carves crests
-//     and gullies.
+//     and gullies; in narrow ranges the base mass fades out and the pyramids are steepened, so small
+//     clusters read as groups of peaks instead of a block on a plinth (the skirt meets the faces through a
+//     smooth minimum).
 // Heights and colours live on a lattice of SUBS x SUBS samples per tile that does not depend on the tile
 // size. Samples are computed once per map tile (on demand or ahead of time in idle callbacks) and cached in
 // the MountainField, which is shared by every renderer of the same map (mountainField()).
@@ -17,6 +19,9 @@
 // render of the whole map would, then they are dropped: neighbouring chunks produce identical pixels on both
 // sides of every join (the old renderer outlined the first/last pixel column of each chunk as a silhouette
 // edge and dithered with chunk-local indices, which left dark double columns at the joins).
+// Tall spans (faces turned towards the viewer) are shaded from the sample's colour at the top to the previous
+// sample's colour at the bottom, with per-pixel grain and ambient occlusion at the foot, so steep faces get
+// texture instead of vertical streaks.
 // Every pixel remembers the tile row that produced it, so the terrain baker keeps occlusion with tree
 // sprites correct.
 import type { DecodedMap } from '../../../shared/types';
@@ -42,6 +47,8 @@ const TERRACE = 0.34;
 const MAX_FACES = 6;
 /** Band code of an empty layer pixel. */
 const EMPTY = 255;
+/** Smooth-minimum width (tiles) between the faces and the skirt of a range. */
+const SMIN_K = 0.3;
 
 type RGB = [number, number, number];
 
@@ -113,6 +120,12 @@ export interface MountainLayer {
 let bufPx: Uint32Array | null = null;
 let bufBand: Uint8Array | null = null;
 let dirtyA = 0, dirtyB = 0;
+// scratch coarse-lattice windows of renderChunk (heights, colours, running maximum height)
+let latH: Float32Array | null = null;
+let latC: Uint32Array | null = null;
+let latP: Float32Array | null = null;
+// scratch ImageData of blitBands (reused while the size matches)
+let blitImg: ImageData | null = null;
 
 let grain: Float32Array | null = null;
 /** 64 x 64 periodic grain in [-1, 1] (slightly smoothed white noise) for crisp rock texture. */
@@ -245,6 +258,14 @@ export class MountainField {
             this.fn[(k * MAX_FACES + f) * 2] = Math.cos(ang) * slope;
             this.fn[(k * MAX_FACES + f) * 2 + 1] = Math.sin(ang) * slope;
           }
+          // small ranges: steepen the faces so the pyramid comes down near the outline instead of being cut
+          // off by the skirt (which reads as a plinth under a cone)
+          const need = hgt / (F + 0.12);
+          if (kmin < need) {
+            const sc = need / kmin;
+            for (let f = 0; f < MAX_FACES * 2; f++) this.fn[k * MAX_FACES * 2 + f] *= sc;
+            kmin = need;
+          }
           this.sx[k] = x;
           this.sy[k] = y;
           this.sh[k] = hgt;
@@ -278,6 +299,15 @@ export class MountainField {
     this.idxList = new Int32Array(counts[w * h]);
     const fill = counts.slice(0, w * h);
     for (let s = 0; s < nSites; s++) visit(s, (ti) => { this.idxList[fill[ti]++] = s; });
+    // tallest first, so height() can stop as soon as no remaining site can beat the best height so far
+    const sh = this.sh;
+    for (let ti = 0; ti < w * h; ti++) {
+      const a = this.idxStart[ti], b = this.idxStart[ti + 1];
+      if (b - a > 1) {
+        const part = Array.from(this.idxList.subarray(a, b)).sort((p, q) => sh[q] - sh[p] || p - q);
+        this.idxList.set(part, a);
+      }
+    }
   }
 
   /** Chamfer distance transform on the sub-cell grid: >0 inside a range (tiles to its edge), <0 outside. */
@@ -347,16 +377,23 @@ export class MountainField {
    * ridged noise and clipped by a steep skirt that follows the warped outline of the range. Writes the
    * crest value (0 gully .. 1 crest) to out[0].
    */
-  height(x: number, y: number, wx: number, wy: number, tw: number, out: Float32Array): number {
+  height(x: number, y: number, wx: number, wy: number, tw: number, out: Float32Array, nBase: number): number {
     const F = this.sdf(wx, wy);
     if (F <= 0) { out[0] = 0; return 0; }
     const mw = this.map.width;
-    let best = 0;
+    // lumpy base mass filling the whole range, so the summits rise out of one massif
+    const rl = 1 - Math.abs(2 * nBase - 1);
+    // (narrow ranges get little of it: their pyramids alone make cones instead of a block)
+    const fb = F >= 1.1 ? 1 : F <= 0.2 ? 0 : ((F - 0.2) / 0.9) * ((F - 0.2) / 0.9) * (3 - 2 * ((F - 0.2) / 0.9));
+    let best = 0.72 * (1 - Math.exp(-F * 2.4)) * (0.6 + 0.55 * rl) * fb;
+    // faceted peaks: the highest pyramid over this point (a pyramid never rises above its apex height,
+    // and the candidates are sorted tallest first)
     const { sx, sy, sh, sr2, sf, fn, idxStart, idxList } = this;
     const ti = Math.floor(y) * mw + Math.floor(x);
     const e = idxStart[ti + 1];
     for (let n = idxStart[ti]; n < e; n++) {
       const k = idxList[n];
+      if (sh[k] <= best) break;
       const ddx = x - sx[k], ddy = y - sy[k];
       if (ddx * ddx + ddy * ddy >= sr2[k]) continue;
       let m = -1e9;
@@ -372,10 +409,6 @@ export class MountainField {
     // crags: ridged noise roughens the facets and marks crests/gullies for shading
     const ox = this.ox, oy = this.oy;
     const nr = this.nRidge;
-    // lumpy base mass filling the whole range, so the summits rise out of one massif
-    const rl = 1 - Math.abs(2 * nr.at(x * 0.7 + oy + 17.1, y * 0.7 + ox + 3.3) - 1);
-    const base = 1.0 * (1 - Math.exp(-F * 2.4)) * (0.6 + 0.55 * rl);
-    if (base > best) best = base;
     let r1 = 1 - Math.abs(2 * nr.at(x * 1.6 + ox, y * 1.6 + oy) - 1);
     r1 *= r1;
     let r2 = 1 - Math.abs(2 * nr.at(x * 3.7 + 51.7, y * 3.7 + 13.3) - 1);
@@ -383,9 +416,18 @@ export class MountainField {
     const ridge = r1 * 0.65 + r2 * 0.35 * (0.4 + 0.6 * r1);
     out[0] = ridge;
     let H = best * (1 + 0.16 * (ridge - 0.5));
-    // steep skirt along the outline of the range
-    const skirt = F * 3.4;
-    if (H > skirt) H = skirt;
+    // skirt along the outline of the range; its steepness wanders, and a smooth minimum rounds the crease
+    // where the faces meet it, so the foot does not read as a separate plinth
+    const skirt = F * (1.9 + 1.5 * nBase);
+    const dh = H - skirt;
+    if (dh > -SMIN_K) {
+      if (dh >= SMIN_K) H = skirt;
+      else {
+        const hk = (SMIN_K - Math.abs(dh)) / SMIN_K;
+        H = Math.min(H, skirt) - hk * hk * SMIN_K * 0.25;
+      }
+      if (H < 0) H = 0;
+    }
     if (tw > 0) {
       // flat ledges with steep risers, blended in by the share of sandstone around
       const st = TERRACE;
@@ -470,19 +512,40 @@ export class MountainField {
     const nw = this.nWarp;
     const ox = this.ox, oy = this.oy;
     const I0 = tx * SUBS - 1, J0 = ty * SUBS - 1;
+    // The smooth noise fields (domain warp, lumpy base) vary over ~2 tiles: they are evaluated on a coarse
+    // world-aligned grid of every 4th sample and interpolated bilinearly (identical in every tile).
+    const nr = this.nRidge;
+    const gi0 = I0 >> 2, gj0 = J0 >> 2;
+    const gw = ((I0 + N - 1) >> 2) - gi0 + 2, gh = ((J0 + N - 1) >> 2) - gj0 + 2;
+    const gX = new Float32Array(gw * gh), gY = new Float32Array(gw * gh), gB = new Float32Array(gw * gh);
+    for (let j = 0; j < gh; j++) {
+      const y = ((gj0 + j) * 4) / SUBS;
+      for (let i = 0; i < gw; i++) {
+        const x = ((gi0 + i) * 4) / SUBS;
+        const g = j * gw + i;
+        // two octaves: broad drift across tile edges plus lobes, so the foot of a range is not a straight wall
+        gX[g] = (nw.at(x * 0.55 + ox, y * 0.55 + oy) - 0.5) * 0.75 + (nw.at(x * 1.7 + 91.1, y * 1.7 + 23.7) - 0.5) * 0.26;
+        gY[g] = (nw.at(x * 0.55 + oy + 37.3, y * 0.55 + ox + 11.9) - 0.5) * 0.75 + (nw.at(x * 1.7 + 45.9, y * 1.7 + 71.3) - 0.5) * 0.26;
+        gB[g] = nr.at(x * 0.7 + oy + 17.1, y * 0.7 + ox + 3.3);
+      }
+    }
     for (let jj = 0; jj < N; jj++) {
       const J = J0 + jj;
       const y = J / SUBS;
       const sty = Math.floor(y);
       if (sty < 0 || sty >= mh) continue;
+      const gj = (J >> 2) - gj0, fy = (J & 3) * 0.25;
       for (let ii = 0; ii < N; ii++) {
         const I = I0 + ii;
         const x = I / SUBS;
         const stx = Math.floor(x);
         if (stx < 0 || stx >= mw || !this.near[sty * mw + stx]) continue;
+        const g = gj * gw + (I >> 2) - gi0, fx = (I & 3) * 0.25;
+        const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
         // domain warp so the foot wanders across tile edges
-        const wx = x + (nw.at(x * 0.55 + ox, y * 0.55 + oy) - 0.5) * 0.75;
-        const wy = y + (nw.at(x * 0.55 + oy + 37.3, y * 0.55 + ox + 11.9) - 0.5) * 0.75;
+        const wx = x + gX[g] * w00 + gX[g + 1] * w10 + gX[g + gw] * w01 + gX[g + gw + 1] * w11;
+        const wy = y + gY[g] * w00 + gY[g + 1] * w10 + gY[g + gw] * w01 + gY[g + gw + 1] * w11;
+        const nBase = gB[g] * w00 + gB[g + 1] * w10 + gB[g + gw] * w01 + gB[g + gw + 1] * w11;
         // look weights: smooth bilinear weights of the four nearest tile centres (warped position)
         const lx = wx - 0.5, ly = wy - 0.5;
         const ia = Math.floor(lx), ja = Math.floor(ly);
@@ -510,7 +573,7 @@ export class MountainField {
           if (second >= 0) { lb = second; lwb = wsum[second] / (wsum[best] + wsum[second]); }
           tw = wsum[SAND];
         }
-        const Hv = this.height(x, y, wx, wy, tw, out);
+        const Hv = this.height(x, y, wx, wy, tw, out, nBase);
         if (Hv <= 0) continue;
         const q = jj * N + ii;
         Hs[q] = Hv;
@@ -573,8 +636,11 @@ export class MountainField {
     const I0 = Math.floor(wxBase * sub) - 1, I1 = Math.floor((wxBase + EW - 1) * sub) + 2;
     const J0 = Math.floor((wy0 + gyMin) * sub) - 1, J1 = Math.floor((wy0 + gyMax - 1) * sub) + 2;
     const cw = I1 - I0 + 1, ch = J1 - J0 + 1;
-    const Hc = new Float32Array(cw * ch);
-    const Cc = new Uint32Array(cw * ch);
+    const nl = cw * ch;
+    if (!latH || latH.length < nl) { latH = new Float32Array(nl); latC = new Uint32Array(nl); latP = new Float32Array(nl); }
+    const Hc = latH.subarray(0, nl), Cc = latC!.subarray(0, nl);
+    Hc.fill(0);
+    Cc.fill(0);
     let anyH = false;
     const txa = Math.max(0, Math.floor(I0 / SUBS)), txb = Math.min(mw - 1, Math.floor(I1 / SUBS));
     const tya = Math.max(0, Math.floor(J0 / SUBS)), tyb = Math.min(mh - 1, Math.floor(J1 / SUBS));
@@ -600,7 +666,7 @@ export class MountainField {
     // per lattice column: first/last row with any height, and the running maximum height from the top
     // (bounds how high anything at or behind a row can rise, so hidden ground can be skipped)
     const colMin = new Int32Array(cw).fill(ch), colMax = new Int32Array(cw).fill(-1);
-    const pmax = new Float32Array(cw * ch);
+    const pmax = latP!; // fully written below
     for (let j = 0, q = 0; j < ch; j++) {
       for (let i = 0; i < cw; i++, q++) {
         const h = Hc[q];
@@ -627,6 +693,7 @@ export class MountainField {
     const band = bufBand!;
     const gtab = grainTable();
     const gap = Math.max(4, Math.round(T * 0.16)); // hidden ground run that counts as a crest
+    const aoK = 1 / (T * 0.22); // ambient occlusion fades out 0.22 tiles above the ground line
     const own0 = KN, own1 = KN + rows; // band codes of the chunk's own rows: [own0, own1)
     const box = new Int32Array(rows * 4);
     for (let b = 0; b < rows; b++) { box[b * 4] = LW; box[b * 4 + 1] = LH; box[b * 4 + 2] = -1; box[b * 4 + 3] = -1; }
@@ -644,6 +711,7 @@ export class MountainField {
       const gyEnd = Math.max(gyMin, Math.floor((J0 + jmin - 1) / sub - wy0));
       let ybuf = top + gyStart + 1;
       let lastGy = 1e9;
+      let qr = 0, qg = 0, qb = 0; // base colour of the previous drawn sample of this column
       const wxg = wxp & 63;
       for (let gy = gyStart; gy >= gyEnd; gy--) {
         // flat ground at this row hides nothing behind it, but bounds the span of the next sample
@@ -682,16 +750,28 @@ export class MountainField {
           const p = ybuf * EW + ex;
           if (band[p] !== EMPTY) px[p] = darken(px[p], 0.55);
         }
-        // per-pixel grain keeps the rock crisp (texture sticks to the ground position)
-        const f = 1 + gtab[((wy0 + gy) & 63) * 64 + wxg] * 0.08;
-        r *= f; g *= f; bl *= f;
-        r = r > 255 ? 255 : r; g = g > 255 ? 255 : g; bl = bl > 255 ? 255 : bl;
         const alpha = H * T < 2.6 ? Math.round(255 * (H * T) / 2.6) : 255;
-        const col = ((alpha << 24) | ((bl & 255) << 16) | ((g & 255) << 8) | (r & 255)) >>> 0;
         const yEnd = ybuf < LH ? ybuf : LH;
         if (y0 < yEnd) {
-          for (let y = y0, p = y0 * EW + ex; y < yEnd; y++, p += EW) {
-            px[p] = col;
+          // Tall spans (faces turned towards the viewer) are shaded from this sample's colour at the top to
+          // the previous sample's colour at the bottom (a continuous slope), or darken a little towards a
+          // foot / a nearer crest; the grain is per pixel, so steep faces get texture instead of streaks.
+          // the span ends on the ground line (foot of the massif): ambient occlusion by height above it
+          const atGround = ybuf === ground;
+          const cont = !atGround && lastGy - gy <= gap;
+          const dk = atGround ? 0 : -0.1; // a soft contact shade under a nearer crest
+          const er = cont ? qr - r : r * dk, eg = cont ? qg - g : g * dk, eb = cont ? qb - bl : bl * dk;
+          const inv = 1 / (yEnd - y0);
+          const ga = alpha << 24;
+          for (let y = y0, p = y0 * EW + ex, t = 0; y < yEnd; y++, p += EW, t += inv) {
+            let f = 1 + gtab[((wy0 - top + y) & 63) * 64 + wxg] * 0.08;
+            if (atGround) {
+              const hp = (ground - y) * aoK;
+              if (hp < 1) f *= 0.78 + 0.22 * hp;
+            }
+            let cr = (r + er * t) * f, cg = (g + eg * t) * f, cb = (bl + eb * t) * f;
+            cr = cr > 255 ? 255 : cr; cg = cg > 255 ? 255 : cg; cb = cb > 255 ? 255 : cb;
+            px[p] = (ga | ((cb & 255) << 16) | ((cg & 255) << 8) | (cr & 255)) >>> 0;
             band[p] = b;
           }
           if (y0 < minY) minY = y0;
@@ -710,6 +790,7 @@ export class MountainField {
         }
         ybuf = y0;
         lastGy = gy;
+        qr = r; qg = g; qb = bl;
         if (ybuf <= 0) break;
       }
     }
@@ -833,7 +914,9 @@ function blitBands(ctx: Ctx, L: MountainLayer, b0: number, b1: number, x0: numbe
   if (x1 < x0 || y1 < y0) return;
   const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
   const s = scratchCanvas(bw, bh);
-  const img = s.ctx.createImageData(bw, bh);
+  let img = blitImg;
+  if (!img || img.width !== bw || img.height !== bh) img = blitImg = s.ctx.createImageData(bw, bh);
+  else img.data.fill(0);
   const out = new Uint32Array(img.data.buffer);
   const { px, band, w } = L;
   const lo = L.b0 + b0, n = b1 - b0; // own rows b0..b1 have codes lo..lo+n

@@ -28,6 +28,7 @@ import type {
   BuildingId, FactionId, GameEvent, Hero, PlayerPublic, PrimaryStat, ResourceId, Resources, TerrainId, TownObj,
 } from '../../shared/types';
 import { FACTION_IDS, PRIMARY_STATS, RESOURCE_IDS, TERRAIN_IDS } from '../../shared/types';
+import { NO_REALM_TEXT } from '../../shared/protocol';
 import { BASE_MANA_PER_KNOWLEDGE, MAX_LEVEL, RESOURCE_NAMES, playerColor } from '../../shared/constants';
 import { FACTIONS, HERO_CLASSES } from '../../shared/data/factions';
 import { getCreature } from '../../shared/data/creatures';
@@ -65,12 +66,22 @@ export function mountHud(store: Store, net: Net, bridge: UIBridge): void {
   void banner;
 
   // ----- events -> toasts + ticker -----
-  const announce = (t: ToastSpec) => {
-    toasts.show(t);
+  // World news that arrives while the battle overlay is up waits until it closes (a toast there would cover
+  // the enemy's top ranks and the result dialog); errors are answers to the player's orders and show at once.
+  const battleRoot = $('battle-root');
+  const overlayUp = () => !!battleRoot && !battleRoot.hidden;
+  if (battleRoot && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      if (battleRoot.hidden) toasts.release();
+    }).observe(battleRoot, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  const announce = (t: ToastSpec, holdInBattle = true) => {
+    if (holdInBattle && overlayUp()) toasts.hold(t);
+    else toasts.show(t);
     ticker.push(t.text, t.kind ?? 'info', t.icon ?? null);
   };
   store.on('notice', (p: { text: string; kind: Kind }) => announce({ text: p.text, kind: p.kind ?? 'info' }));
-  store.on('error', (msg: string) => announce({ text: String(msg), kind: 'bad', icon: miscIcon('damage', 22) }));
+  store.on('error', (msg: string) => announce({ text: String(msg), kind: 'bad', icon: miscIcon('damage', 22) }, false));
   store.on('event', (ev: GameEvent) => {
     const t = eventToast(ev, store, bridge);
     if (t) announce(t);
@@ -80,6 +91,12 @@ export function mountHud(store: Store, net: Net, bridge: UIBridge): void {
     top.closeMenu();
     ticker.closeLog();
   });
+  // the login notice for a player without a realm goes away once they hold a town or lead a hero again
+  const realmBack = () => {
+    if (store.myTowns().length || store.myHeroes().length) toasts.drop(NO_REALM_TEXT);
+  };
+  store.on('init', realmBack);
+  store.on('sync', realmBack);
 
   // ----- keyboard -----
   // A battle owns the keyboard from its first message (the overlay may still wait for the walk to end)
@@ -854,9 +871,71 @@ interface ToastSpec {
 
 class Toasts {
   private last: { text: string; kind: Kind; at: number; el: HTMLElement; count: number } | null = null;
+  private watched: Element | null = null;
+  private resizeObs: ResizeObserver | null = null;
+  /** Toasts kept back while the battle overlay is up (newest last). */
+  private held: ToastSpec[] = [];
 
   constructor(private root: HTMLElement) {
     root.setAttribute('aria-live', 'polite');
+    // keep the stack clear of the top dialog's title bar and close button (re-checked when dialogs open,
+    // close or change size)
+    const modalRoot = $('modal-root');
+    if (modalRoot && typeof MutationObserver !== 'undefined') new MutationObserver(() => this.place()).observe(modalRoot, { childList: true });
+    if (typeof ResizeObserver !== 'undefined') this.resizeObs = new ResizeObserver(() => this.place());
+    window.addEventListener('resize', () => this.place());
+  }
+
+  /** Moves the stack below the top dialog's title bar / close button when it would cover them. */
+  private place(): void {
+    const layers = document.querySelectorAll('#modal-root > .modal-layer');
+    const dialog = layers.length ? layers[layers.length - 1].querySelector('.modal') : null;
+    if (dialog !== this.watched) {
+      this.resizeObs?.disconnect();
+      if (dialog) this.resizeObs?.observe(dialog);
+      this.watched = dialog;
+    }
+    this.root.style.top = '';
+    if (!dialog || !this.root.childElementCount) return;
+    const col = this.root.getBoundingClientRect(); // the stack at its usual spot
+    let below = 0;
+    for (const el of dialog.querySelectorAll(':scope > .modal-head, :scope > .modal-close')) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.right > col.left && r.left < col.right && r.top < col.bottom && r.bottom > col.top) below = Math.max(below, r.bottom);
+    }
+    if (below > 0) {
+      const parent = this.root.offsetParent;
+      const top = parent ? parent.getBoundingClientRect().top : 0;
+      this.root.style.top = `${Math.round(below - top + 8)}px`;
+    }
+    // a dialog still sliding in reports a shifted rect: settle again once it stands still
+    const moving = dialog.getAnimations ? dialog.getAnimations() : [];
+    if (moving.length) Promise.all(moving.map((a) => a.finished)).then(() => this.place(), () => undefined);
+  }
+
+  /** Removes the shown and held toasts with this text. */
+  drop(text: string): void {
+    this.held = this.held.filter((t) => t.text !== text);
+    for (const el of Array.from(this.root.children)) {
+      if (el.querySelector('.toast-text')?.textContent === text && !el.classList.contains('leaving')) {
+        el.classList.add('leaving');
+        setTimeout(() => el.remove(), 300);
+      }
+    }
+    if (this.last?.text === text) this.last = null;
+  }
+
+  /** Keeps a toast for later (see release); only the last few are kept. */
+  hold(spec: ToastSpec): void {
+    this.held.push(spec);
+    if (this.held.length > 4) this.held.shift();
+  }
+
+  /** Shows the held toasts, oldest first, so the newest ends on top. */
+  release(): void {
+    const held = this.held;
+    this.held = [];
+    for (const spec of held) this.show(spec);
   }
 
   show(spec: ToastSpec): void {
@@ -909,6 +988,7 @@ class Toasts {
     });
     this.root.prepend(el);
     while (this.root.childElementCount > 5) this.root.lastElementChild?.remove();
+    this.place();
     this.last = { text: spec.text, kind, at: now, el, count: 1 };
     run();
   }

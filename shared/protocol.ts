@@ -109,3 +109,5 @@ export const ALLIANCE_TAG_RE = /^[A-Z0-9]{2,4}$/;
 export const MAX_CHAT_LEN = 240;
 export const MAX_MESSAGE_BYTES = 16 * 1024;
 export const MIN_PASSWORD_LEN = 4;
+/** Told at login to a player who holds no town and leads no hero (lost everything, or a retired dormant realm). */
+export const NO_REALM_TEXT = 'You hold no town and lead no hero. Open the Menu (top right) and choose Begin anew to raise your banner over a free start site.';

@@ -2,7 +2,7 @@
 // Each texture is S x S pixels (S = 5 tiles) and tiles perfectly; the terrain baker samples them per pixel
 // in world space, so neighbouring chunks always line up. Water is stored as a signed modulation map
 // (128 = neutral) that is added on top of the depth-dependent water colour.
-import { makeCanvas, type Ctx } from '../paint';
+import type { Ctx } from '../paint';
 import { PFbm, PNoise, Prng, ramp, smoothstep, clamp01 } from './noise';
 
 export const TEX_TILES = 5;
@@ -512,7 +512,11 @@ export function getTerrainTextures(T: number): TerrainTextures {
   const S = Math.round(T * TEX_TILES);
   const k = T / 48;
   const data = new Uint8ClampedArray(PAINTERS.length * S * S * 4);
-  const [, ctx] = makeCanvas(S, S);
+  // Every texture is read back once: a CPU-backed (willReadFrequently) canvas avoids GPU readback
+  // stalls and Chrome's "multiple readback operations" warning.
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d', { willReadFrequently: true })!;
   PAINTERS.forEach((paint, i) => {
     ctx.clearRect(0, 0, S, S);
     ctx.globalAlpha = 1;

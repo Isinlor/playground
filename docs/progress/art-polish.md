@@ -4,8 +4,9 @@ Agent "art-polish": seams, speed and polish of the procedural art module. Vite p
 Files owned: client/render/** , client/dev/preview-map.ts, client/dev/preview-creatures.ts, preview-map.html,
 preview-creatures.html, scripts/shot-map.cjs. Screenshots: screenshots/art-polish-*.png.
 Measurement scripts (Playwright) live in the scratchpad, not in the repo. In-repo benchmarks:
-preview-map.html?only=bench (A/B chunk bakes, cold + re-bake, breakdown) and ?only=gbench (ground and
-mountain painting, min of N runs per chunk).
+preview-map.html?only=bench (chunk bakes, cold + re-bake, breakdown) and ?only=gbench (ground and
+mountain painting, min of N runs per chunk). The A/B numbers below were taken against a temporary copy of
+the original renderer (deleted again).
 
 ## Baseline (before any change, headless Chromium, dpr 1, harness world seed 1234, 64x64)
 - Chunk bakes at start-up (offline.html?explore=1): avg 73 ms, max 158 ms (first chunk includes table setup);
@@ -40,16 +41,66 @@ mountain painting, min of N runs per chunk).
    - The adventure view's patchSeam() (client/views/adventure.ts, not mine) keys on ox === 0 and is now
      skipped automatically; it can be deleted by its owner.
 
-## In progress
-2. Speed. Current (min of 5, warm, T=48): ground ~17 ms, mountains ~11 ms on mountain-heavy chunks
-   (3 ms synthetic). Sprites/massif interleave replaced by blending sprites into the massif layer in JS
-   (sprites phase 24 ms -> ~3-6 ms). Next: mountain scratch buffers without the extraction copy, ground
-   classification via per-cell coefficients and precomputed warp lattice tables.
+## Done (continued)
+2. Speed.
+   Terrain: ground pixel loops moved into a per-row method (the nested loops of a once-per-chunk function
+   were OSR-compiled and deoptimised on every inner-loop exit: ~1700 deopts per benchmark run), warp
+   pre-resolved into per-pixel lattice tables, per-cell bilinear coefficients for coverage and two-terrain
+   borders, interior pixels of mixed tiles share the fast path's integer colour; sprites are blended into
+   the massif layer in JS (no per-sprite front patches); massif scratch buffers reused, no extraction copy,
+   hidden ground rows skipped via a running maximum height, one-pass outline; mountain samples cached per
+   tile, smooth noises on a coarse grid, peak candidates sorted tallest-first with early exit; ground
+   ImageData reused.
+   A/B bench (preview-map.html?only=bench, same page, headless, noisy shared machine), re-bakes at T=48:
+   harness 64x64: 57.7 -> 30.1 ms avg (ground 21.6 -> 15.4, mountains 27.2 -> 7.4, sprites 5.2 -> 3.9);
+   synthetic: 37.4 -> 29.5 ms avg; earlier run at T=72: harness 90 -> 60 ms, synthetic 60 -> 44 ms.
+   Cold first bakes: harness 55.7 -> 52.2 ms, synthetic 42.0 -> 34.1 ms. The <= 20 ms target is met only on
+   light chunks; ground painting (~14 ms per chunk at T=48, min of 5) is the floor of the per-pixel approach.
+   Sprites: creature light pass is one JS loop over the body pixels instead of ~12 full-canvas composites
+   and also yields the trim box (frames without effect layers skip the compose canvas and the second
+   readback): per battle-size frame 6.7 -> 4.7 ms (120 px), 3.3 -> 2.8 ms (64 px); 1050 frames of all
+   creatures/poses/sizes/facings compared with the old pass: identical trims, max premultiplied
+   difference 4.7/255 (mean 0.3). Massifs (mine hills): loops in a reusable job object, sqrt identities
+   instead of Math.pow, footprint-limited rows/columns, JS 2x box filter instead of a 2x canvas:
+   warm 2-8 -> 1.5-5 ms per massif, same pixels (max 2.8/255). The first massif/creature of a session
+   still pays JIT warm-up (~15 ms); the views' art warmers hide most of it.
+3. Readback warning removed: map/textures.ts paints/reads its 8 textures on a willReadFrequently canvas
+   (it was the only canvas read twice). Harness, preview-creatures and preview-map (timing canvases now
+   willReadFrequently) print no warnings; a getImageData spy finds no other canvas read more than once.
 
-## Next
-3. Remove the getImageData readback warning.
-4. Visual polish (map terrains/objects/heroes, battlefields, creatures). Snow caps on high massifs look
-   like flat white blobs with vertical streaks.
+4. Visual polish (screenshots/art-polish-p*.png; p0 = before, p6 = final; mountain crops before/after:
+   art-polish-mountains-before.png / art-polish-mountains-after.png).
+   Reviewed: harness views (start, snow, lava, sand, water, dirt at 1440x900 and 1280x720), synthetic
+   terrain preview, objects gallery (towns x3, mines, dwellings, monsters, shrines...), heroes, all 25
+   creatures in both facings (64/32 px grid and 120 px zoom), 8 battlefields, 3 town panoramas.
+   Changes (map/mountains.ts):
+   - Tall voxel spans (faces turned to the viewer) are shaded from the sample colour at the top to the
+     previous sample's colour at the bottom, the rock grain is per pixel and the foot of a massif gets
+     ambient occlusion by height above the ground line: no more vertical streak curtains.
+   - Small ranges no longer look like boxes/plinths: the base mass fades out where the range is narrow,
+     the skirt steepness wanders and meets the faces through a smooth minimum, the outline gets a second
+     warp octave (lobes), and pyramids of narrow ranges are steepened so they come down near the outline.
+     Small clusters now read as groups of peaks; snow massifs as snowy cones with blue shadow faces.
+   - Side margins still pixel-identical (margins check: 0 differing px); mountain layer cost unchanged
+     (~7 ms warm per harness chunk).
+   Creatures, battlefields, towns and map objects were reviewed and left as they are (consistent top-left
+   light, outlines and palettes already in place).
+
+## Final checks (last run)
+- npx tsc --noEmit: clean. npx vitest run tests/client tests/shared: 13 files, 324 tests passed.
+- Console (warnings/errors) empty on offline.html (adventure 1440x900 and 1280x720, battle 1440x900 and
+  1280x720), preview-map.html, preview-creatures.html.
+- Seams after all changes: side-margin overlap 0 of 36864 px differ; no column/row difference spikes at
+  chunk joins.
+- Harness (offline.html?explore=1, dpr 1): warm re-bakes avg 34 ms / max 60 ms (baseline 52 / 86);
+  start-up bakes avg 77 ms (cold mountain samples + JIT, baseline 73); 18 long tasks (baseline 27).
 
 ## Known problems
-- client/render/_old/ is a temporary copy of the original renderer for the A/B bench; delete before finishing.
+- Chunk bakes average ~30-34 ms warm at T=48 (target 20 ms met on light chunks only); ground painting
+  (~13-15 ms per chunk) is the floor of the per-pixel approach. Cold first bakes still pay mountain sample
+  computation (~20 ms per mountain chunk) and JIT warm-up.
+- The first creature frame / massif of a session costs ~15 ms of JIT warm-up (the views' art warmers hide
+  most of it).
+- client/views/adventure.ts patchSeam() is dead code now (chunks have ox = -2); its owner can delete it.
+- Sprite canvases are read back once each (trim/merge). Fine for the warning, but on GPU-backed canvases
+  each read is a GPU readback; switch those canvases to willReadFrequently if that ever shows in profiles.

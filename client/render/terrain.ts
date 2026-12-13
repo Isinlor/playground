@@ -82,6 +82,16 @@ for (let c = 0; c < 24; c++) {
   }
 }
 
+/** Flat float copies of the tint tables for the per-pixel border path: 1 - forest tint, rock colour, bank colour. */
+const FTI = new Float32Array(24), RTC = new Float32Array(24), BKC = new Float32Array(24);
+for (let t = 0; t < 8; t++) {
+  for (let k = 0; k < 3; k++) {
+    FTI[t * 3 + k] = 1 - FOREST_TINT[t][k];
+    RTC[t * 3 + k] = ROCK_TINT[t][k];
+    BKC[t * 3 + k] = BANK[t][k];
+  }
+}
+
 const MAX_CACHED_CHUNKS = 30;
 
 /** Shared, map-independent lookup tables for one tile size. */
@@ -258,6 +268,8 @@ export class TerrainRenderer {
   private top: number;
   /** Continuous mountain ranges (world-space height field). */
   private mountains: MountainField;
+  /** Ground pixels of the last bake (reused: same size for every full chunk). */
+  private groundImg: ImageData | null = null;
   /** Milliseconds spent baking the most recent chunk (for diagnostics / the preview page). */
   lastBakeMs = 0;
   /** Phase timings of the most recent bake (ms). */
@@ -500,8 +512,8 @@ export class TerrainRenderer {
     // Per lattice cell (between 4 tile centres) that is not uniform: forest / mountain coverage and, for
     // cells with exactly two terrains A (top-left corner) and B, the weight margin d = vA - vB, as bilinear
     // polynomials in the smoothstep-ed fractions (sx, sy): k0 + k1*sx + k2*sy + k3*sx*sy (+ kj * jitter).
-    // ctype = A | B << 3 | (PRIO[A] > PRIO[B]) << 6 | kind << 7, kind 0: one terrain, 1: two, 2: three or
-    // four (generic competition per pixel).
+    // ctype = A | B << 3 | (PRIO[A] > PRIO[B]) << 6 | kind << 7 | mix << 9, kind 0: one terrain, 1: two,
+    // 2: three or four (generic competition per pixel); mix: the obstacle classes of the corners differ.
     const NC = G * G;
     const cellF = new Float32Array(NC * 8);
     const cellK = new Float32Array(NC * 5);
@@ -522,7 +534,8 @@ export class TerrainRenderer {
         if (t10 !== A) { B = t10; kind = 1; }
         if (t01 !== A && t01 !== B) { if (B < 0) { B = t01; kind = 1; } else kind = 2; }
         if (t11 !== A && t11 !== B) { if (B < 0) { B = t11; kind = 1; } else kind = 2; }
-        if (kind !== 1) { ctype[q] = A | (kind << 7); continue; }
+        const mix = (uni[q] & 2) === 0 ? 512 : 0; // obstacle classes differ: coverage varies inside the cell
+        if (kind !== 1) { ctype[q] = A | (kind << 7) | mix; continue; }
         const a10 = t10 === A ? 1 : 0, a01 = t01 === A ? 1 : 0, a11 = t11 === A ? 1 : 0;
         const o = q * 5;
         cellK[o] = 1 + BIAS[A] - BIAS[B];
@@ -530,7 +543,7 @@ export class TerrainRenderer {
         cellK[o + 2] = 2 * (a01 - 1);
         cellK[o + 3] = 2 * (1 - a10 - a01 + a11);
         cellK[o + 4] = JW[A] - JW[B];
-        ctype[q] = A | (B << 3) | ((PRIO[A] > PRIO[B] ? 1 : 0) << 6) | (1 << 7);
+        ctype[q] = A | (B << 3) | ((PRIO[A] > PRIO[B] ? 1 : 0) << 6) | (1 << 7) | mix;
       }
     }
     // lattice cell offset of a packed warp entry (see Tables.wq)
@@ -538,12 +551,11 @@ export class TerrainRenderer {
     for (let k = 0; k < 256; k++) QOFF[k] = (k >> 4) * G + (k & 15);
 
     const iw = xb - xa;
-    const img = ctx.createImageData(iw, vh);
+    // the pixel loops write every pixel, so the ImageData of the previous bake of the same size is reused
+    let img = this.groundImg;
+    if (!img || img.width !== iw || img.height !== vh) img = this.groundImg = ctx.createImageData(iw, vh);
     const out = new Int32Array(img.data.buffer);
     const hw = Math.ceil(vw / 2), hh = Math.ceil(vh / 2);
-    let foamA: Uint8ClampedArray | null = null;
-    let foamB: Uint8ClampedArray | null = null;
-    let anyWater = false;
 
     const wx0 = tx0 * T, wy0 = ty0 * T;
     const gxc = gx0 + 0.5, gyc = gy0 + 0.5; // sample relative to tile centres
@@ -569,321 +581,11 @@ export class TerrainRenderer {
         }
       }
     }
-    const third = 1 / 3;
-    for (let py = 0; py < vh; py++) {
-      const wy = wy0 + py;
-      const rowP = (((wy % P) + P) % P) * P;
-      const rowS = (((wy % S) + S) % S) * S;
-      const rowJ = (wy & 63) * 64;
-      const rowM = ((wy >> 2) & 127) * 128;
-      const rowL = ((wy >> 2) & 255) * 256;
-      const prow = Math.floor(py / T) * PW + 1;
-      const wrow = (py >> 2) * qw - qx0;
-      const jb = (8 * Math.floor(wy / P) - gy0 - 1) * G; // lattice row base of this row's period window
-      let o = py * iw;
-      let px = xa;
-      while (px < xb) {
-        const ti = Math.floor(px / T);
-        const segEnd = Math.min(xb, (ti + 1) * T);
-        const pc = (globalThis as any).__gexp === 'allfast' ? (code[(Math.floor(py / T) + 2) * G + ti + 2] + 1) : (globalThis as any).__gexp === 'nofast' ? 0 : pure[prow + ti];
-        let wx = wx0 + px;
-        let cS = ((wx % S) + S) % S;
-        if (pc !== 0) {
-          // ---- fast path: one terrain, no borders: texture, floor tint, large-scale light
-          const c = pc - 1;
-          const t = c & 7;
-          const K = MACRO_K[t];
-          const tb = t * SS + rowS;
-          // floor tint as v' = (v * m >> 8) + a: forest floor multiply, rock blend under mountains
-          const c3 = c * 3;
-          const mr = TM[c3], mg = TM[c3 + 1], mb = TM[c3 + 2], ar = TA[c3], ag = TA[c3 + 1], ab = TA[c3 + 2];
-          if (t === WATER) {
-            anyWater = true;
-            for (; px < segEnd; px++, o++, wx++) {
-              const tv = td[tb + cS];
-              if (++cS === S) cS = 0;
-              const wc = wcol![wrow + (px >> 2)];
-              let r = (wc & 255) + (tv & 255) - 128;
-              let g = ((wc >> 8) & 255) + ((tv >> 8) & 255) - 128;
-              let b = ((wc >> 16) & 255) + ((tv >> 16) & 255) - 128;
-              const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * K) >> 4);
-              r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
-              if ((r | g | b) & ~255) {
-                r = r < 0 ? 0 : r > 255 ? 255 : r;
-                g = g < 0 ? 0 : g > 255 ? 255 : g;
-                b = b < 0 ? 0 : b > 255 ? 255 : b;
-              }
-              out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
-            }
-          } else if (t === LAVA) {
-            for (; px < segEnd; px++, o++, wx++) {
-              const pixOff = rowS + cS;
-              const tv = td[tb + cS];
-              if (++cS === S) cS = 0;
-              let r = tv & 255, g = (tv >> 8) & 255, b = (tv >> 16) & 255;
-              const gl = lavaGlow[pixOff];
-              if (gl !== 0) {
-                // dim the cracks in "cooler" world regions (towards a dull, dark red)
-                const dim = (gl * (255 - lmask[rowL + ((wx >> 2) & 255)])) / 65025;
-                r = (r + (52 - r) * dim) | 0;
-                g = (g + (14 - g) * dim) | 0;
-                b = (b + (6 - b) * dim) | 0;
-              }
-              r = ((r * mr) >> 8) + ar; g = ((g * mg) >> 8) + ag; b = ((b * mb) >> 8) + ab;
-              const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * K) >> 4);
-              r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
-              if ((r | g | b) & ~255) {
-                r = r < 0 ? 0 : r > 255 ? 255 : r;
-                g = g < 0 ? 0 : g > 255 ? 255 : g;
-                b = b < 0 ? 0 : b > 255 ? 255 : b;
-              }
-              out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
-            }
-          } else {
-            for (; px < segEnd; px++, o++, wx++) {
-              const tv = td[tb + cS];
-              if (++cS === S) cS = 0;
-              let r = (((tv & 255) * mr) >> 8) + ar;
-              let g = ((((tv >> 8) & 255) * mg) >> 8) + ag;
-              let b = ((((tv >> 16) & 255) * mb) >> 8) + ab;
-              const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * K) >> 4);
-              r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
-              if ((r | g | b) & ~255) {
-                r = r < 0 ? 0 : r > 255 ? 255 : r;
-                g = g < 0 ? 0 : g > 255 ? 255 : g;
-                b = b < 0 ? 0 : b > 255 ? 255 : b;
-              }
-              out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
-            }
-          }
-          continue;
-        }
-        // ---- full path: warped lookup and border effects
-        let cP = ((wx % P) + P) % P;
-        const qb = jb + 8 * Math.floor(wx / P) - gx0 - 1; // + QOFF[packed warp] = lattice cell
-        for (; px < segEnd; px++, o++, wx++) {
-          const wi = rowP + cP;
-          const q = qb + QOFF[wq[wi]];
-          const pixOff = rowS + cS;
-          if (++cP === P) cP = 0;
-          if (++cS === S) cS = 0;
-          const u = uni[q];
-          if (u === 3) {
-            // interior of one terrain and obstacle class: exactly the fast path's colour
-            const c = code[q];
-            const t = c & 7;
-            const tv = td[t * SS + pixOff];
-            let r: number, g: number, b: number;
-            if (t === WATER) {
-              anyWater = true;
-              const wc = wcol![wrow + (px >> 2)];
-              r = (wc & 255) + (tv & 255) - 128;
-              g = ((wc >> 8) & 255) + ((tv >> 8) & 255) - 128;
-              b = ((wc >> 16) & 255) + ((tv >> 16) & 255) - 128;
-            } else {
-              r = tv & 255; g = (tv >> 8) & 255; b = (tv >> 16) & 255;
-              if (t === LAVA) {
-                const gl = lavaGlow[pixOff];
-                if (gl !== 0) {
-                  const dim = (gl * (255 - lmask[rowL + ((wx >> 2) & 255)])) / 65025;
-                  r = (r + (52 - r) * dim) | 0;
-                  g = (g + (14 - g) * dim) | 0;
-                  b = (b + (6 - b) * dim) | 0;
-                }
-              }
-              const c3 = c * 3;
-              r = ((r * TM[c3]) >> 8) + TA[c3];
-              g = ((g * TM[c3 + 1]) >> 8) + TA[c3 + 1];
-              b = ((b * TM[c3 + 2]) >> 8) + TA[c3 + 2];
-            }
-            const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * MACRO_K[t]) >> 4);
-            r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
-            if ((r | g | b) & ~255) {
-              r = r < 0 ? 0 : r > 255 ? 255 : r;
-              g = g < 0 ? 0 : g > 255 ? 255 : g;
-              b = b < 0 ? 0 : b > 255 ? 255 : b;
-            }
-            out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
-            continue;
-          }
-          const sx = wsx[wi], sy = wsy[wi];
-          const sxy = sx * sy;
-          const cf = q * 8;
-          const fw = cellF[cf] + cellF[cf + 1] * sx + cellF[cf + 2] * sy + cellF[cf + 3] * sxy; // forest coverage
-          const mwt = cellF[cf + 4] + cellF[cf + 5] * sx + cellF[cf + 6] * sy + cellF[cf + 7] * sxy; // mountain
-          const ct = ctype[q];
-          let show = ct & 7, other = -1;
-          let s = 9; // >0: inside the higher-priority terrain by ~s tiles; <0: inside the lower one; 9: interior
-          const kind = ct >> 7;
-          if (kind === 1) {
-            // two terrains: weight margin from the cell polynomial plus the fringe jitter
-            const ck = q * 5;
-            const d = cellK[ck] + cellK[ck + 1] * sx + cellK[ck + 2] * sy + cellK[ck + 3] * sxy + cellK[ck + 4] * (jit[rowJ + (wx & 63)] - 0.5);
-            const B = (ct >> 3) & 7;
-            if (d < 0) { other = show; show = B; } else other = B;
-            s = (ct & 64) !== 0 ? d * third : -d * third;
-          } else if (kind === 2) {
-            // three or four terrains: total weight per distinct terrain (duplicates folded into their first
-            // corner); the winner is painted, the margin to the runner-up gives the border distance
-            const w00 = (1 - sx) * (1 - sy), w10 = sx * (1 - sy), w01 = (1 - sx) * sy, w11 = sxy;
-            const t00 = code[q] & 7, t10 = code[q + 1] & 7, t01 = code[q + G] & 7, t11 = code[q + G + 1] & 7;
-            const jj = jit[rowJ + (wx & 63)] - 0.5;
-            const d10 = t10 === t00, d01 = t01 === t00 || t01 === t10, d11 = t11 === t00 || t11 === t10 || t11 === t01;
-            let b1 = t00;
-            let v1 = w00 + (d10 ? w10 : 0) + (t01 === t00 ? w01 : 0) + (t11 === t00 ? w11 : 0) + BIAS[t00] + jj * JW[t00];
-            let b2 = -1, v2 = -9;
-            if (!d10) {
-              const v = w10 + (t01 === t10 ? w01 : 0) + (t11 === t10 ? w11 : 0) + BIAS[t10] + jj * JW[t10];
-              if (v > v1) { b2 = b1; v2 = v1; b1 = t10; v1 = v; } else { b2 = t10; v2 = v; }
-            }
-            if (!d01) {
-              const v = w01 + (t11 === t01 ? w11 : 0) + BIAS[t01] + jj * JW[t01];
-              if (v > v1) { b2 = b1; v2 = v1; b1 = t01; v1 = v; } else if (v > v2) { b2 = t01; v2 = v; }
-            }
-            if (!d11) {
-              const v = w11 + BIAS[t11] + jj * JW[t11];
-              if (v > v1) { b2 = b1; v2 = v1; b1 = t11; v1 = v; } else if (v > v2) { b2 = t11; v2 = v; }
-            }
-            show = b1;
-            if (b2 >= 0) {
-              other = b2;
-              const d = (v1 - v2) * third;
-              s = PRIO[b1] > PRIO[b2] ? d : -d;
-            }
-          }
-
-          const tv = td[show * SS + pixOff];
-          let r = tv & 255, g = (tv >> 8) & 255, b = (tv >> 16) & 255;
-          if (show === LAVA) {
-            const gl = lavaGlow[pixOff];
-            if (gl !== 0) {
-              // dim the cracks in "cooler" world regions (towards a dull, dark red)
-              const dim = (gl * (255 - lmask[rowL + ((wx >> 2) & 255)])) / 65025;
-              r += (52 - r) * dim;
-              g += (14 - g) * dim;
-              b += (6 - b) * dim;
-            }
-          }
-
-          if (show === WATER) {
-            anyWater = true;
-            const wc = wcol![wrow + (px >> 2)];
-            r = (wc & 255) + r - 128;
-            g = ((wc >> 8) & 255) + g - 128;
-            b = ((wc >> 16) & 255) + b - 128;
-            if (s < 0) {
-              const ds = -s;
-              const k1 = 1 - ds * 3;
-              if (k1 > 0) {
-                const w1 = k1 * k1 * 0.72;
-                r += (92 - r) * w1;
-                g += (198 - g) * w1;
-                b += (208 - b) * w1;
-              }
-              if (ds < 0.045) {
-                const w2 = (1 - ds / 0.045) * 0.82;
-                r += (236 - r) * w2;
-                g += (248 - g) * w2;
-                b += (255 - b) * w2;
-              }
-              if (ds < 0.16 && px >= 0 && px < vw && !map.roads[((wy * invT) | 0) * mw + ((wx * invT) | 0)]) {
-                if (!foamA) {
-                  foamA = new Uint8ClampedArray(hw * hh * 4);
-                  foamB = new Uint8ClampedArray(hw * hh * 4);
-                }
-                const hi = ((py >> 1) * hw + (px >> 1)) * 4;
-                const a1 = ds < 0.025 ? 0 : 1 - Math.abs(ds - 0.06) / 0.035;
-                const a2 = 1 - Math.abs(ds - 0.115) / 0.035;
-                if (a1 > 0) {
-                  const v = a1 * 210;
-                  foamA[hi] = 240; foamA[hi + 1] = 250; foamA[hi + 2] = 255;
-                  if (v > foamA[hi + 3]) foamA[hi + 3] = v;
-                }
-                if (a2 > 0) {
-                  const v = a2 * 150;
-                  foamB![hi] = 240; foamB![hi + 1] = 250; foamB![hi + 2] = 255;
-                  if (v > foamB![hi + 3]) foamB![hi + 3] = v;
-                }
-              }
-            }
-          } else if (s !== 9) {
-            if (other === WATER) {
-              // wet bank where land meets water
-              if (s < 0.2) {
-                const bk = BANK[show];
-                const k = 1 - s * 5;
-                const w = Math.sqrt(k) * 0.85;
-                r += (bk[0] - r) * w;
-                g += (bk[1] - g) * w;
-                b += (bk[2] - b) * w;
-                if (s < 0.04) {
-                  const f = 0.78 + 5.5 * s;
-                  r *= f; g *= f; b *= f;
-                }
-              }
-            } else if (other === LAVA) {
-              // scorched ground next to lava, with an ember glow at the very edge
-              if (s < 0.14) {
-                const k = 1 - s / 0.14;
-                const w = k * k * 0.75;
-                r += (40 - r) * w;
-                g += (26 - g) * w;
-                b += (20 - b) * w;
-                if (s < 0.03) { const e = 1 - s / 0.03; r += 80 * e; g += 22 * e; }
-              }
-            } else if (s > 0) {
-              // higher terrain: darker painted rim along its edge
-              if (s < 0.07) {
-                const k = 1 - s / 0.07;
-                const f = 1 - 0.3 * k * k;
-                r *= f; g *= f; b *= f;
-              }
-            } else if (s > -0.15) {
-              // lower terrain: soft contact shadow under the higher one
-              const k = 1 + s / 0.15;
-              const f = 1 - 0.26 * k * k;
-              r *= f; g *= f; b *= f;
-            }
-            if (show === LAVA && s < 0 && s > -0.1 && other !== WATER) {
-              // cooled crust where lava touches land
-              const k = (1 + s / 0.1) * 0.55;
-              r = r * (1 - k) + 30 * k;
-              g = g * (1 - k) + 24 * k;
-              b = b * (1 - k) + 22 * k;
-            }
-          }
-
-          if (show !== WATER) {
-            if (fw > 0.15) {
-              // forest floor: darker, tinted per terrain
-              const f = fw >= 0.85 ? 1 : (fw - 0.15) / 0.7;
-              const ft = FOREST_TINT[show];
-              r *= 1 - (1 - ft[0]) * f;
-              g *= 1 - (1 - ft[1]) * f;
-              b *= 1 - (1 - ft[2]) * f;
-            } else if (mwt > 0.15) {
-              const f = (mwt >= 0.85 ? 1 : (mwt - 0.15) / 0.7) * 0.6;
-              const rc = ROCK_TINT[show];
-              r += (rc[0] - r) * f;
-              g += (rc[1] - g) * f;
-              b += (rc[2] - b) * f;
-            }
-          }
-
-          const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * MACRO_K[show]) >> 4);
-          r = (r * f) >> 8;
-          g = (g * f) >> 8;
-          b = (b * f) >> 8;
-          if ((r | g | b) & ~255) {
-            r = r < 0 ? 0 : r > 255 ? 255 : r;
-            g = g < 0 ? 0 : g > 255 ? 255 : g;
-            b = b < 0 ? 0 : b > 255 ? 255 : b;
-          }
-          out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
-        }
-      }
-    }
-    if ((globalThis as any).__gexp !== 'noput') ctx.putImageData(img, SIDE + xa, this.top);
+    const job = new GroundRows(T, P, S, G, PW, gx0, gy0, wx0, wy0, xa, xb, vw, iw, hw, hh, qw, qx0, out, td, lavaGlow, lmask,
+      macro, jit, wq, wsx, wsy, code, uni, pure, cellF, cellK, ctype, QOFF, wcol, map.roads, mw);
+    for (let py = 0; py < vh; py++) job.row(py);
+    const foamA = job.foamA, foamB = job.foamB, anyWater = job.anyWater;
+    ctx.putImageData(img, SIDE + xa, this.top);
 
     if (!anyWater) return null;
     const fx: WaterFx = { foamA: null, foamB: null, rectsA: [], rectsB: [], glints: [] };
@@ -1014,6 +716,357 @@ export class TerrainRenderer {
       const s = boulderSprite(mountainStyleFor(ter), h & 7, T);
       out.push({ s, x: bx + T * 0.5, y: by + T * 0.8, shadow: T * 0.34, row: ty });
     }
+  }
+}
+
+/**
+ * Per-row worker of TerrainRenderer.paintGround(). The pixel loops live in a method that is called once per
+ * row (instead of loops nested inside one long function), so the engine optimises them as a whole: inner
+ * loops of a function that runs only once per chunk were on-stack-replaced and deoptimised on every exit.
+ */
+class GroundRows {
+  foamA: Uint8ClampedArray | null = null;
+  foamB: Uint8ClampedArray | null = null;
+  anyWater = false;
+
+  constructor(
+    readonly T: number, readonly P: number, readonly S: number, readonly G: number, readonly PW: number,
+    readonly gx0: number, readonly gy0: number, readonly wx0: number, readonly wy0: number,
+    readonly xa: number, readonly xb: number, readonly vw: number, readonly iw: number,
+    readonly hw: number, readonly hh: number, readonly qw: number, readonly qx0: number,
+    readonly out: Int32Array, readonly td: Int32Array, readonly lavaGlow: Uint8Array, readonly lmask: Uint8Array,
+    readonly macro: Int16Array, readonly jit: Float32Array,
+    readonly wq: Uint8Array, readonly wsx: Float32Array, readonly wsy: Float32Array,
+    readonly code: Uint8Array, readonly uni: Uint8Array, readonly pure: Int16Array,
+    readonly cellF: Float32Array, readonly cellK: Float32Array, readonly ctype: Uint16Array, readonly QOFF: Int32Array,
+    readonly wcol: Int32Array | null, readonly roads: Uint8Array, readonly mw: number,
+  ) {}
+
+  row(py: number): void {
+    const { T, P, S, G, PW, gx0, gy0, wx0, wy0, xa, xb, vw, iw, hw, hh, qw, qx0, out, td, lavaGlow, lmask, macro, jit } = this;
+    const { wq, wsx, wsy, code, uni, pure, cellF, cellK, ctype, QOFF, wcol, roads, mw } = this;
+    const SS = S * S;
+    const invT = 1 / T;
+    const third = 1 / 3;
+    let foamA = this.foamA, foamB = this.foamB;
+    let anyWater = false;
+    const wy = wy0 + py;
+    const rowP = (((wy % P) + P) % P) * P;
+    const rowS = (((wy % S) + S) % S) * S;
+    const rowJ = (wy & 63) * 64;
+    const rowM = ((wy >> 2) & 127) * 128;
+    const rowL = ((wy >> 2) & 255) * 256;
+    const prow = Math.floor(py / T) * PW + 1;
+    const wrow = (py >> 2) * qw - qx0;
+    const jb = (8 * Math.floor(wy / P) - gy0 - 1) * G; // lattice row base of this row's period window
+    let o = py * iw;
+    let px = xa;
+    while (px < xb) {
+      const ti = Math.floor(px / T);
+      const segEnd = Math.min(xb, (ti + 1) * T);
+      const pc = pure[prow + ti];
+      let wx = wx0 + px;
+      let cS = ((wx % S) + S) % S;
+      if (pc !== 0) {
+        // ---- fast path: one terrain, no borders: texture, floor tint, large-scale light
+        const c = pc - 1;
+        const t = c & 7;
+        const K = MACRO_K[t];
+        const tb = t * SS + rowS;
+        // floor tint as v' = (v * m >> 8) + a: forest floor multiply, rock blend under mountains
+        const c3 = c * 3;
+        const mr = TM[c3], mg = TM[c3 + 1], mb = TM[c3 + 2], ar = TA[c3], ag = TA[c3 + 1], ab = TA[c3 + 2];
+        if (t === WATER) {
+          anyWater = true;
+          for (; px < segEnd; px++, o++, wx++) {
+            const tv = td[tb + cS];
+            if (++cS === S) cS = 0;
+            const wc = wcol![wrow + (px >> 2)];
+            let r = (wc & 255) + (tv & 255) - 128;
+            let g = ((wc >> 8) & 255) + ((tv >> 8) & 255) - 128;
+            let b = ((wc >> 16) & 255) + ((tv >> 16) & 255) - 128;
+            const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * K) >> 4);
+            r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
+            if ((r | g | b) & ~255) {
+              r = r < 0 ? 0 : r > 255 ? 255 : r;
+              g = g < 0 ? 0 : g > 255 ? 255 : g;
+              b = b < 0 ? 0 : b > 255 ? 255 : b;
+            }
+            out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
+          }
+        } else if (t === LAVA) {
+          for (; px < segEnd; px++, o++, wx++) {
+            const pixOff = rowS + cS;
+            const tv = td[tb + cS];
+            if (++cS === S) cS = 0;
+            let r = tv & 255, g = (tv >> 8) & 255, b = (tv >> 16) & 255;
+            const gl = lavaGlow[pixOff];
+            if (gl !== 0) {
+              // dim the cracks in "cooler" world regions (towards a dull, dark red)
+              const dim = (gl * (255 - lmask[rowL + ((wx >> 2) & 255)])) / 65025;
+              r = (r + (52 - r) * dim) | 0;
+              g = (g + (14 - g) * dim) | 0;
+              b = (b + (6 - b) * dim) | 0;
+            }
+            r = ((r * mr) >> 8) + ar; g = ((g * mg) >> 8) + ag; b = ((b * mb) >> 8) + ab;
+            const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * K) >> 4);
+            r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
+            if ((r | g | b) & ~255) {
+              r = r < 0 ? 0 : r > 255 ? 255 : r;
+              g = g < 0 ? 0 : g > 255 ? 255 : g;
+              b = b < 0 ? 0 : b > 255 ? 255 : b;
+            }
+            out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
+          }
+        } else {
+          for (; px < segEnd; px++, o++, wx++) {
+            const tv = td[tb + cS];
+            if (++cS === S) cS = 0;
+            let r = (((tv & 255) * mr) >> 8) + ar;
+            let g = ((((tv >> 8) & 255) * mg) >> 8) + ag;
+            let b = ((((tv >> 16) & 255) * mb) >> 8) + ab;
+            const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * K) >> 4);
+            r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
+            if ((r | g | b) & ~255) {
+              r = r < 0 ? 0 : r > 255 ? 255 : r;
+              g = g < 0 ? 0 : g > 255 ? 255 : g;
+              b = b < 0 ? 0 : b > 255 ? 255 : b;
+            }
+            out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
+          }
+        }
+        continue;
+      }
+      // ---- full path: warped lookup and border effects
+      let cP = ((wx % P) + P) % P;
+      const qb = jb + 8 * Math.floor(wx / P) - gx0 - 1; // + QOFF[packed warp] = lattice cell
+      for (; px < segEnd; px++, o++, wx++) {
+        const wi = rowP + cP;
+        const q = qb + QOFF[wq[wi]];
+        const pixOff = rowS + cS;
+        if (++cP === P) cP = 0;
+        if (++cS === S) cS = 0;
+        const u = uni[q];
+        if (u === 3) {
+          // interior of one terrain and obstacle class: exactly the fast path's colour
+          const c = code[q];
+          const t = c & 7;
+          const tv = td[t * SS + pixOff];
+          let r: number, g: number, b: number;
+          if (t === WATER) {
+            anyWater = true;
+            const wc = wcol![wrow + (px >> 2)];
+            r = (wc & 255) + (tv & 255) - 128;
+            g = ((wc >> 8) & 255) + ((tv >> 8) & 255) - 128;
+            b = ((wc >> 16) & 255) + ((tv >> 16) & 255) - 128;
+          } else {
+            r = tv & 255; g = (tv >> 8) & 255; b = (tv >> 16) & 255;
+            if (t === LAVA) {
+              const gl = lavaGlow[pixOff];
+              if (gl !== 0) {
+                const dim = (gl * (255 - lmask[rowL + ((wx >> 2) & 255)])) / 65025;
+                r = (r + (52 - r) * dim) | 0;
+                g = (g + (14 - g) * dim) | 0;
+                b = (b + (6 - b) * dim) | 0;
+              }
+            }
+            const c3 = c * 3;
+            r = ((r * TM[c3]) >> 8) + TA[c3];
+            g = ((g * TM[c3 + 1]) >> 8) + TA[c3 + 1];
+            b = ((b * TM[c3 + 2]) >> 8) + TA[c3 + 2];
+          }
+          const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * MACRO_K[t]) >> 4);
+          r = (r * f) >> 8; g = (g * f) >> 8; b = (b * f) >> 8;
+          if ((r | g | b) & ~255) {
+            r = r < 0 ? 0 : r > 255 ? 255 : r;
+            g = g < 0 ? 0 : g > 255 ? 255 : g;
+            b = b < 0 ? 0 : b > 255 ? 255 : b;
+          }
+          out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
+          continue;
+        }
+        const sx = wsx[wi], sy = wsy[wi];
+        const sxy = sx * sy;
+        const cf = q * 8;
+        const ct = ctype[q];
+        let fw = cellF[cf], mwt = cellF[cf + 4]; // forest / mountain coverage
+        if ((ct & 512) !== 0) {
+          fw += cellF[cf + 1] * sx + cellF[cf + 2] * sy + cellF[cf + 3] * sxy;
+          mwt += cellF[cf + 5] * sx + cellF[cf + 6] * sy + cellF[cf + 7] * sxy;
+        }
+        let show = ct & 7, other = -1;
+        let s = 9; // >0: inside the higher-priority terrain by ~s tiles; <0: inside the lower one; 9: interior
+        const kind = (ct >> 7) & 3;
+        if (kind === 1) {
+          // two terrains: weight margin from the cell polynomial plus the fringe jitter
+          const ck = q * 5;
+          const d = cellK[ck] + cellK[ck + 1] * sx + cellK[ck + 2] * sy + cellK[ck + 3] * sxy + cellK[ck + 4] * (jit[rowJ + (wx & 63)] - 0.5);
+          const B = (ct >> 3) & 7;
+          if (d < 0) { other = show; show = B; } else other = B;
+          s = (ct & 64) !== 0 ? d * third : -d * third;
+        } else if (kind === 2) {
+          // three or four terrains: total weight per distinct terrain (duplicates folded into their first
+          // corner); the winner is painted, the margin to the runner-up gives the border distance
+          const w00 = (1 - sx) * (1 - sy), w10 = sx * (1 - sy), w01 = (1 - sx) * sy, w11 = sxy;
+          const t00 = code[q] & 7, t10 = code[q + 1] & 7, t01 = code[q + G] & 7, t11 = code[q + G + 1] & 7;
+          const jj = jit[rowJ + (wx & 63)] - 0.5;
+          const d10 = t10 === t00, d01 = t01 === t00 || t01 === t10, d11 = t11 === t00 || t11 === t10 || t11 === t01;
+          let b1 = t00;
+          let v1 = w00 + (d10 ? w10 : 0) + (t01 === t00 ? w01 : 0) + (t11 === t00 ? w11 : 0) + BIAS[t00] + jj * JW[t00];
+          let b2 = -1, v2 = -9;
+          if (!d10) {
+            const v = w10 + (t01 === t10 ? w01 : 0) + (t11 === t10 ? w11 : 0) + BIAS[t10] + jj * JW[t10];
+            if (v > v1) { b2 = b1; v2 = v1; b1 = t10; v1 = v; } else { b2 = t10; v2 = v; }
+          }
+          if (!d01) {
+            const v = w01 + (t11 === t01 ? w11 : 0) + BIAS[t01] + jj * JW[t01];
+            if (v > v1) { b2 = b1; v2 = v1; b1 = t01; v1 = v; } else if (v > v2) { b2 = t01; v2 = v; }
+          }
+          if (!d11) {
+            const v = w11 + BIAS[t11] + jj * JW[t11];
+            if (v > v1) { b2 = b1; v2 = v1; b1 = t11; v1 = v; } else if (v > v2) { b2 = t11; v2 = v; }
+          }
+          show = b1;
+          if (b2 >= 0) {
+            other = b2;
+            const d = (v1 - v2) * third;
+            s = PRIO[b1] > PRIO[b2] ? d : -d;
+          }
+        }
+
+        const tv = td[show * SS + pixOff];
+        let r = tv & 255, g = (tv >> 8) & 255, b = (tv >> 16) & 255;
+        if (show === LAVA) {
+          const gl = lavaGlow[pixOff];
+          if (gl !== 0) {
+            // dim the cracks in "cooler" world regions (towards a dull, dark red)
+            const dim = (gl * (255 - lmask[rowL + ((wx >> 2) & 255)])) / 65025;
+            r += (52 - r) * dim;
+            g += (14 - g) * dim;
+            b += (6 - b) * dim;
+          }
+        }
+
+        if (show === WATER) {
+          anyWater = true;
+          const wc = wcol![wrow + (px >> 2)];
+          r = (wc & 255) + r - 128;
+          g = ((wc >> 8) & 255) + g - 128;
+          b = ((wc >> 16) & 255) + b - 128;
+          if (s < 0) {
+            const ds = -s;
+            const k1 = 1 - ds * 3;
+            if (k1 > 0) {
+              const w1 = k1 * k1 * 0.72;
+              r += (92 - r) * w1;
+              g += (198 - g) * w1;
+              b += (208 - b) * w1;
+            }
+            if (ds < 0.045) {
+              const w2 = (1 - ds / 0.045) * 0.82;
+              r += (236 - r) * w2;
+              g += (248 - g) * w2;
+              b += (255 - b) * w2;
+            }
+            if (ds < 0.16 && px >= 0 && px < vw && !roads[((wy * invT) | 0) * mw + ((wx * invT) | 0)]) {
+              if (!foamA) {
+                foamA = new Uint8ClampedArray(hw * hh * 4);
+                foamB = new Uint8ClampedArray(hw * hh * 4);
+              }
+              const hi = ((py >> 1) * hw + (px >> 1)) * 4;
+              const a1 = ds < 0.025 ? 0 : 1 - Math.abs(ds - 0.06) / 0.035;
+              const a2 = 1 - Math.abs(ds - 0.115) / 0.035;
+              if (a1 > 0) {
+                const v = a1 * 210;
+                foamA[hi] = 240; foamA[hi + 1] = 250; foamA[hi + 2] = 255;
+                if (v > foamA[hi + 3]) foamA[hi + 3] = v;
+              }
+              if (a2 > 0) {
+                const v = a2 * 150;
+                foamB![hi] = 240; foamB![hi + 1] = 250; foamB![hi + 2] = 255;
+                if (v > foamB![hi + 3]) foamB![hi + 3] = v;
+              }
+            }
+          }
+        } else if (s !== 9) {
+          if (other === WATER) {
+            // wet bank where land meets water
+            if (s < 0.2) {
+              const k = 1 - s * 5;
+              const w = Math.sqrt(k) * 0.85;
+              const bk = show * 3;
+              r += (BKC[bk] - r) * w;
+              g += (BKC[bk + 1] - g) * w;
+              b += (BKC[bk + 2] - b) * w;
+              if (s < 0.04) {
+                const f = 0.78 + 5.5 * s;
+                r *= f; g *= f; b *= f;
+              }
+            }
+          } else if (other === LAVA) {
+            // scorched ground next to lava, with an ember glow at the very edge
+            if (s < 0.14) {
+              const k = 1 - s / 0.14;
+              const w = k * k * 0.75;
+              r += (40 - r) * w;
+              g += (26 - g) * w;
+              b += (20 - b) * w;
+              if (s < 0.03) { const e = 1 - s / 0.03; r += 80 * e; g += 22 * e; }
+            }
+          } else if (s > 0) {
+            // higher terrain: darker painted rim along its edge
+            if (s < 0.07) {
+              const k = 1 - s / 0.07;
+              const f = 1 - 0.3 * k * k;
+              r *= f; g *= f; b *= f;
+            }
+          } else if (s > -0.15) {
+            // lower terrain: soft contact shadow under the higher one
+            const k = 1 + s / 0.15;
+            const f = 1 - 0.26 * k * k;
+            r *= f; g *= f; b *= f;
+          }
+          if (show === LAVA && s < 0 && s > -0.1 && other !== WATER) {
+            // cooled crust where lava touches land
+            const k = (1 + s / 0.1) * 0.55;
+            r = r * (1 - k) + 30 * k;
+            g = g * (1 - k) + 24 * k;
+            b = b * (1 - k) + 22 * k;
+          }
+        }
+
+        if (show !== WATER) {
+          if (fw > 0.15) {
+            // forest floor: darker, tinted per terrain
+            const f = fw >= 0.85 ? 1 : (fw - 0.15) * (1 / 0.7);
+            const k = show * 3;
+            r *= 1 - FTI[k] * f;
+            g *= 1 - FTI[k + 1] * f;
+            b *= 1 - FTI[k + 2] * f;
+          } else if (mwt > 0.15) {
+            const f = (mwt >= 0.85 ? 1 : (mwt - 0.15) * (1 / 0.7)) * 0.6;
+            const k = show * 3;
+            r += (RTC[k] - r) * f;
+            g += (RTC[k + 1] - g) * f;
+            b += (RTC[k + 2] - b) * f;
+          }
+        }
+
+        const f = 256 + ((macro[rowM + ((wx >> 2) & 127)] * MACRO_K[show]) >> 4);
+        r = (r * f) >> 8;
+        g = (g * f) >> 8;
+        b = (b * f) >> 8;
+        if ((r | g | b) & ~255) {
+          r = r < 0 ? 0 : r > 255 ? 255 : r;
+          g = g < 0 ? 0 : g > 255 ? 255 : g;
+          b = b < 0 ? 0 : b > 255 ? 255 : b;
+        }
+        out[o] = (255 << 24) | (b << 16) | (g << 8) | r;
+      }
+    }
+    this.foamA = foamA;
+    this.foamB = foamB;
+    if (anyWater) this.anyWater = true;
   }
 }
 

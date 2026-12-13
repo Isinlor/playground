@@ -22,7 +22,7 @@
 import type { IncomingMessage } from 'node:http';
 import type { RawData, WebSocket } from 'ws';
 import type { C2S, C2SType, S2C } from '../shared/protocol';
-import { MAX_MESSAGE_BYTES } from '../shared/protocol';
+import { MAX_MESSAGE_BYTES, NO_REALM_TEXT } from '../shared/protocol';
 import { FACTION_IDS, type FactionId } from '../shared/types';
 import type { Account, Hub } from './types';
 import type { CoreContext } from './context';
@@ -57,8 +57,7 @@ const LOGIN_FAILURE_WINDOW_MS = 15 * 60_000;
 export const LOGIN_LOCK_TEXT = 'Too many failed logins from your address. Please try again in a few minutes.';
 /** A socket that has not logged in after this long is closed (the client reconnects on its own). */
 export const AUTH_TIMEOUT_MS = 10 * 60_000;
-/** Told at login to a player who holds no town and leads no hero (lost everything, or a retired dormant realm). */
-export const NO_REALM_TEXT = 'You hold no town and lead no hero. Open the Menu (top right) and choose Begin anew to raise your banner over a free start site.';
+export { NO_REALM_TEXT };
 
 export function isLoopback(addr: string): boolean {
   return addr === '::1' || addr.startsWith('127.') || addr.startsWith('::ffff:127.');
