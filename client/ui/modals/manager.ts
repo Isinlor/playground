@@ -35,6 +35,7 @@ export interface ModalSpec {
   alive?: () => boolean;
   /** Builds the dialog body. Called on open, on relevant store changes and on window resize. */
   render(body: HTMLElement, modal: Modal): void;
+  /** Runs once when the dialog closes, or when opening the same key again replaces this spec. */
   onClose?(): void;
   /** Esc, the close button and backdrop clicks close it (default true). */
   dismissible?: boolean;
@@ -288,6 +289,13 @@ export class ModalManager {
         if (any) this.queueFlush();
       });
     }
+    // the session ended (the account was opened in another window, or the session expired): the login form
+    // takes over the screen, and no dialog of the old session may stay on top of it
+    store.on('auth', (p: { ok: boolean }) => {
+      if (p?.ok) return;
+      this.closeInfo();
+      this.closeAll();
+    });
     store.on('battle', (p: { state: { id: string; status: string } }) => {
       const id = p?.state?.id ?? null;
       if (id && id !== this.battleId && p.state.status === 'active') {
@@ -306,7 +314,16 @@ export class ModalManager {
     this.closeInfo();
     const existing = this.find(spec.key);
     if (existing) {
+      // the replaced spec is done with: let it release what it holds (listeners, timers, promises)
+      const old = existing.spec;
       existing.spec = spec;
+      if (old !== spec && old.onClose && old.onClose !== spec.onClose) {
+        try {
+          old.onClose();
+        } catch (e) {
+          console.error('[modals] onClose failed', e);
+        }
+      }
       this.root.appendChild(existing.layer); // bring to front
       this.stack.splice(this.stack.indexOf(existing), 1);
       this.stack.push(existing);

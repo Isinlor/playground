@@ -792,6 +792,8 @@ label { cursor: pointer; }
 }
 /* While the connection banner is up, the notification column starts below it instead of beside it. */
 #app:has(> #reconnect-banner) #toast-root { top: calc(var(--top-h) + 58px); }
+/* On the login screen (after a kick or an expired session) the stack keeps to the corner, clear of the form. */
+#app:has(> #game-root[hidden]) #toast-root { top: 16px; right: 16px; width: min(380px, calc(100vw - 32px)); }
 #reconnect-banner .spinner {
   width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255, 224, 192, 0.3); border-top-color: #ffe0c0;
   animation: aethra-spin 0.9s linear infinite;

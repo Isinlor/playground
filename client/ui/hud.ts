@@ -66,8 +66,10 @@ export function mountHud(store: Store, net: Net, bridge: UIBridge): void {
   void banner;
 
   // ----- events -> toasts + ticker -----
-  // World news that arrives while the battle overlay is up waits until it closes (a toast there would cover
-  // the enemy's top ranks and the result dialog); errors are answers to the player's orders and show at once.
+  // World news (game events) that arrives while the battle overlay is up waits until it closes: a toast there
+  // would cover the enemy's top ranks and the result dialog. Notices and errors show at once: they answer the
+  // player's orders or concern the battle or the session (the switch to auto battle, the kick when the account
+  // is opened in another window).
   const battleRoot = $('battle-root');
   const overlayUp = () => !!battleRoot && !battleRoot.hidden;
   if (battleRoot && typeof MutationObserver !== 'undefined') {
@@ -75,17 +77,21 @@ export function mountHud(store: Store, net: Net, bridge: UIBridge): void {
       if (battleRoot.hidden) toasts.release();
     }).observe(battleRoot, { attributes: true, attributeFilter: ['hidden'] });
   }
-  const announce = (t: ToastSpec, holdInBattle = true) => {
+  const announce = (t: ToastSpec, holdInBattle = false) => {
     if (holdInBattle && overlayUp()) toasts.hold(t);
     else toasts.show(t);
     ticker.push(t.text, t.kind ?? 'info', t.icon ?? null);
   };
   store.on('notice', (p: { text: string; kind: Kind }) => announce({ text: p.text, kind: p.kind ?? 'info' }));
-  store.on('error', (msg: string) => announce({ text: String(msg), kind: 'bad', icon: miscIcon('damage', 22) }, false));
+  store.on('error', (msg: string) => announce({ text: String(msg), kind: 'bad', icon: miscIcon('damage', 22) }));
   store.on('event', (ev: GameEvent) => {
     const t = eventToast(ev, store, bridge);
-    if (t) announce(t);
+    if (t) announce(t, true);
     else ticker.push(ev.text, 'info', null);
+  });
+  // held news belongs to the session that received it: a kick, a logout or an expired session drops it
+  store.on('auth', (p: { ok: boolean }) => {
+    if (!p?.ok) toasts.clearHeld();
   });
   store.on('battle', () => {
     top.closeMenu();
@@ -931,6 +937,11 @@ class Toasts {
     if (this.held.length > 4) this.held.shift();
   }
 
+  /** Forgets the held toasts without showing them. */
+  clearHeld(): void {
+    this.held = [];
+  }
+
   /** Shows the held toasts, oldest first, so the newest ends on top. */
   release(): void {
     const held = this.held;
@@ -1051,14 +1062,27 @@ function eventToast(ev: GameEvent, store: Store, bridge: UIBridge): ToastSpec | 
 class ReconnectBanner {
   private el: HTMLElement | null = null;
   private wasConnected: boolean;
+  /** Logged in: false after the server ended the session (account opened in another window, session expired). */
+  private session = true;
 
   constructor(private store: Store, private bridge: UIBridge) {
     this.wasConnected = store.connected || !!store.me;
     store.on('connection', (c: boolean) => this.update(c));
+    store.on('auth', (p: { ok: boolean }) => {
+      this.session = !!p?.ok;
+      if (!this.session) this.update(store.connected);
+    });
     if (!store.connected && this.wasConnected) this.update(false);
   }
 
   private update(connected: boolean): void {
+    // Without a session there is nothing to restore: the login form shows the connection state itself.
+    if (!this.session) {
+      this.el?.remove();
+      this.el = null;
+      this.wasConnected = connected;
+      return;
+    }
     if (connected) {
       const had = !!this.el;
       this.el?.remove();

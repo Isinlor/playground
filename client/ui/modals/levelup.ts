@@ -6,14 +6,31 @@ import { MAX_SKILLS } from '../../../shared/constants';
 import { SKILLS, SKILL_LEVEL_NAMES, skillDescription } from '../../../shared/data/skills';
 import { HERO_CLASSES } from '../../../shared/data/factions';
 import { skillLevel } from '../../../shared/rules';
+import type { Store } from '../../store';
 import { button, h } from '../dom';
 import { iconEl, skillIcon, statIcon } from '../icons';
 import { ownHero, type ModalContext } from './context';
+import { trackLevelUpPicks, type LevelUpPicks } from './levelup-picks';
 import { portraitImg } from './widgets';
 
 const STAT_LABEL = { attack: 'Attack', defense: 'Defense', power: 'Power', knowledge: 'Knowledge' } as const;
-/** Re-enable the choices if the server neither moved on nor refused within this time (ms). */
-const ANSWER_TIMEOUT = 5000;
+
+/**
+ * Picks on their way to the server (see levelup-picks.ts), one tracker per store, made when the first dialog
+ * opens. It lives outside the dialog, so closing and reopening the dialog, or opening it for another hero,
+ * neither offers a choice again while its pick is on the way nor leaves listeners behind.
+ */
+const trackers = new WeakMap<Store, LevelUpPicks>();
+
+function picksOf(ctx: ModalContext): LevelUpPicks {
+  let picks = trackers.get(ctx.store);
+  if (!picks) {
+    picks = trackLevelUpPicks(ctx.store, (id) => ownHero(ctx, id)?.levelUps?.[0]?.level ?? null,
+      () => ctx.modals.find('levelup')?.render(true));
+    trackers.set(ctx.store, picks);
+  }
+  return picks;
+}
 
 /**
  * Why an offered option can no longer be taken (earlier choices of the same batch maxed it or filled the
@@ -28,18 +45,7 @@ function obsoleteReason(hero: Pick<Hero, 'skills'>, id: SkillId): string | null 
 export function openLevelUpDialog(ctx: ModalContext, heroId: string): void {
   const h0 = ownHero(ctx, heroId);
   if (!h0 || !h0.levelUps?.length) return;
-  /** Level of the choice already answered (buttons stay disabled until the server moves on or refuses). */
-  let answered: number | null = null;
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  const unanswer = () => {
-    if (timer) clearTimeout(timer);
-    timer = null;
-    if (answered === null) return;
-    answered = null;
-    ctx.modals.find('levelup')?.render(true);
-  };
-  // a refused choice (store 'error' -> toast) must not leave the dialog waiting forever
-  const offError = ctx.store.on('error', unanswer);
+  const picks = picksOf(ctx);
   ctx.modals.open({
     key: 'levelup',
     id: 'levelup-dialog',
@@ -50,29 +56,19 @@ export function openLevelUpDialog(ctx: ModalContext, heroId: string): void {
     alive: () => (ownHero(ctx, heroId)?.levelUps?.length ?? 0) > 0,
     signature: () => {
       const hero = ownHero(ctx, heroId);
-      return JSON.stringify([hero?.levelUps, hero?.skills, answered]);
+      return JSON.stringify([hero?.levelUps, hero?.skills, picks.pending(heroId)]);
     },
     focus: '#levelup-choice-0:not([disabled]), #levelup-choice-1:not([disabled]), #levelup-continue',
-    onClose: () => {
-      offError();
-      if (timer) clearTimeout(timer);
-    },
     render: (body) => {
       const hero = ownHero(ctx, heroId);
       const choice = hero?.levelUps?.[0];
       if (!hero || !choice) return;
-      if (answered !== null && answered !== choice.level) {
-        answered = null;
-        if (timer) clearTimeout(timer);
-        timer = null;
-      }
-      const busy = answered === choice.level;
+      // the choices stay disabled while a pick for this level is on its way
+      const busy = picks.pending(heroId) === choice.level;
       const pick = (skill: SkillId | null) => {
-        if (answered === choice.level) return;
-        answered = choice.level;
+        if (picks.pending(heroId) === choice.level) return;
+        picks.sent(heroId, choice.level);
         ctx.net.send({ t: 'levelUp', heroId, skill });
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(unanswer, ANSWER_TIMEOUT);
         ctx.modals.find('levelup')?.render(true);
       };
       // options made obsolete by earlier choices of the same batch cannot be taken any more

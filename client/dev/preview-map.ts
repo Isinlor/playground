@@ -451,10 +451,11 @@ async function groundBenchSection(): Promise<void> {
       const tx0 = cx * CHUNK_TILES, ty0 = cy * CHUNK_TILES;
       const vw = Math.min(CHUNK_TILES, m.width - tx0) * T, vh = Math.min(CHUNK_TILES, m.height - ty0) * T;
       const xa = tx0 > 0 ? -2 : 0, xb = vw + (tx0 + CHUNK_TILES < m.width ? 2 : 0);
+      const mb = ty0 + CHUNK_TILES < m.height ? 2 : 0; // bottom margin rows, as in TerrainRenderer.bake()
       let b = 1e9;
       for (let r = 0; r < runs; r++) {
         const t0 = performance.now();
-        tr.paintGround(ctx, tx0, ty0, xa, xb, vw, vh);
+        tr.paintGround(ctx, tx0, ty0, xa, xb, vw, vh, mb);
         b = Math.min(b, performance.now() - t0);
       }
       best.push(b);

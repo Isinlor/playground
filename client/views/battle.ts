@@ -233,6 +233,11 @@ export class BattleView {
       store.on('battleOver', (s: BattleSummary) => this.onBattleOver(s)),
       store.on('error', () => this.clearAwaiting()),
       store.on('init', () => this.onInit()),
+      // the session ended (the account was opened in another window): the login form takes over the screen;
+      // a battle still running shows again after the next login
+      store.on('auth', (p: { ok: boolean }) => {
+        if (!p?.ok && this.visible) this.hide();
+      }),
       // a dropped connection loses any action in flight; the resumed state corrects the board
       store.on('connection', () => this.clearAwaiting()),
     );

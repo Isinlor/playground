@@ -21,6 +21,13 @@
 // scaled or cross-faded chunk edge blends into identical pixels; in the top margin the side margins stay
 // transparent, so overhangs are never drawn twice. Callers that draw `canvas` at (x + ox, y + oy) keep
 // working unchanged; a caller-side seam patch keyed on `ox === 0` is no longer needed (and is skipped).
+// A chunk that has a chunk row below it also has a SIDE px bottom margin: the first ground rows of that
+// row (ground, roads, decor, contact shadows, and the parts of this chunk's sprites that reach below its
+// last row; sprites standing in the row below are left out). The chunk below is drawn later and covers it
+// with opaque ground, so at scale 1 it never shows. When chunks are drawn scaled with smoothing, the first
+// device row of the chunk below mixes in its transparent top-margin row; the bottom margin lies under that
+// row, so ground shows through there instead of the background (without it, a dark line ran along every
+// chunk-row join at devicePixelRatio > 1.5). Chunks in the last chunk row have no bottom margin.
 // drawAnimated() adds pulsing shore foam and twinkling wave glints over visible water.
 import type { DecodedMap } from '../../shared/types';
 import { makeCanvas, type Ctx } from './paint';
@@ -34,10 +41,11 @@ import { spritePixels } from './map/sprite';
 import { decorFor, glintSprite } from './map/decor';
 
 export const CHUNK_TILES = 16;
-/** Side margin (px) of chunk canvases: TerrainChunk.ox = -SIDE (see the file comment). */
+/** Side margin (px) of chunk canvases: TerrainChunk.ox = -SIDE; also the bottom margin (see the file comment). */
 const SIDE = 2;
 
 export interface TerrainChunk {
+  /** Top margin (-oy px), CHUNK_TILES tile rows, then a SIDE px bottom margin unless the chunk is in the last chunk row. */
   canvas: HTMLCanvasElement;
   /** Pixel offset of the canvas origin relative to the chunk's top-left tile corner (<= 0 when the canvas has margins). */
   ox: number;
@@ -370,41 +378,49 @@ export class TerrainRenderer {
     const W = CT * T;
     const TOP = this.top;
     const M = SIDE;
-    const [canvas, ctx] = makeCanvas(W + 2 * M, CT * T + TOP);
     const tx0 = cx * CT, ty0 = cy * CT;
     const map = this.map;
+    // bottom margin rows: the first rows of the chunk row below, if there is one (see the file comment)
+    const B = ty0 + CT < map.height ? SIDE : 0;
+    const [canvas, ctx] = makeCanvas(W + 2 * M, CT * T + TOP + B);
     const vw = Math.max(0, Math.min(CT, map.width - tx0)) * T;
     const vh = Math.max(0, Math.min(CT, map.height - ty0)) * T;
     if (vw > 0 && vh > 0) {
-      // ground columns: the chunk's own plus the side margins that lie inside the map
+      // ground columns: the chunk's own plus the side margins that lie inside the map; ground rows: the
+      // chunk's own plus the bottom margin (B > 0 only for full chunk rows, so it starts at vh = CT * T)
       const xa = tx0 > 0 ? -M : 0;
       const xb = vw + (tx0 + CT < map.width ? M : 0);
+      const gh = vh + B;
       const bd = this.lastBakeBreakdown;
       let tm = performance.now();
-      const fx = this.paintGround(ctx, tx0, ty0, xa, xb, vw, vh);
+      const fx = this.paintGround(ctx, tx0, ty0, xa, xb, vw, vh, B);
       if (fx) this.water.set(cy * 10000 + cx, fx);
       bd.ground = performance.now() - tm;
       tm = performance.now();
       ctx.save();
       ctx.beginPath();
-      ctx.rect(M + xa, TOP, xb - xa, vh);
+      ctx.rect(M + xa, TOP, xb - xa, gh);
       ctx.clip();
       const ox = M - tx0 * T, oy = TOP - ty0 * T; // world px -> canvas px
       // Roads: the 2*SIDE px band around each chunk join is stroked from exactly the tiles that can reach
       // it (the two tile columns at the join), so both neighbours rasterise it identically; the anti-
       // aliasing of a path otherwise depends slightly on which other sub-paths it contains.
       const left = tx0 > 0, right = tx0 + CT < map.width;
-      const roadBand = (x0: number, x1: number, ta: number, tb: number): void => {
+      // band of chunk columns [x0, x1) and ground rows [y0, y1), stroked from tiles [ta, tb) x [ua, ub)
+      const roadBand = (x0: number, x1: number, ta: number, tb: number, y0 = 0, y1 = vh, ua = ty0 - 1, ub = ty0 + CT + 1): void => {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(M + x0, TOP, x1 - x0, vh);
+        ctx.rect(M + x0, TOP + y0, x1 - x0, y1 - y0);
         ctx.clip();
-        drawRoads(ctx, map, ta, ty0 - 1, tb, ty0 + CT + 1, T, ox, oy);
+        drawRoads(ctx, map, ta, ua, tb, ub, T, ox, oy);
         ctx.restore();
       };
       roadBand(left ? M : 0, right ? vw - M : vw, tx0 - 1, tx0 + CT + 1);
       if (left) roadBand(-M, M, tx0 - 1, tx0 + 1);
       if (right) roadBand(vw - M, vw + M, tx0 + CT - 1, tx0 + CT + 1);
+      // the bottom margin gets its own band (from the two tile rows at the join), so the strokes in the
+      // chunk's own rows keep exactly the clip, and therefore the anti-aliasing, they had without it
+      if (B > 0) roadBand(xa, xb, tx0 - 1, tx0 + CT + 1, vh, gh, ty0 + CT - 1, ty0 + CT + 1);
       bd.roads = performance.now() - tm;
       tm = performance.now();
       this.drawDecor(ctx, tx0, ty0, ox, oy);
@@ -423,11 +439,12 @@ export class TerrainRenderer {
       // blended into the massif pixels of its own and farther rows (it stands in front of those), which
       // gives the same picture as interleaving massif rows and sprites row by row. Overhangs reach into
       // the top margin above the chunk's own columns only: the side margins of the top margin stay
-      // empty, so overlapping chunks never draw a semi-transparent pixel twice.
+      // empty, so overlapping chunks never draw a semi-transparent pixel twice. Parts of the last row's
+      // sprites below its base line go into the bottom margin, as the chunk below draws them too.
       ctx.save();
       ctx.beginPath();
       ctx.rect(M, 0, vw, TOP);
-      ctx.rect(M + xa, TOP, xb - xa, vh);
+      ctx.rect(M + xa, TOP, xb - xa, gh);
       ctx.clip();
       for (const p of sprites) {
         if (p.row < ty0) continue;
@@ -443,15 +460,17 @@ export class TerrainRenderer {
   }
 
   /**
-   * Per-pixel ground painting of chunk columns [xa, xb) (the side margins included) and rows [0, vh).
+   * Per-pixel ground painting of chunk columns [xa, xb) (the side margins included) and rows [0, vh + mb)
+   * (mb: bottom margin rows, part of the next chunk row; 0 or SIDE).
    * Tiles whose 3x3 neighbourhood is one terrain take a fast path (texture, floor tint and large-scale
    * light only). Elsewhere each pixel samples the map through the warp and blends the four nearest tile
    * centres with smoothstep-weighted bilinear weights: the winning terrain (plus a per-terrain bias and a
    * fringe jitter) is painted, and the weight margin to the runner-up approximates the distance to the
    * border (in tiles) for rims, shadows, banks and foam. Every value is a function of the world position
-   * only, so neighbouring chunks agree pixel for pixel. Returns water animation data if any water.
+   * only, so neighbouring chunks agree pixel for pixel. Returns water animation data if any water (foam
+   * only for the chunk's own rows and columns).
    */
-  private paintGround(ctx: Ctx, tx0: number, ty0: number, xa: number, xb: number, vw: number, vh: number): WaterFx | null {
+  private paintGround(ctx: Ctx, tx0: number, ty0: number, xa: number, xb: number, vw: number, vh: number, mb: number): WaterFx | null {
     const T = this.tile;
     const invT = 1 / T;
     const CT = CHUNK_TILES;
@@ -493,10 +512,12 @@ export class TerrainRenderer {
       }
     }
     // Pure tiles (code + 1, 0 = mixed): the tile and its 8 neighbours share terrain and obstacle class, so
-    // the warp (< 0.45 tile) cannot bring another terrain into it. Tile columns -1..CT (side margins).
-    const PW = CT + 2;
-    const pure = new Int16Array(PW * CT);
-    for (let j = 0; j < CT; j++) {
+    // the warp (< 0.45 tile) cannot bring another terrain into it. Tile columns -1..CT (side margins),
+    // tile rows 0..PH-1 (row CT holds the bottom margin).
+    const ph = vh + mb;
+    const PW = CT + 2, PH = Math.ceil(ph / T);
+    const pure = new Int16Array(PW * PH);
+    for (let j = 0; j < PH; j++) {
       for (let i = -1; i <= CT; i++) {
         const gi = i + 2, gj = j + 2;
         const c = code[gj * G + gi];
@@ -553,7 +574,7 @@ export class TerrainRenderer {
     const iw = xb - xa;
     // the pixel loops write every pixel, so the ImageData of the previous bake of the same size is reused
     let img = this.groundImg;
-    if (!img || img.width !== iw || img.height !== vh) img = this.groundImg = ctx.createImageData(iw, vh);
+    if (!img || img.width !== iw || img.height !== ph) img = this.groundImg = ctx.createImageData(iw, ph);
     const out = new Int32Array(img.data.buffer);
     const hw = Math.ceil(vw / 2), hh = Math.ceil(vh / 2);
 
@@ -562,7 +583,7 @@ export class TerrainRenderer {
     // deep-water colour on a world-aligned 4 px grid (smooth gradient by distance from shore), only if the
     // chunk has water; cells from floor(xa / 4) so the margins are covered
     const qx0 = Math.floor(xa / 4);
-    const qw = Math.floor((xb - 1) / 4) - qx0 + 2, qh = (vh >> 2) + 2;
+    const qw = Math.floor((xb - 1) / 4) - qx0 + 2, qh = (ph >> 2) + 2;
     let wcol: Int32Array | null = null;
     for (let i = 0; i < G * G; i++) if ((code[i] & 7) === WATER) { wcol = new Int32Array(qw * qh); break; }
     if (wcol) {
@@ -581,9 +602,9 @@ export class TerrainRenderer {
         }
       }
     }
-    const job = new GroundRows(T, P, S, G, PW, gx0, gy0, wx0, wy0, xa, xb, vw, iw, hw, hh, qw, qx0, out, td, lavaGlow, lmask,
+    const job = new GroundRows(T, P, S, G, PW, gx0, gy0, wx0, wy0, xa, xb, vw, vh, iw, hw, hh, qw, qx0, out, td, lavaGlow, lmask,
       macro, jit, wq, wsx, wsy, code, uni, pure, cellF, cellK, ctype, QOFF, wcol, map.roads, mw);
-    for (let py = 0; py < vh; py++) job.row(py);
+    for (let py = 0; py < ph; py++) job.row(py);
     const foamA = job.foamA, foamB = job.foamB, anyWater = job.anyWater;
     ctx.putImageData(img, SIDE + xa, this.top);
 
@@ -732,7 +753,7 @@ class GroundRows {
   constructor(
     readonly T: number, readonly P: number, readonly S: number, readonly G: number, readonly PW: number,
     readonly gx0: number, readonly gy0: number, readonly wx0: number, readonly wy0: number,
-    readonly xa: number, readonly xb: number, readonly vw: number, readonly iw: number,
+    readonly xa: number, readonly xb: number, readonly vw: number, readonly vh: number, readonly iw: number,
     readonly hw: number, readonly hh: number, readonly qw: number, readonly qx0: number,
     readonly out: Int32Array, readonly td: Int32Array, readonly lavaGlow: Uint8Array, readonly lmask: Uint8Array,
     readonly macro: Int16Array, readonly jit: Float32Array,
@@ -743,7 +764,7 @@ class GroundRows {
   ) {}
 
   row(py: number): void {
-    const { T, P, S, G, PW, gx0, gy0, wx0, wy0, xa, xb, vw, iw, hw, hh, qw, qx0, out, td, lavaGlow, lmask, macro, jit } = this;
+    const { T, P, S, G, PW, gx0, gy0, wx0, wy0, xa, xb, vw, vh, iw, hw, hh, qw, qx0, out, td, lavaGlow, lmask, macro, jit } = this;
     const { wq, wsx, wsy, code, uni, pure, cellF, cellK, ctype, QOFF, wcol, roads, mw } = this;
     const SS = S * S;
     const invT = 1 / T;
@@ -968,7 +989,8 @@ class GroundRows {
               g += (248 - g) * w2;
               b += (255 - b) * w2;
             }
-            if (ds < 0.16 && px >= 0 && px < vw && !roads[((wy * invT) | 0) * mw + ((wx * invT) | 0)]) {
+            // foam canvases cover the chunk's own pixels only (not the side or bottom margins)
+            if (ds < 0.16 && px >= 0 && px < vw && py < vh && !roads[((wy * invT) | 0) * mw + ((wx * invT) | 0)]) {
               if (!foamA) {
                 foamA = new Uint8ClampedArray(hw * hh * 4);
                 foamB = new Uint8ClampedArray(hw * hh * 4);
