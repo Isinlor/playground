@@ -16,6 +16,8 @@ export interface UIBridge {
   openAlliance(): void;
   openLeaderboard(): void;
   openKingdom(): void;
+  /** "How to play": rules in short and every keyboard shortcut. */
+  openHelp(): void;
   openLevelUp(heroId: string): void;
   /** Right-click info popup for a map object or hero at screen coordinates. */
   showInfo(kind: 'obj' | 'hero', id: string, screenX: number, screenY: number): void;
@@ -45,6 +47,7 @@ export const bridge: UIBridge = {
   openAlliance: missing('openAlliance'),
   openLeaderboard: missing('openLeaderboard'),
   openKingdom: missing('openKingdom'),
+  openHelp: missing('openHelp'),
   openLevelUp: missing('openLevelUp'),
   showInfo: missing('showInfo'),
   toast: (text: string) => console.log('[toast]', text),

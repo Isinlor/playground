@@ -61,6 +61,7 @@ import { openMarketDialog } from './modals/market';
 import { openAllianceDialog } from './modals/alliance';
 import { openLeaderboardDialog } from './modals/leaderboard';
 import { openKingdomDialog } from './modals/kingdom';
+import { openHelpDialog } from './modals/help';
 import { openLevelUpDialog } from './modals/levelup';
 import { showInfoPopup } from './modals/info';
 
@@ -88,6 +89,7 @@ export function installModals(store: Store, net: Net, bridge: UIBridge): void {
   bridge.openAlliance = () => guard('openAlliance', () => openAllianceDialog(ctx));
   bridge.openLeaderboard = () => guard('openLeaderboard', () => openLeaderboardDialog(ctx));
   bridge.openKingdom = () => guard('openKingdom', () => openKingdomDialog(ctx));
+  bridge.openHelp = () => guard('openHelp', () => openHelpDialog(ctx));
   bridge.openLevelUp = (heroId) => guard('openLevelUp', () => openLevelUpDialog(ctx, heroId));
   bridge.showInfo = (kind, id, x, y) => guard('showInfo', () => showInfoPopup(ctx, kind, id, x, y));
   bridge.closeModals = () => {

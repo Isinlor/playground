@@ -7,7 +7,7 @@
 //     .res[data-res=<gold|wood|ore|aether|moonstone>] > .res-amt   resource amounts
 //     #tb-date > #tb-day ("Week W, Day D") + #tb-countdown ("m:ss" to the next day)
 //     #btn-kingdom #btn-market #btn-alliance #btn-ranking #btn-menu
-//     #tb-menu dropdown: #btn-logout; when the player holds no town also .menu-faction[data-faction] + #btn-restart
+//     #tb-menu dropdown: #btn-help, #btn-logout; when the player holds no town also .menu-faction[data-faction] + #btn-restart
 //   #side-content
 //     #hero-card (selected hero; .portrait-frame opens the hero screen)   #btn-levelup (pending level-ups)
 //     #btn-next-hero #btn-hero #btn-spellbook #btn-town
@@ -129,6 +129,9 @@ export function mountHud(store: Store, net: Net, bridge: UIBridge): void {
       case 'n':
       case ' ':
         side.nextHero();
+        break;
+      case '?':
+        bridge.openHelp();
         break;
       default:
         return;
@@ -379,12 +382,17 @@ class TopBar {
     const logout = button('Log out', () => this.logout(), { id: 'btn-logout', variant: 'danger', title: 'Leave the realm (you stay logged out on this device)' });
     const keys: [string, string][] = [
       ['H', 'Hero screen'], ['T', 'Town screen'], ['M', 'Market'], ['K', 'Kingdom overview'], ['L', 'Leaderboard'],
-      ['C', 'Chat'], ['N', 'Next hero'], ['Esc', 'Close dialogs'],
+      ['C', 'Chat'], ['N', 'Next hero'], ['?', 'How to play'], ['Esc', 'Close dialogs'],
     ];
+    const help = button('How to play', () => {
+      this.closeMenu();
+      this.bridge.openHelp();
+    }, { id: 'btn-help', title: 'The rules in short, and every keyboard shortcut' });
     const grid = h('div', { class: 'menu-keys' });
     for (const [k, label] of keys) grid.append(kbd(k), h('span', label));
     this.menu = h('div', { id: 'tb-menu', class: 'panel dropdown tb-menu', attrs: { role: 'menu' } },
       h('h2', { class: 'panel-title' }, 'Menu'),
+      help,
       sectionTitle('Shortcuts'), grid,
       this.store.me && this.store.myTowns().length === 0 ? this.restartSection() : null,
       logout);
