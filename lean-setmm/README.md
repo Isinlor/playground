@@ -1,4 +1,232 @@
-# lean.mm: a model of Lean's type theory and its consistency with propext, Quot.sound and Classical.choice, in Metamath (set.mm)
+# lean-setmm: proving Lean 4 consistent, in Metamath
+
+In one sentence: the goal is a proof, checked by Metamath from the axioms of
+set theory, that Lean 4's logic with its three standard axioms cannot prove
+`False`. Most of Lean 4 is covered so far; the main gap is nested inductive
+types with parameters (see [What is not done yet](#what-is-not-done-yet)).
+
+The first part of this file explains the goal and the state of the project
+in plain terms. The [Reference](#reference) part after it states the
+theorems, the encodings and the rules in full.
+
+## The goal
+
+[Lean 4](https://lean-lang.org/) is a proof assistant. People write
+mathematical proofs and programs in it, and Lean's kernel checks every proof
+against a fixed set of typing rules. On top of those rules Lean's logic has
+three axioms:
+
+* `propext`: two propositions that imply each other are equal;
+* `Quot.sound`: in a quotient type, related elements are equal;
+* `Classical.choice`: from a proof that a type is nonempty, you get an
+  element of it.
+
+A theorem checked by Lean is only as reliable as these rules and axioms. If
+they were inconsistent, some term would have type `False`, Lean would then
+accept a proof of any statement whatsoever, and a Lean-checked theorem would
+tell you nothing.
+
+The goal of the project is a proof that this cannot happen:
+
+> No closed term has type `False` in any environment that Lean's rules
+> admit, with `propext`, `Quot.sound` and `Classical.choice` assumed.
+
+Here `False` is written as `forall A : Prop, A` (a proof of it proves every
+proposition), and an *environment* is the list of declarations (definitions,
+inductive types, axioms) that Lean has accepted so far.
+
+The proof is written in [Metamath](https://us.metamath.org/) on top of
+[set.mm](https://github.com/metamath/set.mm), Metamath's main library of
+mathematics. Its foundation is ZFC set theory plus the Tarski-Grothendieck
+axiom, which provides the very large sets (Grothendieck universes) needed to
+model Lean's hierarchy of types `Type 0 : Type 1 : Type 2 : ...`.
+
+## Why prove it outside Lean
+
+* A consistency proof carried out inside Lean is circular: if Lean were
+  inconsistent, it could prove any statement, its own consistency included.
+* Metamath proofs are checked by small programs that share nothing with
+  Lean: `metamath` (written in C) and `metamath-knife` (written in Rust).
+  Anyone can rerun them on `lean.mm`.
+* The existing paper proof (Carneiro's 2019 thesis) is about Lean 3. It does
+  not cover two features of Lean 4: nested inductive types (for example a
+  tree whose children are a `List` of trees) and eta for structures.
+* The other mechanized results (con-leche, Bresolin and Mamino's comparison
+  of Lean with ZFC, Lean4Lean) are written in Lean. They serve here as
+  cross-checks, never as steps of the argument. Lean4Lean's soundness proof
+  is also not finished.
+
+## How the proof works
+
+It is the standard way to show that a logic is consistent: build a model in
+which every rule holds and `False` does not.
+
+1. **Build a model in set theory.** Each Lean type is interpreted as a set
+   and each term as an element of it. `Prop` is interpreted as the
+   two-element set {false, true} = {∅, {∅}}, so all proofs of a proposition
+   are the same object (proof irrelevance). `Type 0`, `Type 1`, ... are
+   interpreted as Grothendieck universes. `False` is interpreted as the
+   empty set. This follows Werner's and Miquel and Werner's set-theoretic
+   models of type theory.
+2. **Write Lean's rules down as a definition.** Terms are encoded as sets
+   (de Bruijn indices, one tag per kind of term), and the typing rules
+   define the class of derivable judgments: `G |- t : A` (in context `G`,
+   term `t` has type `A`) and `G |- t == u : A` (`t` and `u` are
+   definitionally equal).
+3. **Prove soundness.** Every derivable judgment is true in the model
+   (`ldersound`, `ksound`). This is most of the work: one lemma per rule,
+   and for each kind of inductive type, a construction of the type, its
+   constructors and its recursor in the model.
+4. **Conclude consistency.** If a term `t` had type `False`, soundness would
+   put the value of `t` in the empty set, which is impossible. The three
+   axioms are true in the model, so assuming them changes nothing.
+
+The model interprets terms directly, not typing derivations. So the proof
+does not need the "unique typing" theorem that Carneiro's construction
+depends on, whose informal proof is the least certain part of the paper
+argument.
+
+## Two versions of the result
+
+`lean.mm` contains two formalizations of Lean's rules, each proved
+consistent.
+
+| | Version 1: layers 1-3 (`l*` files) | Version 2: the Lean4Lean layer (`k*` files) |
+|---|---|---|
+| Rules | 124 rules written for this project, with explicit substitutions | Lean4Lean's typing judgment `VEnv.IsDefEq` (13 rules, plus 2 for looking up a variable in the context), transcribed rule for rule |
+| Inductive types | a fixed list built into the rules: `Eq`, `Nonempty`, `Quot`, `W`, `PSigma`, `PSum`, `ULift`, `False`, `Acc`, `Iff` | declared in the environment and checked the way Lean's kernel checks them |
+| Universe levels | concrete numbers | level variables (universe polymorphism) |
+| Main theorems | `lconsistent`, `lconsax`, `lconsax3w` | `kconsistent`, `kenvacons` ... `kenvhcons` |
+
+Version 1 follows Carneiro's reduction: in Lean 3 every inductive type can be
+built from W-types and a short fixed list of inductive types, so by his paper
+argument the consistency of a system with only those types gives the
+consistency of Lean 3.
+
+Version 2 is closer to Lean 4 as it is used.
+[Lean4Lean](https://github.com/digama0/lean4lean) is Carneiro's formal
+description of Lean 4's kernel, written in Lean; the `k*` files transcribe it.
+The theorems then quantify over environments built by the same steps a real
+Lean development takes: definitions, inductive types, structures, and so on.
+Lean4Lean does not yet state rules for inductive types, so those follow the
+kernel's code (ported in Lean4Lean's `Inductive/Add.lean`) and Carneiro's
+thesis.
+
+## How far it has got
+
+Version 2 proves consistency for a sequence of classes of environments.
+The first three admit only definitions and opaque declarations and differ in
+where they start and in what they ask of a definition. From `KEnvB` on, each
+class contains the previous one and admits one more kind of declaration. For
+most steps, a real declaration from Lean is encoded and proved to belong to
+the class.
+
+| Class | Consistency theorem | Environments built by | Checked on |
+|---|---|---|---|
+| `KEnv` | `kenvcons` | definitions and opaque declarations, starting from the empty environment | |
+| `KEnvA` | `kenvacons` | the same, starting from Lean's prelude: `Eq`, `Iff`, `Nonempty`, `Quot` and the three axioms with their exact types | the prelude's types against Lean 4.36.0's output, symbol for symbol |
+| `KEnvB` | `kenvbcons` | the same, asking of a definition only what Lean4Lean asks (a fresh name, a body of the stated type); `KEnvA` also assumed that the body is closed and uses only declared names, `KEnvB` proves it | |
+| `KEnvC` | `kenvccons` | + inductive types without recursive fields (like `Bool`, `Or`, `Exists`) | `True` (`kconstrue`) |
+| `KEnvD` | `kenvdcons` | + inductive types with recursive fields (like `Nat`, `List`) | `Nat` (`kconsnat`) |
+| `KEnvE` | `kenvecons` | + mutual inductive types | a block of two mutual types exported from Lean (`kconsq`) |
+| `KEnvF` | `kenvfcons` | + structures, with projections and structure eta | `PUnit` (`kconspunit`) |
+| `KEnvG` | `kenvgcons` | + nested inductive types through a non-recursive container | `Option`, then `inductive T \| node : Option T -> T` (`kconsopt`, `kconsnest`) |
+| `KEnvH` | `kenvhcons` | + nested inductive types through a recursive container or a structure | `List`, `Array`, then `inductive T \| node : Array T -> T`, nested the way Lean's `Lean.Syntax` is (`kconslist`, `kconsnl`, `kconsarr`, `kconsna`) |
+
+## What is not done yet
+
+* **Nested inductive types with parameters**, such as
+  `inductive Tree (a : Type) | node : a -> List (Tree a) -> Tree a`, and
+  nested types whose container is a mutual block. The case with one
+  parameter is in progress (`k103`-`k107`).
+* **A proof that the rules match Lean's kernel.** The match is checked by
+  reading the sources side by side and by comparing with Lean's own exported
+  output: the prelude, the recursors of the inductive types in Lean's core
+  library `Init` (in Python), and six declarations (in Metamath). Proofs
+  exported from Lean are not replayed through the formal rules.
+* **Small differences in the checks on inductive declarations.** A few
+  admissibility conditions are stricter than the kernel's (for example,
+  parameter types must be syntactically equal, where the kernel accepts
+  definitionally equal ones). All 604 single, non-nested inductive types in
+  Lean 4.36.0's `Init` pass them.
+* **Version 1 only:** universe levels are numbers; there is no `let`, no
+  literals and no definitions; and set.mm's complex-number axioms enter
+  through numerals used as syntax tags.
+
+The full list is under [Not covered](#not-covered). The roadmap and the
+status of each step are in [`TODO.md`](TODO.md).
+
+## What you have to trust
+
+* The axioms of set.mm: ZFC plus Tarski-Grothendieck (and set.mm's
+  complex-number axioms, in version 1 only).
+* The Metamath checkers `metamath` and `metamath-knife`.
+* The definitions in `lean.mm`. Every new axiom-like statement (`$a`) is
+  either syntax or the definition of a new symbol, and `defcheck.py` checks
+  that each definition has a form that adds nothing new about old symbols.
+  This part has failed once: until 2026-11-30, 123 generated definitions
+  lacked distinct-variable conditions (`$d`) and `lean.mm` could prove
+  falsity. An external review found it, and it is fixed.
+* That the rules, as defined, describe what Lean's kernel does (see above).
+
+Not trusted: the Python and Rust generators and tools (a bug in them
+produces a proof that fails to check, never a wrong theorem), and Lean
+itself.
+
+## Verify or rebuild
+
+`lean.mm` is 116 MB, over GitHub's file size limit, so this repository
+stores it compressed as `lean.mm.xz`. From this folder:
+
+    xz -dk lean.mm.xz
+    metamath-knife --verify lean.mm
+    metamath "read lean.mm" "verify proof *" exit
+
+`lean.mm` loads `set.mm` from the same folder.
+
+To rebuild `lean.mm` from its sources, run `sh build.sh`. It needs Python 3
+and about 16 GB of free disk, uses the Rust version of the tools in `rust/`
+when `cargo` is installed, and writes a file byte-identical to the shipped
+one.
+
+## What is in this folder
+
+| Files | Contents |
+|---|---|
+| `lean.mm.xz` | the result: the Metamath database (unpacks to `lean.mm`), which includes `set.mm` and adds 3069 theorems |
+| `set.mm` | Metamath's set theory library at the pinned commit |
+| `build.sh` | rebuilds `lean.mm` from the sources and runs the checks |
+| `l*.src`, `l*.msrc`, `gen*.py`, `rules_ext*.py`, `l9y.py` | version 1: proof sources (`.msrc` files use macros and are expanded to `.src`) and generators of the rules |
+| `k*.py` | version 2: Python programs that write the proofs of stages `k1`-`k107`; `k<N>spec.py` writes stage N from its parts `k<N>a.py`, `k<N>b.py`, ... |
+| `tool/`, `rust/`, `wrapmm.py` | the compiler that turns proof sources into Metamath proofs and can search for lemmas (in Python, and the same in Rust) |
+| `defcheck.py` | the check on definitions |
+| `lexp.py`, `recgen.py`, `initadm.py`, `initcheck.sh`, `ksmoke.py`, `*.ndjson`, `*.lean`, `INDS.ndjson.xz` | comparisons with declarations exported from Lean 4.36.0 |
+| `TODO.md` | goal, motivation, roadmap and status |
+| `DESIGN4a.md` ... `DESIGN4e.md` | design notes for inductive types: non-recursive (a), recursive (b), mutual (c), nested (d), structures and projections (e) |
+
+## Terms used in the reference
+
+* **Judgment**: a statement of the type system, such as `G |- t : A`.
+* **Context**: the local variables and hypotheses `G` a judgment is made in.
+* **Environment**: the global declarations (constants, inductive types,
+  axioms) that terms can refer to.
+* **Recursor**: the elimination principle Lean generates for an inductive
+  type (such as `Nat.rec`); **iota rule**: its computation rule on a
+  constructor.
+* **Admissibility**: the conditions the kernel checks before it accepts an
+  inductive declaration (fresh names, positivity, universe bounds, ...).
+* **Prelude**: the declarations every environment starts with here: `Eq`,
+  `Iff`, `Nonempty`, `Quot` and the three axioms.
+* **Export**: Lean's machine-readable dump of an environment
+  (`lean4export` NDJSON), used to compare the transcription with Lean.
+* **Layer / stage**: a group of source files; `l1`-`l9` build version 1,
+  `k1`-`k107` build version 2.
+* In Metamath, `$a` introduces an axiom or definition, `$p` a proved
+  theorem, and `$d` requires two variables to be distinct.
+
+# Reference
+
+## Overview of `lean.mm`
 
 `lean.mm` includes `set.mm` (commit 806509385370b29fe8b1723804777ac21b1ce194)
 and adds 3069 theorems. Every new `$a` statement is a syntax declaration or a
