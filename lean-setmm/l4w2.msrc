@@ -1,0 +1,209 @@
+$( W-types in the model, continued: the recursion equation. $)
+
+@set ES ( x e. _V |-> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. x ) ) ) )
+@set ER rec ( $ES$ , ( { (/) } X. A ) )
+@set EU U_ m e. _om ( $ER$ ` m )
+@set UA ( U e. Univ /\ A e. U /\ D e. U )
+@set MK ( { <. (/) , A >. } u. ( { 1o } X. F ) )
+@set B0 ( G " { b } )
+@set FT LamL y e. ( G " { b } ) ( t ` y )
+@set MKT ( b LWm LamL y e. ( G " { b } ) ( t ` y ) )
+@set EE ( A LWe ( G " A ) )
+@set CLX A. b e. A A. t e. ( x ^m ( G " { b } ) ) ( b LWm LamL y e. ( G " { b } ) ( t ` y ) ) e. x
+@set CLP A. b e. A A. t e. ( ~P $EE$ ^m ( G " { b } ) ) ( b LWm LamL y e. ( G " { b } ) ( t ` y ) ) e. ~P $EE$
+@set RABW { x e. ~P ~P $EE$ | $CLX$ }
+@set WT ( A LWt G )
+@set HBT ( b e. A /\ t e. ( ~P $EE$ ^m $B0$ ) )
+@set HWT ( b e. A /\ t e. ( $WT$ ^m $B0$ ) )
+@set CLS A. b e. A A. t e. ( S ^m $B0$ ) $MKT$ e. S
+@set MKU ( u LWm LamL y e. ( G " { u } ) ( v ` y ) )
+@set INVW E. u e. A E. v e. ( $WT$ ^m ( G " { u } ) ) w = $MKU$
+@set INVM E. u e. A E. v e. ( $WT$ ^m ( G " { u } ) ) $MKT$ = $MKU$
+@set SINV { w e. $WT$ | $INVW$ }
+@set HST ( b e. A /\ t e. ( $SINV$ ^m $B0$ ) )
+@set UH ( U e. Univ /\ _om e. U /\ ( A e. U /\ A. b e. A ( G " { b } ) e. U ) )
+@set RCW { <. c , e >. | ( e e. $WT$ /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) }
+@set RCS { <. c , e >. | ( e e. S /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) }
+@set GFF ( z e. _V , h e. _V |-> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) )
+@set GFV ( z e. _V , h e. _V |-> ( ( ( ( 1st ` v ) " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) )
+@set GF1 ( z e. _V , h e. _V |-> ( ( ( ( 1st ` <. F , X >. ) " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) )
+@set SDX ( $WT$ \ x )
+@set H0 ( x C_ $WT$ /\ A. q e. x E. r e. x r $RCW$ q )
+@set HB ( b e. A /\ t e. ( $SDX$ ^m $B0$ ) )
+
+@set FR frecs ( $RCW$ , $WT$ , $GFF$ )
+@set PR Pred ( $RCW$ , $WT$ , $MKT$ )
+@set HR ( $FR$ |` $PR$ )
+@set BODY ( ( ( F " { U. ( $MKT$ " { (/) } ) } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( $HR$ ` ( ( $MKT$ " { 1o } ) " { i } ) ) } )
+@set BODY2 ( ( ( F " { b } ) " { $FT$ } ) " { LamL i e. dom $FT$ ( $HR$ ` ( $FT$ " { i } ) ) } )
+@set BODY3 ( ( ( F " { b } ) " { $FT$ } ) " { LamL i e. $B0$ ( $HR$ ` ( $FT$ " { i } ) ) } )
+@set RES ( ( ( F " { b } ) " { $FT$ } ) " { LamL i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. ) } )
+
+@thm lwreq
+@desc Recursion equation of the W-type recursor: the recursor at a constructor value applies the minor premise to the label, the child function, and the recursor on the children.
+@hyp lwreq.1 |- A e. _V
+@hyp lwreq.2 |- G e. _V
+@hyp lwreq.3 |- F e. _V
+1a ovex :: |- $WT$ e. _V
+1b ovex :: |- $MKT$ e. _V
+1 lwrval 1a lwreq.3 1b :: |- ( $WT$ LWr <. F , $MKT$ >. ) = ( $FR$ ` $MKT$ )
+2 eqid :: |- $FR$ = $FR$
+3 frr2 2 :: |- ( ( ( $RCW$ Fr $WT$ /\ $RCW$ Se $WT$ ) /\ $MKT$ e. $WT$ ) -> ( $FR$ ` $MKT$ ) = ( $MKT$ $GFF$ $HR$ ) )
+4a lwtfr lwreq.1 lwreq.2 :: |- $RCW$ Fr $WT$
+4b lwtse :: |- $RCW$ Se $WT$
+4 pm3.2i 4a 4b :: |- ( $RCW$ Fr $WT$ /\ $RCW$ Se $WT$ )
+5 lwtcl lwreq.1 lwreq.2 :: |- ( $HWT$ -> $MKT$ e. $WT$ )
+6 sylancr 4 5 3 :: |- ( $HWT$ -> ( $FR$ ` $MKT$ ) = ( $MKT$ $GFF$ $HR$ ) )
+7a !cong :: |- ( p = $MKT$ -> ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( q ` ( ( p " { 1o } ) " { i } ) ) } ) = ( ( ( F " { U. ( $MKT$ " { (/) } ) } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( q ` ( ( $MKT$ " { 1o } ) " { i } ) ) } ) )
+7b !cong :: |- ( q = $HR$ -> ( ( ( F " { U. ( $MKT$ " { (/) } ) } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( q ` ( ( $MKT$ " { 1o } ) " { i } ) ) } ) = $BODY$ )
+7c1 !cong :: |- ( j = i -> ( h ` ( ( z " { 1o } ) " { j } ) ) = ( h ` ( ( z " { 1o } ) " { i } ) ) )
+7c2 lamlcbv 7c1 :: |- LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) = LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) )
+7c3 !cong :: |- ( LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) = LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) -> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) = ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } ) )
+7c4 ax-mp 7c2 7c3 :: |- ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) = ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } )
+7c5 a1i 7c4 :: |- ( ( z e. _V /\ h e. _V ) -> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) = ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } ) )
+7c6 mpoeq3ia 7c5 :: |- $GFF$ = ( z e. _V , h e. _V |-> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } ) )
+7c7 !cong :: |- ( z = p -> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } ) = ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( h ` ( ( p " { 1o } ) " { i } ) ) } ) )
+7c8 !cong :: |- ( h = q -> ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( h ` ( ( p " { 1o } ) " { i } ) ) } ) = ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( q ` ( ( p " { 1o } ) " { i } ) ) } ) )
+7c9 sylan9eq 7c7 7c8 :: |- ( ( z = p /\ h = q ) -> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } ) = ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( q ` ( ( p " { 1o } ) " { i } ) ) } ) )
+7c10 cbvmpov 7c7 7c8 :: |- ( z e. _V , h e. _V |-> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL i e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { i } ) ) } ) ) = ( p e. _V , q e. _V |-> ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( q ` ( ( p " { 1o } ) " { i } ) ) } ) )
+7c eqtri 7c6 7c10 :: |- $GFF$ = ( p e. _V , q e. _V |-> ( ( ( F " { U. ( p " { (/) } ) } ) " { ( p " { 1o } ) } ) " { LamL i e. dom ( p " { 1o } ) ( q ` ( ( p " { 1o } ) " { i } ) ) } ) )
+7d ovmpog 7a 7b 7c :: |- ( ( $MKT$ e. _V /\ $HR$ e. _V /\ $BODY$ e. _V ) -> ( $MKT$ $GFF$ $HR$ ) = $BODY$ )
+7e frr1 2 :: |- ( ( $RCW$ Fr $WT$ /\ $RCW$ Se $WT$ ) -> $FR$ Fn $WT$ )
+7f ax-mp 4 7e :: |- $FR$ Fn $WT$
+7g1 fnfun :: |- ( $FR$ Fn $WT$ -> Fun $FR$ )
+7g ax-mp 7f 7g1 :: |- Fun $FR$
+7h predss :: |- $PR$ C_ $WT$
+7i ssexi 1a 7h :: |- $PR$ e. _V
+7j resfunexg :: |- ( ( Fun $FR$ /\ $PR$ e. _V ) -> $HR$ e. _V )
+7k mp2an 7g 7i 7j :: |- $HR$ e. _V
+7l imaex lwreq.3 :: |- ( F " { U. ( $MKT$ " { (/) } ) } ) e. _V
+7m imaex 7l :: |- ( ( F " { U. ( $MKT$ " { (/) } ) } ) " { ( $MKT$ " { 1o } ) } ) e. _V
+7n imaex 7m :: |- $BODY$ e. _V
+7 mp3an 1b 7k 7n 7d :: |- ( $MKT$ $GFF$ $HR$ ) = $BODY$
+8a vex :: |- b e. _V
+8b lwtftex lwreq.2 :: |- $FT$ e. _V
+8c lwmroot2 8a 8b :: |- U. ( $MKT$ " { (/) } ) = b
+8d lwmfun 8a 8b :: |- ( $MKT$ " { 1o } ) = $FT$
+8e !cong :: |- ( U. ( $MKT$ " { (/) } ) = b -> $BODY$ = ( ( ( F " { b } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( $HR$ ` ( ( $MKT$ " { 1o } ) " { i } ) ) } ) )
+8f ax-mp 8c 8e :: |- $BODY$ = ( ( ( F " { b } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( $HR$ ` ( ( $MKT$ " { 1o } ) " { i } ) ) } )
+8g !cong :: |- ( ( $MKT$ " { 1o } ) = $FT$ -> ( ( ( F " { b } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( $HR$ ` ( ( $MKT$ " { 1o } ) " { i } ) ) } ) = $BODY2$ )
+8h ax-mp 8d 8g :: |- ( ( ( F " { b } ) " { ( $MKT$ " { 1o } ) } ) " { LamL i e. dom ( $MKT$ " { 1o } ) ( $HR$ ` ( ( $MKT$ " { 1o } ) " { i } ) ) } ) = $BODY2$
+8 eqtri 8f 8h :: |- $BODY$ = $BODY2$
+9a lwtdom lwreq.1 lwreq.2 :: |- ( t e. ( $WT$ ^m $B0$ ) -> dom $FT$ = $B0$ )
+9b adantl 9a :: |- ( $HWT$ -> dom $FT$ = $B0$ )
+9c !cong :: |- ( dom $FT$ = $B0$ -> $BODY2$ = $BODY3$ )
+9 syl 9b 9c :: |- ( $HWT$ -> $BODY2$ = $BODY3$ )
+10a fveq2 :: |- ( y = i -> ( t ` y ) = ( t ` i ) )
+10b lamlbeta 10a :: |- ( i e. $B0$ -> ( $FT$ " { i } ) = ( t ` i ) )
+10c adantl 10b :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( $FT$ " { i } ) = ( t ` i ) )
+10d fveq2d 10c :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( $HR$ ` ( $FT$ " { i } ) ) = ( $HR$ ` ( t ` i ) ) )
+11a elmapi :: |- ( t e. ( $WT$ ^m $B0$ ) -> t : $B0$ --> $WT$ )
+11b ffvelcdmda 11a :: |- ( ( t e. ( $WT$ ^m $B0$ ) /\ i e. $B0$ ) -> ( t ` i ) e. $WT$ )
+11c adantll 11b :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( t ` i ) e. $WT$ )
+11d fvex :: |- ( t ` i ) e. _V
+11e lwtchild lwreq.1 lwreq.2 11d :: |- ( $HWT$ -> ( ( t ` i ) $RCW$ $MKT$ <-> E. k e. $B0$ ( t ` i ) = ( t ` k ) ) )
+11f eqid :: |- ( t ` i ) = ( t ` i )
+11g fveq2 :: |- ( k = i -> ( t ` k ) = ( t ` i ) )
+11h eqeq2d 11g :: |- ( k = i -> ( ( t ` i ) = ( t ` k ) <-> ( t ` i ) = ( t ` i ) ) )
+11i rspcev 11h :: |- ( ( i e. $B0$ /\ ( t ` i ) = ( t ` i ) ) -> E. k e. $B0$ ( t ` i ) = ( t ` k ) )
+11j mpan2 11f 11i :: |- ( i e. $B0$ -> E. k e. $B0$ ( t ` i ) = ( t ` k ) )
+11k adantl 11j :: |- ( ( $HWT$ /\ i e. $B0$ ) -> E. k e. $B0$ ( t ` i ) = ( t ` k ) )
+11l adantr 11e :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( ( t ` i ) $RCW$ $MKT$ <-> E. k e. $B0$ ( t ` i ) = ( t ` k ) ) )
+11m mpbird 11k 11l :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( t ` i ) $RCW$ $MKT$ )
+11n elpredg :: |- ( ( $MKT$ e. $WT$ /\ ( t ` i ) e. $WT$ ) -> ( ( t ` i ) e. $PR$ <-> ( t ` i ) $RCW$ $MKT$ ) )
+11o adantr 5 :: |- ( ( $HWT$ /\ i e. $B0$ ) -> $MKT$ e. $WT$ )
+11p syl2anc 11o 11c 11n :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( ( t ` i ) e. $PR$ <-> ( t ` i ) $RCW$ $MKT$ ) )
+11 mpbird 11m 11p :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( t ` i ) e. $PR$ )
+12a fvres :: |- ( ( t ` i ) e. $PR$ -> ( $HR$ ` ( t ` i ) ) = ( $FR$ ` ( t ` i ) ) )
+12 syl 11 12a :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( $HR$ ` ( t ` i ) ) = ( $FR$ ` ( t ` i ) ) )
+13a lwrval 1a lwreq.3 11d :: |- ( $WT$ LWr <. F , ( t ` i ) >. ) = ( $FR$ ` ( t ` i ) )
+13 eqtr4di 12 13a :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( $HR$ ` ( t ` i ) ) = ( $WT$ LWr <. F , ( t ` i ) >. ) )
+14 eqtrd 10d 13 :: |- ( ( $HWT$ /\ i e. $B0$ ) -> ( $HR$ ` ( $FT$ " { i } ) ) = ( $WT$ LWr <. F , ( t ` i ) >. ) )
+15 ralrimiva 14 :: |- ( $HWT$ -> A. i e. $B0$ ( $HR$ ` ( $FT$ " { i } ) ) = ( $WT$ LWr <. F , ( t ` i ) >. ) )
+16a lamleq :: |- ( A. i e. $B0$ ( $HR$ ` ( $FT$ " { i } ) ) = ( $WT$ LWr <. F , ( t ` i ) >. ) -> LamL i e. $B0$ ( $HR$ ` ( $FT$ " { i } ) ) = LamL i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. ) )
+16 syl 15 16a :: |- ( $HWT$ -> LamL i e. $B0$ ( $HR$ ` ( $FT$ " { i } ) ) = LamL i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. ) )
+17a !cong :: |- ( LamL i e. $B0$ ( $HR$ ` ( $FT$ " { i } ) ) = LamL i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. ) -> $BODY3$ = $RES$ )
+17 syl 16 17a :: |- ( $HWT$ -> $BODY3$ = $RES$ )
+18 eqtrid 8 9 :: |- ( $HWT$ -> $BODY$ = $BODY3$ )
+19 eqtrd 18 17 :: |- ( $HWT$ -> $BODY$ = $RES$ )
+20 eqtrid 7 19 :: |- ( $HWT$ -> ( $MKT$ $GFF$ $HR$ ) = $RES$ )
+21 eqtrd 6 20 :: |- ( $HWT$ -> ( $FR$ ` $MKT$ ) = $RES$ )
+22 eqtrid 1 21 :: |- ( $HWT$ -> ( $WT$ LWr <. F , $MKT$ >. ) = $RES$ )
+@end
+
+@set FTY PiL a e. A PiL f e. PiL y e. ( G " { a } ) $WT$ PiL g e. PiL i e. ( G " { a } ) ( M " { ( f " { i } ) } ) ( M " { ( a LWm f ) } )
+@set PB PiL f e. PiL y e. $B0$ $WT$ PiL g e. PiL i e. $B0$ ( M " { ( f " { i } ) } ) ( M " { ( b LWm f ) } )
+@set PF PiL g e. PiL i e. $B0$ ( M " { ( $FT$ " { i } ) } ) ( M " { ( b LWm $FT$ ) } )
+@set GL LamL i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. )
+@set SR { w e. $WT$ | ( $WT$ LWr <. F , w >. ) e. ( M " { w } ) }
+@set HB2 ( b e. A /\ t e. ( $SR$ ^m $B0$ ) )
+@set HSR ( F e. $FTY$ /\ $HB2$ )
+
+@thm lwrcl
+@desc Typing of the W-type recursor in the model: if the minor premise has the dependent type of a W-type eliminator for the motive ( M " { w } ) , the recursor at every element lies in the motive.
+@hyp lwrcl.1 |- A e. _V
+@hyp lwrcl.2 |- G e. _V
+@hyp lwrcl.3 |- F e. _V
+1 ssrab2 :: |- $SR$ C_ $WT$
+2a ovex :: |- $WT$ e. _V
+2b mapss :: |- ( ( $WT$ e. _V /\ $SR$ C_ $WT$ ) -> ( $SR$ ^m $B0$ ) C_ ( $WT$ ^m $B0$ ) )
+2 mp2an 2a 1 2b :: |- ( $SR$ ^m $B0$ ) C_ ( $WT$ ^m $B0$ )
+3a simpr :: |- ( $HB2$ -> t e. ( $SR$ ^m $B0$ ) )
+3 sselid 2 3a :: |- ( $HB2$ -> t e. ( $WT$ ^m $B0$ ) )
+4a simpl :: |- ( $HB2$ -> b e. A )
+4 jca 4a 3 :: |- ( $HB2$ -> $HWT$ )
+5a lwtcl lwrcl.1 lwrcl.2 :: |- ( $HWT$ -> $MKT$ e. $WT$ )
+5 syl 4 5a :: |- ( $HB2$ -> $MKT$ e. $WT$ )
+6a elmapi :: |- ( t e. ( $SR$ ^m $B0$ ) -> t : $B0$ --> $SR$ )
+6b syl 3a 6a :: |- ( $HB2$ -> t : $B0$ --> $SR$ )
+6c ffvelcdmda 6b :: |- ( ( $HB2$ /\ i e. $B0$ ) -> ( t ` i ) e. $SR$ )
+6d !cong :: |- ( w = ( t ` i ) -> ( ( $WT$ LWr <. F , w >. ) e. ( M " { w } ) <-> ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( t ` i ) } ) ) )
+6e elrab 6d :: |- ( ( t ` i ) e. $SR$ <-> ( ( t ` i ) e. $WT$ /\ ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( t ` i ) } ) ) )
+6f sylib 6c 6e :: |- ( ( $HB2$ /\ i e. $B0$ ) -> ( ( t ` i ) e. $WT$ /\ ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( t ` i ) } ) ) )
+6g simprd 6f :: |- ( ( $HB2$ /\ i e. $B0$ ) -> ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( t ` i ) } ) )
+6h fveq2 :: |- ( y = i -> ( t ` y ) = ( t ` i ) )
+6i lamlbeta 6h :: |- ( i e. $B0$ -> ( $FT$ " { i } ) = ( t ` i ) )
+6j adantl 6i :: |- ( ( $HB2$ /\ i e. $B0$ ) -> ( $FT$ " { i } ) = ( t ` i ) )
+6k sneqd 6j :: |- ( ( $HB2$ /\ i e. $B0$ ) -> { ( $FT$ " { i } ) } = { ( t ` i ) } )
+6l imaeq2d 6k :: |- ( ( $HB2$ /\ i e. $B0$ ) -> ( M " { ( $FT$ " { i } ) } ) = ( M " { ( t ` i ) } ) )
+6 eleqtrrd 6g 6l :: |- ( ( $HB2$ /\ i e. $B0$ ) -> ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( $FT$ " { i } ) } ) )
+7a imaex lwrcl.2 :: |- $B0$ e. _V
+7b ralrimiva 6 :: |- ( $HB2$ -> A. i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( $FT$ " { i } ) } ) )
+7c lamlpi :: |- ( ( $B0$ e. _V /\ A. i e. $B0$ ( $WT$ LWr <. F , ( t ` i ) >. ) e. ( M " { ( $FT$ " { i } ) } ) ) -> $GL$ e. PiL i e. $B0$ ( M " { ( $FT$ " { i } ) } ) )
+7 sylancr 7a 7b 7c :: |- ( $HB2$ -> $GL$ e. PiL i e. $B0$ ( M " { ( $FT$ " { i } ) } ) )
+8a elmapi :: |- ( t e. ( $WT$ ^m $B0$ ) -> t : $B0$ --> $WT$ )
+8b syl 3 8a :: |- ( $HB2$ -> t : $B0$ --> $WT$ )
+8c ffvelcdmda 8b :: |- ( ( $HB2$ /\ y e. $B0$ ) -> ( t ` y ) e. $WT$ )
+8d ralrimiva 8c :: |- ( $HB2$ -> A. y e. $B0$ ( t ` y ) e. $WT$ )
+8e lamlpi :: |- ( ( $B0$ e. _V /\ A. y e. $B0$ ( t ` y ) e. $WT$ ) -> $FT$ e. PiL y e. $B0$ $WT$ )
+8 sylancr 7a 8d 8e :: |- ( $HB2$ -> $FT$ e. PiL y e. $B0$ $WT$ )
+9a !cong :: |- ( a = b -> PiL f e. PiL y e. ( G " { a } ) $WT$ PiL g e. PiL i e. ( G " { a } ) ( M " { ( f " { i } ) } ) ( M " { ( a LWm f ) } ) = $PB$ )
+9b pilapp 9a :: |- ( ( F e. $FTY$ /\ b e. A ) -> ( F " { b } ) e. $PB$ )
+9c simpl :: |- ( $HSR$ -> F e. $FTY$ )
+9d adantl 4a :: |- ( $HSR$ -> b e. A )
+9 syl2anc 9c 9d 9b :: |- ( $HSR$ -> ( F " { b } ) e. $PB$ )
+10a !cong :: |- ( f = $FT$ -> PiL g e. PiL i e. $B0$ ( M " { ( f " { i } ) } ) ( M " { ( b LWm f ) } ) = $PF$ )
+10b pilapp 10a :: |- ( ( ( F " { b } ) e. $PB$ /\ $FT$ e. PiL y e. $B0$ $WT$ ) -> ( ( F " { b } ) " { $FT$ } ) e. $PF$ )
+10c adantl 8 :: |- ( $HSR$ -> $FT$ e. PiL y e. $B0$ $WT$ )
+10 syl2anc 9 10c 10b :: |- ( $HSR$ -> ( ( F " { b } ) " { $FT$ } ) e. $PF$ )
+11a eqidd :: |- ( g = $GL$ -> ( M " { ( b LWm $FT$ ) } ) = ( M " { ( b LWm $FT$ ) } ) )
+11b pilapp 11a :: |- ( ( ( ( F " { b } ) " { $FT$ } ) e. $PF$ /\ $GL$ e. PiL i e. $B0$ ( M " { ( $FT$ " { i } ) } ) ) -> ( ( ( F " { b } ) " { $FT$ } ) " { $GL$ } ) e. ( M " { ( b LWm $FT$ ) } ) )
+11c adantl 7 :: |- ( $HSR$ -> $GL$ e. PiL i e. $B0$ ( M " { ( $FT$ " { i } ) } ) )
+11 syl2anc 10 11c 11b :: |- ( $HSR$ -> ( ( ( F " { b } ) " { $FT$ } ) " { $GL$ } ) e. ( M " { ( b LWm $FT$ ) } ) )
+12a lwreq lwrcl.1 lwrcl.2 lwrcl.3 :: |- ( $HWT$ -> ( $WT$ LWr <. F , $MKT$ >. ) = ( ( ( F " { b } ) " { $FT$ } ) " { $GL$ } ) )
+12b syl 4 12a :: |- ( $HB2$ -> ( $WT$ LWr <. F , $MKT$ >. ) = ( ( ( F " { b } ) " { $FT$ } ) " { $GL$ } ) )
+12 adantl 12b :: |- ( $HSR$ -> ( $WT$ LWr <. F , $MKT$ >. ) = ( ( ( F " { b } ) " { $FT$ } ) " { $GL$ } ) )
+13 eqeltrd 12 11 :: |- ( $HSR$ -> ( $WT$ LWr <. F , $MKT$ >. ) e. ( M " { $MKT$ } ) )
+14a !cong :: |- ( w = $MKT$ -> ( ( $WT$ LWr <. F , w >. ) e. ( M " { w } ) <-> ( $WT$ LWr <. F , $MKT$ >. ) e. ( M " { $MKT$ } ) ) )
+14b elrab 14a :: |- ( $MKT$ e. $SR$ <-> ( $MKT$ e. $WT$ /\ ( $WT$ LWr <. F , $MKT$ >. ) e. ( M " { $MKT$ } ) ) )
+14c adantl 5 :: |- ( $HSR$ -> $MKT$ e. $WT$ )
+14 sylanbrc 14c 13 14b :: |- ( $HSR$ -> $MKT$ e. $SR$ )
+15 ralrimivva 14 :: |- ( F e. $FTY$ -> A. b e. A A. t e. ( $SR$ ^m $B0$ ) $MKT$ e. $SR$ )
+16a lwtind lwrcl.1 lwrcl.2 :: |- ( ( $SR$ C_ $WT$ /\ A. b e. A A. t e. ( $SR$ ^m $B0$ ) $MKT$ e. $SR$ ) -> $WT$ C_ $SR$ )
+16b mpan 1 16a :: |- ( A. b e. A A. t e. ( $SR$ ^m $B0$ ) $MKT$ e. $SR$ -> $WT$ C_ $SR$ )
+16 syl 15 16b :: |- ( F e. $FTY$ -> $WT$ C_ $SR$ )
+17 sselda 16 :: |- ( ( F e. $FTY$ /\ w e. $WT$ ) -> w e. $SR$ )
+18 rabid :: |- ( w e. $SR$ <-> ( w e. $WT$ /\ ( $WT$ LWr <. F , w >. ) e. ( M " { w } ) ) )
+19 simprbi 18 :: |- ( w e. $SR$ -> ( $WT$ LWr <. F , w >. ) e. ( M " { w } ) )
+20 syl 17 19 :: |- ( ( F e. $FTY$ /\ w e. $WT$ ) -> ( $WT$ LWr <. F , w >. ) e. ( M " { w } ) )
+@end

@@ -1,0 +1,341 @@
+
+$( Well-formed levels: ` ( KLv ` n ) ` is the set of levels whose parameters
+   are below n (Lean4Lean's ` VLevel.WF n ` ), the least subset of ` LW `
+   closed under the constructors. $)
+
+$c KLv $.
+$( Extend class notation with the well-formed levels. $)
+cklv $a class KLv $.
+${
+  $d n x l a b i $.
+  $( Define the levels with parameters in ` n ` . $)
+  df-klv $a |- KLv = ( n e. ~P _om |-> |^| { x e. ~P LW | ( <. (/) , (/) >. e. x /\ A. l e. x <. 1o , l >. e. x /\ ( A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) /\ A. i e. n <. 4o , i >. e. x ) ) } ) $.
+$}
+
+@set CLn ( <. (/) , (/) >. e. x /\ A. l e. x <. 1o , l >. e. x /\ ( A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) /\ A. i e. n <. 4o , i >. e. x ) )
+@set CL ( <. (/) , (/) >. e. x /\ A. l e. x <. 1o , l >. e. x /\ ( A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) /\ A. i e. N <. 4o , i >. e. x ) )
+@set CLW ( <. (/) , (/) >. e. LW /\ A. l e. LW <. 1o , l >. e. LW /\ ( A. a e. LW A. b e. LW ( <. 2o , <. a , b >. >. e. LW /\ <. 3o , <. a , b >. >. e. LW ) /\ A. i e. N <. 4o , i >. e. LW ) )
+@set CLS ( <. (/) , (/) >. e. S /\ A. l e. S <. 1o , l >. e. S /\ ( A. a e. S A. b e. S ( <. 2o , <. a , b >. >. e. S /\ <. 3o , <. a , b >. >. e. S ) /\ A. i e. N <. 4o , i >. e. S ) )
+@set RAB { x e. ~P LW | $CL$ }
+@set KN ( KLv ` N )
+@set HN N e. ~P _om
+
+@thm kuomlw
+@desc Natural numbers lie in ` LW ` .
+1 lwom :: |- _om e. LW
+2 lwom :: |- _om e. LW
+3 lwtr :: |- Tr LW
+4 trel :: |- ( Tr LW -> ( ( A e. _om /\ _om e. LW ) -> A e. LW ) )
+5 ax-mp 3 4 :: |- ( ( A e. _om /\ _om e. LW ) -> A e. LW )
+6 mpan2 2 5 :: |- ( A e. _om -> A e. LW )
+@end
+
+@thm kulw
+@desc ` LW ` is closed under the level constructors.
+1 lw0 :: |- (/) e. LW
+2 lwopi 1 1 :: |- <. (/) , (/) >. e. LW
+3a 1onn :: |- 1o e. _om
+3b kuomlw :: |- ( 1o e. _om -> 1o e. LW )
+3c ax-mp 3a 3b :: |- 1o e. LW
+3d lwop :: |- ( ( 1o e. LW /\ l e. LW ) -> <. 1o , l >. e. LW )
+3e mpan 3c 3d :: |- ( l e. LW -> <. 1o , l >. e. LW )
+3 rgen 3e :: |- A. l e. LW <. 1o , l >. e. LW
+4a lwop :: |- ( ( a e. LW /\ b e. LW ) -> <. a , b >. e. LW )
+4b 2onn :: |- 2o e. _om
+4c kuomlw :: |- ( 2o e. _om -> 2o e. LW )
+4d ax-mp 4b 4c :: |- 2o e. LW
+4e lwop :: |- ( ( 2o e. LW /\ <. a , b >. e. LW ) -> <. 2o , <. a , b >. >. e. LW )
+4f mpan 4d 4e :: |- ( <. a , b >. e. LW -> <. 2o , <. a , b >. >. e. LW )
+4g 3onn :: |- 3o e. _om
+4h kuomlw :: |- ( 3o e. _om -> 3o e. LW )
+4i ax-mp 4g 4h :: |- 3o e. LW
+4j lwop :: |- ( ( 3o e. LW /\ <. a , b >. e. LW ) -> <. 3o , <. a , b >. >. e. LW )
+4k mpan 4i 4j :: |- ( <. a , b >. e. LW -> <. 3o , <. a , b >. >. e. LW )
+4l jca 4f 4k :: |- ( <. a , b >. e. LW -> ( <. 2o , <. a , b >. >. e. LW /\ <. 3o , <. a , b >. >. e. LW ) )
+4m syl 4a 4l :: |- ( ( a e. LW /\ b e. LW ) -> ( <. 2o , <. a , b >. >. e. LW /\ <. 3o , <. a , b >. >. e. LW ) )
+4 rgen2 4m :: |- A. a e. LW A. b e. LW ( <. 2o , <. a , b >. >. e. LW /\ <. 3o , <. a , b >. >. e. LW )
+5a elpwi :: |- ( $HN$ -> N C_ _om )
+5b sselda 5a :: |- ( ( $HN$ /\ i e. N ) -> i e. _om )
+5c kuomlw :: |- ( i e. _om -> i e. LW )
+5d syl 5b 5c :: |- ( ( $HN$ /\ i e. N ) -> i e. LW )
+5e 4onn :: |- 4o e. _om
+5f kuomlw :: |- ( 4o e. _om -> 4o e. LW )
+5g ax-mp 5e 5f :: |- 4o e. LW
+5h lwop :: |- ( ( 4o e. LW /\ i e. LW ) -> <. 4o , i >. e. LW )
+5i mpan 5g 5h :: |- ( i e. LW -> <. 4o , i >. e. LW )
+5j syl 5d 5i :: |- ( ( $HN$ /\ i e. N ) -> <. 4o , i >. e. LW )
+5 ralrimiva 5j :: |- ( $HN$ -> A. i e. N <. 4o , i >. e. LW )
+6a a1i 4 :: |- ( $HN$ -> A. a e. LW A. b e. LW ( <. 2o , <. a , b >. >. e. LW /\ <. 3o , <. a , b >. >. e. LW ) )
+6b jca 6a 5 :: |- ( $HN$ -> ( A. a e. LW A. b e. LW ( <. 2o , <. a , b >. >. e. LW /\ <. 3o , <. a , b >. >. e. LW ) /\ A. i e. N <. 4o , i >. e. LW ) )
+6c a1i 2 :: |- ( $HN$ -> <. (/) , (/) >. e. LW )
+6d a1i 3 :: |- ( $HN$ -> A. l e. LW <. 1o , l >. e. LW )
+6 3jca 6c 6d 6b :: |- ( $HN$ -> $CLW$ )
+@end
+
+@thm kulvval
+@desc Value of the set of well-formed levels.
+1 !cong :: |- ( n = N -> |^| { x e. ~P LW | $CLn$ } = |^| $RAB$ )
+2 df-klv :: |- KLv = ( n e. ~P _om |-> |^| { x e. ~P LW | $CLn$ } )
+3 kulw :: |- ( $HN$ -> $CLW$ )
+4a lwex :: |- LW e. _V
+4 pwid 4a :: |- LW e. ~P LW
+5 !cong :: |- ( x = LW -> ( $CL$ <-> $CLW$ ) )
+6 rspcev 5 :: |- ( ( LW e. ~P LW /\ $CLW$ ) -> E. x e. ~P LW $CL$ )
+7 mpan 4 6 :: |- ( $CLW$ -> E. x e. ~P LW $CL$ )
+8 syl 3 7 :: |- ( $HN$ -> E. x e. ~P LW $CL$ )
+9 intexrab :: |- ( E. x e. ~P LW $CL$ <-> |^| $RAB$ e. _V )
+10 sylib 8 9 :: |- ( $HN$ -> |^| $RAB$ e. _V )
+11 fvmptg 1 2 :: |- ( ( $HN$ /\ |^| $RAB$ e. _V ) -> $KN$ = |^| $RAB$ )
+12 mpdan 10 11 :: |- ( $HN$ -> $KN$ = |^| $RAB$ )
+@end
+
+@thm kulvss
+@desc Well-formed levels lie in ` LW ` .
+1 kulvval :: |- ( $HN$ -> $KN$ = |^| $RAB$ )
+2 !cong :: |- ( x = LW -> ( $CL$ <-> $CLW$ ) )
+3 intminss 2 :: |- ( ( LW e. ~P LW /\ $CLW$ ) -> |^| $RAB$ C_ LW )
+4a lwex :: |- LW e. _V
+4 pwid 4a :: |- LW e. ~P LW
+5 mpan 4 3 :: |- ( $CLW$ -> |^| $RAB$ C_ LW )
+6 kulw :: |- ( $HN$ -> $CLW$ )
+7 syl 6 5 :: |- ( $HN$ -> |^| $RAB$ C_ LW )
+8 eqsstrd 1 7 :: |- ( $HN$ -> $KN$ C_ LW )
+@end
+
+@thm kulvel
+@desc Membership in the set of well-formed levels.
+1 kulvval :: |- ( $HN$ -> $KN$ = |^| $RAB$ )
+2 eleq2d 1 :: |- ( $HN$ -> ( A e. $KN$ <-> A e. |^| $RAB$ ) )
+3 elintrabg :: |- ( A e. W -> ( A e. |^| $RAB$ <-> A. x e. ~P LW ( $CL$ -> A e. x ) ) )
+4 sylan9bb 2 3 :: |- ( ( $HN$ /\ A e. W ) -> ( A e. $KN$ <-> A. x e. ~P LW ( $CL$ -> A e. x ) ) )
+@end
+
+@thm kulvz
+@desc Zero is a well-formed level.
+1a opex :: |- <. (/) , (/) >. e. _V
+1 kulvel :: |- ( ( $HN$ /\ <. (/) , (/) >. e. _V ) -> ( <. (/) , (/) >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. (/) , (/) >. e. x ) ) )
+2 mpan2 1a 1 :: |- ( $HN$ -> ( <. (/) , (/) >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. (/) , (/) >. e. x ) ) )
+3a simp1 :: |- ( $CL$ -> <. (/) , (/) >. e. x )
+3b a1i 3a :: |- ( x e. ~P LW -> ( $CL$ -> <. (/) , (/) >. e. x ) )
+3 rgen 3b :: |- A. x e. ~P LW ( $CL$ -> <. (/) , (/) >. e. x )
+4 mpbiri 3 2 :: |- ( $HN$ -> <. (/) , (/) >. e. $KN$ )
+@end
+
+@set HS ( $HN$ /\ L e. $KN$ )
+@set KS ( ( $HS$ /\ x e. ~P LW ) /\ $CL$ )
+
+@thm kulvs
+@desc The successor of a well-formed level is well-formed.
+1 kulvel :: |- ( ( $HN$ /\ L e. $KN$ ) -> ( L e. $KN$ <-> A. x e. ~P LW ( $CL$ -> L e. x ) ) )
+2s simpr :: |- ( $HS$ -> L e. $KN$ )
+2 mpbid 2s 1 :: |- ( $HS$ -> A. x e. ~P LW ( $CL$ -> L e. x ) )
+3a rsp :: |- ( A. x e. ~P LW ( $CL$ -> L e. x ) -> ( x e. ~P LW -> ( $CL$ -> L e. x ) ) )
+3b syl 2 3a :: |- ( $HS$ -> ( x e. ~P LW -> ( $CL$ -> L e. x ) ) )
+3 imp31 3b :: |- ( $KS$ -> L e. x )
+4a simpr :: |- ( $KS$ -> $CL$ )
+4 simp2d 4a :: |- ( $KS$ -> A. l e. x <. 1o , l >. e. x )
+5a !cong :: |- ( l = L -> ( <. 1o , l >. e. x <-> <. 1o , L >. e. x ) )
+5 rspcv 5a :: |- ( L e. x -> ( A. l e. x <. 1o , l >. e. x -> <. 1o , L >. e. x ) )
+6 sylc 3 4 5 :: |- ( $KS$ -> <. 1o , L >. e. x )
+7 ex 6 :: |- ( ( $HS$ /\ x e. ~P LW ) -> ( $CL$ -> <. 1o , L >. e. x ) )
+8 ralrimiva 7 :: |- ( $HS$ -> A. x e. ~P LW ( $CL$ -> <. 1o , L >. e. x ) )
+9a opex :: |- <. 1o , L >. e. _V
+9b kulvel :: |- ( ( $HN$ /\ <. 1o , L >. e. _V ) -> ( <. 1o , L >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 1o , L >. e. x ) ) )
+9c mpan2 9a 9b :: |- ( $HN$ -> ( <. 1o , L >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 1o , L >. e. x ) ) )
+9 adantr 9c :: |- ( $HS$ -> ( <. 1o , L >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 1o , L >. e. x ) ) )
+10 mpbird 8 9 :: |- ( $HS$ -> <. 1o , L >. e. $KN$ )
+@end
+
+@set HM ( $HN$ /\ A e. $KN$ /\ B e. $KN$ )
+@set KM ( ( $HM$ /\ x e. ~P LW ) /\ $CL$ )
+@set MAB ( <. 2o , <. A , B >. >. e. x /\ <. 3o , <. A , B >. >. e. x )
+
+@thm kulvmi
+@desc The maximum and the impredicative maximum of well-formed levels are well-formed.
+1 kulvel :: |- ( ( $HN$ /\ A e. $KN$ ) -> ( A e. $KN$ <-> A. x e. ~P LW ( $CL$ -> A e. x ) ) )
+2as simpr :: |- ( ( $HN$ /\ A e. $KN$ ) -> A e. $KN$ )
+2a mpbid 2as 1 :: |- ( ( $HN$ /\ A e. $KN$ ) -> A. x e. ~P LW ( $CL$ -> A e. x ) )
+2 3adant3 2a :: |- ( $HM$ -> A. x e. ~P LW ( $CL$ -> A e. x ) )
+3 kulvel :: |- ( ( $HN$ /\ B e. $KN$ ) -> ( B e. $KN$ <-> A. x e. ~P LW ( $CL$ -> B e. x ) ) )
+4as simpr :: |- ( ( $HN$ /\ B e. $KN$ ) -> B e. $KN$ )
+4a mpbid 4as 3 :: |- ( ( $HN$ /\ B e. $KN$ ) -> A. x e. ~P LW ( $CL$ -> B e. x ) )
+4 3adant2 4a :: |- ( $HM$ -> A. x e. ~P LW ( $CL$ -> B e. x ) )
+5a rsp :: |- ( A. x e. ~P LW ( $CL$ -> A e. x ) -> ( x e. ~P LW -> ( $CL$ -> A e. x ) ) )
+5b syl 2 5a :: |- ( $HM$ -> ( x e. ~P LW -> ( $CL$ -> A e. x ) ) )
+5 imp31 5b :: |- ( $KM$ -> A e. x )
+6a rsp :: |- ( A. x e. ~P LW ( $CL$ -> B e. x ) -> ( x e. ~P LW -> ( $CL$ -> B e. x ) ) )
+6b syl 4 6a :: |- ( $HM$ -> ( x e. ~P LW -> ( $CL$ -> B e. x ) ) )
+6 imp31 6b :: |- ( $KM$ -> B e. x )
+7a simpr :: |- ( $KM$ -> $CL$ )
+7b simp3d 7a :: |- ( $KM$ -> ( A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) /\ A. i e. N <. 4o , i >. e. x ) )
+7 simpld 7b :: |- ( $KM$ -> A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) )
+8a !cong :: |- ( a = A -> ( ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) <-> ( <. 2o , <. A , b >. >. e. x /\ <. 3o , <. A , b >. >. e. x ) ) )
+8b !cong :: |- ( b = B -> ( ( <. 2o , <. A , b >. >. e. x /\ <. 3o , <. A , b >. >. e. x ) <-> $MAB$ ) )
+8 rspc2v 8a 8b :: |- ( ( A e. x /\ B e. x ) -> ( A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) -> $MAB$ ) )
+9a jca 5 6 :: |- ( $KM$ -> ( A e. x /\ B e. x ) )
+9 sylc 9a 7 8 :: |- ( $KM$ -> $MAB$ )
+10a simpld 9 :: |- ( $KM$ -> <. 2o , <. A , B >. >. e. x )
+10b ex 10a :: |- ( ( $HM$ /\ x e. ~P LW ) -> ( $CL$ -> <. 2o , <. A , B >. >. e. x ) )
+10 ralrimiva 10b :: |- ( $HM$ -> A. x e. ~P LW ( $CL$ -> <. 2o , <. A , B >. >. e. x ) )
+11a simprd 9 :: |- ( $KM$ -> <. 3o , <. A , B >. >. e. x )
+11b ex 11a :: |- ( ( $HM$ /\ x e. ~P LW ) -> ( $CL$ -> <. 3o , <. A , B >. >. e. x ) )
+11 ralrimiva 11b :: |- ( $HM$ -> A. x e. ~P LW ( $CL$ -> <. 3o , <. A , B >. >. e. x ) )
+12a opex :: |- <. 2o , <. A , B >. >. e. _V
+12b kulvel :: |- ( ( $HN$ /\ <. 2o , <. A , B >. >. e. _V ) -> ( <. 2o , <. A , B >. >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 2o , <. A , B >. >. e. x ) ) )
+12c mpan2 12a 12b :: |- ( $HN$ -> ( <. 2o , <. A , B >. >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 2o , <. A , B >. >. e. x ) ) )
+12d 3ad2ant1 12c :: |- ( $HM$ -> ( <. 2o , <. A , B >. >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 2o , <. A , B >. >. e. x ) ) )
+12 mpbird 10 12d :: |- ( $HM$ -> <. 2o , <. A , B >. >. e. $KN$ )
+13a opex :: |- <. 3o , <. A , B >. >. e. _V
+13b kulvel :: |- ( ( $HN$ /\ <. 3o , <. A , B >. >. e. _V ) -> ( <. 3o , <. A , B >. >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 3o , <. A , B >. >. e. x ) ) )
+13c mpan2 13a 13b :: |- ( $HN$ -> ( <. 3o , <. A , B >. >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 3o , <. A , B >. >. e. x ) ) )
+13d 3ad2ant1 13c :: |- ( $HM$ -> ( <. 3o , <. A , B >. >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 3o , <. A , B >. >. e. x ) ) )
+13 mpbird 11 13d :: |- ( $HM$ -> <. 3o , <. A , B >. >. e. $KN$ )
+14 jca 12 13 :: |- ( $HM$ -> ( <. 2o , <. A , B >. >. e. $KN$ /\ <. 3o , <. A , B >. >. e. $KN$ ) )
+@end
+
+@set HP ( $HN$ /\ I e. N )
+@set KP ( ( $HP$ /\ x e. ~P LW ) /\ $CL$ )
+
+@thm kulvp
+@desc A parameter below n is a well-formed level.
+1a simpr :: |- ( $KP$ -> $CL$ )
+1b simp3d 1a :: |- ( $KP$ -> ( A. a e. x A. b e. x ( <. 2o , <. a , b >. >. e. x /\ <. 3o , <. a , b >. >. e. x ) /\ A. i e. N <. 4o , i >. e. x ) )
+1 simprd 1b :: |- ( $KP$ -> A. i e. N <. 4o , i >. e. x )
+2 simpllr :: |- ( $KP$ -> I e. N )
+3a !cong :: |- ( i = I -> ( <. 4o , i >. e. x <-> <. 4o , I >. e. x ) )
+3 rspcv 3a :: |- ( I e. N -> ( A. i e. N <. 4o , i >. e. x -> <. 4o , I >. e. x ) )
+4 sylc 2 1 3 :: |- ( $KP$ -> <. 4o , I >. e. x )
+5 ex 4 :: |- ( ( $HP$ /\ x e. ~P LW ) -> ( $CL$ -> <. 4o , I >. e. x ) )
+6 ralrimiva 5 :: |- ( $HP$ -> A. x e. ~P LW ( $CL$ -> <. 4o , I >. e. x ) )
+7a opex :: |- <. 4o , I >. e. _V
+7b kulvel :: |- ( ( $HN$ /\ <. 4o , I >. e. _V ) -> ( <. 4o , I >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 4o , I >. e. x ) ) )
+7c mpan2 7a 7b :: |- ( $HN$ -> ( <. 4o , I >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 4o , I >. e. x ) ) )
+7 adantr 7c :: |- ( $HP$ -> ( <. 4o , I >. e. $KN$ <-> A. x e. ~P LW ( $CL$ -> <. 4o , I >. e. x ) ) )
+8 mpbird 6 7 :: |- ( $HP$ -> <. 4o , I >. e. $KN$ )
+@end
+
+@thm kulvind
+@desc Induction on well-formed levels.
+1 kulvval :: |- ( $HN$ -> $KN$ = |^| $RAB$ )
+2a !cong :: |- ( x = S -> ( $CL$ <-> $CLS$ ) )
+2 intminss 2a :: |- ( ( S e. ~P LW /\ $CLS$ ) -> |^| $RAB$ C_ S )
+3a kulvss :: |- ( $HN$ -> $KN$ C_ LW )
+3b sstr :: |- ( ( S C_ $KN$ /\ $KN$ C_ LW ) -> S C_ LW )
+3c ancoms 3b :: |- ( ( $KN$ C_ LW /\ S C_ $KN$ ) -> S C_ LW )
+3d sylan 3a 3c :: |- ( ( $HN$ /\ S C_ $KN$ ) -> S C_ LW )
+3e lwex :: |- LW e. _V
+3f elpw2 3e :: |- ( S e. ~P LW <-> S C_ LW )
+3 sylibr 3d 3f :: |- ( ( $HN$ /\ S C_ $KN$ ) -> S e. ~P LW )
+4 sylan 3 2 :: |- ( ( ( $HN$ /\ S C_ $KN$ ) /\ $CLS$ ) -> |^| $RAB$ C_ S )
+5 3impa 4 :: |- ( ( $HN$ /\ S C_ $KN$ /\ $CLS$ ) -> |^| $RAB$ C_ S )
+6 3ad2ant1 1 :: |- ( ( $HN$ /\ S C_ $KN$ /\ $CLS$ ) -> $KN$ = |^| $RAB$ )
+7 eqsstrd 6 5 :: |- ( ( $HN$ /\ S C_ $KN$ /\ $CLS$ ) -> $KN$ C_ S )
+@end
+
+@thm kuompw
+@desc ` _om ` is a set of parameters.
+1 ssid :: |- _om C_ _om
+2 omex :: |- _om e. _V
+3 elpw2 2 :: |- ( _om e. ~P _om <-> _om C_ _om )
+4 mpbir 1 3 :: |- _om e. ~P _om
+@end
+
+@set OM ( KLv ` _om )
+@set ES { w e. $OM$ | ( ( KEv ` w ) ` S ) e. _om }
+@set CLE ( <. (/) , (/) >. e. $ES$ /\ A. l e. $ES$ <. 1o , l >. e. $ES$ /\ ( A. a e. $ES$ A. b e. $ES$ ( <. 2o , <. a , b >. >. e. $ES$ /\ <. 3o , <. a , b >. >. e. $ES$ ) /\ A. i e. _om <. 4o , i >. e. $ES$ ) )
+@set HE S e. ( _om ^m _om )
+
+@thm kevom
+@desc A well-formed level evaluates to a natural number.
+1 kuompw :: |- _om e. ~P _om
+2 ssrab2 :: |- $ES$ C_ $OM$
+3a !cong :: |- ( w = <. (/) , (/) >. -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` <. (/) , (/) >. ) ` S ) e. _om ) )
+3b elrab 3a :: |- ( <. (/) , (/) >. e. $ES$ <-> ( <. (/) , (/) >. e. $OM$ /\ ( ( KEv ` <. (/) , (/) >. ) ` S ) e. _om ) )
+3c kulvz :: |- ( _om e. ~P _om -> <. (/) , (/) >. e. $OM$ )
+3d ax-mp 1 3c :: |- <. (/) , (/) >. e. $OM$
+3e kev0v :: |- ( $HE$ -> ( ( KEv ` <. (/) , (/) >. ) ` S ) = (/) )
+3f peano1 :: |- (/) e. _om
+3g eqeltrdi 3e 3f :: |- ( $HE$ -> ( ( KEv ` <. (/) , (/) >. ) ` S ) e. _om )
+3o a1i 3d :: |- ( $HE$ -> <. (/) , (/) >. e. $OM$ )
+3 sylanbrc 3o 3g 3b :: |- ( $HE$ -> <. (/) , (/) >. e. $ES$ )
+4a !cong :: |- ( w = l -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` l ) ` S ) e. _om ) )
+4b elrab 4a :: |- ( l e. $ES$ <-> ( l e. $OM$ /\ ( ( KEv ` l ) ` S ) e. _om ) )
+4c !cong :: |- ( w = <. 1o , l >. -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` <. 1o , l >. ) ` S ) e. _om ) )
+4d elrab 4c :: |- ( <. 1o , l >. e. $ES$ <-> ( <. 1o , l >. e. $OM$ /\ ( ( KEv ` <. 1o , l >. ) ` S ) e. _om ) )
+4e kulvs :: |- ( ( _om e. ~P _om /\ l e. $OM$ ) -> <. 1o , l >. e. $OM$ )
+4f mpan 1 4e :: |- ( l e. $OM$ -> <. 1o , l >. e. $OM$ )
+4g vex :: |- l e. _V
+4h kevsv 4g :: |- ( $HE$ -> ( ( KEv ` <. 1o , l >. ) ` S ) = suc ( ( KEv ` l ) ` S ) )
+4i peano2 :: |- ( ( ( KEv ` l ) ` S ) e. _om -> suc ( ( KEv ` l ) ` S ) e. _om )
+4j adantr 4h :: |- ( ( $HE$ /\ l e. $ES$ ) -> ( ( KEv ` <. 1o , l >. ) ` S ) = suc ( ( KEv ` l ) ` S ) )
+4k simprbi 4b :: |- ( l e. $ES$ -> ( ( KEv ` l ) ` S ) e. _om )
+4l syl 4k 4i :: |- ( l e. $ES$ -> suc ( ( KEv ` l ) ` S ) e. _om )
+4m adantl 4l :: |- ( ( $HE$ /\ l e. $ES$ ) -> suc ( ( KEv ` l ) ` S ) e. _om )
+4n eqeltrd 4j 4m :: |- ( ( $HE$ /\ l e. $ES$ ) -> ( ( KEv ` <. 1o , l >. ) ` S ) e. _om )
+4o simplbi 4b :: |- ( l e. $ES$ -> l e. $OM$ )
+4p syl 4o 4f :: |- ( l e. $ES$ -> <. 1o , l >. e. $OM$ )
+4q adantl 4p :: |- ( ( $HE$ /\ l e. $ES$ ) -> <. 1o , l >. e. $OM$ )
+4r sylanbrc 4q 4n 4d :: |- ( ( $HE$ /\ l e. $ES$ ) -> <. 1o , l >. e. $ES$ )
+4 ralrimiva 4r :: |- ( $HE$ -> A. l e. $ES$ <. 1o , l >. e. $ES$ )
+5a !cong :: |- ( w = a -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` a ) ` S ) e. _om ) )
+5b elrab 5a :: |- ( a e. $ES$ <-> ( a e. $OM$ /\ ( ( KEv ` a ) ` S ) e. _om ) )
+5c !cong :: |- ( w = b -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` b ) ` S ) e. _om ) )
+5d elrab 5c :: |- ( b e. $ES$ <-> ( b e. $OM$ /\ ( ( KEv ` b ) ` S ) e. _om ) )
+5e kulvmi :: |- ( ( _om e. ~P _om /\ a e. $OM$ /\ b e. $OM$ ) -> ( <. 2o , <. a , b >. >. e. $OM$ /\ <. 3o , <. a , b >. >. e. $OM$ ) )
+5f mp3an1 1 5e :: |- ( ( a e. $OM$ /\ b e. $OM$ ) -> ( <. 2o , <. a , b >. >. e. $OM$ /\ <. 3o , <. a , b >. >. e. $OM$ ) )
+5g simplbi 5b :: |- ( a e. $ES$ -> a e. $OM$ )
+5h simplbi 5d :: |- ( b e. $ES$ -> b e. $OM$ )
+5i syl2an 5g 5h 5f :: |- ( ( a e. $ES$ /\ b e. $ES$ ) -> ( <. 2o , <. a , b >. >. e. $OM$ /\ <. 3o , <. a , b >. >. e. $OM$ ) )
+5j simprbi 5b :: |- ( a e. $ES$ -> ( ( KEv ` a ) ` S ) e. _om )
+5k simprbi 5d :: |- ( b e. $ES$ -> ( ( KEv ` b ) ` S ) e. _om )
+5l omun :: |- ( ( ( ( KEv ` a ) ` S ) e. _om /\ ( ( KEv ` b ) ` S ) e. _om ) -> ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) e. _om )
+5m syl2an 5j 5k 5l :: |- ( ( a e. $ES$ /\ b e. $ES$ ) -> ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) e. _om )
+5n vex :: |- a e. _V
+5o vex :: |- b e. _V
+5p kevmv 5n 5o :: |- ( $HE$ -> ( ( KEv ` <. 2o , <. a , b >. >. ) ` S ) = ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) )
+5q keviv 5n 5o :: |- ( $HE$ -> ( ( KEv ` <. 3o , <. a , b >. >. ) ` S ) = if ( ( ( KEv ` b ) ` S ) = (/) , (/) , ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) ) )
+5r adantr 5p :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( ( KEv ` <. 2o , <. a , b >. >. ) ` S ) = ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) )
+5s adantl 5m :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) e. _om )
+5t eqeltrd 5r 5s :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( ( KEv ` <. 2o , <. a , b >. >. ) ` S ) e. _om )
+5u peano1 :: |- (/) e. _om
+5v ifcl :: |- ( ( (/) e. _om /\ ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) e. _om ) -> if ( ( ( KEv ` b ) ` S ) = (/) , (/) , ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) ) e. _om )
+5w mpan 5u 5v :: |- ( ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) e. _om -> if ( ( ( KEv ` b ) ` S ) = (/) , (/) , ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) ) e. _om )
+5x syl 5s 5w :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> if ( ( ( KEv ` b ) ` S ) = (/) , (/) , ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) ) e. _om )
+5y adantr 5q :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( ( KEv ` <. 3o , <. a , b >. >. ) ` S ) = if ( ( ( KEv ` b ) ` S ) = (/) , (/) , ( ( ( KEv ` a ) ` S ) u. ( ( KEv ` b ) ` S ) ) ) )
+5z eqeltrd 5y 5x :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( ( KEv ` <. 3o , <. a , b >. >. ) ` S ) e. _om )
+6a !cong :: |- ( w = <. 2o , <. a , b >. >. -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` <. 2o , <. a , b >. >. ) ` S ) e. _om ) )
+6b elrab 6a :: |- ( <. 2o , <. a , b >. >. e. $ES$ <-> ( <. 2o , <. a , b >. >. e. $OM$ /\ ( ( KEv ` <. 2o , <. a , b >. >. ) ` S ) e. _om ) )
+6c !cong :: |- ( w = <. 3o , <. a , b >. >. -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` <. 3o , <. a , b >. >. ) ` S ) e. _om ) )
+6d elrab 6c :: |- ( <. 3o , <. a , b >. >. e. $ES$ <-> ( <. 3o , <. a , b >. >. e. $OM$ /\ ( ( KEv ` <. 3o , <. a , b >. >. ) ` S ) e. _om ) )
+6e adantl 5i :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( <. 2o , <. a , b >. >. e. $OM$ /\ <. 3o , <. a , b >. >. e. $OM$ ) )
+6f simpld 6e :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> <. 2o , <. a , b >. >. e. $OM$ )
+6g simprd 6e :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> <. 3o , <. a , b >. >. e. $OM$ )
+6h sylanbrc 6f 5t 6b :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> <. 2o , <. a , b >. >. e. $ES$ )
+6i sylanbrc 6g 5z 6d :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> <. 3o , <. a , b >. >. e. $ES$ )
+6j jca 6h 6i :: |- ( ( $HE$ /\ ( a e. $ES$ /\ b e. $ES$ ) ) -> ( <. 2o , <. a , b >. >. e. $ES$ /\ <. 3o , <. a , b >. >. e. $ES$ ) )
+6 ralrimivva 6j :: |- ( $HE$ -> A. a e. $ES$ A. b e. $ES$ ( <. 2o , <. a , b >. >. e. $ES$ /\ <. 3o , <. a , b >. >. e. $ES$ ) )
+7a !cong :: |- ( w = <. 4o , i >. -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` <. 4o , i >. ) ` S ) e. _om ) )
+7b elrab 7a :: |- ( <. 4o , i >. e. $ES$ <-> ( <. 4o , i >. e. $OM$ /\ ( ( KEv ` <. 4o , i >. ) ` S ) e. _om ) )
+7c kulvp :: |- ( ( _om e. ~P _om /\ i e. _om ) -> <. 4o , i >. e. $OM$ )
+7d mpan 1 7c :: |- ( i e. _om -> <. 4o , i >. e. $OM$ )
+7e adantl 7d :: |- ( ( $HE$ /\ i e. _om ) -> <. 4o , i >. e. $OM$ )
+7f vex :: |- i e. _V
+7g kevpv 7f :: |- ( $HE$ -> ( ( KEv ` <. 4o , i >. ) ` S ) = ( S ` i ) )
+7h adantr 7g :: |- ( ( $HE$ /\ i e. _om ) -> ( ( KEv ` <. 4o , i >. ) ` S ) = ( S ` i ) )
+7i elmapi :: |- ( $HE$ -> S : _om --> _om )
+7j ffvelcdmda 7i :: |- ( ( $HE$ /\ i e. _om ) -> ( S ` i ) e. _om )
+7k eqeltrd 7h 7j :: |- ( ( $HE$ /\ i e. _om ) -> ( ( KEv ` <. 4o , i >. ) ` S ) e. _om )
+7l sylanbrc 7e 7k 7b :: |- ( ( $HE$ /\ i e. _om ) -> <. 4o , i >. e. $ES$ )
+7 ralrimiva 7l :: |- ( $HE$ -> A. i e. _om <. 4o , i >. e. $ES$ )
+8a jca 6 7 :: |- ( $HE$ -> ( A. a e. $ES$ A. b e. $ES$ ( <. 2o , <. a , b >. >. e. $ES$ /\ <. 3o , <. a , b >. >. e. $ES$ ) /\ A. i e. _om <. 4o , i >. e. $ES$ ) )
+8 3jca 3 4 8a :: |- ( $HE$ -> $CLE$ )
+9 kulvind :: |- ( ( _om e. ~P _om /\ $ES$ C_ $OM$ /\ $CLE$ ) -> $OM$ C_ $ES$ )
+10 mp3an12 1 2 9 :: |- ( $CLE$ -> $OM$ C_ $ES$ )
+11 syl 8 10 :: |- ( $HE$ -> $OM$ C_ $ES$ )
+12 sselda 11 :: |- ( ( $HE$ /\ L e. $OM$ ) -> L e. $ES$ )
+13a !cong :: |- ( w = L -> ( ( ( KEv ` w ) ` S ) e. _om <-> ( ( KEv ` L ) ` S ) e. _om ) )
+13b elrab 13a :: |- ( L e. $ES$ <-> ( L e. $OM$ /\ ( ( KEv ` L ) ` S ) e. _om ) )
+13 simprbi 13b :: |- ( L e. $ES$ -> ( ( KEv ` L ) ` S ) e. _om )
+14 syl 12 13 :: |- ( ( $HE$ /\ L e. $OM$ ) -> ( ( KEv ` L ) ` S ) e. _om )
+@end
+

@@ -1,0 +1,455 @@
+
+$( Semantic cores of the W-type rules. $)
+
+@set AR [[EV A R]]
+@thm levpisort
+@desc Value of a function type into a sort.
+@hyp levpisort.1 |- A e. _V
+@hyp levpisort.2 |- N e. _V
+1 simpl :: |- ( ( R e. LW /\ $AR$ e. LW ) -> R e. LW )
+2a opex :: |- [[SORT N]] e. _V
+2 levpi levpisort.1 2a :: |- ( R e. LW -> [[EV [[PI A [[SORT N]]]] R]] = PiL y e. $AR$ [[EV [[SORT N]] <. R , y >.]] )
+3 syl 1 2 :: |- ( ( R e. LW /\ $AR$ e. LW ) -> [[EV [[PI A [[SORT N]]]] R]] = PiL y e. $AR$ [[EV [[SORT N]] <. R , y >.]] )
+4a lwel :: |- ( ( $AR$ e. LW /\ y e. $AR$ ) -> y e. LW )
+4b adantll 4a :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ y e. $AR$ ) -> y e. LW )
+4c simpll :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ y e. $AR$ ) -> R e. LW )
+4d lwop :: |- ( ( R e. LW /\ y e. LW ) -> <. R , y >. e. LW )
+4e syl2anc 4c 4b 4d :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ y e. $AR$ ) -> <. R , y >. e. LW )
+4f levsort levpisort.2 :: |- ( <. R , y >. e. LW -> [[EV [[SORT N]] <. R , y >.]] = ( LSort ` N ) )
+4 syl 4e 4f :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ y e. $AR$ ) -> [[EV [[SORT N]] <. R , y >.]] = ( LSort ` N ) )
+5 pileq2dva 4 :: |- ( ( R e. LW /\ $AR$ e. LW ) -> PiL y e. $AR$ [[EV [[SORT N]] <. R , y >.]] = PiL y e. $AR$ ( LSort ` N ) )
+6 eqtrd 3 5 :: |- ( ( R e. LW /\ $AR$ e. LW ) -> [[EV [[PI A [[SORT N]]]] R]] = PiL y e. $AR$ ( LSort ` N ) )
+@end
+
+@set BX ( [[EV B R]] " { [[EV X R]] } )
+@set WTR ( [[EV A R]] LWt [[EV B R]] )
+@thm levwfun
+@desc Value of the type of the child function of a W-type constructor.
+@hyp levwfun.1 |- A e. _V
+@hyp levwfun.2 |- B e. _V
+@hyp levwfun.3 |- X e. _V
+1 simpl :: |- ( ( R e. LW /\ $BX$ e. LW ) -> R e. LW )
+2a opex :: |- [[APP B X]] e. _V
+2b opex :: |- [[WK1 [[WTY A B]]]] e. _V
+2 levpi 2a 2b :: |- ( R e. LW -> [[EV [[PI [[APP B X]] [[WK1 [[WTY A B]]]]]] R]] = PiL y e. [[EV [[APP B X]] R]] [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] )
+3 syl 1 2 :: |- ( ( R e. LW /\ $BX$ e. LW ) -> [[EV [[PI [[APP B X]] [[WK1 [[WTY A B]]]]]] R]] = PiL y e. [[EV [[APP B X]] R]] [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] )
+4a levapp levwfun.2 levwfun.3 :: |- ( R e. LW -> [[EV [[APP B X]] R]] = $BX$ )
+4b syl 1 4a :: |- ( ( R e. LW /\ $BX$ e. LW ) -> [[EV [[APP B X]] R]] = $BX$ )
+4c eqidd :: |- ( ( R e. LW /\ $BX$ e. LW ) -> [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] = [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] )
+4 pileq12d 4b 4c :: |- ( ( R e. LW /\ $BX$ e. LW ) -> PiL y e. [[EV [[APP B X]] R]] [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] = PiL y e. $BX$ [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] )
+5a lwel :: |- ( ( $BX$ e. LW /\ y e. $BX$ ) -> y e. LW )
+5b adantll 5a :: |- ( ( ( R e. LW /\ $BX$ e. LW ) /\ y e. $BX$ ) -> y e. LW )
+5c simpll :: |- ( ( ( R e. LW /\ $BX$ e. LW ) /\ y e. $BX$ ) -> R e. LW )
+5d opex :: |- [[WTY A B]] e. _V
+5e levwk 5d :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] = [[EV [[WTY A B]] R]] )
+5f syl2anc 5c 5b 5e :: |- ( ( ( R e. LW /\ $BX$ e. LW ) /\ y e. $BX$ ) -> [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] = [[EV [[WTY A B]] R]] )
+5g levwty levwfun.1 levwfun.2 :: |- ( R e. LW -> [[EV [[WTY A B]] R]] = $WTR$ )
+5h syl 5c 5g :: |- ( ( ( R e. LW /\ $BX$ e. LW ) /\ y e. $BX$ ) -> [[EV [[WTY A B]] R]] = $WTR$ )
+5 eqtrd 5f 5h :: |- ( ( ( R e. LW /\ $BX$ e. LW ) /\ y e. $BX$ ) -> [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] = $WTR$ )
+6 pileq2dva 5 :: |- ( ( R e. LW /\ $BX$ e. LW ) -> PiL y e. $BX$ [[EV [[WK1 [[WTY A B]]]] <. R , y >.]] = PiL y e. $BX$ $WTR$ )
+7 3eqtrd 3 4 6 :: |- ( ( R e. LW /\ $BX$ e. LW ) -> [[EV [[PI [[APP B X]] [[WK1 [[WTY A B]]]]]] R]] = PiL y e. $BX$ $WTR$ )
+@end
+
+@set FTYG PiL a e. A PiL f e. PiL y e. ( G " { a } ) ( A LWt G ) PiL g e. PiL i e. ( G " { a } ) ( M " { ( f " { i } ) } ) ( M " { ( a LWm f ) } )
+@thm lwrclg
+@desc Typing of the W-type recursor in the model, for an element given as a class.
+@hyp lwrclg.1 |- A e. _V
+@hyp lwrclg.2 |- G e. _V
+@hyp lwrclg.3 |- F e. _V
+1 lwrcl lwrclg.1 lwrclg.2 lwrclg.3 :: |- ( ( F e. $FTYG$ /\ w e. ( A LWt G ) ) -> ( ( A LWt G ) LWr <. F , w >. ) e. ( M " { w } ) )
+2 expcom 1 :: |- ( w e. ( A LWt G ) -> ( F e. $FTYG$ -> ( ( A LWt G ) LWr <. F , w >. ) e. ( M " { w } ) ) )
+3 !cong :: |- ( w = W -> ( ( F e. $FTYG$ -> ( ( A LWt G ) LWr <. F , w >. ) e. ( M " { w } ) ) <-> ( F e. $FTYG$ -> ( ( A LWt G ) LWr <. F , W >. ) e. ( M " { W } ) ) ) )
+4 vtoclga 3 2 :: |- ( W e. ( A LWt G ) -> ( F e. $FTYG$ -> ( ( A LWt G ) LWr <. F , W >. ) e. ( M " { W } ) ) )
+5 impcom 4 :: |- ( ( F e. $FTYG$ /\ W e. ( A LWt G ) ) -> ( ( A LWt G ) LWr <. F , W >. ) e. ( M " { W } ) )
+@end
+
+@set Ar [[EV a r]]
+@set Br [[EV b r]]
+@set V1 [[VTY g ,, a ,, [[SORT m]] ,, z]]
+@set V2 [[VTY g ,, b ,, [[PI a [[SORT n]]]] ,, z]]
+@set HF ( ( ( m e. _om /\ n e. _om ) /\ ( $V1$ /\ $V2$ ) ) /\ r e. [[CE g]] )
+
+@thm lsemwform
+@desc Semantic core of W-type formation.
+1 simpr :: |- ( $HF$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HF$ -> r e. LW )
+3a simpll :: |- ( $HF$ -> ( m e. _om /\ n e. _om ) )
+3b simplrl :: |- ( $HF$ -> $V1$ )
+3c simplrr :: |- ( $HF$ -> $V2$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> $Ar$ e. ( LSort ` m ) )
+4 syl2anc 3b 1 4b :: |- ( $HF$ -> $Ar$ e. ( LSort ` m ) )
+5a lsortlw :: |- ( ( m e. _om /\ $Ar$ e. ( LSort ` m ) ) -> $Ar$ e. LW )
+5b simpld 3a :: |- ( $HF$ -> m e. _om )
+5 syl2anc 5b 4 5a :: |- ( $HF$ -> $Ar$ e. LW )
+6a lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6b syl2anc 3c 1 6a :: |- ( $HF$ -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6c vex :: |- a e. _V
+6d vex :: |- n e. _V
+6e levpisort 6c 6d :: |- ( ( r e. LW /\ $Ar$ e. LW ) -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6f syl2anc 2 5 6e :: |- ( $HF$ -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6 eleqtrd 6b 6f :: |- ( $HF$ -> $Br$ e. PiL y e. $Ar$ ( LSort ` n ) )
+7a eqidd :: |- ( y = o -> ( LSort ` n ) = ( LSort ` n ) )
+7b pilapp 7a :: |- ( ( $Br$ e. PiL y e. $Ar$ ( LSort ` n ) /\ o e. $Ar$ ) -> ( $Br$ " { o } ) e. ( LSort ` n ) )
+7c sylan 6 7b :: |- ( ( $HF$ /\ o e. $Ar$ ) -> ( $Br$ " { o } ) e. ( LSort ` n ) )
+7 ralrimiva 7c :: |- ( $HF$ -> A. o e. $Ar$ ( $Br$ " { o } ) e. ( LSort ` n ) )
+8a fvex :: |- $Ar$ e. _V
+8b fvex :: |- $Br$ e. _V
+8c lwtsort 8a 8b :: |- ( ( ( m e. _om /\ n e. _om ) /\ $Ar$ e. ( LSort ` m ) /\ A. o e. $Ar$ ( $Br$ " { o } ) e. ( LSort ` n ) ) -> ( $Ar$ LWt $Br$ ) e. ( LSort ` [[LMAX m n]] ) )
+8 syl3anc 3a 4 7 8c :: |- ( $HF$ -> ( $Ar$ LWt $Br$ ) e. ( LSort ` [[LMAX m n]] ) )
+9a vex :: |- b e. _V
+9b levwty 6c 9a :: |- ( r e. LW -> [[EV [[WTY a b]] r]] = ( $Ar$ LWt $Br$ ) )
+9 syl 2 9b :: |- ( $HF$ -> [[EV [[WTY a b]] r]] = ( $Ar$ LWt $Br$ ) )
+10a1 1oex :: |- 1o e. _V
+10a2 unex 10a1 4a :: |- ( 1o u. m ) e. _V
+10a unex 10a2 6d :: |- [[LMAX m n]] e. _V
+10b levsort 10a :: |- ( r e. LW -> [[EV [[SORT [[LMAX m n]]]] r]] = ( LSort ` [[LMAX m n]] ) )
+10 syl 2 10b :: |- ( $HF$ -> [[EV [[SORT [[LMAX m n]]]] r]] = ( LSort ` [[LMAX m n]] ) )
+11 3eltr4d 8 9 10 :: |- ( $HF$ -> [[EV [[WTY a b]] r]] e. [[EV [[SORT [[LMAX m n]]]] r]] )
+12 ralrimiva 11 :: |- $CS_wform$
+@end
+
+@set V3 [[VTY g ,, j ,, a ,, z]]
+@set V4 [[VTY g ,, f ,, [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] ,, z]]
+@set HM ( ( ( m e. _om /\ n e. _om ) /\ ( ( $V1$ /\ $V2$ /\ $V3$ ) /\ $V4$ ) ) /\ r e. [[CE g]] )
+@set Xr [[EV j r]]
+@set Fr [[EV f r]]
+@set WTr ( $Ar$ LWt $Br$ )
+
+@thm lsemwmk
+@desc Semantic core of the W-type constructor.
+1 simpr :: |- ( $HM$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HM$ -> r e. LW )
+3a simpll :: |- ( $HM$ -> ( m e. _om /\ n e. _om ) )
+3m simpld 3a :: |- ( $HM$ -> m e. _om )
+3n simprd 3a :: |- ( $HM$ -> n e. _om )
+3b simplr :: |- ( $HM$ -> ( ( $V1$ /\ $V2$ /\ $V3$ ) /\ $V4$ ) )
+3c simpld 3b :: |- ( $HM$ -> ( $V1$ /\ $V2$ /\ $V3$ ) )
+3d simp1d 3c :: |- ( $HM$ -> $V1$ )
+3e simp2d 3c :: |- ( $HM$ -> $V2$ )
+3f simp3d 3c :: |- ( $HM$ -> $V3$ )
+3g simprd 3b :: |- ( $HM$ -> $V4$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> $Ar$ e. ( LSort ` m ) )
+4 syl2anc 3d 1 4b :: |- ( $HM$ -> $Ar$ e. ( LSort ` m ) )
+5a lsortlw :: |- ( ( m e. _om /\ $Ar$ e. ( LSort ` m ) ) -> $Ar$ e. LW )
+5 syl2anc 3m 4 5a :: |- ( $HM$ -> $Ar$ e. LW )
+6a lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6b syl2anc 3e 1 6a :: |- ( $HM$ -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6c vex :: |- a e. _V
+6d vex :: |- n e. _V
+6e levpisort 6c 6d :: |- ( ( r e. LW /\ $Ar$ e. LW ) -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6f syl2anc 2 5 6e :: |- ( $HM$ -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6 eleqtrd 6b 6f :: |- ( $HM$ -> $Br$ e. PiL y e. $Ar$ ( LSort ` n ) )
+7a lvtyat :: |- ( ( $V3$ /\ r e. [[CE g]] ) -> $Xr$ e. $Ar$ )
+7 syl2anc 3f 1 7a :: |- ( $HM$ -> $Xr$ e. $Ar$ )
+8a eqidd :: |- ( y = $Xr$ -> ( LSort ` n ) = ( LSort ` n ) )
+8b pilapp 8a :: |- ( ( $Br$ e. PiL y e. $Ar$ ( LSort ` n ) /\ $Xr$ e. $Ar$ ) -> ( $Br$ " { $Xr$ } ) e. ( LSort ` n ) )
+8 syl2anc 6 7 8b :: |- ( $HM$ -> ( $Br$ " { $Xr$ } ) e. ( LSort ` n ) )
+9a lsortlw :: |- ( ( n e. _om /\ ( $Br$ " { $Xr$ } ) e. ( LSort ` n ) ) -> ( $Br$ " { $Xr$ } ) e. LW )
+9 syl2anc 3n 8 9a :: |- ( $HM$ -> ( $Br$ " { $Xr$ } ) e. LW )
+10a lvtyat :: |- ( ( $V4$ /\ r e. [[CE g]] ) -> $Fr$ e. [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] )
+10b syl2anc 3g 1 10a :: |- ( $HM$ -> $Fr$ e. [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] )
+10c vex :: |- b e. _V
+10d vex :: |- j e. _V
+10e levwfun 6c 10c 10d :: |- ( ( r e. LW /\ ( $Br$ " { $Xr$ } ) e. LW ) -> [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] = PiL y e. ( $Br$ " { $Xr$ } ) $WTr$ )
+10f syl2anc 2 9 10e :: |- ( $HM$ -> [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] = PiL y e. ( $Br$ " { $Xr$ } ) $WTr$ )
+10 eleqtrd 10b 10f :: |- ( $HM$ -> $Fr$ e. PiL y e. ( $Br$ " { $Xr$ } ) $WTr$ )
+11a fvex :: |- $Ar$ e. _V
+11b fvex :: |- $Br$ e. _V
+11c lwtmk 11a 11b :: |- ( ( $Xr$ e. $Ar$ /\ $Fr$ e. PiL y e. ( $Br$ " { $Xr$ } ) $WTr$ ) -> ( $Xr$ LWm $Fr$ ) e. $WTr$ )
+11 syl2anc 7 10 11c :: |- ( $HM$ -> ( $Xr$ LWm $Fr$ ) e. $WTr$ )
+12a vex :: |- f e. _V
+12b levwmk 10d 12a :: |- ( r e. LW -> [[EV [[WMK j f]] r]] = ( $Xr$ LWm $Fr$ ) )
+12 syl 2 12b :: |- ( $HM$ -> [[EV [[WMK j f]] r]] = ( $Xr$ LWm $Fr$ ) )
+13a levwty 6c 10c :: |- ( r e. LW -> [[EV [[WTY a b]] r]] = $WTr$ )
+13 syl 2 13a :: |- ( $HM$ -> [[EV [[WTY a b]] r]] = $WTr$ )
+14 3eltr4d 11 12 13 :: |- ( $HM$ -> [[EV [[WMK j f]] r]] e. [[EV [[WTY a b]] r]] )
+15 ralrimiva 14 :: |- $CS_wmk$
+@end
+
+@set V5 [[VTY g ,, c ,, [[PI [[WTY a b]] [[SORT k]]]] ,, z]]
+@set V6 [[VTY g ,, h ,, [[WRTY a b c]] ,, z]]
+@set V7 [[VTY g ,, w ,, [[WTY a b]] ,, z]]
+@set HR ( ( ( m e. _om /\ ( n e. _om /\ k e. _om ) ) /\ ( ( $V1$ /\ $V2$ /\ $V5$ ) /\ ( $V6$ /\ $V7$ ) ) ) /\ r e. [[CE g]] )
+@set Cr [[EV c r]]
+@set Hr [[EV h r]]
+@set Wr [[EV w r]]
+@set FTV PiL x e. $Ar$ PiL u e. PiL y e. ( $Br$ " { x } ) $WTr$ PiL v e. PiL i e. ( $Br$ " { x } ) ( $Cr$ " { ( u " { i } ) } ) ( $Cr$ " { ( x LWm u ) } )
+
+@thm lsemwrec
+@desc Semantic core of the W-type recursor.
+1 simpr :: |- ( $HR$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HR$ -> r e. LW )
+3a simpll :: |- ( $HR$ -> ( m e. _om /\ ( n e. _om /\ k e. _om ) ) )
+3m simpld 3a :: |- ( $HR$ -> m e. _om )
+3n simprld 3a :: |- ( $HR$ -> n e. _om )
+3k simprrd 3a :: |- ( $HR$ -> k e. _om )
+3b simplr :: |- ( $HR$ -> ( ( $V1$ /\ $V2$ /\ $V5$ ) /\ ( $V6$ /\ $V7$ ) ) )
+3c simpld 3b :: |- ( $HR$ -> ( $V1$ /\ $V2$ /\ $V5$ ) )
+3d simp1d 3c :: |- ( $HR$ -> $V1$ )
+3e simp2d 3c :: |- ( $HR$ -> $V2$ )
+3f simp3d 3c :: |- ( $HR$ -> $V5$ )
+3g simprld 3b :: |- ( $HR$ -> $V6$ )
+3h simprrd 3b :: |- ( $HR$ -> $V7$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> $Ar$ e. ( LSort ` m ) )
+4 syl2anc 3d 1 4b :: |- ( $HR$ -> $Ar$ e. ( LSort ` m ) )
+5a lsortlw :: |- ( ( m e. _om /\ $Ar$ e. ( LSort ` m ) ) -> $Ar$ e. LW )
+5 syl2anc 3m 4 5a :: |- ( $HR$ -> $Ar$ e. LW )
+6a lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6b syl2anc 3e 1 6a :: |- ( $HR$ -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6c vex :: |- a e. _V
+6d vex :: |- n e. _V
+6e levpisort 6c 6d :: |- ( ( r e. LW /\ $Ar$ e. LW ) -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6f syl2anc 2 5 6e :: |- ( $HR$ -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6 eleqtrd 6b 6f :: |- ( $HR$ -> $Br$ e. PiL y e. $Ar$ ( LSort ` n ) )
+7a eqidd :: |- ( y = p -> ( LSort ` n ) = ( LSort ` n ) )
+7b pilapp 7a :: |- ( ( $Br$ e. PiL y e. $Ar$ ( LSort ` n ) /\ p e. $Ar$ ) -> ( $Br$ " { p } ) e. ( LSort ` n ) )
+7c sylan 6 7b :: |- ( ( $HR$ /\ p e. $Ar$ ) -> ( $Br$ " { p } ) e. ( LSort ` n ) )
+7d lsortlw :: |- ( ( n e. _om /\ ( $Br$ " { p } ) e. ( LSort ` n ) ) -> ( $Br$ " { p } ) e. LW )
+7e adantr 3n :: |- ( ( $HR$ /\ p e. $Ar$ ) -> n e. _om )
+7f syl2anc 7e 7c 7d :: |- ( ( $HR$ /\ p e. $Ar$ ) -> ( $Br$ " { p } ) e. LW )
+7 ralrimiva 7f :: |- ( $HR$ -> A. p e. $Ar$ ( $Br$ " { p } ) e. LW )
+8a fvex :: |- $Ar$ e. _V
+8b fvex :: |- $Br$ e. _V
+8c lwtu 8a 8b :: |- ( ( LW e. Univ /\ _om e. LW /\ ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) ) -> $WTr$ e. LW )
+8d lwuniv :: |- LW e. Univ
+8e lwcc :: |- ( CC e. LW /\ _om e. LW )
+8f simpri 8e :: |- _om e. LW
+8g mp3an12 8d 8f 8c :: |- ( ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) -> $WTr$ e. LW )
+8 syl2anc 5 7 8g :: |- ( $HR$ -> $WTr$ e. LW )
+9a vex :: |- b e. _V
+9b levwty 6c 9a :: |- ( r e. LW -> [[EV [[WTY a b]] r]] = $WTr$ )
+9 syl 2 9b :: |- ( $HR$ -> [[EV [[WTY a b]] r]] = $WTr$ )
+10a lvtyat :: |- ( ( $V5$ /\ r e. [[CE g]] ) -> $Cr$ e. [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] )
+10b syl2anc 3f 1 10a :: |- ( $HR$ -> $Cr$ e. [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] )
+10c opex :: |- [[WTY a b]] e. _V
+10d vex :: |- k e. _V
+10e levpisort 10c 10d :: |- ( ( r e. LW /\ [[EV [[WTY a b]] r]] e. LW ) -> [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] = PiL y e. [[EV [[WTY a b]] r]] ( LSort ` k ) )
+10f eqeltrd 9 8 :: |- ( $HR$ -> [[EV [[WTY a b]] r]] e. LW )
+10g syl2anc 2 10f 10e :: |- ( $HR$ -> [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] = PiL y e. [[EV [[WTY a b]] r]] ( LSort ` k ) )
+10h eqidd :: |- ( $HR$ -> ( LSort ` k ) = ( LSort ` k ) )
+10i pileq12d 9 10h :: |- ( $HR$ -> PiL y e. [[EV [[WTY a b]] r]] ( LSort ` k ) = PiL y e. $WTr$ ( LSort ` k ) )
+10j eqtrd 10g 10i :: |- ( $HR$ -> [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] = PiL y e. $WTr$ ( LSort ` k ) )
+10 eleqtrd 10b 10j :: |- ( $HR$ -> $Cr$ e. PiL y e. $WTr$ ( LSort ` k ) )
+11a eqidd :: |- ( y = q -> ( LSort ` k ) = ( LSort ` k ) )
+11b pilapp 11a :: |- ( ( $Cr$ e. PiL y e. $WTr$ ( LSort ` k ) /\ q e. $WTr$ ) -> ( $Cr$ " { q } ) e. ( LSort ` k ) )
+11c sylan 10 11b :: |- ( ( $HR$ /\ q e. $WTr$ ) -> ( $Cr$ " { q } ) e. ( LSort ` k ) )
+11d lsortlw :: |- ( ( k e. _om /\ ( $Cr$ " { q } ) e. ( LSort ` k ) ) -> ( $Cr$ " { q } ) e. LW )
+11e adantr 3k :: |- ( ( $HR$ /\ q e. $WTr$ ) -> k e. _om )
+11f syl2anc 11e 11c 11d :: |- ( ( $HR$ /\ q e. $WTr$ ) -> ( $Cr$ " { q } ) e. LW )
+11 ralrimiva 11f :: |- ( $HR$ -> A. q e. $WTr$ ( $Cr$ " { q } ) e. LW )
+12a jca 5 7 :: |- ( $HR$ -> ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) )
+12b jca 8 11 :: |- ( $HR$ -> ( $WTr$ e. LW /\ A. q e. $WTr$ ( $Cr$ " { q } ) e. LW ) )
+12c vex :: |- c e. _V
+12d levwrecty 6c 9a 12c :: |- ( ( r e. LW /\ ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) /\ ( $WTr$ e. LW /\ A. q e. $WTr$ ( $Cr$ " { q } ) e. LW ) ) -> [[EV [[WRTY a b c]] r]] = $FTV$ )
+12 syl3anc 2 12a 12b 12d :: |- ( $HR$ -> [[EV [[WRTY a b c]] r]] = $FTV$ )
+13a lvtyat :: |- ( ( $V6$ /\ r e. [[CE g]] ) -> $Hr$ e. [[EV [[WRTY a b c]] r]] )
+13b syl2anc 3g 1 13a :: |- ( $HR$ -> $Hr$ e. [[EV [[WRTY a b c]] r]] )
+13 eleqtrd 13b 12 :: |- ( $HR$ -> $Hr$ e. $FTV$ )
+14a lvtyat :: |- ( ( $V7$ /\ r e. [[CE g]] ) -> $Wr$ e. [[EV [[WTY a b]] r]] )
+14b syl2anc 3h 1 14a :: |- ( $HR$ -> $Wr$ e. [[EV [[WTY a b]] r]] )
+14 eleqtrd 14b 9 :: |- ( $HR$ -> $Wr$ e. $WTr$ )
+15a fvex :: |- $Hr$ e. _V
+15b lwrclg 8a 8b 15a :: |- ( ( $Hr$ e. $FTV$ /\ $Wr$ e. $WTr$ ) -> ( $WTr$ LWr <. $Hr$ , $Wr$ >. ) e. ( $Cr$ " { $Wr$ } ) )
+15 syl2anc 13 14 15b :: |- ( $HR$ -> ( $WTr$ LWr <. $Hr$ , $Wr$ >. ) e. ( $Cr$ " { $Wr$ } ) )
+16a vex :: |- h e. _V
+16b vex :: |- w e. _V
+16c levwrec 10c 16a 16b :: |- ( r e. LW -> [[EV [[WREC [[WTY a b]] h w]] r]] = ( [[EV [[WTY a b]] r]] LWr <. $Hr$ , $Wr$ >. ) )
+16d syl 2 16c :: |- ( $HR$ -> [[EV [[WREC [[WTY a b]] h w]] r]] = ( [[EV [[WTY a b]] r]] LWr <. $Hr$ , $Wr$ >. ) )
+16e oveq1d 9 :: |- ( $HR$ -> ( [[EV [[WTY a b]] r]] LWr <. $Hr$ , $Wr$ >. ) = ( $WTr$ LWr <. $Hr$ , $Wr$ >. ) )
+16 eqtrd 16d 16e :: |- ( $HR$ -> [[EV [[WREC [[WTY a b]] h w]] r]] = ( $WTr$ LWr <. $Hr$ , $Wr$ >. ) )
+17a levapp 12c 16b :: |- ( r e. LW -> [[EV [[APP c w]] r]] = ( $Cr$ " { $Wr$ } ) )
+17 syl 2 17a :: |- ( $HR$ -> [[EV [[APP c w]] r]] = ( $Cr$ " { $Wr$ } ) )
+18 3eltr4d 15 16 17 :: |- ( $HR$ -> [[EV [[WREC [[WTY a b]] h w]] r]] e. [[EV [[APP c w]] r]] )
+19 ralrimiva 18 :: |- $CS_wrec$
+@end
+
+@set HI ( ( ( m e. _om /\ ( n e. _om /\ k e. _om ) ) /\ ( ( $V1$ /\ $V2$ /\ $V5$ ) /\ ( $V6$ /\ $V3$ /\ $V4$ ) ) ) /\ r e. [[CE g]] )
+@set MK ( $Xr$ LWm $Fr$ )
+@set TW [[WREC [[WK1 [[WTY a b]]]] [[WK1 h]] [[APP [[WK1 f]] [[Q]]]]]]
+@set LW1 [[LAM [[APP b j]] $TW$]]
+@set BXr ( $Br$ " { $Xr$ } )
+@set LY LamL y e. $BXr$ ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { y } ) >. )
+@set LI LamL i e. $BXr$ ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { i } ) >. )
+@set RHS [[APP [[APP [[APP h j]] f]] $LW1$]]
+
+@thm lsemwiota
+@desc Semantic core of the computation rule of the W-type recursor.
+1 simpr :: |- ( $HI$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HI$ -> r e. LW )
+3a simpll :: |- ( $HI$ -> ( m e. _om /\ ( n e. _om /\ k e. _om ) ) )
+3m simpld 3a :: |- ( $HI$ -> m e. _om )
+3n simprld 3a :: |- ( $HI$ -> n e. _om )
+3k simprrd 3a :: |- ( $HI$ -> k e. _om )
+3b simplr :: |- ( $HI$ -> ( ( $V1$ /\ $V2$ /\ $V5$ ) /\ ( $V6$ /\ $V3$ /\ $V4$ ) ) )
+3c simpld 3b :: |- ( $HI$ -> ( $V1$ /\ $V2$ /\ $V5$ ) )
+3d simp1d 3c :: |- ( $HI$ -> $V1$ )
+3e simp2d 3c :: |- ( $HI$ -> $V2$ )
+3f simp3d 3c :: |- ( $HI$ -> $V5$ )
+3x simprd 3b :: |- ( $HI$ -> ( $V6$ /\ $V3$ /\ $V4$ ) )
+3g simp1d 3x :: |- ( $HI$ -> $V6$ )
+3h simp2d 3x :: |- ( $HI$ -> $V3$ )
+3i simp3d 3x :: |- ( $HI$ -> $V4$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> $Ar$ e. ( LSort ` m ) )
+4 syl2anc 3d 1 4b :: |- ( $HI$ -> $Ar$ e. ( LSort ` m ) )
+5a lsortlw :: |- ( ( m e. _om /\ $Ar$ e. ( LSort ` m ) ) -> $Ar$ e. LW )
+5 syl2anc 3m 4 5a :: |- ( $HI$ -> $Ar$ e. LW )
+6a lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6b syl2anc 3e 1 6a :: |- ( $HI$ -> $Br$ e. [[EV [[PI a [[SORT n]]]] r]] )
+6c vex :: |- a e. _V
+6d vex :: |- n e. _V
+6e levpisort 6c 6d :: |- ( ( r e. LW /\ $Ar$ e. LW ) -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6f syl2anc 2 5 6e :: |- ( $HI$ -> [[EV [[PI a [[SORT n]]]] r]] = PiL y e. $Ar$ ( LSort ` n ) )
+6 eleqtrd 6b 6f :: |- ( $HI$ -> $Br$ e. PiL y e. $Ar$ ( LSort ` n ) )
+7a eqidd :: |- ( y = p -> ( LSort ` n ) = ( LSort ` n ) )
+7b pilapp 7a :: |- ( ( $Br$ e. PiL y e. $Ar$ ( LSort ` n ) /\ p e. $Ar$ ) -> ( $Br$ " { p } ) e. ( LSort ` n ) )
+7c sylan 6 7b :: |- ( ( $HI$ /\ p e. $Ar$ ) -> ( $Br$ " { p } ) e. ( LSort ` n ) )
+7d lsortlw :: |- ( ( n e. _om /\ ( $Br$ " { p } ) e. ( LSort ` n ) ) -> ( $Br$ " { p } ) e. LW )
+7e adantr 3n :: |- ( ( $HI$ /\ p e. $Ar$ ) -> n e. _om )
+7f syl2anc 7e 7c 7d :: |- ( ( $HI$ /\ p e. $Ar$ ) -> ( $Br$ " { p } ) e. LW )
+7 ralrimiva 7f :: |- ( $HI$ -> A. p e. $Ar$ ( $Br$ " { p } ) e. LW )
+8a fvex :: |- $Ar$ e. _V
+8b fvex :: |- $Br$ e. _V
+8c lwtu 8a 8b :: |- ( ( LW e. Univ /\ _om e. LW /\ ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) ) -> $WTr$ e. LW )
+8d lwuniv :: |- LW e. Univ
+8e lwcc :: |- ( CC e. LW /\ _om e. LW )
+8f simpri 8e :: |- _om e. LW
+8g mp3an12 8d 8f 8c :: |- ( ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) -> $WTr$ e. LW )
+8 syl2anc 5 7 8g :: |- ( $HI$ -> $WTr$ e. LW )
+9a vex :: |- b e. _V
+9b levwty 6c 9a :: |- ( r e. LW -> [[EV [[WTY a b]] r]] = $WTr$ )
+9 syl 2 9b :: |- ( $HI$ -> [[EV [[WTY a b]] r]] = $WTr$ )
+10a lvtyat :: |- ( ( $V5$ /\ r e. [[CE g]] ) -> $Cr$ e. [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] )
+10b syl2anc 3f 1 10a :: |- ( $HI$ -> $Cr$ e. [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] )
+10c opex :: |- [[WTY a b]] e. _V
+10d vex :: |- k e. _V
+10e levpisort 10c 10d :: |- ( ( r e. LW /\ [[EV [[WTY a b]] r]] e. LW ) -> [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] = PiL y e. [[EV [[WTY a b]] r]] ( LSort ` k ) )
+10f eqeltrd 9 8 :: |- ( $HI$ -> [[EV [[WTY a b]] r]] e. LW )
+10g syl2anc 2 10f 10e :: |- ( $HI$ -> [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] = PiL y e. [[EV [[WTY a b]] r]] ( LSort ` k ) )
+10h eqidd :: |- ( $HI$ -> ( LSort ` k ) = ( LSort ` k ) )
+10i pileq12d 9 10h :: |- ( $HI$ -> PiL y e. [[EV [[WTY a b]] r]] ( LSort ` k ) = PiL y e. $WTr$ ( LSort ` k ) )
+10j eqtrd 10g 10i :: |- ( $HI$ -> [[EV [[PI [[WTY a b]] [[SORT k]]]] r]] = PiL y e. $WTr$ ( LSort ` k ) )
+10 eleqtrd 10b 10j :: |- ( $HI$ -> $Cr$ e. PiL y e. $WTr$ ( LSort ` k ) )
+11a eqidd :: |- ( y = q -> ( LSort ` k ) = ( LSort ` k ) )
+11b pilapp 11a :: |- ( ( $Cr$ e. PiL y e. $WTr$ ( LSort ` k ) /\ q e. $WTr$ ) -> ( $Cr$ " { q } ) e. ( LSort ` k ) )
+11c sylan 10 11b :: |- ( ( $HI$ /\ q e. $WTr$ ) -> ( $Cr$ " { q } ) e. ( LSort ` k ) )
+11d lsortlw :: |- ( ( k e. _om /\ ( $Cr$ " { q } ) e. ( LSort ` k ) ) -> ( $Cr$ " { q } ) e. LW )
+11e adantr 3k :: |- ( ( $HI$ /\ q e. $WTr$ ) -> k e. _om )
+11f syl2anc 11e 11c 11d :: |- ( ( $HI$ /\ q e. $WTr$ ) -> ( $Cr$ " { q } ) e. LW )
+11 ralrimiva 11f :: |- ( $HI$ -> A. q e. $WTr$ ( $Cr$ " { q } ) e. LW )
+12a jca 5 7 :: |- ( $HI$ -> ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) )
+12b jca 8 11 :: |- ( $HI$ -> ( $WTr$ e. LW /\ A. q e. $WTr$ ( $Cr$ " { q } ) e. LW ) )
+12c vex :: |- c e. _V
+12d levwrecty 6c 9a 12c :: |- ( ( r e. LW /\ ( $Ar$ e. LW /\ A. p e. $Ar$ ( $Br$ " { p } ) e. LW ) /\ ( $WTr$ e. LW /\ A. q e. $WTr$ ( $Cr$ " { q } ) e. LW ) ) -> [[EV [[WRTY a b c]] r]] = $FTV$ )
+12 syl3anc 2 12a 12b 12d :: |- ( $HI$ -> [[EV [[WRTY a b c]] r]] = $FTV$ )
+13a lvtyat :: |- ( ( $V6$ /\ r e. [[CE g]] ) -> $Hr$ e. [[EV [[WRTY a b c]] r]] )
+13b syl2anc 3g 1 13a :: |- ( $HI$ -> $Hr$ e. [[EV [[WRTY a b c]] r]] )
+13 eleqtrd 13b 12 :: |- ( $HI$ -> $Hr$ e. $FTV$ )
+14a lvtyat :: |- ( ( $V3$ /\ r e. [[CE g]] ) -> $Xr$ e. $Ar$ )
+14 syl2anc 3h 1 14a :: |- ( $HI$ -> $Xr$ e. $Ar$ )
+15a eqidd :: |- ( y = $Xr$ -> ( LSort ` n ) = ( LSort ` n ) )
+15b pilapp 15a :: |- ( ( $Br$ e. PiL y e. $Ar$ ( LSort ` n ) /\ $Xr$ e. $Ar$ ) -> $BXr$ e. ( LSort ` n ) )
+15c syl2anc 6 14 15b :: |- ( $HI$ -> $BXr$ e. ( LSort ` n ) )
+15d lsortlw :: |- ( ( n e. _om /\ $BXr$ e. ( LSort ` n ) ) -> $BXr$ e. LW )
+15 syl2anc 3n 15c 15d :: |- ( $HI$ -> $BXr$ e. LW )
+16a lvtyat :: |- ( ( $V4$ /\ r e. [[CE g]] ) -> $Fr$ e. [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] )
+16b syl2anc 3i 1 16a :: |- ( $HI$ -> $Fr$ e. [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] )
+16c vex :: |- j e. _V
+16d levwfun 6c 9a 16c :: |- ( ( r e. LW /\ $BXr$ e. LW ) -> [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] = PiL y e. $BXr$ $WTr$ )
+16e syl2anc 2 15 16d :: |- ( $HI$ -> [[EV [[PI [[APP b j]] [[WK1 [[WTY a b]]]]]] r]] = PiL y e. $BXr$ $WTr$ )
+16 eleqtrd 16b 16e :: |- ( $HI$ -> $Fr$ e. PiL y e. $BXr$ $WTr$ )
+17a lwtmk 8a 8b :: |- ( ( $Xr$ e. $Ar$ /\ $Fr$ e. PiL y e. $BXr$ $WTr$ ) -> $MK$ e. $WTr$ )
+17 syl2anc 14 16 17a :: |- ( $HI$ -> $MK$ e. $WTr$ )
+18a fvex :: |- $Hr$ e. _V
+18b lwrclg 8a 8b 18a :: |- ( ( $Hr$ e. $FTV$ /\ $MK$ e. $WTr$ ) -> ( $WTr$ LWr <. $Hr$ , $MK$ >. ) e. ( $Cr$ " { $MK$ } ) )
+18 syl2anc 13 17 18b :: |- ( $HI$ -> ( $WTr$ LWr <. $Hr$ , $MK$ >. ) e. ( $Cr$ " { $MK$ } ) )
+19a vex :: |- h e. _V
+19b opex :: |- [[WMK j f]] e. _V
+19c levwrec 10c 19a 19b :: |- ( r e. LW -> [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] = ( [[EV [[WTY a b]] r]] LWr <. $Hr$ , [[EV [[WMK j f]] r]] >. ) )
+19d syl 2 19c :: |- ( $HI$ -> [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] = ( [[EV [[WTY a b]] r]] LWr <. $Hr$ , [[EV [[WMK j f]] r]] >. ) )
+19e vex :: |- f e. _V
+19f levwmk 16c 19e :: |- ( r e. LW -> [[EV [[WMK j f]] r]] = $MK$ )
+19g syl 2 19f :: |- ( $HI$ -> [[EV [[WMK j f]] r]] = $MK$ )
+19h opeq2d 19g :: |- ( $HI$ -> <. $Hr$ , [[EV [[WMK j f]] r]] >. = <. $Hr$ , $MK$ >. )
+19i oveq12d 9 19h :: |- ( $HI$ -> ( [[EV [[WTY a b]] r]] LWr <. $Hr$ , [[EV [[WMK j f]] r]] >. ) = ( $WTr$ LWr <. $Hr$ , $MK$ >. ) )
+19 eqtrd 19d 19i :: |- ( $HI$ -> [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] = ( $WTr$ LWr <. $Hr$ , $MK$ >. ) )
+20a lwreqf 8a 8b 18a :: |- ( ( $Xr$ e. $Ar$ /\ $Fr$ e. PiL y e. $BXr$ $WTr$ ) -> ( $WTr$ LWr <. $Hr$ , $MK$ >. ) = ( ( ( $Hr$ " { $Xr$ } ) " { $Fr$ } ) " { $LI$ } ) )
+20 syl2anc 14 16 20a :: |- ( $HI$ -> ( $WTr$ LWr <. $Hr$ , $MK$ >. ) = ( ( ( $Hr$ " { $Xr$ } ) " { $Fr$ } ) " { $LI$ } ) )
+21a opex :: |- [[APP [[APP h j]] f]] e. _V
+21b opex :: |- $LW1$ e. _V
+21c levapp 21a 21b :: |- ( r e. LW -> [[EV $RHS$ r]] = ( [[EV [[APP [[APP h j]] f]] r]] " { [[EV $LW1$ r]] } ) )
+21d opex :: |- [[APP h j]] e. _V
+21e levapp 21d 19e :: |- ( r e. LW -> [[EV [[APP [[APP h j]] f]] r]] = ( [[EV [[APP h j]] r]] " { $Fr$ } ) )
+21f levapp 19a 16c :: |- ( r e. LW -> [[EV [[APP h j]] r]] = ( $Hr$ " { $Xr$ } ) )
+21g syl 2 21c :: |- ( $HI$ -> [[EV $RHS$ r]] = ( [[EV [[APP [[APP h j]] f]] r]] " { [[EV $LW1$ r]] } ) )
+21h syl 2 21e :: |- ( $HI$ -> [[EV [[APP [[APP h j]] f]] r]] = ( [[EV [[APP h j]] r]] " { $Fr$ } ) )
+21i syl 2 21f :: |- ( $HI$ -> [[EV [[APP h j]] r]] = ( $Hr$ " { $Xr$ } ) )
+21j imaeq1d 21i :: |- ( $HI$ -> ( [[EV [[APP h j]] r]] " { $Fr$ } ) = ( ( $Hr$ " { $Xr$ } ) " { $Fr$ } ) )
+21 eqtrd 21h 21j :: |- ( $HI$ -> [[EV [[APP [[APP h j]] f]] r]] = ( ( $Hr$ " { $Xr$ } ) " { $Fr$ } ) )
+22a opex :: |- [[APP b j]] e. _V
+22b opex :: |- $TW$ e. _V
+22c levlam 22a 22b :: |- ( r e. LW -> [[EV $LW1$ r]] = LamL y e. [[EV [[APP b j]] r]] [[EV $TW$ <. r , y >.]] )
+22d syl 2 22c :: |- ( $HI$ -> [[EV $LW1$ r]] = LamL y e. [[EV [[APP b j]] r]] [[EV $TW$ <. r , y >.]] )
+22e levapp 9a 16c :: |- ( r e. LW -> [[EV [[APP b j]] r]] = $BXr$ )
+22f syl 2 22e :: |- ( $HI$ -> [[EV [[APP b j]] r]] = $BXr$ )
+22g eqidd :: |- ( $HI$ -> [[EV $TW$ <. r , y >.]] = [[EV $TW$ <. r , y >.]] )
+22h lameq12d 22f 22g :: |- ( $HI$ -> LamL y e. [[EV [[APP b j]] r]] [[EV $TW$ <. r , y >.]] = LamL y e. $BXr$ [[EV $TW$ <. r , y >.]] )
+@set HY ( $HI$ /\ y e. $BXr$ )
+23a lwel :: |- ( ( $BXr$ e. LW /\ y e. $BXr$ ) -> y e. LW )
+23b sylan 15 23a :: |- ( $HY$ -> y e. LW )
+23c adantr 2 :: |- ( $HY$ -> r e. LW )
+23d lwop :: |- ( ( r e. LW /\ y e. LW ) -> <. r , y >. e. LW )
+23e syl2anc 23c 23b 23d :: |- ( $HY$ -> <. r , y >. e. LW )
+23f opex :: |- [[WK1 [[WTY a b]]]] e. _V
+23g opex :: |- [[WK1 h]] e. _V
+23h opex :: |- [[APP [[WK1 f]] [[Q]]]] e. _V
+23i levwrec 23f 23g 23h :: |- ( <. r , y >. e. LW -> [[EV $TW$ <. r , y >.]] = ( [[EV [[WK1 [[WTY a b]]]] <. r , y >.]] LWr <. [[EV [[WK1 h]] <. r , y >.]] , [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] >. ) )
+23j syl 23e 23i :: |- ( $HY$ -> [[EV $TW$ <. r , y >.]] = ( [[EV [[WK1 [[WTY a b]]]] <. r , y >.]] LWr <. [[EV [[WK1 h]] <. r , y >.]] , [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] >. ) )
+24a levwk 10c :: |- ( ( r e. LW /\ y e. LW ) -> [[EV [[WK1 [[WTY a b]]]] <. r , y >.]] = [[EV [[WTY a b]] r]] )
+24b syl2anc 23c 23b 24a :: |- ( $HY$ -> [[EV [[WK1 [[WTY a b]]]] <. r , y >.]] = [[EV [[WTY a b]] r]] )
+24c adantr 9 :: |- ( $HY$ -> [[EV [[WTY a b]] r]] = $WTr$ )
+24 eqtrd 24b 24c :: |- ( $HY$ -> [[EV [[WK1 [[WTY a b]]]] <. r , y >.]] = $WTr$ )
+25a levwk 19a :: |- ( ( r e. LW /\ y e. LW ) -> [[EV [[WK1 h]] <. r , y >.]] = $Hr$ )
+25 syl2anc 23c 23b 25a :: |- ( $HY$ -> [[EV [[WK1 h]] <. r , y >.]] = $Hr$ )
+26a opex :: |- [[WK1 f]] e. _V
+26b opex :: |- [[Q]] e. _V
+26c levapp 26a 26b :: |- ( <. r , y >. e. LW -> [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] = ( [[EV [[WK1 f]] <. r , y >.]] " { [[EV [[Q]] <. r , y >.]] } ) )
+26d syl 23e 26c :: |- ( $HY$ -> [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] = ( [[EV [[WK1 f]] <. r , y >.]] " { [[EV [[Q]] <. r , y >.]] } ) )
+26e levwk 19e :: |- ( ( r e. LW /\ y e. LW ) -> [[EV [[WK1 f]] <. r , y >.]] = $Fr$ )
+26f syl2anc 23c 23b 26e :: |- ( $HY$ -> [[EV [[WK1 f]] <. r , y >.]] = $Fr$ )
+26g levv0 :: |- ( ( r e. LW /\ y e. LW ) -> [[EV [[Q]] <. r , y >.]] = y )
+26h syl2anc 23c 23b 26g :: |- ( $HY$ -> [[EV [[Q]] <. r , y >.]] = y )
+26i sneqd 26h :: |- ( $HY$ -> { [[EV [[Q]] <. r , y >.]] } = { y } )
+26j imaeq12d 26f 26i :: |- ( $HY$ -> ( [[EV [[WK1 f]] <. r , y >.]] " { [[EV [[Q]] <. r , y >.]] } ) = ( $Fr$ " { y } ) )
+26 eqtrd 26d 26j :: |- ( $HY$ -> [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] = ( $Fr$ " { y } ) )
+27a opeq12d 25 26 :: |- ( $HY$ -> <. [[EV [[WK1 h]] <. r , y >.]] , [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] >. = <. $Hr$ , ( $Fr$ " { y } ) >. )
+27b oveq12d 24 27a :: |- ( $HY$ -> ( [[EV [[WK1 [[WTY a b]]]] <. r , y >.]] LWr <. [[EV [[WK1 h]] <. r , y >.]] , [[EV [[APP [[WK1 f]] [[Q]]]] <. r , y >.]] >. ) = ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { y } ) >. ) )
+27 eqtrd 23j 27b :: |- ( $HY$ -> [[EV $TW$ <. r , y >.]] = ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { y } ) >. ) )
+28a ralrimiva 27 :: |- ( $HI$ -> A. y e. $BXr$ [[EV $TW$ <. r , y >.]] = ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { y } ) >. ) )
+28b lamleq :: |- ( A. y e. $BXr$ [[EV $TW$ <. r , y >.]] = ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { y } ) >. ) -> LamL y e. $BXr$ [[EV $TW$ <. r , y >.]] = $LY$ )
+28c syl 28a 28b :: |- ( $HI$ -> LamL y e. $BXr$ [[EV $TW$ <. r , y >.]] = $LY$ )
+28d !cong :: |- ( y = i -> ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { y } ) >. ) = ( $WTr$ LWr <. $Hr$ , ( $Fr$ " { i } ) >. ) )
+28e lamlcbv 28d :: |- $LY$ = $LI$
+28 3eqtrd 22d 22h 28c :: |- ( $HI$ -> [[EV $LW1$ r]] = $LY$ )
+29 eqtrdi 28 28e :: |- ( $HI$ -> [[EV $LW1$ r]] = $LI$ )
+30a sneqd 29 :: |- ( $HI$ -> { [[EV $LW1$ r]] } = { $LI$ } )
+30b imaeq12d 21 30a :: |- ( $HI$ -> ( [[EV [[APP [[APP h j]] f]] r]] " { [[EV $LW1$ r]] } ) = ( ( ( $Hr$ " { $Xr$ } ) " { $Fr$ } ) " { $LI$ } ) )
+30 eqtrd 21g 30b :: |- ( $HI$ -> [[EV $RHS$ r]] = ( ( ( $Hr$ " { $Xr$ } ) " { $Fr$ } ) " { $LI$ } ) )
+31 3eqtr4d 19 20 30 :: |- ( $HI$ -> [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] = [[EV $RHS$ r]] )
+32a opex :: |- [[WMK j f]] e. _V
+32b levapp 12c 32a :: |- ( r e. LW -> [[EV [[APP c [[WMK j f]]]] r]] = ( $Cr$ " { [[EV [[WMK j f]] r]] } ) )
+32c syl 2 32b :: |- ( $HI$ -> [[EV [[APP c [[WMK j f]]]] r]] = ( $Cr$ " { [[EV [[WMK j f]] r]] } ) )
+32d sneqd 19g :: |- ( $HI$ -> { [[EV [[WMK j f]] r]] } = { $MK$ } )
+32e imaeq2d 32d :: |- ( $HI$ -> ( $Cr$ " { [[EV [[WMK j f]] r]] } ) = ( $Cr$ " { $MK$ } ) )
+32 eqtrd 32c 32e :: |- ( $HI$ -> [[EV [[APP c [[WMK j f]]]] r]] = ( $Cr$ " { $MK$ } ) )
+33 3eltr4d 18 19 32 :: |- ( $HI$ -> [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] e. [[EV [[APP c [[WMK j f]]]] r]] )
+34 jca 31 33 :: |- ( $HI$ -> ( [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] = [[EV $RHS$ r]] /\ [[EV [[WREC [[WTY a b]] h [[WMK j f]]]] r]] e. [[EV [[APP c [[WMK j f]]]] r]] ) )
+35 ralrimiva 34 :: |- $CS_wiota$
+@end

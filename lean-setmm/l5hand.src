@@ -1,0 +1,638 @@
+
+$(
+#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#
+  Layer 2: syntax of the core calculus and its interpretation
+#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#
+
+  Raw syntax is encoded by tagged ordered pairs with tags 0 ... 10:
+    <. 0 , (/) >.             empty context
+    <. 1 , <. G , A >. >.     context extension G . A
+    <. 2 , (/) >.             identity substitution
+    <. 3 , (/) >.             weakening substitution p
+    <. 4 , <. S , T >. >.     substitution extension < S , T >
+    <. 5 , (/) >.             last variable q
+    <. 6 , <. T , S >. >.     T [ S ] (also composition of substitutions)
+    <. 7 , N >.               Sort N
+    <. 8 , <. A , B >. >.     Pi A B
+    <. 9 , <. A , B >. >.     lambda A B
+    <. ; 1 0 , <. F , B >. >. application
+  The interpretation ` LI ` is defined by well-founded recursion on rank.
+  Terms and substitutions denote functions on the set LW of environments,
+  contexts denote sets of environments (nested ordered pairs).
+$)
+
+$c LRk LW $.
+
+$( Extend class notation with the rank ordering. $)
+clrk $a class LRk $.
+
+$( Extend class notation with the ambient universe of environments. $)
+clw $a class LW $.
+
+${
+  $d x y $.
+  $( Define the strict rank ordering, a well-founded set-like relation on
+     the universe. $)
+  df-lrk $a |- LRk = { <. x , y >. | ( rank ` x ) e. ( rank ` y ) } $.
+$}
+
+$( Define the ambient universe: a Grothendieck universe containing every
+   universe of the chain, the complex numbers and ` _om ` . $)
+df-lw $a |- LW = ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) $.
+
+@thm brlrk
+@desc The rank ordering.
+1 fveq2 :: |- ( x = A -> ( rank ` x ) = ( rank ` A ) )
+2 eleq1d 1 :: |- ( x = A -> ( ( rank ` x ) e. ( rank ` y ) <-> ( rank ` A ) e. ( rank ` y ) ) )
+3 fveq2 :: |- ( y = B -> ( rank ` y ) = ( rank ` B ) )
+4 eleq2d 3 :: |- ( y = B -> ( ( rank ` A ) e. ( rank ` y ) <-> ( rank ` A ) e. ( rank ` B ) ) )
+5 df-lrk :: |- LRk = { <. x , y >. | ( rank ` x ) e. ( rank ` y ) }
+6 brabg 2 4 5 :: |- ( ( A e. V /\ B e. W ) -> ( A LRk B <-> ( rank ` A ) e. ( rank ` B ) ) )
+@end
+
+@thm lrkse
+@desc The rank ordering is set-like.
+1 vex :: |- y e. _V
+2 vex :: |- x e. _V
+3 brlrk :: |- ( ( y e. _V /\ x e. _V ) -> ( y LRk x <-> ( rank ` y ) e. ( rank ` x ) ) )
+4 mp2an 1 2 3 :: |- ( y LRk x <-> ( rank ` y ) e. ( rank ` x ) )
+5 rankon :: |- ( rank ` x ) e. On
+6 rankr1a 1 :: |- ( ( rank ` x ) e. On -> ( y e. ( R1 ` ( rank ` x ) ) <-> ( rank ` y ) e. ( rank ` x ) ) )
+7 ax-mp 5 6 :: |- ( y e. ( R1 ` ( rank ` x ) ) <-> ( rank ` y ) e. ( rank ` x ) )
+8 bitr4i 4 7 :: |- ( y LRk x <-> y e. ( R1 ` ( rank ` x ) ) )
+9 biimpi 8 :: |- ( y LRk x -> y e. ( R1 ` ( rank ` x ) ) )
+10 a1i 9 :: |- ( y e. _V -> ( y LRk x -> y e. ( R1 ` ( rank ` x ) ) ) )
+11 rgen 10 :: |- A. y e. _V ( y LRk x -> y e. ( R1 ` ( rank ` x ) ) )
+12 rabss :: |- ( { y e. _V | y LRk x } C_ ( R1 ` ( rank ` x ) ) <-> A. y e. _V ( y LRk x -> y e. ( R1 ` ( rank ` x ) ) ) )
+13 mpbir 11 12 :: |- { y e. _V | y LRk x } C_ ( R1 ` ( rank ` x ) )
+14 fvex :: |- ( R1 ` ( rank ` x ) ) e. _V
+15 ssexi 14 13 :: |- { y e. _V | y LRk x } e. _V
+16 rgenw 15 :: |- A. x e. _V { y e. _V | y LRk x } e. _V
+17 df-se :: |- ( LRk Se _V <-> A. x e. _V { y e. _V | y LRk x } e. _V )
+18 mpbir 16 17 :: |- LRk Se _V
+@end
+
+@thm lrkfr
+@desc The rank ordering is well-founded.
+1 rankf :: |- rank : U. ( R1 " On ) --> On
+2 unir1 :: |- U. ( R1 " On ) = _V
+3 feq2i 2 :: |- ( rank : U. ( R1 " On ) --> On <-> rank : _V --> On )
+4 mpbi 1 3 :: |- rank : _V --> On
+5a ffn :: |- ( rank : _V --> On -> rank Fn _V )
+5 ax-mp 4 5a :: |- rank Fn _V
+6a fimass :: |- ( rank : _V --> On -> ( rank " x ) C_ On )
+6 ax-mp 4 6a :: |- ( rank " x ) C_ On
+7 ssv :: |- x C_ _V
+8a fnimaeq0 :: |- ( ( rank Fn _V /\ x C_ _V ) -> ( ( rank " x ) = (/) <-> x = (/) ) )
+8 mp2an 5 7 8a :: |- ( ( rank " x ) = (/) <-> x = (/) )
+9 necon3bii 8 :: |- ( ( rank " x ) =/= (/) <-> x =/= (/) )
+10a onint :: |- ( ( ( rank " x ) C_ On /\ ( rank " x ) =/= (/) ) -> |^| ( rank " x ) e. ( rank " x ) )
+10 mpan 6 10a :: |- ( ( rank " x ) =/= (/) -> |^| ( rank " x ) e. ( rank " x ) )
+11 sylbir 9 10 :: |- ( x =/= (/) -> |^| ( rank " x ) e. ( rank " x ) )
+12a fvelimab :: |- ( ( rank Fn _V /\ x C_ _V ) -> ( |^| ( rank " x ) e. ( rank " x ) <-> E. y e. x ( rank ` y ) = |^| ( rank " x ) ) )
+12 mp2an 5 7 12a :: |- ( |^| ( rank " x ) e. ( rank " x ) <-> E. y e. x ( rank ` y ) = |^| ( rank " x ) )
+13 sylib 11 12 :: |- ( x =/= (/) -> E. y e. x ( rank ` y ) = |^| ( rank " x ) )
+14a fnfvima :: |- ( ( rank Fn _V /\ x C_ _V /\ z e. x ) -> ( rank ` z ) e. ( rank " x ) )
+14 mp3an12 5 7 14a :: |- ( z e. x -> ( rank ` z ) e. ( rank " x ) )
+15 intss1 :: |- ( ( rank ` z ) e. ( rank " x ) -> |^| ( rank " x ) C_ ( rank ` z ) )
+16 syl 14 15 :: |- ( z e. x -> |^| ( rank " x ) C_ ( rank ` z ) )
+17 ontri1 :: |- ( ( |^| ( rank " x ) e. On /\ ( rank ` z ) e. On ) -> ( |^| ( rank " x ) C_ ( rank ` z ) <-> -. ( rank ` z ) e. |^| ( rank " x ) ) )
+18 ne0i :: |- ( z e. x -> x =/= (/) )
+19 syl 18 11 :: |- ( z e. x -> |^| ( rank " x ) e. ( rank " x ) )
+20 sselid 6 19 :: |- ( z e. x -> |^| ( rank " x ) e. On )
+21 rankon :: |- ( rank ` z ) e. On
+22 sylancl 20 21 17 :: |- ( z e. x -> ( |^| ( rank " x ) C_ ( rank ` z ) <-> -. ( rank ` z ) e. |^| ( rank " x ) ) )
+23 mpbid 16 22 :: |- ( z e. x -> -. ( rank ` z ) e. |^| ( rank " x ) )
+24a vex :: |- z e. _V
+24b vex :: |- y e. _V
+24c brlrk :: |- ( ( z e. _V /\ y e. _V ) -> ( z LRk y <-> ( rank ` z ) e. ( rank ` y ) ) )
+24 mp2an 24a 24b 24c :: |- ( z LRk y <-> ( rank ` z ) e. ( rank ` y ) )
+25 eleq2 :: |- ( ( rank ` y ) = |^| ( rank " x ) -> ( ( rank ` z ) e. ( rank ` y ) <-> ( rank ` z ) e. |^| ( rank " x ) ) )
+26 bitrid 24 25 :: |- ( ( rank ` y ) = |^| ( rank " x ) -> ( z LRk y <-> ( rank ` z ) e. |^| ( rank " x ) ) )
+27 notbid 26 :: |- ( ( rank ` y ) = |^| ( rank " x ) -> ( -. z LRk y <-> -. ( rank ` z ) e. |^| ( rank " x ) ) )
+28 syl5ibrcom 23 27 :: |- ( z e. x -> ( ( rank ` y ) = |^| ( rank " x ) -> -. z LRk y ) )
+29 com12 28 :: |- ( ( rank ` y ) = |^| ( rank " x ) -> ( z e. x -> -. z LRk y ) )
+30 ralrimiv 29 :: |- ( ( rank ` y ) = |^| ( rank " x ) -> A. z e. x -. z LRk y )
+31 reximi 30 :: |- ( E. y e. x ( rank ` y ) = |^| ( rank " x ) -> E. y e. x A. z e. x -. z LRk y )
+32 syl 13 31 :: |- ( x =/= (/) -> E. y e. x A. z e. x -. z LRk y )
+33 adantl 32 :: |- ( ( x C_ _V /\ x =/= (/) ) -> E. y e. x A. z e. x -. z LRk y )
+34 ax-gen 33 :: |- A. x ( ( x C_ _V /\ x =/= (/) ) -> E. y e. x A. z e. x -. z LRk y )
+35 df-fr :: |- ( LRk Fr _V <-> A. x ( ( x C_ _V /\ x =/= (/) ) -> E. y e. x A. z e. x -. z LRk y ) )
+36 mpbir 34 35 :: |- LRk Fr _V
+@end
+
+@thm lrkop1
+@desc The first component of an ordered pair has smaller rank.
+@hyp lrkop1.1 |- A e. _V
+@hyp lrkop1.2 |- B e. _V
+1 snid lrkop1.1 :: |- A e. { A }
+2 snex :: |- { A } e. _V
+3 rankel 2 :: |- ( A e. { A } -> ( rank ` A ) e. ( rank ` { A } ) )
+4 ax-mp 1 3 :: |- ( rank ` A ) e. ( rank ` { A } )
+5 opi1 lrkop1.1 lrkop1.2 :: |- { A } e. <. A , B >.
+6 opex :: |- <. A , B >. e. _V
+7 rankel 6 :: |- ( { A } e. <. A , B >. -> ( rank ` { A } ) e. ( rank ` <. A , B >. ) )
+8 ax-mp 5 7 :: |- ( rank ` { A } ) e. ( rank ` <. A , B >. )
+9 rankon :: |- ( rank ` <. A , B >. ) e. On
+10 ontr1 :: |- ( ( rank ` <. A , B >. ) e. On -> ( ( ( rank ` A ) e. ( rank ` { A } ) /\ ( rank ` { A } ) e. ( rank ` <. A , B >. ) ) -> ( rank ` A ) e. ( rank ` <. A , B >. ) ) )
+11 ax-mp 9 10 :: |- ( ( ( rank ` A ) e. ( rank ` { A } ) /\ ( rank ` { A } ) e. ( rank ` <. A , B >. ) ) -> ( rank ` A ) e. ( rank ` <. A , B >. ) )
+12 mp2an 4 8 11 :: |- ( rank ` A ) e. ( rank ` <. A , B >. )
+@end
+
+@thm lrkop2
+@desc The second component of an ordered pair has smaller rank.
+@hyp lrkop2.1 |- A e. _V
+@hyp lrkop2.2 |- B e. _V
+1 prid2 lrkop2.2 :: |- B e. { A , B }
+2 prex :: |- { A , B } e. _V
+3 rankel 2 :: |- ( B e. { A , B } -> ( rank ` B ) e. ( rank ` { A , B } ) )
+4 ax-mp 1 3 :: |- ( rank ` B ) e. ( rank ` { A , B } )
+5 opi2 lrkop2.1 lrkop2.2 :: |- { A , B } e. <. A , B >.
+6 opex :: |- <. A , B >. e. _V
+7 rankel 6 :: |- ( { A , B } e. <. A , B >. -> ( rank ` { A , B } ) e. ( rank ` <. A , B >. ) )
+8 ax-mp 5 7 :: |- ( rank ` { A , B } ) e. ( rank ` <. A , B >. )
+9 rankon :: |- ( rank ` <. A , B >. ) e. On
+10 ontr1 :: |- ( ( rank ` <. A , B >. ) e. On -> ( ( ( rank ` B ) e. ( rank ` { A , B } ) /\ ( rank ` { A , B } ) e. ( rank ` <. A , B >. ) ) -> ( rank ` B ) e. ( rank ` <. A , B >. ) ) )
+11 ax-mp 9 10 :: |- ( ( ( rank ` B ) e. ( rank ` { A , B } ) /\ ( rank ` { A , B } ) e. ( rank ` <. A , B >. ) ) -> ( rank ` B ) e. ( rank ` <. A , B >. ) )
+12 mp2an 4 8 11 :: |- ( rank ` B ) e. ( rank ` <. A , B >. )
+@end
+
+@thm lipred
+@desc The arguments of a binary node precede it in the rank ordering.
+@hyp lipred.1 |- K e. _V
+@hyp lipred.2 |- A e. _V
+@hyp lipred.3 |- B e. _V
+1 lrkop1 lipred.2 lipred.3 :: |- ( rank ` A ) e. ( rank ` <. A , B >. )
+2 opex :: |- <. A , B >. e. _V
+3 lrkop2 lipred.1 2 :: |- ( rank ` <. A , B >. ) e. ( rank ` <. K , <. A , B >. >. )
+4 rankon :: |- ( rank ` <. K , <. A , B >. >. ) e. On
+5 ontr1 :: |- ( ( rank ` <. K , <. A , B >. >. ) e. On -> ( ( ( rank ` A ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` <. K , <. A , B >. >. ) ) -> ( rank ` A ) e. ( rank ` <. K , <. A , B >. >. ) ) )
+6 ax-mp 4 5 :: |- ( ( ( rank ` A ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` <. K , <. A , B >. >. ) ) -> ( rank ` A ) e. ( rank ` <. K , <. A , B >. >. ) )
+7 mp2an 1 3 6 :: |- ( rank ` A ) e. ( rank ` <. K , <. A , B >. >. )
+8 lrkop2 lipred.2 lipred.3 :: |- ( rank ` B ) e. ( rank ` <. A , B >. )
+9 ontr1 :: |- ( ( rank ` <. K , <. A , B >. >. ) e. On -> ( ( ( rank ` B ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` <. K , <. A , B >. >. ) ) -> ( rank ` B ) e. ( rank ` <. K , <. A , B >. >. ) ) )
+10 ax-mp 4 9 :: |- ( ( ( rank ` B ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` <. K , <. A , B >. >. ) ) -> ( rank ` B ) e. ( rank ` <. K , <. A , B >. >. ) )
+11 mp2an 8 3 10 :: |- ( rank ` B ) e. ( rank ` <. K , <. A , B >. >. )
+12 fveq2 :: |- ( x = <. K , <. A , B >. >. -> ( rank ` x ) = ( rank ` <. K , <. A , B >. >. ) )
+13 eleqtrrid 7 12 :: |- ( x = <. K , <. A , B >. >. -> ( rank ` A ) e. ( rank ` x ) )
+14 eleqtrrid 11 12 :: |- ( x = <. K , <. A , B >. >. -> ( rank ` B ) e. ( rank ` x ) )
+15 vex :: |- x e. _V
+16 elpredg :: |- ( ( x e. _V /\ A e. _V ) -> ( A e. Pred ( LRk , _V , x ) <-> A LRk x ) )
+17 mp2an 15 lipred.2 16 :: |- ( A e. Pred ( LRk , _V , x ) <-> A LRk x )
+18 brlrk :: |- ( ( A e. _V /\ x e. _V ) -> ( A LRk x <-> ( rank ` A ) e. ( rank ` x ) ) )
+19 mp2an lipred.2 15 18 :: |- ( A LRk x <-> ( rank ` A ) e. ( rank ` x ) )
+20 bitri 17 19 :: |- ( A e. Pred ( LRk , _V , x ) <-> ( rank ` A ) e. ( rank ` x ) )
+21 sylibr 13 20 :: |- ( x = <. K , <. A , B >. >. -> A e. Pred ( LRk , _V , x ) )
+22 elpredg :: |- ( ( x e. _V /\ B e. _V ) -> ( B e. Pred ( LRk , _V , x ) <-> B LRk x ) )
+23 mp2an 15 lipred.3 22 :: |- ( B e. Pred ( LRk , _V , x ) <-> B LRk x )
+24 brlrk :: |- ( ( B e. _V /\ x e. _V ) -> ( B LRk x <-> ( rank ` B ) e. ( rank ` x ) ) )
+25 mp2an lipred.3 15 24 :: |- ( B LRk x <-> ( rank ` B ) e. ( rank ` x ) )
+26 bitri 23 25 :: |- ( B e. Pred ( LRk , _V , x ) <-> ( rank ` B ) e. ( rank ` x ) )
+27 sylibr 14 26 :: |- ( x = <. K , <. A , B >. >. -> B e. Pred ( LRk , _V , x ) )
+28 jca 21 27 :: |- ( x = <. K , <. A , B >. >. -> ( A e. Pred ( LRk , _V , x ) /\ B e. Pred ( LRk , _V , x ) ) )
+@end
+
+@thm lwex
+@desc The ambient universe is a set.
+1 df-lw :: |- LW = ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) )
+2 fvex :: |- ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) e. _V
+3 eqeltri 1 2 :: |- LW e. _V
+@end
+
+@thm lwlem
+@desc The ambient universe is a Grothendieck universe containing the chain, ` CC ` and ` _om ` .
+1 df-lu :: |- LU = rec ( LUnext , ( LUnext ` _om ) )
+2 rdgfnon :: |- rec ( LUnext , ( LUnext ` _om ) ) Fn On
+3 fneq1i 1 :: |- ( LU Fn On <-> rec ( LUnext , ( LUnext ` _om ) ) Fn On )
+4 mpbir 2 3 :: |- LU Fn On
+5a fnfun :: |- ( LU Fn On -> Fun LU )
+5 ax-mp 4 5a :: |- Fun LU
+6 omex :: |- _om e. _V
+7a resfunexg :: |- ( ( Fun LU /\ _om e. _V ) -> ( LU |` _om ) e. _V )
+7 mp2an 5 6 7a :: |- ( LU |` _om ) e. _V
+8a rnexg :: |- ( ( LU |` _om ) e. _V -> ran ( LU |` _om ) e. _V )
+8 ax-mp 7 8a :: |- ran ( LU |` _om ) e. _V
+9 prex :: |- { CC , _om } e. _V
+10 unex 8 9 :: |- ( ran ( LU |` _om ) u. { CC , _om } ) e. _V
+11 lunextlem :: |- ( ( ran ( LU |` _om ) u. { CC , _om } ) e. _V -> ( ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) ) )
+12 ax-mp 10 11 :: |- ( ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) )
+13 df-lw :: |- LW = ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) )
+14 eleq1i 13 :: |- ( LW e. Univ <-> ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) e. Univ )
+15 eleq2i 13 :: |- ( ( ran ( LU |` _om ) u. { CC , _om } ) e. LW <-> ( ran ( LU |` _om ) u. { CC , _om } ) e. ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) )
+16 anbi12i 14 15 :: |- ( ( LW e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) <-> ( ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. ( LUnext ` ( ran ( LU |` _om ) u. { CC , _om } ) ) ) )
+17 mpbir 12 16 :: |- ( LW e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW )
+@end
+
+@thm lwuniv
+@desc The ambient universe is a Grothendieck universe.
+1 lwlem :: |- ( LW e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW )
+2 simpli 1 :: |- LW e. Univ
+@end
+
+@thm lwtr
+@desc The ambient universe is transitive.
+1 lwuniv :: |- LW e. Univ
+2 grutr :: |- ( LW e. Univ -> Tr LW )
+3 ax-mp 1 2 :: |- Tr LW
+@end
+
+@thm lwsort
+@desc Every sort is interpreted by an element of the ambient universe.
+1 df-lu :: |- LU = rec ( LUnext , ( LUnext ` _om ) )
+2 rdgfnon :: |- rec ( LUnext , ( LUnext ` _om ) ) Fn On
+3 fneq1i 1 :: |- ( LU Fn On <-> rec ( LUnext , ( LUnext ` _om ) ) Fn On )
+4 mpbir 2 3 :: |- LU Fn On
+5 omsson :: |- _om C_ On
+6a fnssres :: |- ( ( LU Fn On /\ _om C_ On ) -> ( LU |` _om ) Fn _om )
+6 mp2an 4 5 6a :: |- ( LU |` _om ) Fn _om
+7 fnfvelrn :: |- ( ( ( LU |` _om ) Fn _om /\ N e. _om ) -> ( ( LU |` _om ) ` N ) e. ran ( LU |` _om ) )
+8 mpan 6 7 :: |- ( N e. _om -> ( ( LU |` _om ) ` N ) e. ran ( LU |` _om ) )
+9 fvres :: |- ( N e. _om -> ( ( LU |` _om ) ` N ) = ( LU ` N ) )
+10 eqeltrrd 9 8 :: |- ( N e. _om -> ( LU ` N ) e. ran ( LU |` _om ) )
+11 elun1 :: |- ( ( LU ` N ) e. ran ( LU |` _om ) -> ( LU ` N ) e. ( ran ( LU |` _om ) u. { CC , _om } ) )
+12 syl 10 11 :: |- ( N e. _om -> ( LU ` N ) e. ( ran ( LU |` _om ) u. { CC , _om } ) )
+13 lwlem :: |- ( LW e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW )
+14 simpri 13 :: |- ( ran ( LU |` _om ) u. { CC , _om } ) e. LW
+15 lwtr :: |- Tr LW
+16 trel :: |- ( Tr LW -> ( ( ( LU ` N ) e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> ( LU ` N ) e. LW ) )
+17 ax-mp 15 16 :: |- ( ( ( LU ` N ) e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> ( LU ` N ) e. LW )
+18 mpan2 14 17 :: |- ( ( LU ` N ) e. ( ran ( LU |` _om ) u. { CC , _om } ) -> ( LU ` N ) e. LW )
+19 syl 12 18 :: |- ( N e. _om -> ( LU ` N ) e. LW )
+20 lsortelu :: |- ( N e. _om -> ( LSort ` N ) e. ( LU ` N ) )
+21 trel :: |- ( Tr LW -> ( ( ( LSort ` N ) e. ( LU ` N ) /\ ( LU ` N ) e. LW ) -> ( LSort ` N ) e. LW ) )
+22 ax-mp 15 21 :: |- ( ( ( LSort ` N ) e. ( LU ` N ) /\ ( LU ` N ) e. LW ) -> ( LSort ` N ) e. LW )
+23 syl2anc 20 19 22 :: |- ( N e. _om -> ( LSort ` N ) e. LW )
+@end
+
+@thm lwcc
+@desc The ambient universe contains ` CC ` and ` _om ` , hence every tag and every universe level used by the syntax.
+1 lwlem :: |- ( LW e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW )
+2 simpri 1 :: |- ( ran ( LU |` _om ) u. { CC , _om } ) e. LW
+3 lwtr :: |- Tr LW
+4 cnex :: |- CC e. _V
+5 prid1 4 :: |- CC e. { CC , _om }
+6 elun2 :: |- ( CC e. { CC , _om } -> CC e. ( ran ( LU |` _om ) u. { CC , _om } ) )
+7 ax-mp 5 6 :: |- CC e. ( ran ( LU |` _om ) u. { CC , _om } )
+8 trel :: |- ( Tr LW -> ( ( CC e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> CC e. LW ) )
+9 ax-mp 3 8 :: |- ( ( CC e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> CC e. LW )
+10 mp2an 7 2 9 :: |- CC e. LW
+11 omex :: |- _om e. _V
+12 prid2 11 :: |- _om e. { CC , _om }
+13 elun2 :: |- ( _om e. { CC , _om } -> _om e. ( ran ( LU |` _om ) u. { CC , _om } ) )
+14 ax-mp 12 13 :: |- _om e. ( ran ( LU |` _om ) u. { CC , _om } )
+15 trel :: |- ( Tr LW -> ( ( _om e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> _om e. LW ) )
+16 ax-mp 3 15 :: |- ( ( _om e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> _om e. LW )
+17 mp2an 14 2 16 :: |- _om e. LW
+18 pm3.2i 10 17 :: |- ( CC e. LW /\ _om e. LW )
+@end
+
+@thm lwom
+@desc The ambient universe contains ` _om ` (without the complex numbers, so that layer k does not depend on their axioms).
+1 lwlem :: |- ( LW e. Univ /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW )
+2 simpri 1 :: |- ( ran ( LU |` _om ) u. { CC , _om } ) e. LW
+3 lwtr :: |- Tr LW
+4 omex :: |- _om e. _V
+5 prid2 4 :: |- _om e. { CC , _om }
+6 elun2 :: |- ( _om e. { CC , _om } -> _om e. ( ran ( LU |` _om ) u. { CC , _om } ) )
+7 ax-mp 5 6 :: |- _om e. ( ran ( LU |` _om ) u. { CC , _om } )
+8 trel :: |- ( Tr LW -> ( ( _om e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> _om e. LW ) )
+9 ax-mp 3 8 :: |- ( ( _om e. ( ran ( LU |` _om ) u. { CC , _om } ) /\ ( ran ( LU |` _om ) u. { CC , _om } ) e. LW ) -> _om e. LW )
+10 mp2an 7 2 9 :: |- _om e. LW
+@end
+
+
+
+$(
+  Semantic combinators: the meaning of each syntactic former as an
+  operation on the meanings of its arguments.
+$)
+
+$c LScons LSext LScomp LSpi LSlam LSapp LSid LSwk LSq LSsort $.
+clscons $a class LScons $.
+clsext $a class LSext $.
+clscomp $a class LScomp $.
+clspi $a class LSpi $.
+clslam $a class LSlam $.
+clsapp $a class LSapp $.
+clsid $a class LSid $.
+clswk $a class LSwk $.
+clsq $a class LSq $.
+clssort $a class LSsort $.
+
+${
+  $d u v r $.
+  $( Context extension: the environments of ` G . A ` . $)
+  df-lscons $a |- LScons = ( u e. _V , v e. _V |-> U_ r e. u ( { r } X. ( v ` r ) ) ) $.
+  $( Substitution extension. $)
+  df-lsext $a |- LSext = ( u e. _V , v e. _V |-> ( r e. LW |-> <. ( u ` r ) , ( v ` r ) >. ) ) $.
+  $( Composition, used both for substitution application and composition. $)
+  df-lscomp $a |- LScomp = ( u e. _V , v e. _V |-> ( r e. LW |-> ( u ` ( v ` r ) ) ) ) $.
+  $( Application. $)
+  df-lsapp $a |- LSapp = ( u e. _V , v e. _V |-> ( r e. LW |-> ( ( u ` r ) " { ( v ` r ) } ) ) ) $.
+$}
+${
+  $d u v r y $.
+  $( Dependent product. $)
+  df-lspi $a |- LSpi = ( u e. _V , v e. _V |-> ( r e. LW |-> PiL y e. ( u ` r ) ( v ` <. r , y >. ) ) ) $.
+  $( Lambda. $)
+  df-lslam $a |- LSlam = ( u e. _V , v e. _V |-> ( r e. LW |-> LamL y e. ( u ` r ) ( v ` <. r , y >. ) ) ) $.
+$}
+${
+  $d r n $.
+  $( Identity substitution. $)
+  df-lsid $a |- LSid = ( r e. LW |-> r ) $.
+  $( Weakening substitution. $)
+  df-lswk $a |- LSwk = ( r e. LW |-> ( 1st ` r ) ) $.
+  $( Last variable. $)
+  df-lsq $a |- LSq = ( r e. LW |-> ( 2nd ` r ) ) $.
+  $( Sorts. $)
+  df-lssort $a |- LSsort = ( n e. _V |-> ( r e. LW |-> ( LSort ` n ) ) ) $.
+$}
+
+@thm lsconsv
+@desc Value of the context extension combinator.
+@hyp lsconsv.1 |- F e. _V
+@hyp lsconsv.2 |- G e. _V
+1 iuneq1 :: |- ( u = F -> U_ r e. u ( { r } X. ( v ` r ) ) = U_ r e. F ( { r } X. ( v ` r ) ) )
+2 fveq1 :: |- ( v = G -> ( v ` r ) = ( G ` r ) )
+3 xpeq2d 2 :: |- ( v = G -> ( { r } X. ( v ` r ) ) = ( { r } X. ( G ` r ) ) )
+4 iuneq2d 3 :: |- ( v = G -> U_ r e. F ( { r } X. ( v ` r ) ) = U_ r e. F ( { r } X. ( G ` r ) ) )
+5 df-lscons :: |- LScons = ( u e. _V , v e. _V |-> U_ r e. u ( { r } X. ( v ` r ) ) )
+6 snex :: |- { r } e. _V
+7 fvex :: |- ( G ` r ) e. _V
+8 xpex 6 7 :: |- ( { r } X. ( G ` r ) ) e. _V
+9 iunex lsconsv.1 8 :: |- U_ r e. F ( { r } X. ( G ` r ) ) e. _V
+10 ovmpo 1 4 5 9 :: |- ( ( F e. _V /\ G e. _V ) -> ( F LScons G ) = U_ r e. F ( { r } X. ( G ` r ) ) )
+11 mp2an lsconsv.1 lsconsv.2 10 :: |- ( F LScons G ) = U_ r e. F ( { r } X. ( G ` r ) )
+@end
+
+@thm lsextv
+@desc Value of the extension combinator.
+@hyp lsextv.1 |- F e. _V
+@hyp lsextv.2 |- G e. _V
+1 fveq1 :: |- ( u = F -> ( u ` r ) = ( F ` r ) )
+2 opeq1d 1 :: |- ( u = F -> <. ( u ` r ) , ( v ` r ) >. = <. ( F ` r ) , ( v ` r ) >. )
+3 mpteq2dv 2 :: |- ( u = F -> ( r e. LW |-> <. ( u ` r ) , ( v ` r ) >. ) = ( r e. LW |-> <. ( F ` r ) , ( v ` r ) >. ) )
+4 fveq1 :: |- ( v = G -> ( v ` r ) = ( G ` r ) )
+5 opeq2d 4 :: |- ( v = G -> <. ( F ` r ) , ( v ` r ) >. = <. ( F ` r ) , ( G ` r ) >. )
+6 mpteq2dv 5 :: |- ( v = G -> ( r e. LW |-> <. ( F ` r ) , ( v ` r ) >. ) = ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) )
+7 df-lsext :: |- LSext = ( u e. _V , v e. _V |-> ( r e. LW |-> <. ( u ` r ) , ( v ` r ) >. ) )
+8 lwex :: |- LW e. _V
+9 mptex 8 :: |- ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) e. _V
+10 ovmpo 3 6 7 9 :: |- ( ( F e. _V /\ G e. _V ) -> ( F LSext G ) = ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) )
+11 mp2an lsextv.1 lsextv.2 10 :: |- ( F LSext G ) = ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. )
+12 fveq1i 11 :: |- ( ( F LSext G ) ` r ) = ( ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) ` r )
+13 eqid :: |- ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) = ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. )
+14 fvmpt2 13 :: |- ( ( r e. LW /\ <. ( F ` r ) , ( G ` r ) >. e. _V ) -> ( ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) ` r ) = <. ( F ` r ) , ( G ` r ) >. )
+15 opex :: |- <. ( F ` r ) , ( G ` r ) >. e. _V
+16 mpan2 15 14 :: |- ( r e. LW -> ( ( r e. LW |-> <. ( F ` r ) , ( G ` r ) >. ) ` r ) = <. ( F ` r ) , ( G ` r ) >. )
+17 eqtrid 12 16 :: |- ( r e. LW -> ( ( F LSext G ) ` r ) = <. ( F ` r ) , ( G ` r ) >. )
+@end
+
+@thm lscompv
+@desc Value of the composition combinator.
+@hyp lscompv.1 |- F e. _V
+@hyp lscompv.2 |- G e. _V
+1 fveq1 :: |- ( u = F -> ( u ` ( v ` r ) ) = ( F ` ( v ` r ) ) )
+3 mpteq2dv 1 :: |- ( u = F -> ( r e. LW |-> ( u ` ( v ` r ) ) ) = ( r e. LW |-> ( F ` ( v ` r ) ) ) )
+4 fveq1 :: |- ( v = G -> ( v ` r ) = ( G ` r ) )
+5 fveq2d 4 :: |- ( v = G -> ( F ` ( v ` r ) ) = ( F ` ( G ` r ) ) )
+6 mpteq2dv 5 :: |- ( v = G -> ( r e. LW |-> ( F ` ( v ` r ) ) ) = ( r e. LW |-> ( F ` ( G ` r ) ) ) )
+7 df-lscomp :: |- LScomp = ( u e. _V , v e. _V |-> ( r e. LW |-> ( u ` ( v ` r ) ) ) )
+8 lwex :: |- LW e. _V
+9 mptex 8 :: |- ( r e. LW |-> ( F ` ( G ` r ) ) ) e. _V
+10 ovmpo 3 6 7 9 :: |- ( ( F e. _V /\ G e. _V ) -> ( F LScomp G ) = ( r e. LW |-> ( F ` ( G ` r ) ) ) )
+11 mp2an lscompv.1 lscompv.2 10 :: |- ( F LScomp G ) = ( r e. LW |-> ( F ` ( G ` r ) ) )
+12 fveq1i 11 :: |- ( ( F LScomp G ) ` r ) = ( ( r e. LW |-> ( F ` ( G ` r ) ) ) ` r )
+13 eqid :: |- ( r e. LW |-> ( F ` ( G ` r ) ) ) = ( r e. LW |-> ( F ` ( G ` r ) ) )
+14 fvmpt2 13 :: |- ( ( r e. LW /\ ( F ` ( G ` r ) ) e. _V ) -> ( ( r e. LW |-> ( F ` ( G ` r ) ) ) ` r ) = ( F ` ( G ` r ) ) )
+15 fvex :: |- ( F ` ( G ` r ) ) e. _V
+16 mpan2 15 14 :: |- ( r e. LW -> ( ( r e. LW |-> ( F ` ( G ` r ) ) ) ` r ) = ( F ` ( G ` r ) ) )
+17 eqtrid 12 16 :: |- ( r e. LW -> ( ( F LScomp G ) ` r ) = ( F ` ( G ` r ) ) )
+@end
+
+@thm lsappv
+@desc Value of the application combinator.
+@hyp lsappv.1 |- F e. _V
+@hyp lsappv.2 |- G e. _V
+1 fveq1 :: |- ( u = F -> ( u ` r ) = ( F ` r ) )
+2 imaeq1d 1 :: |- ( u = F -> ( ( u ` r ) " { ( v ` r ) } ) = ( ( F ` r ) " { ( v ` r ) } ) )
+3 mpteq2dv 2 :: |- ( u = F -> ( r e. LW |-> ( ( u ` r ) " { ( v ` r ) } ) ) = ( r e. LW |-> ( ( F ` r ) " { ( v ` r ) } ) ) )
+4 fveq1 :: |- ( v = G -> ( v ` r ) = ( G ` r ) )
+4a sneqd 4 :: |- ( v = G -> { ( v ` r ) } = { ( G ` r ) } )
+5 imaeq2d 4a :: |- ( v = G -> ( ( F ` r ) " { ( v ` r ) } ) = ( ( F ` r ) " { ( G ` r ) } ) )
+6 mpteq2dv 5 :: |- ( v = G -> ( r e. LW |-> ( ( F ` r ) " { ( v ` r ) } ) ) = ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) )
+7 df-lsapp :: |- LSapp = ( u e. _V , v e. _V |-> ( r e. LW |-> ( ( u ` r ) " { ( v ` r ) } ) ) )
+8 lwex :: |- LW e. _V
+9 mptex 8 :: |- ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) e. _V
+10 ovmpo 3 6 7 9 :: |- ( ( F e. _V /\ G e. _V ) -> ( F LSapp G ) = ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) )
+11 mp2an lsappv.1 lsappv.2 10 :: |- ( F LSapp G ) = ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) )
+12 fveq1i 11 :: |- ( ( F LSapp G ) ` r ) = ( ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) ` r )
+13 eqid :: |- ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) = ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) )
+14 fvmpt2 13 :: |- ( ( r e. LW /\ ( ( F ` r ) " { ( G ` r ) } ) e. _V ) -> ( ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) ` r ) = ( ( F ` r ) " { ( G ` r ) } ) )
+15a fvex :: |- ( F ` r ) e. _V
+15b imaexg :: |- ( ( F ` r ) e. _V -> ( ( F ` r ) " { ( G ` r ) } ) e. _V )
+15 ax-mp 15a 15b :: |- ( ( F ` r ) " { ( G ` r ) } ) e. _V
+16 mpan2 15 14 :: |- ( r e. LW -> ( ( r e. LW |-> ( ( F ` r ) " { ( G ` r ) } ) ) ` r ) = ( ( F ` r ) " { ( G ` r ) } ) )
+17 eqtrid 12 16 :: |- ( r e. LW -> ( ( F LSapp G ) ` r ) = ( ( F ` r ) " { ( G ` r ) } ) )
+@end
+
+@thm lspiv
+@desc Value of the dependent product combinator.
+@hyp lspiv.1 |- F e. _V
+@hyp lspiv.2 |- G e. _V
+1 fveq1 :: |- ( u = F -> ( u ` r ) = ( F ` r ) )
+1a eqidd :: |- ( u = F -> ( v ` <. r , y >. ) = ( v ` <. r , y >. ) )
+2 pileq12d 1 1a :: |- ( u = F -> PiL y e. ( u ` r ) ( v ` <. r , y >. ) = PiL y e. ( F ` r ) ( v ` <. r , y >. ) )
+3 mpteq2dv 2 :: |- ( u = F -> ( r e. LW |-> PiL y e. ( u ` r ) ( v ` <. r , y >. ) ) = ( r e. LW |-> PiL y e. ( F ` r ) ( v ` <. r , y >. ) ) )
+4a eqidd :: |- ( v = G -> ( F ` r ) = ( F ` r ) )
+4 fveq1 :: |- ( v = G -> ( v ` <. r , y >. ) = ( G ` <. r , y >. ) )
+5 pileq12d 4a 4 :: |- ( v = G -> PiL y e. ( F ` r ) ( v ` <. r , y >. ) = PiL y e. ( F ` r ) ( G ` <. r , y >. ) )
+6 mpteq2dv 5 :: |- ( v = G -> ( r e. LW |-> PiL y e. ( F ` r ) ( v ` <. r , y >. ) ) = ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) )
+7 df-lspi :: |- LSpi = ( u e. _V , v e. _V |-> ( r e. LW |-> PiL y e. ( u ` r ) ( v ` <. r , y >. ) ) )
+8 lwex :: |- LW e. _V
+9 mptex 8 :: |- ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) e. _V
+10 ovmpo 3 6 7 9 :: |- ( ( F e. _V /\ G e. _V ) -> ( F LSpi G ) = ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) )
+11 mp2an lspiv.1 lspiv.2 10 :: |- ( F LSpi G ) = ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) )
+12 fveq1i 11 :: |- ( ( F LSpi G ) ` r ) = ( ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) ` r )
+13 eqid :: |- ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) = ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) )
+14 fvmpt2 13 :: |- ( ( r e. LW /\ PiL y e. ( F ` r ) ( G ` <. r , y >. ) e. _V ) -> ( ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) ` r ) = PiL y e. ( F ` r ) ( G ` <. r , y >. ) )
+15a fvex :: |- ( F ` r ) e. _V
+15b fvex :: |- ( G ` <. r , y >. ) e. _V
+15c rgenw 15b :: |- A. y e. ( F ` r ) ( G ` <. r , y >. ) e. _V
+15d pilex :: |- ( ( ( F ` r ) e. _V /\ A. y e. ( F ` r ) ( G ` <. r , y >. ) e. _V ) -> PiL y e. ( F ` r ) ( G ` <. r , y >. ) e. _V )
+15 mp2an 15a 15c 15d :: |- PiL y e. ( F ` r ) ( G ` <. r , y >. ) e. _V
+16 mpan2 15 14 :: |- ( r e. LW -> ( ( r e. LW |-> PiL y e. ( F ` r ) ( G ` <. r , y >. ) ) ` r ) = PiL y e. ( F ` r ) ( G ` <. r , y >. ) )
+17 eqtrid 12 16 :: |- ( r e. LW -> ( ( F LSpi G ) ` r ) = PiL y e. ( F ` r ) ( G ` <. r , y >. ) )
+@end
+
+@thm lslamv
+@desc Value of the lambda combinator.
+@hyp lslamv.1 |- F e. _V
+@hyp lslamv.2 |- G e. _V
+1 fveq1 :: |- ( u = F -> ( u ` r ) = ( F ` r ) )
+1a eqidd :: |- ( u = F -> ( v ` <. r , y >. ) = ( v ` <. r , y >. ) )
+2 lameq12d 1 1a :: |- ( u = F -> LamL y e. ( u ` r ) ( v ` <. r , y >. ) = LamL y e. ( F ` r ) ( v ` <. r , y >. ) )
+3 mpteq2dv 2 :: |- ( u = F -> ( r e. LW |-> LamL y e. ( u ` r ) ( v ` <. r , y >. ) ) = ( r e. LW |-> LamL y e. ( F ` r ) ( v ` <. r , y >. ) ) )
+4a eqidd :: |- ( v = G -> ( F ` r ) = ( F ` r ) )
+4 fveq1 :: |- ( v = G -> ( v ` <. r , y >. ) = ( G ` <. r , y >. ) )
+5 lameq12d 4a 4 :: |- ( v = G -> LamL y e. ( F ` r ) ( v ` <. r , y >. ) = LamL y e. ( F ` r ) ( G ` <. r , y >. ) )
+6 mpteq2dv 5 :: |- ( v = G -> ( r e. LW |-> LamL y e. ( F ` r ) ( v ` <. r , y >. ) ) = ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) )
+7 df-lslam :: |- LSlam = ( u e. _V , v e. _V |-> ( r e. LW |-> LamL y e. ( u ` r ) ( v ` <. r , y >. ) ) )
+8 lwex :: |- LW e. _V
+9 mptex 8 :: |- ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) e. _V
+10 ovmpo 3 6 7 9 :: |- ( ( F e. _V /\ G e. _V ) -> ( F LSlam G ) = ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) )
+11 mp2an lslamv.1 lslamv.2 10 :: |- ( F LSlam G ) = ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) )
+12 fveq1i 11 :: |- ( ( F LSlam G ) ` r ) = ( ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) ` r )
+13 eqid :: |- ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) = ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) )
+14 fvmpt2 13 :: |- ( ( r e. LW /\ LamL y e. ( F ` r ) ( G ` <. r , y >. ) e. _V ) -> ( ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) ` r ) = LamL y e. ( F ` r ) ( G ` <. r , y >. ) )
+15a fvex :: |- ( F ` r ) e. _V
+15b fvex :: |- ( G ` <. r , y >. ) e. _V
+15c rgenw 15b :: |- A. y e. ( F ` r ) ( G ` <. r , y >. ) e. _V
+15d lamlex :: |- ( ( ( F ` r ) e. _V /\ A. y e. ( F ` r ) ( G ` <. r , y >. ) e. _V ) -> LamL y e. ( F ` r ) ( G ` <. r , y >. ) e. _V )
+15 mp2an 15a 15c 15d :: |- LamL y e. ( F ` r ) ( G ` <. r , y >. ) e. _V
+16 mpan2 15 14 :: |- ( r e. LW -> ( ( r e. LW |-> LamL y e. ( F ` r ) ( G ` <. r , y >. ) ) ` r ) = LamL y e. ( F ` r ) ( G ` <. r , y >. ) )
+17 eqtrid 12 16 :: |- ( r e. LW -> ( ( F LSlam G ) ` r ) = LamL y e. ( F ` r ) ( G ` <. r , y >. ) )
+@end
+
+@thm lsidv
+@desc Value of the identity combinator.
+1 df-lsid :: |- LSid = ( r e. LW |-> r )
+2 fvmpt2 1 :: |- ( ( r e. LW /\ r e. _V ) -> ( LSid ` r ) = r )
+3 vex :: |- r e. _V
+4 mpan2 3 2 :: |- ( r e. LW -> ( LSid ` r ) = r )
+@end
+
+@thm lswkv
+@desc Value of the weakening combinator.
+1 df-lswk :: |- LSwk = ( r e. LW |-> ( 1st ` r ) )
+2 fvmpt2 1 :: |- ( ( r e. LW /\ ( 1st ` r ) e. _V ) -> ( LSwk ` r ) = ( 1st ` r ) )
+3 fvex :: |- ( 1st ` r ) e. _V
+4 mpan2 3 2 :: |- ( r e. LW -> ( LSwk ` r ) = ( 1st ` r ) )
+@end
+
+@thm lsqv
+@desc Value of the variable combinator.
+1 df-lsq :: |- LSq = ( r e. LW |-> ( 2nd ` r ) )
+2 fvmpt2 1 :: |- ( ( r e. LW /\ ( 2nd ` r ) e. _V ) -> ( LSq ` r ) = ( 2nd ` r ) )
+3 fvex :: |- ( 2nd ` r ) e. _V
+4 mpan2 3 2 :: |- ( r e. LW -> ( LSq ` r ) = ( 2nd ` r ) )
+@end
+
+@thm lssortv
+@desc Value of the sort combinator.
+@hyp lssortv.1 |- N e. _V
+1 fveq2 :: |- ( n = N -> ( LSort ` n ) = ( LSort ` N ) )
+2 mpteq2dv 1 :: |- ( n = N -> ( r e. LW |-> ( LSort ` n ) ) = ( r e. LW |-> ( LSort ` N ) ) )
+3 df-lssort :: |- LSsort = ( n e. _V |-> ( r e. LW |-> ( LSort ` n ) ) )
+4 lwex :: |- LW e. _V
+5 mptex 4 :: |- ( r e. LW |-> ( LSort ` N ) ) e. _V
+6 fvmpt 2 3 5 :: |- ( N e. _V -> ( LSsort ` N ) = ( r e. LW |-> ( LSort ` N ) ) )
+7 ax-mp lssortv.1 6 :: |- ( LSsort ` N ) = ( r e. LW |-> ( LSort ` N ) )
+8 fveq1i 7 :: |- ( ( LSsort ` N ) ` r ) = ( ( r e. LW |-> ( LSort ` N ) ) ` r )
+9 eqid :: |- ( r e. LW |-> ( LSort ` N ) ) = ( r e. LW |-> ( LSort ` N ) )
+10 fvmpt2 9 :: |- ( ( r e. LW /\ ( LSort ` N ) e. _V ) -> ( ( r e. LW |-> ( LSort ` N ) ) ` r ) = ( LSort ` N ) )
+11 fvex :: |- ( LSort ` N ) e. _V
+12 mpan2 11 10 :: |- ( r e. LW -> ( ( r e. LW |-> ( LSort ` N ) ) ` r ) = ( LSort ` N ) )
+13 eqtrid 8 12 :: |- ( r e. LW -> ( ( LSsort ` N ) ` r ) = ( LSort ` N ) )
+@end
+
+$L5X$
+$c LG LI $.
+
+$( Extend class notation with the recursion step of the interpretation. $)
+clg $a class LG $.
+
+$( Extend class notation with the interpretation of raw syntax. $)
+clinterp $a class LI $.
+
+${
+  $d x h $.
+  $( Define the recursion step: dispatch on the tag of the node, reading the
+     meanings of the arguments from the partial interpretation h. $)
+  df-lg $a |- LG = ( x e. _V , h e. _V |-> $BIG$ ) $.
+$}
+
+$( Define the interpretation of raw syntax by well-founded recursion on
+   rank. $)
+df-li $a |- LI = frecs ( LRk , _V , LG ) $.
+
+$LGBIGEX$
+@thm lgval
+@desc Value of the recursion step.
+1 df-lg :: |- LG = ( x e. _V , h e. _V |-> $BIG$ )
+2 ovmpt4g 1 :: |- ( ( x e. _V /\ h e. _V /\ $BIG$ e. _V ) -> ( x LG h ) = $BIG$ )
+3 vex :: |- x e. _V
+4 vex :: |- h e. _V
+5 lgbigex :: |- $BIG$ e. _V
+6 mp3an 3 4 5 2 :: |- ( x LG h ) = $BIG$
+@end
+
+@thm lifrr
+@desc The recursion equation of the interpretation.
+1 df-li :: |- LI = frecs ( LRk , _V , LG )
+2 frr2 1 :: |- ( ( ( LRk Fr _V /\ LRk Se _V ) /\ x e. _V ) -> ( LI ` x ) = ( x LG ( LI |` Pred ( LRk , _V , x ) ) ) )
+3 lrkfr :: |- LRk Fr _V
+4 lrkse :: |- LRk Se _V
+5 mpanl12 3 4 2 :: |- ( x e. _V -> ( LI ` x ) = ( x LG ( LI |` Pred ( LRk , _V , x ) ) ) )
+6 vex :: |- x e. _V
+7 ax-mp 6 5 :: |- ( LI ` x ) = ( x LG ( LI |` Pred ( LRk , _V , x ) ) )
+@end
+
+@thm lihex
+@desc The restriction of the interpretation to the predecessors of a node is a set.
+1 df-li :: |- LI = frecs ( LRk , _V , LG )
+2 frr1 1 :: |- ( ( LRk Fr _V /\ LRk Se _V ) -> LI Fn _V )
+3 lrkfr :: |- LRk Fr _V
+4 lrkse :: |- LRk Se _V
+5 mp2an 3 4 2 :: |- LI Fn _V
+6a fnfun :: |- ( LI Fn _V -> Fun LI )
+6 ax-mp 5 6a :: |- Fun LI
+7 vex :: |- x e. _V
+8 setlikespec :: |- ( ( x e. _V /\ LRk Se _V ) -> Pred ( LRk , _V , x ) e. _V )
+9 mp2an 7 4 8 :: |- Pred ( LRk , _V , x ) e. _V
+10 resfunexg :: |- ( ( Fun LI /\ Pred ( LRk , _V , x ) e. _V ) -> ( LI |` Pred ( LRk , _V , x ) ) e. _V )
+11 mp2an 6 9 10 :: |- ( LI |` Pred ( LRk , _V , x ) ) e. _V
+@end
+
+@thm lstrip
+@desc Skip a branch of the dispatch whose tag differs.
+1 eqeq1 :: |- ( A = K -> ( A = J <-> K = J ) )
+2 adantr 1 :: |- ( ( A = K /\ K =/= J ) -> ( A = J <-> K = J ) )
+3 neneq :: |- ( K =/= J -> -. K = J )
+4 adantl 3 :: |- ( ( A = K /\ K =/= J ) -> -. K = J )
+5 mtbird 4 2 :: |- ( ( A = K /\ K =/= J ) -> -. A = J )
+6 iffalse :: |- ( -. A = J -> if ( A = J , C , D ) = D )
+7 syl 5 6 :: |- ( ( A = K /\ K =/= J ) -> if ( A = J , C , D ) = D )
+@end
+
+@thm lnd1
+@desc Components of a unary node.
+@hyp lnd1.1 |- K e. _V
+@hyp lnd1.2 |- A e. _V
+1 fveq2 :: |- ( x = <. K , A >. -> ( 1st ` x ) = ( 1st ` <. K , A >. ) )
+2 op1st lnd1.1 lnd1.2 :: |- ( 1st ` <. K , A >. ) = K
+3 eqtrdi 1 2 :: |- ( x = <. K , A >. -> ( 1st ` x ) = K )
+4 fveq2 :: |- ( x = <. K , A >. -> ( 2nd ` x ) = ( 2nd ` <. K , A >. ) )
+5 op2nd lnd1.1 lnd1.2 :: |- ( 2nd ` <. K , A >. ) = A
+6 eqtrdi 4 5 :: |- ( x = <. K , A >. -> ( 2nd ` x ) = A )
+7 jca 3 6 :: |- ( x = <. K , A >. -> ( ( 1st ` x ) = K /\ ( 2nd ` x ) = A ) )
+@end
+
+@thm lnd2
+@desc Components of a binary node.
+@hyp lnd2.1 |- K e. _V
+@hyp lnd2.2 |- A e. _V
+@hyp lnd2.3 |- B e. _V
+1 opex :: |- <. A , B >. e. _V
+2 lnd1 lnd2.1 1 :: |- ( x = <. K , <. A , B >. >. -> ( ( 1st ` x ) = K /\ ( 2nd ` x ) = <. A , B >. ) )
+3 simpld 2 :: |- ( x = <. K , <. A , B >. >. -> ( 1st ` x ) = K )
+4 simprd 2 :: |- ( x = <. K , <. A , B >. >. -> ( 2nd ` x ) = <. A , B >. )
+5 fveq2d 4 :: |- ( x = <. K , <. A , B >. >. -> ( 1st ` ( 2nd ` x ) ) = ( 1st ` <. A , B >. ) )
+6 op1st lnd2.2 lnd2.3 :: |- ( 1st ` <. A , B >. ) = A
+7 eqtrdi 5 6 :: |- ( x = <. K , <. A , B >. >. -> ( 1st ` ( 2nd ` x ) ) = A )
+8 fveq2d 4 :: |- ( x = <. K , <. A , B >. >. -> ( 2nd ` ( 2nd ` x ) ) = ( 2nd ` <. A , B >. ) )
+9 op2nd lnd2.2 lnd2.3 :: |- ( 2nd ` <. A , B >. ) = B
+10 eqtrdi 8 9 :: |- ( x = <. K , <. A , B >. >. -> ( 2nd ` ( 2nd ` x ) ) = B )
+11 3jca 3 7 10 :: |- ( x = <. K , <. A , B >. >. -> ( ( 1st ` x ) = K /\ ( 1st ` ( 2nd ` x ) ) = A /\ ( 2nd ` ( 2nd ` x ) ) = B ) )
+@end

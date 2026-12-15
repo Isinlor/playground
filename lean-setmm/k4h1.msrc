@@ -1,0 +1,56 @@
+
+@set H3 ( S e. $D1$ /\ R e. $D2$ /\ T e. $D3$ )
+@set SRT <. S , <. R , T >. >.
+@set SHT <. S , <. $SH$ , T >. >.
+
+@thm kuif1o
+@desc A conditional with ` (/) ` as its else-branch equals ` 1o ` .
+1 eqif :: |- ( 1o = if ( ph , A , (/) ) <-> ( ( ph /\ 1o = A ) \/ ( -. ph /\ 1o = (/) ) ) )
+2 1n0 :: |- 1o =/= (/)
+3 neii 2 :: |- -. 1o = (/)
+4 intnan 3 :: |- -. ( -. ph /\ 1o = (/) )
+5 biorfri 4 :: |- ( ( ph /\ 1o = A ) <-> ( ( ph /\ 1o = A ) \/ ( -. ph /\ 1o = (/) ) ) )
+6 bitr4i 1 5 :: |- ( 1o = if ( ph , A , (/) ) <-> ( ph /\ 1o = A ) )
+7 eqcom :: |- ( if ( ph , A , (/) ) = 1o <-> 1o = if ( ph , A , (/) ) )
+8 eqcom :: |- ( A = 1o <-> 1o = A )
+9 anbi2i 8 :: |- ( ( ph /\ A = 1o ) <-> ( ph /\ 1o = A ) )
+10 3bitr4i 6 7 9 :: |- ( if ( ph , A , (/) ) = 1o <-> ( ph /\ A = 1o ) )
+@end
+
+@thm ksatsplit
+@desc Satisfaction of an extended context.
+@hyp ksatsplit.1 |- A e. _V
+@hyp ksatsplit.2 |- G e. _V
+1 ksatct ksatsplit.1 ksatsplit.2 :: |- ( $H3$ -> ( ( KSat ` <. 1o , <. A , G >. >. ) ` $SRT$ ) = if ( ( R ` (/) ) e. ( ( KI ` A ) ` $SHT$ ) , ( ( KSat ` G ) ` $SHT$ ) , (/) ) )
+2 eqeq1d 1 :: |- ( $H3$ -> ( ( ( KSat ` <. 1o , <. A , G >. >. ) ` $SRT$ ) = 1o <-> if ( ( R ` (/) ) e. ( ( KI ` A ) ` $SHT$ ) , ( ( KSat ` G ) ` $SHT$ ) , (/) ) = 1o ) )
+3 kuif1o :: |- ( if ( ( R ` (/) ) e. ( ( KI ` A ) ` $SHT$ ) , ( ( KSat ` G ) ` $SHT$ ) , (/) ) = 1o <-> ( ( R ` (/) ) e. ( ( KI ` A ) ` $SHT$ ) /\ ( ( KSat ` G ) ` $SHT$ ) = 1o ) )
+4 bitrdi 2 3 :: |- ( $H3$ -> ( ( ( KSat ` <. 1o , <. A , G >. >. ) ` $SRT$ ) = 1o <-> ( ( R ` (/) ) e. ( ( KI ` A ) ` $SHT$ ) /\ ( ( KSat ` G ) ` $SHT$ ) = 1o ) ) )
+@end
+
+@set HY ( R e. $D2$ /\ Y e. LW /\ ( S e. $D1$ /\ T e. $D3$ ) )
+@set RY ( R KCons Y )
+@set SRY <. S , <. $RY$ , T >. >.
+@set SHY <. S , <. ( v e. _om |-> ( $RY$ ` suc v ) ) , T >. >.
+
+@thm ksatcons
+@desc A valuation extended by Y satisfies ` A :: G ` exactly when Y lies in the value of A and the valuation satisfies G .
+@hyp ksatcons.1 |- A e. _V
+@hyp ksatcons.2 |- G e. _V
+1 simp3l :: |- ( $HY$ -> S e. $D1$ )
+2 simp3r :: |- ( $HY$ -> T e. $D3$ )
+3 simp1 :: |- ( $HY$ -> R e. $D2$ )
+4 simp2 :: |- ( $HY$ -> Y e. LW )
+5 kconscl :: |- ( ( R e. $D2$ /\ Y e. LW ) -> $RY$ e. $D2$ )
+6 syl2anc 3 4 5 :: |- ( $HY$ -> $RY$ e. $D2$ )
+7 ksatsplit ksatcons.1 ksatcons.2 :: |- ( ( S e. $D1$ /\ $RY$ e. $D2$ /\ T e. $D3$ ) -> ( ( ( KSat ` <. 1o , <. A , G >. >. ) ` $SRY$ ) = 1o <-> ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SHY$ ) /\ ( ( KSat ` G ) ` $SHY$ ) = 1o ) ) )
+8 syl3anc 1 6 2 7 :: |- ( $HY$ -> ( ( ( KSat ` <. 1o , <. A , G >. >. ) ` $SRY$ ) = 1o <-> ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SHY$ ) /\ ( ( KSat ` G ) ` $SHY$ ) = 1o ) ) )
+9 kconsv0 :: |- ( ( R e. $D2$ /\ Y e. LW ) -> ( $RY$ ` (/) ) = Y )
+10 syl2anc 3 4 9 :: |- ( $HY$ -> ( $RY$ ` (/) ) = Y )
+11 kushcons :: |- ( ( R e. $D2$ /\ Y e. LW ) -> ( v e. _om |-> ( $RY$ ` suc v ) ) = R )
+12 syl2anc 3 4 11 :: |- ( $HY$ -> ( v e. _om |-> ( $RY$ ` suc v ) ) = R )
+13 !cong :: |- ( ( v e. _om |-> ( $RY$ ` suc v ) ) = R -> ( ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SHY$ ) /\ ( ( KSat ` G ) ` $SHY$ ) = 1o ) <-> ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) ) )
+14 syl 12 13 :: |- ( $HY$ -> ( ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SHY$ ) /\ ( ( KSat ` G ) ` $SHY$ ) = 1o ) <-> ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) ) )
+15 !cong :: |- ( ( $RY$ ` (/) ) = Y -> ( ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) <-> ( Y e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) ) )
+16 syl 10 15 :: |- ( $HY$ -> ( ( ( $RY$ ` (/) ) e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) <-> ( Y e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) ) )
+17 3bitrd 8 14 16 :: |- ( $HY$ -> ( ( ( KSat ` <. 1o , <. A , G >. >. ) ` $SRY$ ) = 1o <-> ( Y e. ( ( KI ` A ) ` $SRT$ ) /\ ( ( KSat ` G ) ` $SRT$ ) = 1o ) ) )
+@end

@@ -1,0 +1,168 @@
+$( Lean4Lean layer, stage D: contexts, satisfaction and the typing judgment.
+   A context is a list of expressions, most recent binder first: the empty
+   context is <. (/) , (/) >. and ` A :: G ` is <. 1o , <. A , G >. >. . $)
+
+$c KCtx $.
+$( Extend class notation with the class of contexts. $)
+ckctx $a class KCtx $.
+${
+  $d x a g $.
+  $( Define the contexts: lists of expressions. $)
+  df-kctx $a |- KCtx = |^| { x e. ~P LW | ( <. (/) , (/) >. e. x /\ A. a e. KEx A. g e. x <. 1o , <. a , g >. >. e. x ) } $.
+$}
+
+@set CLx ( <. (/) , (/) >. e. x /\ A. a e. KEx A. g e. x <. 1o , <. a , g >. >. e. x )
+@set CLW ( <. (/) , (/) >. e. LW /\ A. a e. KEx A. g e. LW <. 1o , <. a , g >. >. e. LW )
+@set RX { x e. ~P LW | $CLx$ }
+
+@thm kctxlw
+@desc ` LW ` is closed under the context constructors.
+1 lw0 :: |- (/) e. LW
+2 lwopi 1 1 :: |- <. (/) , (/) >. e. LW
+3a 1onn :: |- 1o e. _om
+3b kuomlw :: |- ( 1o e. _om -> 1o e. LW )
+3 ax-mp 3a 3b :: |- 1o e. LW
+4a kexss :: |- KEx C_ LW
+4b sseli 4a :: |- ( a e. KEx -> a e. LW )
+4c lwop :: |- ( ( a e. LW /\ g e. LW ) -> <. a , g >. e. LW )
+4d sylan 4b 4c :: |- ( ( a e. KEx /\ g e. LW ) -> <. a , g >. e. LW )
+4e lwop :: |- ( ( 1o e. LW /\ <. a , g >. e. LW ) -> <. 1o , <. a , g >. >. e. LW )
+4f mpan 3 4e :: |- ( <. a , g >. e. LW -> <. 1o , <. a , g >. >. e. LW )
+4g syl 4d 4f :: |- ( ( a e. KEx /\ g e. LW ) -> <. 1o , <. a , g >. >. e. LW )
+4 rgen2 4g :: |- A. a e. KEx A. g e. LW <. 1o , <. a , g >. >. e. LW
+5 pm3.2i 2 4 :: |- $CLW$
+@end
+
+@thm kctxss
+@desc Contexts lie in ` LW ` .
+1 df-kctx :: |- KCtx = |^| $RX$
+2 !cong :: |- ( x = LW -> ( $CLx$ <-> $CLW$ ) )
+3 intminss 2 :: |- ( ( LW e. ~P LW /\ $CLW$ ) -> |^| $RX$ C_ LW )
+4a lwex :: |- LW e. _V
+4 pwid 4a :: |- LW e. ~P LW
+5 kctxlw :: |- $CLW$
+6 mp2an 4 5 3 :: |- |^| $RX$ C_ LW
+7 eqsstri 1 6 :: |- KCtx C_ LW
+@end
+
+@thm kctxel
+@desc Membership in the class of contexts.
+1 df-kctx :: |- KCtx = |^| $RX$
+2 eleq2i 1 :: |- ( A e. KCtx <-> A e. |^| $RX$ )
+3 elintrabg :: |- ( A e. V -> ( A e. |^| $RX$ <-> A. x e. ~P LW ( $CLx$ -> A e. x ) ) )
+4 bitrid 2 3 :: |- ( A e. V -> ( A e. KCtx <-> A. x e. ~P LW ( $CLx$ -> A e. x ) ) )
+@end
+
+@thm kctx0
+@desc The empty context.
+1a opex :: |- <. (/) , (/) >. e. _V
+1 kctxel :: |- ( <. (/) , (/) >. e. _V -> ( <. (/) , (/) >. e. KCtx <-> A. x e. ~P LW ( $CLx$ -> <. (/) , (/) >. e. x ) ) )
+2 ax-mp 1a 1 :: |- ( <. (/) , (/) >. e. KCtx <-> A. x e. ~P LW ( $CLx$ -> <. (/) , (/) >. e. x ) )
+3a simpl :: |- ( $CLx$ -> <. (/) , (/) >. e. x )
+3b a1i 3a :: |- ( x e. ~P LW -> ( $CLx$ -> <. (/) , (/) >. e. x ) )
+3 rgen 3b :: |- A. x e. ~P LW ( $CLx$ -> <. (/) , (/) >. e. x )
+4 mpbir 3 2 :: |- <. (/) , (/) >. e. KCtx
+@end
+
+@set HG ( A e. KEx /\ G e. KCtx )
+@set KG ( ( $HG$ /\ x e. ~P LW ) /\ $CLx$ )
+
+@thm kctxc
+@desc Extending a context by an expression.
+1 simpr :: |- ( $HG$ -> G e. KCtx )
+2 elex :: |- ( G e. KCtx -> G e. _V )
+3 kctxel :: |- ( G e. _V -> ( G e. KCtx <-> A. x e. ~P LW ( $CLx$ -> G e. x ) ) )
+4 syl 2 3 :: |- ( G e. KCtx -> ( G e. KCtx <-> A. x e. ~P LW ( $CLx$ -> G e. x ) ) )
+5 ibi 4 :: |- ( G e. KCtx -> A. x e. ~P LW ( $CLx$ -> G e. x ) )
+6 syl 1 5 :: |- ( $HG$ -> A. x e. ~P LW ( $CLx$ -> G e. x ) )
+7a rsp :: |- ( A. x e. ~P LW ( $CLx$ -> G e. x ) -> ( x e. ~P LW -> ( $CLx$ -> G e. x ) ) )
+7b syl 6 7a :: |- ( $HG$ -> ( x e. ~P LW -> ( $CLx$ -> G e. x ) ) )
+7 imp31 7b :: |- ( $KG$ -> G e. x )
+8 simpr :: |- ( $KG$ -> $CLx$ )
+9 simprd 8 :: |- ( $KG$ -> A. a e. KEx A. g e. x <. 1o , <. a , g >. >. e. x )
+10 simplll :: |- ( $KG$ -> A e. KEx )
+11a !cong :: |- ( a = A -> ( <. 1o , <. a , g >. >. e. x <-> <. 1o , <. A , g >. >. e. x ) )
+11b !cong :: |- ( g = G -> ( <. 1o , <. A , g >. >. e. x <-> <. 1o , <. A , G >. >. e. x ) )
+11 rspc2v 11a 11b :: |- ( ( A e. KEx /\ G e. x ) -> ( A. a e. KEx A. g e. x <. 1o , <. a , g >. >. e. x -> <. 1o , <. A , G >. >. e. x ) )
+12 jca 10 7 :: |- ( $KG$ -> ( A e. KEx /\ G e. x ) )
+13 sylc 12 9 11 :: |- ( $KG$ -> <. 1o , <. A , G >. >. e. x )
+14 ex 13 :: |- ( ( $HG$ /\ x e. ~P LW ) -> ( $CLx$ -> <. 1o , <. A , G >. >. e. x ) )
+15 ralrimiva 14 :: |- ( $HG$ -> A. x e. ~P LW ( $CLx$ -> <. 1o , <. A , G >. >. e. x ) )
+16a opex :: |- <. 1o , <. A , G >. >. e. _V
+16 kctxel :: |- ( <. 1o , <. A , G >. >. e. _V -> ( <. 1o , <. A , G >. >. e. KCtx <-> A. x e. ~P LW ( $CLx$ -> <. 1o , <. A , G >. >. e. x ) ) )
+17 ax-mp 16a 16 :: |- ( <. 1o , <. A , G >. >. e. KCtx <-> A. x e. ~P LW ( $CLx$ -> <. 1o , <. A , G >. >. e. x ) )
+18 sylibr 15 17 :: |- ( $HG$ -> <. 1o , <. A , G >. >. e. KCtx )
+@end
+
+$( The tail of an assignment of bound variables. $)
+
+@set D1 ( _om ^m _om )
+@set D2 ( LW ^m _om )
+@set D3 ( ( LW ^m ( _om ^m _om ) ) ^m _om )
+@set SH ( v e. _om |-> ( R ` suc v ) )
+
+@thm kushcl
+@desc The tail of an assignment of bound variables.
+1 elmapi :: |- ( R e. $D2$ -> R : _om --> LW )
+2 adantr 1 :: |- ( ( R e. $D2$ /\ v e. _om ) -> R : _om --> LW )
+3 peano2 :: |- ( v e. _om -> suc v e. _om )
+4 adantl 3 :: |- ( ( R e. $D2$ /\ v e. _om ) -> suc v e. _om )
+5 ffvelcdmd 2 4 :: |- ( ( R e. $D2$ /\ v e. _om ) -> ( R ` suc v ) e. LW )
+6 fmpttd 5 :: |- ( R e. $D2$ -> $SH$ : _om --> LW )
+7 lwex :: |- LW e. _V
+8 omex :: |- _om e. _V
+9 elmap 7 8 :: |- ( $SH$ e. $D2$ <-> $SH$ : _om --> LW )
+10 sylibr 6 9 :: |- ( R e. $D2$ -> $SH$ e. $D2$ )
+@end
+
+@thm kushcons
+@desc The tail of an extended assignment.
+1 kconsvs :: |- ( ( R e. $D2$ /\ Y e. LW /\ v e. _om ) -> ( ( R KCons Y ) ` suc v ) = ( R ` v ) )
+2 3expa 1 :: |- ( ( ( R e. $D2$ /\ Y e. LW ) /\ v e. _om ) -> ( ( R KCons Y ) ` suc v ) = ( R ` v ) )
+3 mpteq2dva 2 :: |- ( ( R e. $D2$ /\ Y e. LW ) -> ( v e. _om |-> ( ( R KCons Y ) ` suc v ) ) = ( v e. _om |-> ( R ` v ) ) )
+4 elmapi :: |- ( R e. $D2$ -> R : _om --> LW )
+5 feqmptd 4 :: |- ( R e. $D2$ -> R = ( v e. _om |-> ( R ` v ) ) )
+6 adantr 5 :: |- ( ( R e. $D2$ /\ Y e. LW ) -> R = ( v e. _om |-> ( R ` v ) ) )
+7 eqtr4d 3 6 :: |- ( ( R e. $D2$ /\ Y e. LW ) -> ( v e. _om |-> ( ( R KCons Y ) ` suc v ) ) = R )
+@end
+
+@set KS ( $SH$ KCons ( R ` (/) ) )
+
+@set IJ if ( j = (/) , ( R ` (/) ) , ( $SH$ ` U. j ) )
+
+@thm kushsplit
+@desc An assignment is its tail extended by its value at ` bvar 0 ` .
+1 kconsval :: |- ( ( $SH$ e. _V /\ ( R ` (/) ) e. _V ) -> $KS$ = ( j e. _om |-> $IJ$ ) )
+2a omex :: |- _om e. _V
+2 mptex 2a :: |- $SH$ e. _V
+3 fvex :: |- ( R ` (/) ) e. _V
+4 mp2an 2 3 1 :: |- $KS$ = ( j e. _om |-> $IJ$ )
+5a simpr :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j = (/) ) -> j = (/) )
+5b iftrue :: |- ( j = (/) -> $IJ$ = ( R ` (/) ) )
+5c syl 5a 5b :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j = (/) ) -> $IJ$ = ( R ` (/) ) )
+5d fveq2 :: |- ( j = (/) -> ( R ` j ) = ( R ` (/) ) )
+5e syl 5a 5d :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j = (/) ) -> ( R ` j ) = ( R ` (/) ) )
+5 eqtr4d 5c 5e :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j = (/) ) -> $IJ$ = ( R ` j ) )
+6a simpr :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> j =/= (/) )
+6b ifnefalse :: |- ( j =/= (/) -> $IJ$ = ( $SH$ ` U. j ) )
+6c syl 6a 6b :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> $IJ$ = ( $SH$ ` U. j ) )
+6d simplr :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> j e. _om )
+6e nnuni :: |- ( j e. _om -> U. j e. _om )
+6f syl 6d 6e :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> U. j e. _om )
+6g !cong :: |- ( v = U. j -> ( R ` suc v ) = ( R ` suc U. j ) )
+6h eqid :: |- $SH$ = $SH$
+6i fvmptg 6g 6h :: |- ( ( U. j e. _om /\ ( R ` suc U. j ) e. _V ) -> ( $SH$ ` U. j ) = ( R ` suc U. j ) )
+6j fvex :: |- ( R ` suc U. j ) e. _V
+6k mpan2 6j 6i :: |- ( U. j e. _om -> ( $SH$ ` U. j ) = ( R ` suc U. j ) )
+6l syl 6f 6k :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> ( $SH$ ` U. j ) = ( R ` suc U. j ) )
+6m kusucuni :: |- ( ( j e. _om /\ j =/= (/) ) -> suc U. j = j )
+6n syl2anc 6d 6a 6m :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> suc U. j = j )
+6o fveq2d 6n :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> ( R ` suc U. j ) = ( R ` j ) )
+6 3eqtrd 6c 6l 6o :: |- ( ( ( R e. $D2$ /\ j e. _om ) /\ j =/= (/) ) -> $IJ$ = ( R ` j ) )
+7 pm2.61dane 5 6 :: |- ( ( R e. $D2$ /\ j e. _om ) -> $IJ$ = ( R ` j ) )
+8 mpteq2dva 7 :: |- ( R e. $D2$ -> ( j e. _om |-> $IJ$ ) = ( j e. _om |-> ( R ` j ) ) )
+9 eqtrid 4 8 :: |- ( R e. $D2$ -> $KS$ = ( j e. _om |-> ( R ` j ) ) )
+10 elmapi :: |- ( R e. $D2$ -> R : _om --> LW )
+11 feqmptd 10 :: |- ( R e. $D2$ -> R = ( j e. _om |-> ( R ` j ) ) )
+12 eqtr4d 11 9 :: |- ( R e. $D2$ -> R = $KS$ )
+@end

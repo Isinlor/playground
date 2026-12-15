@@ -1,0 +1,300 @@
+$(
+  Semantics of PSigma, PSum and ULift in the model.  A dependent sum is the
+  set of pairs LamL x e. A ( G " { x } ) , a sum is the disjoint union
+  ( ( { (/) } X. A ) u. ( { 1o } X. B ) ) , and ULift is the identity (the
+  model's universes are cumulative).
+$)
+
+@set LL ( ( 1o u. M ) u. N )
+
+@thm lsortmax
+@desc The sort at the maximum of two levels (and 1) is a universe containing both sorts.
+1a 1onn :: |- 1o e. _om
+1b omun :: |- ( ( 1o e. _om /\ M e. _om ) -> ( 1o u. M ) e. _om )
+1c mpan 1a 1b :: |- ( M e. _om -> ( 1o u. M ) e. _om )
+1d omun :: |- ( ( ( 1o u. M ) e. _om /\ N e. _om ) -> $LL$ e. _om )
+1 sylan 1c 1d :: |- ( ( M e. _om /\ N e. _om ) -> $LL$ e. _om )
+2a ssun1 :: |- 1o C_ ( 1o u. M )
+2b ssun1 :: |- ( 1o u. M ) C_ $LL$
+2c sstri 2a 2b :: |- 1o C_ $LL$
+2d 1n0 :: |- 1o =/= (/)
+2e ssn0 :: |- ( ( 1o C_ $LL$ /\ 1o =/= (/) ) -> $LL$ =/= (/) )
+2 mp2an 2c 2d 2e :: |- $LL$ =/= (/)
+3a lsortuniv :: |- ( ( $LL$ e. _om /\ $LL$ =/= (/) ) -> ( LSort ` $LL$ ) e. Univ )
+3 sylancl 1 2 3a :: |- ( ( M e. _om /\ N e. _om ) -> ( LSort ` $LL$ ) e. Univ )
+4a lsortn0 :: |- ( ( $LL$ e. _om /\ $LL$ =/= (/) ) -> ( LSort ` $LL$ ) = ( LU ` U. $LL$ ) )
+4 sylancl 1 2 4a :: |- ( ( M e. _om /\ N e. _om ) -> ( LSort ` $LL$ ) = ( LU ` U. $LL$ ) )
+5a ssun2 :: |- M C_ ( 1o u. M )
+5b sstri 5a 2b :: |- M C_ $LL$
+5c lsortsubu :: |- ( ( M e. _om /\ $LL$ e. _om /\ M C_ $LL$ ) -> ( LSort ` M ) C_ ( LU ` U. $LL$ ) )
+5d mp3an3 5b 5c :: |- ( ( M e. _om /\ $LL$ e. _om ) -> ( LSort ` M ) C_ ( LU ` U. $LL$ ) )
+5e simpl :: |- ( ( M e. _om /\ N e. _om ) -> M e. _om )
+5f syl2anc 5e 1 5d :: |- ( ( M e. _om /\ N e. _om ) -> ( LSort ` M ) C_ ( LU ` U. $LL$ ) )
+5 sseqtrrd 5f 4 :: |- ( ( M e. _om /\ N e. _om ) -> ( LSort ` M ) C_ ( LSort ` $LL$ ) )
+6a ssun2 :: |- N C_ $LL$
+6b lsortsubu :: |- ( ( N e. _om /\ $LL$ e. _om /\ N C_ $LL$ ) -> ( LSort ` N ) C_ ( LU ` U. $LL$ ) )
+6c mp3an3 6a 6b :: |- ( ( N e. _om /\ $LL$ e. _om ) -> ( LSort ` N ) C_ ( LU ` U. $LL$ ) )
+6d simpr :: |- ( ( M e. _om /\ N e. _om ) -> N e. _om )
+6e syl2anc 6d 1 6c :: |- ( ( M e. _om /\ N e. _om ) -> ( LSort ` N ) C_ ( LU ` U. $LL$ ) )
+6 sseqtrrd 6e 4 :: |- ( ( M e. _om /\ N e. _om ) -> ( LSort ` N ) C_ ( LSort ` $LL$ ) )
+7a jca 5 6 :: |- ( ( M e. _om /\ N e. _om ) -> ( ( LSort ` M ) C_ ( LSort ` $LL$ ) /\ ( LSort ` N ) C_ ( LSort ` $LL$ ) ) )
+7 jca 3 7a :: |- ( ( M e. _om /\ N e. _om ) -> ( ( LSort ` $LL$ ) e. Univ /\ ( ( LSort ` M ) C_ ( LSort ` $LL$ ) /\ ( LSort ` N ) C_ ( LSort ` $LL$ ) ) ) )
+@end
+
+@set SG LamL x e. A ( G " { x } )
+@set HG ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. b e. A ( G " { b } ) e. ( LSort ` N ) )
+@set UL ( LSort ` $LL$ )
+
+@thm lsigsort
+@desc A dependent sum of types in ` Sort m ` and ` Sort n ` lies in ` Sort ( max 1 m n ) ` .
+1a simp1 :: |- ( $HG$ -> ( M e. _om /\ N e. _om ) )
+1b lsortmax :: |- ( ( M e. _om /\ N e. _om ) -> ( $UL$ e. Univ /\ ( ( LSort ` M ) C_ $UL$ /\ ( LSort ` N ) C_ $UL$ ) ) )
+1c syl 1a 1b :: |- ( $HG$ -> ( $UL$ e. Univ /\ ( ( LSort ` M ) C_ $UL$ /\ ( LSort ` N ) C_ $UL$ ) ) )
+1 simpld 1c :: |- ( $HG$ -> $UL$ e. Univ )
+2a simprd 1c :: |- ( $HG$ -> ( ( LSort ` M ) C_ $UL$ /\ ( LSort ` N ) C_ $UL$ ) )
+2b simpld 2a :: |- ( $HG$ -> ( LSort ` M ) C_ $UL$ )
+2c simprd 2a :: |- ( $HG$ -> ( LSort ` N ) C_ $UL$ )
+2d simp2 :: |- ( $HG$ -> A e. ( LSort ` M ) )
+2 sseldd 2b 2d :: |- ( $HG$ -> A e. $UL$ )
+3a simp3 :: |- ( $HG$ -> A. b e. A ( G " { b } ) e. ( LSort ` N ) )
+3b !cong :: |- ( b = x -> ( ( G " { b } ) e. ( LSort ` N ) <-> ( G " { x } ) e. ( LSort ` N ) ) )
+3c rspcv 3b :: |- ( x e. A -> ( A. b e. A ( G " { b } ) e. ( LSort ` N ) -> ( G " { x } ) e. ( LSort ` N ) ) )
+3d mpan9 3a 3c :: |- ( ( $HG$ /\ x e. A ) -> ( G " { x } ) e. ( LSort ` N ) )
+3e adantr 2c :: |- ( ( $HG$ /\ x e. A ) -> ( LSort ` N ) C_ $UL$ )
+3 sseldd 3e 3d :: |- ( ( $HG$ /\ x e. A ) -> ( G " { x } ) e. $UL$ )
+4a adantr 1 :: |- ( ( $HG$ /\ x e. A ) -> $UL$ e. Univ )
+4b adantr 2 :: |- ( ( $HG$ /\ x e. A ) -> A e. $UL$ )
+4c simpr :: |- ( ( $HG$ /\ x e. A ) -> x e. A )
+4d gruel :: |- ( ( $UL$ e. Univ /\ A e. $UL$ /\ x e. A ) -> x e. $UL$ )
+4e syl3anc 4a 4b 4c 4d :: |- ( ( $HG$ /\ x e. A ) -> x e. $UL$ )
+4f grusn :: |- ( ( $UL$ e. Univ /\ x e. $UL$ ) -> { x } e. $UL$ )
+4g syl2anc 4a 4e 4f :: |- ( ( $HG$ /\ x e. A ) -> { x } e. $UL$ )
+4h gruxp :: |- ( ( $UL$ e. Univ /\ { x } e. $UL$ /\ ( G " { x } ) e. $UL$ ) -> ( { x } X. ( G " { x } ) ) e. $UL$ )
+4 syl3anc 4a 4g 3 4h :: |- ( ( $HG$ /\ x e. A ) -> ( { x } X. ( G " { x } ) ) e. $UL$ )
+5a ralrimiva 4 :: |- ( $HG$ -> A. x e. A ( { x } X. ( G " { x } ) ) e. $UL$ )
+5b gruiun :: |- ( ( $UL$ e. Univ /\ A e. $UL$ /\ A. x e. A ( { x } X. ( G " { x } ) ) e. $UL$ ) -> U_ x e. A ( { x } X. ( G " { x } ) ) e. $UL$ )
+5c syl3anc 1 2 5a 5b :: |- ( $HG$ -> U_ x e. A ( { x } X. ( G " { x } ) ) e. $UL$ )
+5d df-laml :: |- $SG$ = U_ x e. A ( { x } X. ( G " { x } ) )
+5 eqeltrid 5d 5c :: |- ( $HG$ -> $SG$ e. $UL$ )
+@end
+
+@thm lsigel
+@desc A pair of an element and an element of its fiber lies in the model's dependent sum.
+1a snidg :: |- ( X e. A -> X e. { X } )
+1b adantr 1a :: |- ( ( X e. A /\ Y e. ( G " { X } ) ) -> X e. { X } )
+1c simpr :: |- ( ( X e. A /\ Y e. ( G " { X } ) ) -> Y e. ( G " { X } ) )
+1 opelxpd 1b 1c :: |- ( ( X e. A /\ Y e. ( G " { X } ) ) -> <. X , Y >. e. ( { X } X. ( G " { X } ) ) )
+2a !cong :: |- ( x = X -> ( { x } X. ( G " { x } ) ) = ( { X } X. ( G " { X } ) ) )
+2b ssiun2s 2a :: |- ( X e. A -> ( { X } X. ( G " { X } ) ) C_ U_ x e. A ( { x } X. ( G " { x } ) ) )
+2 adantr 2b :: |- ( ( X e. A /\ Y e. ( G " { X } ) ) -> ( { X } X. ( G " { X } ) ) C_ U_ x e. A ( { x } X. ( G " { x } ) ) )
+3 sseldd 2 1 :: |- ( ( X e. A /\ Y e. ( G " { X } ) ) -> <. X , Y >. e. U_ x e. A ( { x } X. ( G " { x } ) ) )
+4 df-laml :: |- $SG$ = U_ x e. A ( { x } X. ( G " { x } ) )
+5 eleqtrrdi 3 4 :: |- ( ( X e. A /\ Y e. ( G " { X } ) ) -> <. X , Y >. e. $SG$ )
+@end
+
+@set GI ( T = <. ( 1st ` T ) , ( 2nd ` T ) >. /\ ( ( 1st ` T ) e. A /\ ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) ) )
+@set PT ( T = <. x , y >. /\ ( x e. A /\ y e. ( G " { x } ) ) )
+
+@thm lsiginv
+@desc An element of the model's dependent sum is the pair of its components.
+1 df-laml :: |- $SG$ = U_ x e. A ( { x } X. ( G " { x } ) )
+2 eleq2i 1 :: |- ( T e. $SG$ <-> T e. U_ x e. A ( { x } X. ( G " { x } ) ) )
+3 eliunxp :: |- ( T e. U_ x e. A ( { x } X. ( G " { x } ) ) <-> E. x E. y $PT$ )
+4a vex :: |- x e. _V
+4b vex :: |- y e. _V
+4c op1st 4a 4b :: |- ( 1st ` <. x , y >. ) = x
+4d op2nd 4a 4b :: |- ( 2nd ` <. x , y >. ) = y
+4e fveq2 :: |- ( T = <. x , y >. -> ( 1st ` T ) = ( 1st ` <. x , y >. ) )
+4f eqtrdi 4e 4c :: |- ( T = <. x , y >. -> ( 1st ` T ) = x )
+4g fveq2 :: |- ( T = <. x , y >. -> ( 2nd ` T ) = ( 2nd ` <. x , y >. ) )
+4h eqtrdi 4g 4d :: |- ( T = <. x , y >. -> ( 2nd ` T ) = y )
+5a opeq12d 4f 4h :: |- ( T = <. x , y >. -> <. ( 1st ` T ) , ( 2nd ` T ) >. = <. x , y >. )
+5bx_1 eqidd  :: |- ( T = <. x , y >. -> <. ( 1st ` T ) , ( 2nd ` T ) >. = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+5bx_2 id  :: |- ( T = <. x , y >. -> T = <. x , y >. )
+5b 3eqtr4rd 5a 5bx_1 5bx_2 :: |- ( T = <. x , y >. -> T = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+6a eleq1d 4f :: |- ( T = <. x , y >. -> ( ( 1st ` T ) e. A <-> x e. A ) )
+6b sneqd 4f :: |- ( T = <. x , y >. -> { ( 1st ` T ) } = { x } )
+6c imaeq2d 6b :: |- ( T = <. x , y >. -> ( G " { ( 1st ` T ) } ) = ( G " { x } ) )
+6d eleq12d 4h 6c :: |- ( T = <. x , y >. -> ( ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) <-> y e. ( G " { x } ) ) )
+6e anbi12d 6a 6d :: |- ( T = <. x , y >. -> ( ( ( 1st ` T ) e. A /\ ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) ) <-> ( x e. A /\ y e. ( G " { x } ) ) ) )
+6f biimpar 6e :: |- ( ( T = <. x , y >. /\ ( x e. A /\ y e. ( G " { x } ) ) ) -> ( ( 1st ` T ) e. A /\ ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) ) )
+6g adantr 5b :: |- ( $PT$ -> T = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+6 jca 6g 6f :: |- ( $PT$ -> $GI$ )
+7 exlimivv 6 :: |- ( E. x E. y $PT$ -> $GI$ )
+8x_1 sylbi 3 7 :: |- ( T e. U_ x e. A ( { x } X. ( G " { x } ) ) -> ( T = <. ( 1st ` T ) , ( 2nd ` T ) >. /\ ( ( 1st ` T ) e. A /\ ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) ) ) )
+8 sylbi 2 8x_1 :: |- ( T e. LamL x e. A ( G " { x } ) -> ( T = <. ( 1st ` T ) , ( 2nd ` T ) >. /\ ( ( 1st ` T ) e. A /\ ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) ) ) )
+@end
+
+@set PH PiL x e. A PiL y e. ( G " { x } ) ( M " { <. x , y >. } )
+@thm lsigrec
+@desc The model's recursor for dependent sums: applying the minor premise to the components lands in the motive.
+1 lsiginv :: |- ( T e. $SG$ -> $GI$ )
+2ax_1 simprld 1 :: |- ( T e. LamL x e. A ( G " { x } ) -> ( 1st ` T ) e. A )
+2a adantl 2ax_1 :: |- ( ( H e. PiL x e. A PiL y e. ( G " { x } ) ( M " { <. x , y >. } ) /\ T e. LamL x e. A ( G " { x } ) ) -> ( 1st ` T ) e. A )
+2bx_1 simprrd 1 :: |- ( T e. LamL x e. A ( G " { x } ) -> ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) )
+2b adantl 2bx_1 :: |- ( ( H e. PiL x e. A PiL y e. ( G " { x } ) ( M " { <. x , y >. } ) /\ T e. LamL x e. A ( G " { x } ) ) -> ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) )
+3a !cong :: |- ( x = ( 1st ` T ) -> PiL y e. ( G " { x } ) ( M " { <. x , y >. } ) = PiL y e. ( G " { ( 1st ` T ) } ) ( M " { <. ( 1st ` T ) , y >. } ) )
+3b pilapp 3a :: |- ( ( H e. $PH$ /\ ( 1st ` T ) e. A ) -> ( H " { ( 1st ` T ) } ) e. PiL y e. ( G " { ( 1st ` T ) } ) ( M " { <. ( 1st ` T ) , y >. } ) )
+3c simpl :: |- ( ( H e. $PH$ /\ T e. $SG$ ) -> H e. $PH$ )
+3 syl2anc 3c 2a 3b :: |- ( ( H e. $PH$ /\ T e. $SG$ ) -> ( H " { ( 1st ` T ) } ) e. PiL y e. ( G " { ( 1st ` T ) } ) ( M " { <. ( 1st ` T ) , y >. } ) )
+4a !cong :: |- ( y = ( 2nd ` T ) -> ( M " { <. ( 1st ` T ) , y >. } ) = ( M " { <. ( 1st ` T ) , ( 2nd ` T ) >. } ) )
+4b pilapp 4a :: |- ( ( ( H " { ( 1st ` T ) } ) e. PiL y e. ( G " { ( 1st ` T ) } ) ( M " { <. ( 1st ` T ) , y >. } ) /\ ( 2nd ` T ) e. ( G " { ( 1st ` T ) } ) ) -> ( ( H " { ( 1st ` T ) } ) " { ( 2nd ` T ) } ) e. ( M " { <. ( 1st ` T ) , ( 2nd ` T ) >. } ) )
+4 syl2anc 3 2b 4b :: |- ( ( H e. $PH$ /\ T e. $SG$ ) -> ( ( H " { ( 1st ` T ) } ) " { ( 2nd ` T ) } ) e. ( M " { <. ( 1st ` T ) , ( 2nd ` T ) >. } ) )
+5ax_1 simpld 1 :: |- ( T e. LamL x e. A ( G " { x } ) -> T = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+5a adantl 5ax_1 :: |- ( ( H e. PiL x e. A PiL y e. ( G " { x } ) ( M " { <. x , y >. } ) /\ T e. LamL x e. A ( G " { x } ) ) -> T = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+5b sneqd 5a :: |- ( ( H e. $PH$ /\ T e. $SG$ ) -> { T } = { <. ( 1st ` T ) , ( 2nd ` T ) >. } )
+5c imaeq2d 5b :: |- ( ( H e. $PH$ /\ T e. $SG$ ) -> ( M " { T } ) = ( M " { <. ( 1st ` T ) , ( 2nd ` T ) >. } ) )
+5 eleqtrrd 4 5c :: |- ( ( H e. $PH$ /\ T e. $SG$ ) -> ( ( H " { ( 1st ` T ) } ) " { ( 2nd ` T ) } ) e. ( M " { T } ) )
+@end
+
+@set SM ( ( { (/) } X. A ) u. ( { 1o } X. B ) )
+@set HS ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ B e. ( LSort ` N ) )
+
+@thm lsumsort
+@desc A sum of types in ` Sort m ` and ` Sort n ` lies in ` Sort ( max 1 m n ) ` .
+1a simp1 :: |- ( $HS$ -> ( M e. _om /\ N e. _om ) )
+1b lsortmax :: |- ( ( M e. _om /\ N e. _om ) -> ( $UL$ e. Univ /\ ( ( LSort ` M ) C_ $UL$ /\ ( LSort ` N ) C_ $UL$ ) ) )
+1c syl 1a 1b :: |- ( $HS$ -> ( $UL$ e. Univ /\ ( ( LSort ` M ) C_ $UL$ /\ ( LSort ` N ) C_ $UL$ ) ) )
+1 simpld 1c :: |- ( $HS$ -> $UL$ e. Univ )
+2a simprd 1c :: |- ( $HS$ -> ( ( LSort ` M ) C_ $UL$ /\ ( LSort ` N ) C_ $UL$ ) )
+2b simpld 2a :: |- ( $HS$ -> ( LSort ` M ) C_ $UL$ )
+2c simprd 2a :: |- ( $HS$ -> ( LSort ` N ) C_ $UL$ )
+2x_1 simp2  :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ B e. ( LSort ` N ) ) -> A e. ( LSort ` M ) )
+2 sseldd 2b 2x_1 :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ B e. ( LSort ` N ) ) -> A e. ( LSort ` ( ( 1o u. M ) u. N ) ) )
+3x_1 simp3  :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ B e. ( LSort ` N ) ) -> B e. ( LSort ` N ) )
+3 sseldd 2c 3x_1 :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ B e. ( LSort ` N ) ) -> B e. ( LSort ` ( ( 1o u. M ) u. N ) ) )
+4a gru0eld 1 2 :: |- ( $HS$ -> (/) e. $UL$ )
+4b grusn :: |- ( ( $UL$ e. Univ /\ (/) e. $UL$ ) -> { (/) } e. $UL$ )
+4c syl2anc 1 4a 4b :: |- ( $HS$ -> { (/) } e. $UL$ )
+4d df1o2 :: |- 1o = { (/) }
+4e eqeltrid 4d 4c :: |- ( $HS$ -> 1o e. $UL$ )
+4f grusn :: |- ( ( $UL$ e. Univ /\ 1o e. $UL$ ) -> { 1o } e. $UL$ )
+4g syl2anc 1 4e 4f :: |- ( $HS$ -> { 1o } e. $UL$ )
+5a gruxp :: |- ( ( $UL$ e. Univ /\ { (/) } e. $UL$ /\ A e. $UL$ ) -> ( { (/) } X. A ) e. $UL$ )
+5b syl3anc 1 4c 2 5a :: |- ( $HS$ -> ( { (/) } X. A ) e. $UL$ )
+5c gruxp :: |- ( ( $UL$ e. Univ /\ { 1o } e. $UL$ /\ B e. $UL$ ) -> ( { 1o } X. B ) e. $UL$ )
+5d syl3anc 1 4g 3 5c :: |- ( $HS$ -> ( { 1o } X. B ) e. $UL$ )
+5e gruun :: |- ( ( $UL$ e. Univ /\ ( { (/) } X. A ) e. $UL$ /\ ( { 1o } X. B ) e. $UL$ ) -> $SM$ e. $UL$ )
+5 syl3anc 1 5b 5d 5e :: |- ( $HS$ -> $SM$ e. $UL$ )
+@end
+
+@thm lsumel1
+@desc The left injection lands in the model's sum.
+1a 0ex :: |- (/) e. _V
+1b snid 1a :: |- (/) e. { (/) }
+1x_1 a1i 1b :: |- ( X e. A -> (/) e. { (/) } )
+1x_2 id  :: |- ( X e. A -> X e. A )
+1 opelxpd 1x_1 1x_2 :: |- ( X e. A -> <. (/) , X >. e. ( { (/) } X. A ) )
+2x_1 elun1  :: |- ( <. (/) , X >. e. ( { (/) } X. A ) -> <. (/) , X >. e. ( ( { (/) } X. A ) u. ( { 1o } X. B ) ) )
+2 syl 1 2x_1 :: |- ( X e. A -> <. (/) , X >. e. ( ( { (/) } X. A ) u. ( { 1o } X. B ) ) )
+@end
+
+@thm lsumel2
+@desc The right injection lands in the model's sum.
+1a 1oex :: |- 1o e. _V
+1b snid 1a :: |- 1o e. { 1o }
+1x_1 a1i 1b :: |- ( X e. B -> 1o e. { 1o } )
+1x_2 id  :: |- ( X e. B -> X e. B )
+1 opelxpd 1x_1 1x_2 :: |- ( X e. B -> <. 1o , X >. e. ( { 1o } X. B ) )
+2x_1 elun2  :: |- ( <. 1o , X >. e. ( { 1o } X. B ) -> <. 1o , X >. e. ( ( { (/) } X. A ) u. ( { 1o } X. B ) ) )
+2 syl 1 2x_1 :: |- ( X e. B -> <. 1o , X >. e. ( ( { (/) } X. A ) u. ( { 1o } X. B ) ) )
+@end
+
+@set HL PiL x e. A ( M " { <. (/) , x >. } )
+@set HR PiL x e. B ( M " { <. 1o , x >. } )
+@set CV if ( ( 1st ` T ) = (/) , ( H " { ( 2nd ` T ) } ) , ( E " { ( 2nd ` T ) } ) )
+@set HH ( ( H e. $HL$ /\ E e. $HR$ ) /\ T e. $SM$ )
+
+@thm lsumrec
+@desc The model's recursor for sums: case analysis on the tag lands in the motive.
+1 elun :: |- ( T e. $SM$ <-> ( T e. ( { (/) } X. A ) \/ T e. ( { 1o } X. B ) ) )
+2a xp1st :: |- ( T e. ( { (/) } X. A ) -> ( 1st ` T ) e. { (/) } )
+2b elsnd 2a :: |- ( T e. ( { (/) } X. A ) -> ( 1st ` T ) = (/) )
+2c iftrue :: |- ( ( 1st ` T ) = (/) -> $CV$ = ( H " { ( 2nd ` T ) } ) )
+2d syl 2b 2c :: |- ( T e. ( { (/) } X. A ) -> $CV$ = ( H " { ( 2nd ` T ) } ) )
+2e xp2nd :: |- ( T e. ( { (/) } X. A ) -> ( 2nd ` T ) e. A )
+2f !cong :: |- ( x = ( 2nd ` T ) -> ( M " { <. (/) , x >. } ) = ( M " { <. (/) , ( 2nd ` T ) >. } ) )
+2g pilapp 2f :: |- ( ( H e. $HL$ /\ ( 2nd ` T ) e. A ) -> ( H " { ( 2nd ` T ) } ) e. ( M " { <. (/) , ( 2nd ` T ) >. } ) )
+2h 1st2nd2 :: |- ( T e. ( { (/) } X. A ) -> T = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+2i opeq1d 2b :: |- ( T e. ( { (/) } X. A ) -> <. ( 1st ` T ) , ( 2nd ` T ) >. = <. (/) , ( 2nd ` T ) >. )
+2j eqtrd 2h 2i :: |- ( T e. ( { (/) } X. A ) -> T = <. (/) , ( 2nd ` T ) >. )
+2k sneqd 2j :: |- ( T e. ( { (/) } X. A ) -> { T } = { <. (/) , ( 2nd ` T ) >. } )
+2l imaeq2d 2k :: |- ( T e. ( { (/) } X. A ) -> ( M " { T } ) = ( M " { <. (/) , ( 2nd ` T ) >. } ) )
+2m sylan2 2e 2g :: |- ( ( H e. $HL$ /\ T e. ( { (/) } X. A ) ) -> ( H " { ( 2nd ` T ) } ) e. ( M " { <. (/) , ( 2nd ` T ) >. } ) )
+2n adantl 2d :: |- ( ( H e. $HL$ /\ T e. ( { (/) } X. A ) ) -> $CV$ = ( H " { ( 2nd ` T ) } ) )
+2o adantl 2l :: |- ( ( H e. $HL$ /\ T e. ( { (/) } X. A ) ) -> ( M " { T } ) = ( M " { <. (/) , ( 2nd ` T ) >. } ) )
+2 3eltr4d 2m 2n 2o :: |- ( ( H e. $HL$ /\ T e. ( { (/) } X. A ) ) -> $CV$ e. ( M " { T } ) )
+3a xp1st :: |- ( T e. ( { 1o } X. B ) -> ( 1st ` T ) e. { 1o } )
+3b elsnd 3a :: |- ( T e. ( { 1o } X. B ) -> ( 1st ` T ) = 1o )
+3c 1n0 :: |- 1o =/= (/)
+3d neeq1 :: |- ( ( 1st ` T ) = 1o -> ( ( 1st ` T ) =/= (/) <-> 1o =/= (/) ) )
+3e mpbiri 3c 3d :: |- ( ( 1st ` T ) = 1o -> ( 1st ` T ) =/= (/) )
+3f neneqd 3e :: |- ( ( 1st ` T ) = 1o -> -. ( 1st ` T ) = (/) )
+3g iffalse :: |- ( -. ( 1st ` T ) = (/) -> $CV$ = ( E " { ( 2nd ` T ) } ) )
+3h 3syl 3b 3f 3g :: |- ( T e. ( { 1o } X. B ) -> $CV$ = ( E " { ( 2nd ` T ) } ) )
+3i xp2nd :: |- ( T e. ( { 1o } X. B ) -> ( 2nd ` T ) e. B )
+3j !cong :: |- ( x = ( 2nd ` T ) -> ( M " { <. 1o , x >. } ) = ( M " { <. 1o , ( 2nd ` T ) >. } ) )
+3k pilapp 3j :: |- ( ( E e. $HR$ /\ ( 2nd ` T ) e. B ) -> ( E " { ( 2nd ` T ) } ) e. ( M " { <. 1o , ( 2nd ` T ) >. } ) )
+3l 1st2nd2 :: |- ( T e. ( { 1o } X. B ) -> T = <. ( 1st ` T ) , ( 2nd ` T ) >. )
+3m opeq1d 3b :: |- ( T e. ( { 1o } X. B ) -> <. ( 1st ` T ) , ( 2nd ` T ) >. = <. 1o , ( 2nd ` T ) >. )
+3n eqtrd 3l 3m :: |- ( T e. ( { 1o } X. B ) -> T = <. 1o , ( 2nd ` T ) >. )
+3o sneqd 3n :: |- ( T e. ( { 1o } X. B ) -> { T } = { <. 1o , ( 2nd ` T ) >. } )
+3p imaeq2d 3o :: |- ( T e. ( { 1o } X. B ) -> ( M " { T } ) = ( M " { <. 1o , ( 2nd ` T ) >. } ) )
+3q sylan2 3i 3k :: |- ( ( E e. $HR$ /\ T e. ( { 1o } X. B ) ) -> ( E " { ( 2nd ` T ) } ) e. ( M " { <. 1o , ( 2nd ` T ) >. } ) )
+3r adantl 3h :: |- ( ( E e. $HR$ /\ T e. ( { 1o } X. B ) ) -> $CV$ = ( E " { ( 2nd ` T ) } ) )
+3s adantl 3p :: |- ( ( E e. $HR$ /\ T e. ( { 1o } X. B ) ) -> ( M " { T } ) = ( M " { <. 1o , ( 2nd ` T ) >. } ) )
+3 3eltr4d 3q 3r 3s :: |- ( ( E e. $HR$ /\ T e. ( { 1o } X. B ) ) -> $CV$ e. ( M " { T } ) )
+4a adantlr 2 :: |- ( ( ( H e. $HL$ /\ E e. $HR$ ) /\ T e. ( { (/) } X. A ) ) -> $CV$ e. ( M " { T } ) )
+4b adantll 3 :: |- ( ( ( H e. $HL$ /\ E e. $HR$ ) /\ T e. ( { 1o } X. B ) ) -> $CV$ e. ( M " { T } ) )
+4c jaodan 4a 4b :: |- ( ( ( H e. $HL$ /\ E e. $HR$ ) /\ ( T e. ( { (/) } X. A ) \/ T e. ( { 1o } X. B ) ) ) -> $CV$ e. ( M " { T } ) )
+4 sylan2b 1 4c :: |- ( $HH$ -> $CV$ e. ( M " { T } ) )
+@end
+
+@thm levscase
+@desc Value of the case analysis on a sum at an environment.
+@hyp levscase.1 |- A e. _V
+@hyp levscase.2 |- E e. _V
+@hyp levscase.3 |- T e. _V
+@set XV [[EV [[EXT E T]] R]]
+1 levscase0 levscase.1 levscase.2 levscase.3 :: |- ( R e. LW -> [[EV [[SCASE A E T]] R]] = if ( ( 1st ` ( 2nd ` $XV$ ) ) = (/) , ( [[EV A R]] " { ( 2nd ` ( 2nd ` $XV$ ) ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` ( 2nd ` $XV$ ) ) } ) ) )
+2 levext levscase.2 levscase.3 :: |- ( R e. LW -> $XV$ = <. [[EV E R]] , [[EV T R]] >. )
+3a fvex :: |- [[EV E R]] e. _V
+3b fvex :: |- [[EV T R]] e. _V
+3c op1st 3a 3b :: |- ( 1st ` <. [[EV E R]] , [[EV T R]] >. ) = [[EV E R]]
+3d op2nd 3a 3b :: |- ( 2nd ` <. [[EV E R]] , [[EV T R]] >. ) = [[EV T R]]
+4a fveq2d 2 :: |- ( R e. LW -> ( 1st ` $XV$ ) = ( 1st ` <. [[EV E R]] , [[EV T R]] >. ) )
+4 eqtrdi 4a 3c :: |- ( R e. LW -> ( 1st ` $XV$ ) = [[EV E R]] )
+5a fveq2d 2 :: |- ( R e. LW -> ( 2nd ` $XV$ ) = ( 2nd ` <. [[EV E R]] , [[EV T R]] >. ) )
+5 eqtrdi 5a 3d :: |- ( R e. LW -> ( 2nd ` $XV$ ) = [[EV T R]] )
+6 !cong :: |- ( ( 2nd ` $XV$ ) = [[EV T R]] -> if ( ( 1st ` ( 2nd ` $XV$ ) ) = (/) , ( [[EV A R]] " { ( 2nd ` ( 2nd ` $XV$ ) ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` ( 2nd ` $XV$ ) ) } ) ) = if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` [[EV T R]] ) } ) ) )
+7 !cong :: |- ( ( 1st ` $XV$ ) = [[EV E R]] -> if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` [[EV T R]] ) } ) ) = if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( [[EV E R]] " { ( 2nd ` [[EV T R]] ) } ) ) )
+8 syl 5 6 :: |- ( R e. LW -> if ( ( 1st ` ( 2nd ` $XV$ ) ) = (/) , ( [[EV A R]] " { ( 2nd ` ( 2nd ` $XV$ ) ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` ( 2nd ` $XV$ ) ) } ) ) = if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` [[EV T R]] ) } ) ) )
+9 syl 4 7 :: |- ( R e. LW -> if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( ( 1st ` $XV$ ) " { ( 2nd ` [[EV T R]] ) } ) ) = if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( [[EV E R]] " { ( 2nd ` [[EV T R]] ) } ) ) )
+10 3eqtrd 1 8 9 :: |- ( R e. LW -> [[EV [[SCASE A E T]] R]] = if ( ( 1st ` [[EV T R]] ) = (/) , ( [[EV A R]] " { ( 2nd ` [[EV T R]] ) } ) , ( [[EV E R]] " { ( 2nd ` [[EV T R]] ) } ) ) )
+@end
+
+@set AR [[EV A R]]
+@thm levpiapp1
+@desc Value of a dependent function type whose codomain is a motive applied to a term.
+@hyp levpiapp1.1 |- A e. _V
+@hyp levpiapp1.2 |- C e. _V
+@hyp levpiapp1.3 |- T e. _V
+1 simpl :: |- ( ( R e. LW /\ $AR$ e. LW ) -> R e. LW )
+2a opex :: |- [[APP [[WK1 C]] T]] e. _V
+2 levpi levpiapp1.1 2a :: |- ( R e. LW -> [[EV [[PI A [[APP [[WK1 C]] T]]]] R]] = PiL x e. $AR$ [[EV [[APP [[WK1 C]] T]] <. R , x >.]] )
+3 syl 1 2 :: |- ( ( R e. LW /\ $AR$ e. LW ) -> [[EV [[PI A [[APP [[WK1 C]] T]]]] R]] = PiL x e. $AR$ [[EV [[APP [[WK1 C]] T]] <. R , x >.]] )
+4a lwel :: |- ( ( $AR$ e. LW /\ x e. $AR$ ) -> x e. LW )
+4b adantll 4a :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> x e. LW )
+4c simpll :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> R e. LW )
+4d lwop :: |- ( ( R e. LW /\ x e. LW ) -> <. R , x >. e. LW )
+4e syl2anc 4c 4b 4d :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> <. R , x >. e. LW )
+4f opex :: |- [[WK1 C]] e. _V
+4g levapp 4f levpiapp1.3 :: |- ( <. R , x >. e. LW -> [[EV [[APP [[WK1 C]] T]] <. R , x >.]] = ( [[EV [[WK1 C]] <. R , x >.]] " { [[EV T <. R , x >.]] } ) )
+4h syl 4e 4g :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> [[EV [[APP [[WK1 C]] T]] <. R , x >.]] = ( [[EV [[WK1 C]] <. R , x >.]] " { [[EV T <. R , x >.]] } ) )
+4i levwk levpiapp1.2 :: |- ( ( R e. LW /\ x e. LW ) -> [[EV [[WK1 C]] <. R , x >.]] = [[EV C R]] )
+4j syl2anc 4c 4b 4i :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> [[EV [[WK1 C]] <. R , x >.]] = [[EV C R]] )
+4k imaeq1d 4j :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> ( [[EV [[WK1 C]] <. R , x >.]] " { [[EV T <. R , x >.]] } ) = ( [[EV C R]] " { [[EV T <. R , x >.]] } ) )
+4 eqtrd 4h 4k :: |- ( ( ( R e. LW /\ $AR$ e. LW ) /\ x e. $AR$ ) -> [[EV [[APP [[WK1 C]] T]] <. R , x >.]] = ( [[EV C R]] " { [[EV T <. R , x >.]] } ) )
+5 pileq2dva 4 :: |- ( ( R e. LW /\ $AR$ e. LW ) -> PiL x e. $AR$ [[EV [[APP [[WK1 C]] T]] <. R , x >.]] = PiL x e. $AR$ ( [[EV C R]] " { [[EV T <. R , x >.]] } ) )
+6 eqtrd 3 5 :: |- ( ( R e. LW /\ $AR$ e. LW ) -> [[EV [[PI A [[APP [[WK1 C]] T]]]] R]] = PiL x e. $AR$ ( [[EV C R]] " { [[EV T <. R , x >.]] } ) )
+@end

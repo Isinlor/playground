@@ -1,0 +1,210 @@
+
+@thm levwk
+@desc Value of a weakened term in an extended environment.
+@hyp levwk.1 |- T e. _V
+@set K ( R e. LW /\ Y e. LW )
+1 lwop :: |- ( $K$ -> <. R , Y >. e. LW )
+2a opex :: |- [[P]] e. _V
+2 levsub levwk.1 2a :: |- ( <. R , Y >. e. LW -> [[EV [[WK1 T]] <. R , Y >.]] = ( ( LI ` T ) ` [[EV [[P]] <. R , Y >.]] ) )
+3 syl 1 2 :: |- ( $K$ -> [[EV [[WK1 T]] <. R , Y >.]] = ( ( LI ` T ) ` [[EV [[P]] <. R , Y >.]] ) )
+4 levp :: |- ( <. R , Y >. e. LW -> [[EV [[P]] <. R , Y >.]] = ( 1st ` <. R , Y >. ) )
+5 syl 1 4 :: |- ( $K$ -> [[EV [[P]] <. R , Y >.]] = ( 1st ` <. R , Y >. ) )
+6 op1stg :: |- ( $K$ -> ( 1st ` <. R , Y >. ) = R )
+7 eqtrd 5 6 :: |- ( $K$ -> [[EV [[P]] <. R , Y >.]] = R )
+8 fveq2d 7 :: |- ( $K$ -> ( ( LI ` T ) ` [[EV [[P]] <. R , Y >.]] ) = [[EV T R]] )
+9 eqtrd 3 8 :: |- ( $K$ -> [[EV [[WK1 T]] <. R , Y >.]] = [[EV T R]] )
+@end
+
+@thm levv0
+@desc Value of the last variable in an extended environment.
+@set K ( R e. LW /\ Y e. LW )
+1 lwop :: |- ( $K$ -> <. R , Y >. e. LW )
+2 levq :: |- ( <. R , Y >. e. LW -> [[EV [[Q]] <. R , Y >.]] = ( 2nd ` <. R , Y >. ) )
+3 syl 1 2 :: |- ( $K$ -> [[EV [[Q]] <. R , Y >.]] = ( 2nd ` <. R , Y >. ) )
+4 op2ndg :: |- ( $K$ -> ( 2nd ` <. R , Y >. ) = Y )
+5 eqtrd 3 4 :: |- ( $K$ -> [[EV [[Q]] <. R , Y >.]] = Y )
+@end
+
+@thm lpiapp
+@desc Application of an element of an interpreted product.
+@hyp lpiapp.1 |- A e. _V
+@hyp lpiapp.2 |- B e. _V
+@set H ( X e. LW /\ F e. [[EV [[PI A B]] X]] /\ Y e. [[EV A X]] )
+1 levpi lpiapp.1 lpiapp.2 :: |- ( X e. LW -> [[EV [[PI A B]] X]] = PiL y e. [[EV A X]] [[EV B <. X , y >.]] )
+2 simp1 :: |- ( $H$ -> X e. LW )
+3 syl 2 1 :: |- ( $H$ -> [[EV [[PI A B]] X]] = PiL y e. [[EV A X]] [[EV B <. X , y >.]] )
+4 simp2 :: |- ( $H$ -> F e. [[EV [[PI A B]] X]] )
+5 eleqtrd 4 3 :: |- ( $H$ -> F e. PiL y e. [[EV A X]] [[EV B <. X , y >.]] )
+6 simp3 :: |- ( $H$ -> Y e. [[EV A X]] )
+7 !cong :: |- ( y = Y -> [[EV B <. X , y >.]] = [[EV B <. X , Y >.]] )
+8 pilapp 7 :: |- ( ( F e. PiL y e. [[EV A X]] [[EV B <. X , y >.]] /\ Y e. [[EV A X]] ) -> ( F " { Y } ) e. [[EV B <. X , Y >.]] )
+9 syl2anc 5 6 8 :: |- ( $H$ -> ( F " { Y } ) e. [[EV B <. X , Y >.]] )
+@end
+
+@thm lpiprf
+@desc The empty set is in an interpreted product of propositions that all hold.
+@hyp lpiprf.1 |- A e. _V
+@hyp lpiprf.2 |- B e. _V
+1 fvex :: |- [[EV A X]] e. _V
+2 pilprf :: |- ( ( [[EV A X]] e. _V /\ A. y e. [[EV A X]] (/) e. [[EV B <. X , y >.]] ) -> (/) e. PiL y e. [[EV A X]] [[EV B <. X , y >.]] )
+3 mpan 1 2 :: |- ( A. y e. [[EV A X]] (/) e. [[EV B <. X , y >.]] -> (/) e. PiL y e. [[EV A X]] [[EV B <. X , y >.]] )
+4 levpi lpiprf.1 lpiprf.2 :: |- ( X e. LW -> [[EV [[PI A B]] X]] = PiL y e. [[EV A X]] [[EV B <. X , y >.]] )
+5 eleq2d 4 :: |- ( X e. LW -> ( (/) e. [[EV [[PI A B]] X]] <-> (/) e. PiL y e. [[EV A X]] [[EV B <. X , y >.]] ) )
+6 biimpar 5 :: |- ( ( X e. LW /\ (/) e. PiL y e. [[EV A X]] [[EV B <. X , y >.]] ) -> (/) e. [[EV [[PI A B]] X]] )
+7 sylan2 3 6 :: |- ( ( X e. LW /\ A. y e. [[EV A X]] (/) e. [[EV B <. X , y >.]] ) -> (/) e. [[EV [[PI A B]] X]] )
+@end
+
+@thm lceisw
+@desc Extending an environment by an element of a type that lies in the ambient universe.
+@hyp lceisw.1 |- G e. _V
+@hyp lceisw.2 |- A e. _V
+@set H ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ Y e. LW )
+1 simp1 :: |- ( $H$ -> R e. [[CE G]] )
+2 elinel1 :: |- ( R e. [[CE G]] -> R e. ( LI ` G ) )
+3 syl 1 2 :: |- ( $H$ -> R e. ( LI ` G ) )
+4 simp2 :: |- ( $H$ -> Y e. [[EV A R]] )
+5a elex :: |- ( R e. [[CE G]] -> R e. _V )
+5b syl 1 5a :: |- ( $H$ -> R e. _V )
+5c snidg :: |- ( R e. _V -> R e. { R } )
+5 syl 5b 5c :: |- ( $H$ -> R e. { R } )
+6 opelxp :: |- ( <. R , Y >. e. ( { R } X. [[EV A R]] ) <-> ( R e. { R } /\ Y e. [[EV A R]] ) )
+7 sylanbrc 5 4 6 :: |- ( $H$ -> <. R , Y >. e. ( { R } X. [[EV A R]] ) )
+8 !cong :: |- ( r = R -> ( <. R , Y >. e. ( { r } X. [[EV A r]] ) <-> <. R , Y >. e. ( { R } X. [[EV A R]] ) ) )
+9 rspcev 8 :: |- ( ( R e. ( LI ` G ) /\ <. R , Y >. e. ( { R } X. [[EV A R]] ) ) -> E. r e. ( LI ` G ) <. R , Y >. e. ( { r } X. [[EV A r]] ) )
+10 syl2anc 3 7 9 :: |- ( $H$ -> E. r e. ( LI ` G ) <. R , Y >. e. ( { r } X. [[EV A r]] ) )
+11 eliun :: |- ( <. R , Y >. e. U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] ) <-> E. r e. ( LI ` G ) <. R , Y >. e. ( { r } X. [[EV A r]] ) )
+12 sylibr 10 11 :: |- ( $H$ -> <. R , Y >. e. U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] ) )
+13 lcons lceisw.1 lceisw.2 :: |- ( LI ` [[CONS G A]] ) = U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] )
+14 eleqtrrdi 12 13 :: |- ( $H$ -> <. R , Y >. e. ( LI ` [[CONS G A]] ) )
+15 elinel2 :: |- ( R e. [[CE G]] -> R e. LW )
+16 syl 1 15 :: |- ( $H$ -> R e. LW )
+17 simp3 :: |- ( $H$ -> Y e. LW )
+18 lwop :: |- ( ( R e. LW /\ Y e. LW ) -> <. R , Y >. e. LW )
+19 syl2anc 16 17 18 :: |- ( $H$ -> <. R , Y >. e. LW )
+20 elin :: |- ( <. R , Y >. e. [[CE [[CONS G A]]]] <-> ( <. R , Y >. e. ( LI ` [[CONS G A]] ) /\ <. R , Y >. e. LW ) )
+21 sylanbrc 14 19 20 :: |- ( $H$ -> <. R , Y >. e. [[CE [[CONS G A]]]] )
+@end
+
+@set REL [[APP [[APP [[WK2 C]] [[V1]]]] [[Q]]]]
+@set EQT [[EQ [[APP [[WK3 F]] [[V2]]]] [[APP [[WK3 F]] [[V1]]]]]]
+@set B2 [[PI $REL$ $EQT$]]
+@set B1 [[PI [[WK1 A]] $B2$]]
+@set HT [[PI A $B1$]]
+@set X1 <. R , x >.
+@set X2 <. $X1$ , y >.
+@set X3 <. $X2$ , (/) >.
+@set HYP ( ( R e. LW /\ N e. _om /\ [[EV A R]] e. ( LSort ` N ) ) /\ [[EV E R]] e. [[EV $HT$ R]] )
+@set K ( ( $HYP$ /\ ( x e. [[EV A R]] /\ y e. [[EV A R]] ) ) /\ (/) e. ( ( [[EV C R]] " { x } ) " { y } ) )
+@set E1 ( [[EV E R]] " { x } )
+@set E2 ( $E1$ " { y } )
+@set E3 ( $E2$ " { (/) } )
+@thm lresp
+@desc Reading off a proof that a function respects a relation.
+@hyp lresp.1 |- A e. _V
+@hyp lresp.2 |- C e. _V
+@hyp lresp.3 |- F e. _V
+@hyp lresp.4 |- E e. _V
+1 simpll :: |- ( $K$ -> $HYP$ )
+2 simpld 1 :: |- ( $K$ -> ( R e. LW /\ N e. _om /\ [[EV A R]] e. ( LSort ` N ) ) )
+3 simp1d 2 :: |- ( $K$ -> R e. LW )
+4 simp2d 2 :: |- ( $K$ -> N e. _om )
+5 simp3d 2 :: |- ( $K$ -> [[EV A R]] e. ( LSort ` N ) )
+6 simprd 1 :: |- ( $K$ -> [[EV E R]] e. [[EV $HT$ R]] )
+7 simplr :: |- ( $K$ -> ( x e. [[EV A R]] /\ y e. [[EV A R]] ) )
+8 simpld 7 :: |- ( $K$ -> x e. [[EV A R]] )
+9 simprd 7 :: |- ( $K$ -> y e. [[EV A R]] )
+10 simpr :: |- ( $K$ -> (/) e. ( ( [[EV C R]] " { x } ) " { y } ) )
+11 lsortelw :: |- ( ( ( N e. _om /\ [[EV A R]] e. ( LSort ` N ) ) /\ x e. [[EV A R]] ) -> x e. LW )
+12a jca 4 5 :: |- ( $K$ -> ( N e. _om /\ [[EV A R]] e. ( LSort ` N ) ) )
+12 syl2anc 12a 8 11 :: |- ( $K$ -> x e. LW )
+13 lsortelw :: |- ( ( ( N e. _om /\ [[EV A R]] e. ( LSort ` N ) ) /\ y e. [[EV A R]] ) -> y e. LW )
+14 syl2anc 12a 9 13 :: |- ( $K$ -> y e. LW )
+15 lwop :: |- ( ( R e. LW /\ x e. LW ) -> $X1$ e. LW )
+16 syl2anc 3 12 15 :: |- ( $K$ -> $X1$ e. LW )
+17 lwop :: |- ( ( $X1$ e. LW /\ y e. LW ) -> $X2$ e. LW )
+18 syl2anc 16 14 17 :: |- ( $K$ -> $X2$ e. LW )
+19 lw0 :: |- (/) e. LW
+20 a1i 19 :: |- ( $K$ -> (/) e. LW )
+21a opex :: |- $B1$ e. _V
+21 lpiapp lresp.1 21a :: |- ( ( R e. LW /\ [[EV E R]] e. [[EV $HT$ R]] /\ x e. [[EV A R]] ) -> $E1$ e. [[EV $B1$ $X1$]] )
+22 syl3anc 3 6 8 21 :: |- ( $K$ -> $E1$ e. [[EV $B1$ $X1$]] )
+23 levwk lresp.1 :: |- ( ( R e. LW /\ x e. LW ) -> [[EV [[WK1 A]] $X1$]] = [[EV A R]] )
+24 syl2anc 3 12 23 :: |- ( $K$ -> [[EV [[WK1 A]] $X1$]] = [[EV A R]] )
+25 eleqtrrd 9 24 :: |- ( $K$ -> y e. [[EV [[WK1 A]] $X1$]] )
+26a opex :: |- [[WK1 A]] e. _V
+26b opex :: |- $B2$ e. _V
+26 lpiapp 26a 26b :: |- ( ( $X1$ e. LW /\ $E1$ e. [[EV $B1$ $X1$]] /\ y e. [[EV [[WK1 A]] $X1$]] ) -> $E2$ e. [[EV $B2$ $X2$]] )
+27 syl3anc 16 22 25 26 :: |- ( $K$ -> $E2$ e. [[EV $B2$ $X2$]] )
+28a opex :: |- [[APP [[WK2 C]] [[V1]]]] e. _V
+28b opex :: |- [[Q]] e. _V
+28 levapp 28a 28b :: |- ( $X2$ e. LW -> [[EV $REL$ $X2$]] = ( [[EV [[APP [[WK2 C]] [[V1]]]] $X2$]] " { [[EV [[Q]] $X2$]] } ) )
+29 syl 18 28 :: |- ( $K$ -> [[EV $REL$ $X2$]] = ( [[EV [[APP [[WK2 C]] [[V1]]]] $X2$]] " { [[EV [[Q]] $X2$]] } ) )
+30a opex :: |- [[WK2 C]] e. _V
+30b opex :: |- [[V1]] e. _V
+30 levapp 30a 30b :: |- ( $X2$ e. LW -> [[EV [[APP [[WK2 C]] [[V1]]]] $X2$]] = ( [[EV [[WK2 C]] $X2$]] " { [[EV [[V1]] $X2$]] } ) )
+31 syl 18 30 :: |- ( $K$ -> [[EV [[APP [[WK2 C]] [[V1]]]] $X2$]] = ( [[EV [[WK2 C]] $X2$]] " { [[EV [[V1]] $X2$]] } ) )
+32a opex :: |- [[WK1 C]] e. _V
+32 levwk 32a :: |- ( ( $X1$ e. LW /\ y e. LW ) -> [[EV [[WK2 C]] $X2$]] = [[EV [[WK1 C]] $X1$]] )
+33 syl2anc 16 14 32 :: |- ( $K$ -> [[EV [[WK2 C]] $X2$]] = [[EV [[WK1 C]] $X1$]] )
+34 levwk lresp.2 :: |- ( ( R e. LW /\ x e. LW ) -> [[EV [[WK1 C]] $X1$]] = [[EV C R]] )
+35 syl2anc 3 12 34 :: |- ( $K$ -> [[EV [[WK1 C]] $X1$]] = [[EV C R]] )
+36 eqtrd 33 35 :: |- ( $K$ -> [[EV [[WK2 C]] $X2$]] = [[EV C R]] )
+37a opex :: |- [[Q]] e. _V
+37 levwk 37a :: |- ( ( $X1$ e. LW /\ y e. LW ) -> [[EV [[V1]] $X2$]] = [[EV [[Q]] $X1$]] )
+38 syl2anc 16 14 37 :: |- ( $K$ -> [[EV [[V1]] $X2$]] = [[EV [[Q]] $X1$]] )
+39 levv0 :: |- ( ( R e. LW /\ x e. LW ) -> [[EV [[Q]] $X1$]] = x )
+40 syl2anc 3 12 39 :: |- ( $K$ -> [[EV [[Q]] $X1$]] = x )
+41 eqtrd 38 40 :: |- ( $K$ -> [[EV [[V1]] $X2$]] = x )
+42 sneqd 41 :: |- ( $K$ -> { [[EV [[V1]] $X2$]] } = { x } )
+43 imaeq12d 36 42 :: |- ( $K$ -> ( [[EV [[WK2 C]] $X2$]] " { [[EV [[V1]] $X2$]] } ) = ( [[EV C R]] " { x } ) )
+44 eqtrd 31 43 :: |- ( $K$ -> [[EV [[APP [[WK2 C]] [[V1]]]] $X2$]] = ( [[EV C R]] " { x } ) )
+45 levv0 :: |- ( ( $X1$ e. LW /\ y e. LW ) -> [[EV [[Q]] $X2$]] = y )
+46 syl2anc 16 14 45 :: |- ( $K$ -> [[EV [[Q]] $X2$]] = y )
+47 sneqd 46 :: |- ( $K$ -> { [[EV [[Q]] $X2$]] } = { y } )
+48 imaeq12d 44 47 :: |- ( $K$ -> ( [[EV [[APP [[WK2 C]] [[V1]]]] $X2$]] " { [[EV [[Q]] $X2$]] } ) = ( ( [[EV C R]] " { x } ) " { y } ) )
+49 eqtrd 29 48 :: |- ( $K$ -> [[EV $REL$ $X2$]] = ( ( [[EV C R]] " { x } ) " { y } ) )
+50 eleqtrrd 10 49 :: |- ( $K$ -> (/) e. [[EV $REL$ $X2$]] )
+51a opex :: |- $REL$ e. _V
+51b opex :: |- $EQT$ e. _V
+51 lpiapp 51a 51b :: |- ( ( $X2$ e. LW /\ $E2$ e. [[EV $B2$ $X2$]] /\ (/) e. [[EV $REL$ $X2$]] ) -> $E3$ e. [[EV $EQT$ $X3$]] )
+52 syl3anc 18 27 50 51 :: |- ( $K$ -> $E3$ e. [[EV $EQT$ $X3$]] )
+53 lwop :: |- ( ( $X2$ e. LW /\ (/) e. LW ) -> $X3$ e. LW )
+54 syl2anc 18 20 53 :: |- ( $K$ -> $X3$ e. LW )
+55a opex :: |- [[APP [[WK3 F]] [[V2]]]] e. _V
+55b opex :: |- [[APP [[WK3 F]] [[V1]]]] e. _V
+55 leveq 55a 55b :: |- ( $X3$ e. LW -> [[EV $EQT$ $X3$]] = if ( [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] , 1o , (/) ) )
+56 syl 54 55 :: |- ( $K$ -> [[EV $EQT$ $X3$]] = if ( [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] , 1o , (/) ) )
+57 eleqtrd 52 56 :: |- ( $K$ -> $E3$ e. if ( [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] , 1o , (/) ) )
+58 leqelim :: |- ( $E3$ e. if ( [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] , 1o , (/) ) -> [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] )
+59 syl 57 58 :: |- ( $K$ -> [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] )
+60a opex :: |- [[WK3 F]] e. _V
+60b opex :: |- [[V2]] e. _V
+60 levapp 60a 60b :: |- ( $X3$ e. LW -> [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = ( [[EV [[WK3 F]] $X3$]] " { [[EV [[V2]] $X3$]] } ) )
+61 syl 54 60 :: |- ( $K$ -> [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = ( [[EV [[WK3 F]] $X3$]] " { [[EV [[V2]] $X3$]] } ) )
+62 levapp 60a 30b :: |- ( $X3$ e. LW -> [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] = ( [[EV [[WK3 F]] $X3$]] " { [[EV [[V1]] $X3$]] } ) )
+63 syl 54 62 :: |- ( $K$ -> [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] = ( [[EV [[WK3 F]] $X3$]] " { [[EV [[V1]] $X3$]] } ) )
+64a opex :: |- [[WK2 F]] e. _V
+64 levwk 64a :: |- ( ( $X2$ e. LW /\ (/) e. LW ) -> [[EV [[WK3 F]] $X3$]] = [[EV [[WK2 F]] $X2$]] )
+65 syl2anc 18 20 64 :: |- ( $K$ -> [[EV [[WK3 F]] $X3$]] = [[EV [[WK2 F]] $X2$]] )
+66a opex :: |- [[WK1 F]] e. _V
+66 levwk 66a :: |- ( ( $X1$ e. LW /\ y e. LW ) -> [[EV [[WK2 F]] $X2$]] = [[EV [[WK1 F]] $X1$]] )
+67 syl2anc 16 14 66 :: |- ( $K$ -> [[EV [[WK2 F]] $X2$]] = [[EV [[WK1 F]] $X1$]] )
+68 levwk lresp.3 :: |- ( ( R e. LW /\ x e. LW ) -> [[EV [[WK1 F]] $X1$]] = [[EV F R]] )
+69 syl2anc 3 12 68 :: |- ( $K$ -> [[EV [[WK1 F]] $X1$]] = [[EV F R]] )
+70 3eqtrd 65 67 69 :: |- ( $K$ -> [[EV [[WK3 F]] $X3$]] = [[EV F R]] )
+71 levwk 30b :: |- ( ( $X2$ e. LW /\ (/) e. LW ) -> [[EV [[V2]] $X3$]] = [[EV [[V1]] $X2$]] )
+72 syl2anc 18 20 71 :: |- ( $K$ -> [[EV [[V2]] $X3$]] = [[EV [[V1]] $X2$]] )
+73 eqtrd 72 41 :: |- ( $K$ -> [[EV [[V2]] $X3$]] = x )
+74 levwk 37a :: |- ( ( $X2$ e. LW /\ (/) e. LW ) -> [[EV [[V1]] $X3$]] = [[EV [[Q]] $X2$]] )
+75 syl2anc 18 20 74 :: |- ( $K$ -> [[EV [[V1]] $X3$]] = [[EV [[Q]] $X2$]] )
+76 eqtrd 75 46 :: |- ( $K$ -> [[EV [[V1]] $X3$]] = y )
+77 sneqd 73 :: |- ( $K$ -> { [[EV [[V2]] $X3$]] } = { x } )
+78 imaeq12d 70 77 :: |- ( $K$ -> ( [[EV [[WK3 F]] $X3$]] " { [[EV [[V2]] $X3$]] } ) = ( [[EV F R]] " { x } ) )
+79 sneqd 76 :: |- ( $K$ -> { [[EV [[V1]] $X3$]] } = { y } )
+80 imaeq12d 70 79 :: |- ( $K$ -> ( [[EV [[WK3 F]] $X3$]] " { [[EV [[V1]] $X3$]] } ) = ( [[EV F R]] " { y } ) )
+81 eqtrd 61 78 :: |- ( $K$ -> [[EV [[APP [[WK3 F]] [[V2]]]] $X3$]] = ( [[EV F R]] " { x } ) )
+82 eqtrd 63 80 :: |- ( $K$ -> [[EV [[APP [[WK3 F]] [[V1]]]] $X3$]] = ( [[EV F R]] " { y } ) )
+83 3eqtr3d 59 81 82 :: |- ( $K$ -> ( [[EV F R]] " { x } ) = ( [[EV F R]] " { y } ) )
+84 ex 83 :: |- ( ( $HYP$ /\ ( x e. [[EV A R]] /\ y e. [[EV A R]] ) ) -> ( (/) e. ( ( [[EV C R]] " { x } ) " { y } ) -> ( [[EV F R]] " { x } ) = ( [[EV F R]] " { y } ) ) )
+85 ralrimivva 84 :: |- ( $HYP$ -> A. x e. [[EV A R]] A. y e. [[EV A R]] ( (/) e. ( ( [[EV C R]] " { x } ) " { y } ) -> ( [[EV F R]] " { x } ) = ( [[EV F R]] " { y } ) ) )
+@end

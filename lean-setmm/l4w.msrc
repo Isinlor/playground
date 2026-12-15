@@ -1,0 +1,753 @@
+$(
+  W-types in the model.  An element of a W-type is coded as a set of
+  entries: the root entry <. (/) , a >. carries the constructor label, and
+  the entries of the children are tagged with 1o and paired with the branch
+  they hang from.  So the constructor is
+      ( a LWm f ) = ( { <. (/) , a >. } u. ( { 1o } X. f ) )
+  where f is a model function (a LamL) whose values are the children.  The
+  label is recovered as ( w " { (/) } ) and the function as ( w " { 1o } ).
+  Codes are subsets of the entry set ( A LWe D ), which a Grothendieck
+  universe containing _om contains whenever it contains A and D, so the
+  W-type, a set of codes, lies in the same universe as its arguments.
+  ` ( A LWt G ) ` is the least set of codes closed under the constructor,
+  where the model function G gives the branching ( G " { a } ) of label a.
+  ` LWr ` is the recursor, defined by well-founded recursion on the
+  immediate-subtree relation.
+$)
+
+$c LWe LWm LWt LWr $.
+$( Extend class notation with the entry set of W-type codes. $)
+clwe $a class LWe $.
+$( Extend class notation with the W-type constructor of the model. $)
+clwm $a class LWm $.
+$( Extend class notation with the W-type of the model. $)
+clwt $a class LWt $.
+$( Extend class notation with the W-type recursor of the model. $)
+clwr $a class LWr $.
+
+@thm lameq12d
+@desc Equality deduction for the model's lambda.
+@hyp lameq12d.1 |- ( ph -> A = B )
+@hyp lameq12d.2 |- ( ph -> C = D )
+@dv x ph
+1 xpeq2d lameq12d.2 :: |- ( ph -> ( { x } X. C ) = ( { x } X. D ) )
+2 iuneq12d lameq12d.1 1 :: |- ( ph -> U_ x e. A ( { x } X. C ) = U_ x e. B ( { x } X. D ) )
+3 df-laml :: |- LamL x e. A C = U_ x e. A ( { x } X. C )
+4 df-laml :: |- LamL x e. B D = U_ x e. B ( { x } X. D )
+5 3eqtr4g 2 3 4 :: |- ( ph -> LamL x e. A C = LamL x e. B D )
+@end
+
+@thm pileq12d
+@desc Equality deduction for the model's dependent product.
+@hyp pileq12d.1 |- ( ph -> A = B )
+@hyp pileq12d.2 |- ( ph -> C = D )
+@dv x ph
+1 ixpeq1d pileq12d.1 :: |- ( ph -> X_ x e. A C = X_ x e. B C )
+2 ixpeq2dv pileq12d.2 :: |- ( ph -> X_ x e. B C = X_ x e. B D )
+3 eqtrd 1 2 :: |- ( ph -> X_ x e. A C = X_ x e. B D )
+4 eqidd :: |- ( ph -> ( f ` x ) = ( f ` x ) )
+5 lameq12d pileq12d.1 4 :: |- ( ph -> LamL x e. A ( f ` x ) = LamL x e. B ( f ` x ) )
+6 eqeq2d 5 :: |- ( ph -> ( y = LamL x e. A ( f ` x ) <-> y = LamL x e. B ( f ` x ) ) )
+7 rexeqbidv 3 6 :: |- ( ph -> ( E. f e. X_ x e. A C y = LamL x e. A ( f ` x ) <-> E. f e. X_ x e. B D y = LamL x e. B ( f ` x ) ) )
+8 abbidv 7 :: |- ( ph -> { y | E. f e. X_ x e. A C y = LamL x e. A ( f ` x ) } = { y | E. f e. X_ x e. B D y = LamL x e. B ( f ` x ) } )
+9 df-pil :: |- PiL x e. A C = { y | E. f e. X_ x e. A C y = LamL x e. A ( f ` x ) }
+10 df-pil :: |- PiL x e. B D = { y | E. f e. X_ x e. B D y = LamL x e. B ( f ` x ) }
+11 3eqtr4g 8 9 10 :: |- ( ph -> PiL x e. A C = PiL x e. B D )
+@end
+
+@thm rdgeq12d
+@desc Equality deduction for the recursive definition generator.
+@hyp rdgeq12d.1 |- ( ph -> F = G )
+@hyp rdgeq12d.2 |- ( ph -> A = B )
+1 rdgeq12 :: |- ( ( F = G /\ A = B ) -> rec ( F , A ) = rec ( G , B ) )
+2 syl2anc rdgeq12d.1 rdgeq12d.2 1 :: |- ( ph -> rec ( F , A ) = rec ( G , B ) )
+@end
+
+${
+  $d a d m x $.
+  $( Define the entry set of W-type codes with labels in ` a ` and
+     branches in ` d ` . $)
+  df-lwe $a |- LWe = ( a e. _V , d e. _V |-> U_ m e. _om ( rec ( ( x e. _V |-> ( ( { (/) } X. a ) u. ( { 1o } X. ( d X. x ) ) ) ) , ( { (/) } X. a ) ) ` m ) ) $.
+$}
+${
+  $d a f $.
+  $( Define the W-type constructor of the model. $)
+  df-lwm $a |- LWm = ( a e. _V , f e. _V |-> ( { <. (/) , a >. } u. ( { 1o } X. f ) ) ) $.
+$}
+${
+  $d a g x b t y $.
+  $( Define the W-type of the model: the least set of codes closed under
+     the constructor. $)
+  df-lwt $a |- LWt = ( a e. _V , g e. _V |-> |^| { x e. ~P ~P ( a LWe ( g " a ) ) | A. b e. a A. t e. ( x ^m ( g " { b } ) ) ( b LWm LamL y e. ( g " { b } ) ( t ` y ) ) e. x } ) $.
+$}
+${
+  $d s v c e k z h j $.
+  $( Define the W-type recursor of the model: ` s ` is the W-type and ` v `
+     the pair of the minor premise and the element.  The recursion runs on
+     the immediate-subtree relation. $)
+  df-lwr $a |- LWr = ( s e. _V , v e. _V |-> ( frecs ( { <. c , e >. | ( e e. s /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) } , s , ( z e. _V , h e. _V |-> ( ( ( ( 1st ` v ) " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) ) ) ` ( 2nd ` v ) ) ) $.
+$}
+
+@set ES ( x e. _V |-> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. x ) ) ) )
+@set ER rec ( $ES$ , ( { (/) } X. A ) )
+@set EU U_ m e. _om ( $ER$ ` m )
+
+@thm lweval
+@desc Value of the entry set.
+@hyp lweval.1 |- A e. _V
+@hyp lweval.2 |- D e. _V
+1 !cong :: |- ( a = A -> U_ m e. _om ( rec ( ( x e. _V |-> ( ( { (/) } X. a ) u. ( { 1o } X. ( d X. x ) ) ) ) , ( { (/) } X. a ) ) ` m ) = U_ m e. _om ( rec ( ( x e. _V |-> ( ( { (/) } X. A ) u. ( { 1o } X. ( d X. x ) ) ) ) , ( { (/) } X. A ) ) ` m ) )
+2 !cong :: |- ( d = D -> U_ m e. _om ( rec ( ( x e. _V |-> ( ( { (/) } X. A ) u. ( { 1o } X. ( d X. x ) ) ) ) , ( { (/) } X. A ) ) ` m ) = $EU$ )
+3 df-lwe :: |- LWe = ( a e. _V , d e. _V |-> U_ m e. _om ( rec ( ( x e. _V |-> ( ( { (/) } X. a ) u. ( { 1o } X. ( d X. x ) ) ) ) , ( { (/) } X. a ) ) ` m ) )
+4 omex :: |- _om e. _V
+5 fvex :: |- ( $ER$ ` m ) e. _V
+6 iunex 4 5 :: |- $EU$ e. _V
+7 ovmpog 1 2 3 :: |- ( ( A e. _V /\ D e. _V /\ $EU$ e. _V ) -> ( A LWe D ) = $EU$ )
+8 mp3an lweval.1 lweval.2 6 7 :: |- ( A LWe D ) = $EU$
+@end
+
+@thm lwer0
+@desc The first stage of the entry set.
+@hyp lwer0.1 |- A e. _V
+1 snex :: |- { (/) } e. _V
+2 xpex 1 lwer0.1 :: |- ( { (/) } X. A ) e. _V
+3 rdg0 2 :: |- ( $ER$ ` (/) ) = ( { (/) } X. A )
+@end
+
+@thm lwersuc
+@desc The successor stage of the entry set.
+@hyp lwersuc.1 |- A e. _V
+@hyp lwersuc.2 |- D e. _V
+1 nnon :: |- ( N e. _om -> N e. On )
+2 rdgsuc :: |- ( N e. On -> ( $ER$ ` suc N ) = ( $ES$ ` ( $ER$ ` N ) ) )
+3 syl 1 2 :: |- ( N e. _om -> ( $ER$ ` suc N ) = ( $ES$ ` ( $ER$ ` N ) ) )
+4 fvex :: |- ( $ER$ ` N ) e. _V
+5a !cong :: |- ( x = w -> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. x ) ) ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. w ) ) ) )
+5 cbvmptv 5a :: |- $ES$ = ( w e. _V |-> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. w ) ) ) )
+6 !cong :: |- ( w = ( $ER$ ` N ) -> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. w ) ) ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` N ) ) ) ) )
+7 snex :: |- { (/) } e. _V
+8 xpex 7 lwersuc.1 :: |- ( { (/) } X. A ) e. _V
+9 snex :: |- { 1o } e. _V
+10 xpex lwersuc.2 4 :: |- ( D X. ( $ER$ ` N ) ) e. _V
+11 xpex 9 10 :: |- ( { 1o } X. ( D X. ( $ER$ ` N ) ) ) e. _V
+12 unex 8 11 :: |- ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` N ) ) ) ) e. _V
+13 fvmpt 6 5 12 :: |- ( ( $ER$ ` N ) e. _V -> ( $ES$ ` ( $ER$ ` N ) ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` N ) ) ) ) )
+14 ax-mp 4 13 :: |- ( $ES$ ` ( $ER$ ` N ) ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` N ) ) ) )
+15 eqtrdi 3 14 :: |- ( N e. _om -> ( $ER$ ` suc N ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` N ) ) ) ) )
+@end
+
+@set UA ( U e. Univ /\ A e. U /\ D e. U )
+
+@thm lweru
+@desc Every stage of the entry set lies in a universe containing the labels and branches.
+@hyp lweru.1 |- A e. _V
+@hyp lweru.2 |- D e. _V
+1 fveq2 :: |- ( k = (/) -> ( $ER$ ` k ) = ( $ER$ ` (/) ) )
+2 eleq1d 1 :: |- ( k = (/) -> ( ( $ER$ ` k ) e. U <-> ( $ER$ ` (/) ) e. U ) )
+3 fveq2 :: |- ( k = j -> ( $ER$ ` k ) = ( $ER$ ` j ) )
+4 eleq1d 3 :: |- ( k = j -> ( ( $ER$ ` k ) e. U <-> ( $ER$ ` j ) e. U ) )
+5 fveq2 :: |- ( k = suc j -> ( $ER$ ` k ) = ( $ER$ ` suc j ) )
+6 eleq1d 5 :: |- ( k = suc j -> ( ( $ER$ ` k ) e. U <-> ( $ER$ ` suc j ) e. U ) )
+7a simp1 :: |- ( $UA$ -> U e. Univ )
+7b simp2 :: |- ( $UA$ -> A e. U )
+7c simp3 :: |- ( $UA$ -> D e. U )
+7d gru0eld 7a 7b :: |- ( $UA$ -> (/) e. U )
+7e grusn :: |- ( ( U e. Univ /\ (/) e. U ) -> { (/) } e. U )
+7f syl2anc 7a 7d 7e :: |- ( $UA$ -> { (/) } e. U )
+7g gruxp :: |- ( ( U e. Univ /\ { (/) } e. U /\ A e. U ) -> ( { (/) } X. A ) e. U )
+7h syl3anc 7a 7f 7b 7g :: |- ( $UA$ -> ( { (/) } X. A ) e. U )
+7i lwer0 lweru.1 :: |- ( $ER$ ` (/) ) = ( { (/) } X. A )
+7 eqeltrid 7i 7h :: |- ( $UA$ -> ( $ER$ ` (/) ) e. U )
+8a df1o2 :: |- 1o = { (/) }
+8b eqeltrid 8a 7f :: |- ( $UA$ -> 1o e. U )
+8c grusn :: |- ( ( U e. Univ /\ 1o e. U ) -> { 1o } e. U )
+8d syl2anc 7a 8b 8c :: |- ( $UA$ -> { 1o } e. U )
+8e gruxp :: |- ( ( U e. Univ /\ D e. U /\ ( $ER$ ` j ) e. U ) -> ( D X. ( $ER$ ` j ) ) e. U )
+8f 3expa 8e :: |- ( ( ( U e. Univ /\ D e. U ) /\ ( $ER$ ` j ) e. U ) -> ( D X. ( $ER$ ` j ) ) e. U )
+8g jca 7a 7c :: |- ( $UA$ -> ( U e. Univ /\ D e. U ) )
+8h sylan 8g 8f :: |- ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> ( D X. ( $ER$ ` j ) ) e. U )
+8i gruxp :: |- ( ( U e. Univ /\ { 1o } e. U /\ ( D X. ( $ER$ ` j ) ) e. U ) -> ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) e. U )
+8j adantr 7a :: |- ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> U e. Univ )
+8k adantr 8d :: |- ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> { 1o } e. U )
+8l syl3anc 8j 8k 8h 8i :: |- ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) e. U )
+8m adantr 7h :: |- ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> ( { (/) } X. A ) e. U )
+8n gruun :: |- ( ( U e. Univ /\ ( { (/) } X. A ) e. U /\ ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) e. U ) -> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) ) e. U )
+8o syl3anc 8j 8m 8l 8n :: |- ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) ) e. U )
+8p lwersuc lweru.1 lweru.2 :: |- ( j e. _om -> ( $ER$ ` suc j ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) ) )
+8q eleq1d 8p :: |- ( j e. _om -> ( ( $ER$ ` suc j ) e. U <-> ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) ) e. U ) )
+8r biimprd 8q :: |- ( j e. _om -> ( ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` j ) ) ) ) e. U -> ( $ER$ ` suc j ) e. U ) )
+8s syl5 8o 8r :: |- ( j e. _om -> ( ( $UA$ /\ ( $ER$ ` j ) e. U ) -> ( $ER$ ` suc j ) e. U ) )
+8 expd 8s :: |- ( j e. _om -> ( $UA$ -> ( ( $ER$ ` j ) e. U -> ( $ER$ ` suc j ) e. U ) ) )
+9 finds2 2 4 6 7 8 :: |- ( k e. _om -> ( $UA$ -> ( $ER$ ` k ) e. U ) )
+@end
+
+@thm lweu
+@desc The entry set lies in a universe containing _om , the labels and the branches.
+@hyp lweu.1 |- A e. _V
+@hyp lweu.2 |- D e. _V
+1 lweru lweu.1 lweu.2 :: |- ( m e. _om -> ( $UA$ -> ( $ER$ ` m ) e. U ) )
+2 com12 1 :: |- ( $UA$ -> ( m e. _om -> ( $ER$ ` m ) e. U ) )
+3 ralrimiv 2 :: |- ( $UA$ -> A. m e. _om ( $ER$ ` m ) e. U )
+4 gruiun :: |- ( ( U e. Univ /\ _om e. U /\ A. m e. _om ( $ER$ ` m ) e. U ) -> $EU$ e. U )
+5 lweval lweu.1 lweu.2 :: |- ( A LWe D ) = $EU$
+6 eleq1i 5 :: |- ( ( A LWe D ) e. U <-> $EU$ e. U )
+7 sylibr 4 6 :: |- ( ( U e. Univ /\ _om e. U /\ A. m e. _om ( $ER$ ` m ) e. U ) -> ( A LWe D ) e. U )
+8 simp1 :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> U e. Univ )
+9 simp2 :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> _om e. U )
+10 simp3l :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> A e. U )
+11 simp3r :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> D e. U )
+12 3jca 8 10 11 :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> $UA$ )
+13 syl 12 3 :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> A. m e. _om ( $ER$ ` m ) e. U )
+14 syl3anc 8 9 13 7 :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ D e. U ) ) -> ( A LWe D ) e. U )
+@end
+
+@thm lwe0
+@desc Root entries belong to the entry set.
+@hyp lwe0.1 |- A e. _V
+@hyp lwe0.2 |- D e. _V
+1 peano1 :: |- (/) e. _om
+2 fveq2 :: |- ( m = (/) -> ( $ER$ ` m ) = ( $ER$ ` (/) ) )
+3 ssiun2s 2 :: |- ( (/) e. _om -> ( $ER$ ` (/) ) C_ $EU$ )
+4 ax-mp 1 3 :: |- ( $ER$ ` (/) ) C_ $EU$
+5 lwer0 lwe0.1 :: |- ( $ER$ ` (/) ) = ( { (/) } X. A )
+6 lweval lwe0.1 lwe0.2 :: |- ( A LWe D ) = $EU$
+5b eqcomi 5 :: |- ( { (/) } X. A ) = ( $ER$ ` (/) )
+7 3sstr4i 4 5b 6 :: |- ( { (/) } X. A ) C_ ( A LWe D )
+@end
+
+@thm lwesuc
+@desc Child entries of entries belong to the entry set.
+@hyp lwesuc.1 |- A e. _V
+@hyp lwesuc.2 |- D e. _V
+1 xpiundi :: |- ( D X. $EU$ ) = U_ m e. _om ( D X. ( $ER$ ` m ) )
+2 xpeq2i 1 :: |- ( { 1o } X. ( D X. $EU$ ) ) = ( { 1o } X. U_ m e. _om ( D X. ( $ER$ ` m ) ) )
+3 xpiundi :: |- ( { 1o } X. U_ m e. _om ( D X. ( $ER$ ` m ) ) ) = U_ m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) )
+4 eqtri 2 3 :: |- ( { 1o } X. ( D X. $EU$ ) ) = U_ m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) )
+5 ssun2 :: |- ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) )
+6 lwersuc lwesuc.1 lwesuc.2 :: |- ( m e. _om -> ( $ER$ ` suc m ) = ( ( { (/) } X. A ) u. ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) ) )
+7 sseqtrrid 5 6 :: |- ( m e. _om -> ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ ( $ER$ ` suc m ) )
+8 peano2 :: |- ( m e. _om -> suc m e. _om )
+9 fveq2 :: |- ( n = suc m -> ( $ER$ ` n ) = ( $ER$ ` suc m ) )
+10 ssiun2s 9 :: |- ( suc m e. _om -> ( $ER$ ` suc m ) C_ U_ n e. _om ( $ER$ ` n ) )
+11 syl 8 10 :: |- ( m e. _om -> ( $ER$ ` suc m ) C_ U_ n e. _om ( $ER$ ` n ) )
+12 sstrd 7 11 :: |- ( m e. _om -> ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ U_ n e. _om ( $ER$ ` n ) )
+13 rgen 12 :: |- A. m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ U_ n e. _om ( $ER$ ` n )
+14 iunss :: |- ( U_ m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ U_ n e. _om ( $ER$ ` n ) <-> A. m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ U_ n e. _om ( $ER$ ` n ) )
+15 mpbir 13 14 :: |- U_ m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ U_ n e. _om ( $ER$ ` n )
+16 fveq2 :: |- ( n = m -> ( $ER$ ` n ) = ( $ER$ ` m ) )
+17 cbviunv 16 :: |- U_ n e. _om ( $ER$ ` n ) = $EU$
+18 sseqtri 15 17 :: |- U_ m e. _om ( { 1o } X. ( D X. ( $ER$ ` m ) ) ) C_ $EU$
+19 eqsstri 4 18 :: |- ( { 1o } X. ( D X. $EU$ ) ) C_ $EU$
+20 lweval lwesuc.1 lwesuc.2 :: |- ( A LWe D ) = $EU$
+21 xpeq2i 20 :: |- ( D X. ( A LWe D ) ) = ( D X. $EU$ )
+22 xpeq2i 21 :: |- ( { 1o } X. ( D X. ( A LWe D ) ) ) = ( { 1o } X. ( D X. $EU$ ) )
+23 3sstr4i 19 22 20 :: |- ( { 1o } X. ( D X. ( A LWe D ) ) ) C_ ( A LWe D )
+@end
+
+@set MK ( { <. (/) , A >. } u. ( { 1o } X. F ) )
+
+@thm lwmval
+@desc Value of the W-type constructor.
+@hyp lwmval.1 |- A e. _V
+@hyp lwmval.2 |- F e. _V
+1 !cong :: |- ( a = A -> ( { <. (/) , a >. } u. ( { 1o } X. f ) ) = ( { <. (/) , A >. } u. ( { 1o } X. f ) ) )
+2 !cong :: |- ( f = F -> ( { <. (/) , A >. } u. ( { 1o } X. f ) ) = $MK$ )
+3 df-lwm :: |- LWm = ( a e. _V , f e. _V |-> ( { <. (/) , a >. } u. ( { 1o } X. f ) ) )
+4 snex :: |- { <. (/) , A >. } e. _V
+5 snex :: |- { 1o } e. _V
+6 xpex 5 lwmval.2 :: |- ( { 1o } X. F ) e. _V
+7 unex 4 6 :: |- $MK$ e. _V
+8 ovmpog 1 2 3 :: |- ( ( A e. _V /\ F e. _V /\ $MK$ e. _V ) -> ( A LWm F ) = $MK$ )
+9 mp3an lwmval.1 lwmval.2 7 8 :: |- ( A LWm F ) = $MK$
+@end
+
+@thm lwmroot
+@desc The label of a constructor value is its image of (/) .
+@hyp lwmroot.1 |- A e. _V
+@hyp lwmroot.2 |- F e. _V
+1 lwmval lwmroot.1 lwmroot.2 :: |- ( A LWm F ) = $MK$
+2 imaeq1i 1 :: |- ( ( A LWm F ) " { (/) } ) = ( $MK$ " { (/) } )
+3 imaundir :: |- ( $MK$ " { (/) } ) = ( ( { <. (/) , A >. } " { (/) } ) u. ( ( { 1o } X. F ) " { (/) } ) )
+4 0ex :: |- (/) e. _V
+5 xpsn 4 lwmroot.1 :: |- ( { (/) } X. { A } ) = { <. (/) , A >. }
+6 imaeq1i 5 :: |- ( ( { (/) } X. { A } ) " { (/) } ) = ( { <. (/) , A >. } " { (/) } )
+7 snid 4 :: |- (/) e. { (/) }
+8x_1 xpimasn  :: |- ( (/) e. { (/) } -> ( ( { (/) } X. { A } ) " { (/) } ) = { A } )
+8 ax-mp 7 8x_1 :: |- ( ( { (/) } X. { A } ) " { (/) } ) = { A }
+9 eqtr3i 6 8 :: |- ( { <. (/) , A >. } " { (/) } ) = { A }
+10 1n0 :: |- 1o =/= (/)
+11x_1 disjsn2  :: |- ( 1o =/= (/) -> ( { 1o } i^i { (/) } ) = (/) )
+11 ax-mp 10 11x_1 :: |- ( { 1o } i^i { (/) } ) = (/)
+12x_1 xpima1  :: |- ( ( { 1o } i^i { (/) } ) = (/) -> ( ( { 1o } X. F ) " { (/) } ) = (/) )
+12 ax-mp 11 12x_1 :: |- ( ( { 1o } X. F ) " { (/) } ) = (/)
+13 uneq12i 9 12 :: |- ( ( { <. (/) , A >. } " { (/) } ) u. ( ( { 1o } X. F ) " { (/) } ) ) = ( { A } u. (/) )
+14 un0 :: |- ( { A } u. (/) ) = { A }
+15 3eqtri 2 3 13 :: |- ( ( A LWm F ) " { (/) } ) = ( { A } u. (/) )
+16 eqtri 15 14 :: |- ( ( A LWm F ) " { (/) } ) = { A }
+@end
+
+@thm lwmroot2
+@desc The label of a constructor value.
+@hyp lwmroot2.1 |- A e. _V
+@hyp lwmroot2.2 |- F e. _V
+1 lwmroot lwmroot2.1 lwmroot2.2 :: |- ( ( A LWm F ) " { (/) } ) = { A }
+2 unieqi 1 :: |- U. ( ( A LWm F ) " { (/) } ) = U. { A }
+3 unisn lwmroot2.1 :: |- U. { A } = A
+4 eqtri 2 3 :: |- U. ( ( A LWm F ) " { (/) } ) = A
+@end
+
+@thm lwmfun
+@desc The children of a constructor value are its image of 1o .
+@hyp lwmfun.1 |- A e. _V
+@hyp lwmfun.2 |- F e. _V
+1 lwmval lwmfun.1 lwmfun.2 :: |- ( A LWm F ) = $MK$
+2 imaeq1i 1 :: |- ( ( A LWm F ) " { 1o } ) = ( $MK$ " { 1o } )
+3 imaundir :: |- ( $MK$ " { 1o } ) = ( ( { <. (/) , A >. } " { 1o } ) u. ( ( { 1o } X. F ) " { 1o } ) )
+4 0ex :: |- (/) e. _V
+5 xpsn 4 lwmfun.1 :: |- ( { (/) } X. { A } ) = { <. (/) , A >. }
+6 imaeq1i 5 :: |- ( ( { (/) } X. { A } ) " { 1o } ) = ( { <. (/) , A >. } " { 1o } )
+7 1n0 :: |- 1o =/= (/)
+8x_1 disjsn2  :: |- ( 1o =/= (/) -> ( { 1o } i^i { (/) } ) = (/) )
+8 ax-mp 7 8x_1 :: |- ( { 1o } i^i { (/) } ) = (/)
+9 incom :: |- ( { (/) } i^i { 1o } ) = ( { 1o } i^i { (/) } )
+10 eqtri 9 8 :: |- ( { (/) } i^i { 1o } ) = (/)
+11x_1 xpima1  :: |- ( ( { (/) } i^i { 1o } ) = (/) -> ( ( { (/) } X. { A } ) " { 1o } ) = (/) )
+11 ax-mp 10 11x_1 :: |- ( ( { (/) } X. { A } ) " { 1o } ) = (/)
+12 eqtr3i 6 11 :: |- ( { <. (/) , A >. } " { 1o } ) = (/)
+13 1oex :: |- 1o e. _V
+14 snid 13 :: |- 1o e. { 1o }
+15x_1 xpimasn  :: |- ( 1o e. { 1o } -> ( ( { 1o } X. F ) " { 1o } ) = F )
+15 ax-mp 14 15x_1 :: |- ( ( { 1o } X. F ) " { 1o } ) = F
+16 uneq12i 12 15 :: |- ( ( { <. (/) , A >. } " { 1o } ) u. ( ( { 1o } X. F ) " { 1o } ) ) = ( (/) u. F )
+17 uncom :: |- ( (/) u. F ) = ( F u. (/) )
+18 un0 :: |- ( F u. (/) ) = F
+19 eqtri 17 18 :: |- ( (/) u. F ) = F
+20 3eqtri 2 3 16 :: |- ( ( A LWm F ) " { 1o } ) = ( (/) u. F )
+21 eqtri 20 19 :: |- ( ( A LWm F ) " { 1o } ) = F
+@end
+
+@thm frecseq123d
+@desc Equality deduction for the well-founded recursion generator.
+@hyp frecseq123d.1 |- ( ph -> R = S )
+@hyp frecseq123d.2 |- ( ph -> A = B )
+@hyp frecseq123d.3 |- ( ph -> F = G )
+1 frecseq123 :: |- ( ( R = S /\ A = B /\ F = G ) -> frecs ( R , A , F ) = frecs ( S , B , G ) )
+2 syl3anc frecseq123d.1 frecseq123d.2 frecseq123d.3 1 :: |- ( ph -> frecs ( R , A , F ) = frecs ( S , B , G ) )
+@end
+
+@set B0 ( G " { b } )
+@set FT LamL y e. ( G " { b } ) ( t ` y )
+@set MKT ( b LWm LamL y e. ( G " { b } ) ( t ` y ) )
+@set EE ( A LWe ( G " A ) )
+@set CLX A. b e. A A. t e. ( x ^m ( G " { b } ) ) ( b LWm LamL y e. ( G " { b } ) ( t ` y ) ) e. x
+@set CLP A. b e. A A. t e. ( ~P $EE$ ^m ( G " { b } ) ) ( b LWm LamL y e. ( G " { b } ) ( t ` y ) ) e. ~P $EE$
+@set RABW { x e. ~P ~P $EE$ | $CLX$ }
+@set WT ( A LWt G )
+@set HBT ( b e. A /\ t e. ( ~P $EE$ ^m $B0$ ) )
+
+@thm lwtftex
+@desc The function part of a constructor value is a set.
+@hyp lwtftex.1 |- G e. _V
+1 imaex lwtftex.1 :: |- $B0$ e. _V
+2 fvex :: |- ( t ` y ) e. _V
+3 rgenw 2 :: |- A. y e. $B0$ ( t ` y ) e. _V
+4 lamlex :: |- ( ( $B0$ e. _V /\ A. y e. $B0$ ( t ` y ) e. _V ) -> $FT$ e. _V )
+5 mp2an 1 3 4 :: |- $FT$ e. _V
+@end
+
+@thm lwtpwcl
+@desc The set of all sets of entries is closed under the constructor.
+@hyp lwtpwcl.1 |- A e. _V
+@hyp lwtpwcl.2 |- G e. _V
+1 snssi :: |- ( b e. A -> { b } C_ A )
+2 imass2 :: |- ( { b } C_ A -> ( G " { b } ) C_ ( G " A ) )
+3 syl 1 2 :: |- ( b e. A -> $B0$ C_ ( G " A ) )
+4 adantr 3 :: |- ( $HBT$ -> $B0$ C_ ( G " A ) )
+5 sselda 4 :: |- ( ( $HBT$ /\ y e. $B0$ ) -> y e. ( G " A ) )
+6 snssd 5 :: |- ( ( $HBT$ /\ y e. $B0$ ) -> { y } C_ ( G " A ) )
+7 elmapi :: |- ( t e. ( ~P $EE$ ^m $B0$ ) -> t : $B0$ --> ~P $EE$ )
+8 adantl 7 :: |- ( $HBT$ -> t : $B0$ --> ~P $EE$ )
+9 ffvelcdmda 8 :: |- ( ( $HBT$ /\ y e. $B0$ ) -> ( t ` y ) e. ~P $EE$ )
+10 elpwid 9 :: |- ( ( $HBT$ /\ y e. $B0$ ) -> ( t ` y ) C_ $EE$ )
+11 xpss12 :: |- ( ( { y } C_ ( G " A ) /\ ( t ` y ) C_ $EE$ ) -> ( { y } X. ( t ` y ) ) C_ ( ( G " A ) X. $EE$ ) )
+12 syl2anc 6 10 11 :: |- ( ( $HBT$ /\ y e. $B0$ ) -> ( { y } X. ( t ` y ) ) C_ ( ( G " A ) X. $EE$ ) )
+13 ralrimiva 12 :: |- ( $HBT$ -> A. y e. $B0$ ( { y } X. ( t ` y ) ) C_ ( ( G " A ) X. $EE$ ) )
+14 iunss :: |- ( U_ y e. $B0$ ( { y } X. ( t ` y ) ) C_ ( ( G " A ) X. $EE$ ) <-> A. y e. $B0$ ( { y } X. ( t ` y ) ) C_ ( ( G " A ) X. $EE$ ) )
+15 sylibr 13 14 :: |- ( $HBT$ -> U_ y e. $B0$ ( { y } X. ( t ` y ) ) C_ ( ( G " A ) X. $EE$ ) )
+16 df-laml :: |- $FT$ = U_ y e. $B0$ ( { y } X. ( t ` y ) )
+17 eqsstrid 16 15 :: |- ( $HBT$ -> $FT$ C_ ( ( G " A ) X. $EE$ ) )
+18a xpss2 :: |- ( $FT$ C_ ( ( G " A ) X. $EE$ ) -> ( { 1o } X. $FT$ ) C_ ( { 1o } X. ( ( G " A ) X. $EE$ ) ) )
+18 syl 17 18a :: |- ( $HBT$ -> ( { 1o } X. $FT$ ) C_ ( { 1o } X. ( ( G " A ) X. $EE$ ) ) )
+19a imaex lwtpwcl.2 :: |- ( G " A ) e. _V
+19 lwesuc lwtpwcl.1 19a :: |- ( { 1o } X. ( ( G " A ) X. $EE$ ) ) C_ $EE$
+20 sstrdi 18 19 :: |- ( $HBT$ -> ( { 1o } X. $FT$ ) C_ $EE$ )
+21a 0ex :: |- (/) e. _V
+21b snid 21a :: |- (/) e. { (/) }
+21c simpl :: |- ( $HBT$ -> b e. A )
+21e a1i 21b :: |- ( $HBT$ -> (/) e. { (/) } )
+21d opelxpd 21e 21c :: |- ( $HBT$ -> <. (/) , b >. e. ( { (/) } X. A ) )
+22 lwe0 lwtpwcl.1 19a :: |- ( { (/) } X. A ) C_ $EE$
+23 sselid 22 21d :: |- ( $HBT$ -> <. (/) , b >. e. $EE$ )
+24 snssd 23 :: |- ( $HBT$ -> { <. (/) , b >. } C_ $EE$ )
+25 unssd 24 20 :: |- ( $HBT$ -> ( { <. (/) , b >. } u. ( { 1o } X. $FT$ ) ) C_ $EE$ )
+26a vex :: |- b e. _V
+26b lwtftex lwtpwcl.2 :: |- $FT$ e. _V
+26 lwmval 26a 26b :: |- $MKT$ = ( { <. (/) , b >. } u. ( { 1o } X. $FT$ ) )
+27 eqsstrid 26 25 :: |- ( $HBT$ -> $MKT$ C_ $EE$ )
+28a ovex :: |- $MKT$ e. _V
+28 elpw 28a :: |- ( $MKT$ e. ~P $EE$ <-> $MKT$ C_ $EE$ )
+29 sylibr 27 28 :: |- ( $HBT$ -> $MKT$ e. ~P $EE$ )
+30 rgen2 29 :: |- $CLP$
+@end
+
+@thm lwtval
+@desc Value of the W-type of the model.
+@hyp lwtval.1 |- A e. _V
+@hyp lwtval.2 |- G e. _V
+1 !cong :: |- ( a = A -> |^| { x e. ~P ~P ( a LWe ( g " a ) ) | A. b e. a A. t e. ( x ^m ( g " { b } ) ) ( b LWm LamL y e. ( g " { b } ) ( t ` y ) ) e. x } = |^| { x e. ~P ~P ( A LWe ( g " A ) ) | A. b e. A A. t e. ( x ^m ( g " { b } ) ) ( b LWm LamL y e. ( g " { b } ) ( t ` y ) ) e. x } )
+2 !cong :: |- ( g = G -> |^| { x e. ~P ~P ( A LWe ( g " A ) ) | A. b e. A A. t e. ( x ^m ( g " { b } ) ) ( b LWm LamL y e. ( g " { b } ) ( t ` y ) ) e. x } = |^| $RABW$ )
+3 df-lwt :: |- LWt = ( a e. _V , g e. _V |-> |^| { x e. ~P ~P ( a LWe ( g " a ) ) | A. b e. a A. t e. ( x ^m ( g " { b } ) ) ( b LWm LamL y e. ( g " { b } ) ( t ` y ) ) e. x } )
+4a ovex :: |- $EE$ e. _V
+4b pwex 4a :: |- ~P $EE$ e. _V
+4c pwid 4b :: |- ~P $EE$ e. ~P ~P $EE$
+4d lwtpwcl lwtval.1 lwtval.2 :: |- $CLP$
+4e !cong :: |- ( x = ~P $EE$ -> ( $CLX$ <-> $CLP$ ) )
+4f rspcev 4e :: |- ( ( ~P $EE$ e. ~P ~P $EE$ /\ $CLP$ ) -> E. x e. ~P ~P $EE$ $CLX$ )
+4g mp2an 4c 4d 4f :: |- E. x e. ~P ~P $EE$ $CLX$
+4 intexrab :: |- ( E. x e. ~P ~P $EE$ $CLX$ <-> |^| $RABW$ e. _V )
+5 mpbi 4g 4 :: |- |^| $RABW$ e. _V
+6 ovmpog 1 2 3 :: |- ( ( A e. _V /\ G e. _V /\ |^| $RABW$ e. _V ) -> ( A LWt G ) = |^| $RABW$ )
+7 mp3an lwtval.1 lwtval.2 5 6 :: |- ( A LWt G ) = |^| $RABW$
+@end
+
+@thm lwtss
+@desc Elements of the W-type are sets of entries.
+@hyp lwtss.1 |- A e. _V
+@hyp lwtss.2 |- G e. _V
+1 lwtval lwtss.1 lwtss.2 :: |- $WT$ = |^| $RABW$
+2a ovex :: |- $EE$ e. _V
+2b pwex 2a :: |- ~P $EE$ e. _V
+2c pwid 2b :: |- ~P $EE$ e. ~P ~P $EE$
+2d lwtpwcl lwtss.1 lwtss.2 :: |- $CLP$
+2e !cong :: |- ( x = ~P $EE$ -> ( $CLX$ <-> $CLP$ ) )
+2 intminss 2e :: |- ( ( ~P $EE$ e. ~P ~P $EE$ /\ $CLP$ ) -> |^| $RABW$ C_ ~P $EE$ )
+3 mp2an 2c 2d 2 :: |- |^| $RABW$ C_ ~P $EE$
+4 eqsstri 1 3 :: |- $WT$ C_ ~P $EE$
+@end
+
+@set HWT ( b e. A /\ t e. ( $WT$ ^m $B0$ ) )
+
+@thm lwtcl
+@desc The W-type is closed under the constructor.
+@hyp lwtcl.1 |- A e. _V
+@hyp lwtcl.2 |- G e. _V
+1 lwtval lwtcl.1 lwtcl.2 :: |- $WT$ = |^| $RABW$
+2 ovex :: |- $MKT$ e. _V
+3 elintrab 2 :: |- ( $MKT$ e. |^| $RABW$ <-> A. x e. ~P ~P $EE$ ( $CLX$ -> $MKT$ e. x ) )
+4a rabid :: |- ( x e. $RABW$ <-> ( x e. ~P ~P $EE$ /\ $CLX$ ) )
+4b intss1 :: |- ( x e. $RABW$ -> |^| $RABW$ C_ x )
+4c sylbir 4a 4b :: |- ( ( x e. ~P ~P $EE$ /\ $CLX$ ) -> |^| $RABW$ C_ x )
+4d eqsstrid 1 4c :: |- ( ( x e. ~P ~P $EE$ /\ $CLX$ ) -> $WT$ C_ x )
+4e vex :: |- x e. _V
+4f mapss :: |- ( ( x e. _V /\ $WT$ C_ x ) -> ( $WT$ ^m $B0$ ) C_ ( x ^m $B0$ ) )
+4g mpan 4e 4f :: |- ( $WT$ C_ x -> ( $WT$ ^m $B0$ ) C_ ( x ^m $B0$ ) )
+4h syl 4d 4g :: |- ( ( x e. ~P ~P $EE$ /\ $CLX$ ) -> ( $WT$ ^m $B0$ ) C_ ( x ^m $B0$ ) )
+4j rsp2 :: |- ( $CLX$ -> ( ( b e. A /\ t e. ( x ^m $B0$ ) ) -> $MKT$ e. x ) )
+4k simplr :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ $HWT$ ) -> $CLX$ )
+4l simprl :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ $HWT$ ) -> b e. A )
+4m simprr :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ $HWT$ ) -> t e. ( $WT$ ^m $B0$ ) )
+4n sselda 4h :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ t e. ( $WT$ ^m $B0$ ) ) -> t e. ( x ^m $B0$ ) )
+4o adantrl 4n :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ $HWT$ ) -> t e. ( x ^m $B0$ ) )
+4p syl 4k 4j :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ $HWT$ ) -> ( ( b e. A /\ t e. ( x ^m $B0$ ) ) -> $MKT$ e. x ) )
+4q mp2and 4l 4o 4p :: |- ( ( ( x e. ~P ~P $EE$ /\ $CLX$ ) /\ $HWT$ ) -> $MKT$ e. x )
+4r ancoms 4q :: |- ( ( $HWT$ /\ ( x e. ~P ~P $EE$ /\ $CLX$ ) ) -> $MKT$ e. x )
+4s expr 4r :: |- ( ( $HWT$ /\ x e. ~P ~P $EE$ ) -> ( $CLX$ -> $MKT$ e. x ) )
+4 ralrimiva 4s :: |- ( $HWT$ -> A. x e. ~P ~P $EE$ ( $CLX$ -> $MKT$ e. x ) )
+5 sylibr 4 3 :: |- ( $HWT$ -> $MKT$ e. |^| $RABW$ )
+6 eleqtrrdi 5 1 :: |- ( $HWT$ -> $MKT$ e. $WT$ )
+@end
+
+@set CLS A. b e. A A. t e. ( S ^m $B0$ ) $MKT$ e. S
+
+@thm lwtind
+@desc Induction for the W-type: a subset closed under the constructor is the whole type.
+@hyp lwtind.1 |- A e. _V
+@hyp lwtind.2 |- G e. _V
+1 lwtval lwtind.1 lwtind.2 :: |- $WT$ = |^| $RABW$
+2 !cong :: |- ( x = S -> ( $CLX$ <-> $CLS$ ) )
+3 intminss 2 :: |- ( ( S e. ~P ~P $EE$ /\ $CLS$ ) -> |^| $RABW$ C_ S )
+4 lwtss lwtind.1 lwtind.2 :: |- $WT$ C_ ~P $EE$
+5 sstr :: |- ( ( S C_ $WT$ /\ $WT$ C_ ~P $EE$ ) -> S C_ ~P $EE$ )
+6 mpan2 4 5 :: |- ( S C_ $WT$ -> S C_ ~P $EE$ )
+7a ovex :: |- $EE$ e. _V
+7b pwex 7a :: |- ~P $EE$ e. _V
+7 elpw2 7b :: |- ( S e. ~P ~P $EE$ <-> S C_ ~P $EE$ )
+8 sylibr 6 7 :: |- ( S C_ $WT$ -> S e. ~P ~P $EE$ )
+9 sylan 8 3 :: |- ( ( S C_ $WT$ /\ $CLS$ ) -> |^| $RABW$ C_ S )
+10 eqsstrid 1 9 :: |- ( ( S C_ $WT$ /\ $CLS$ ) -> $WT$ C_ S )
+@end
+
+@set MKU ( u LWm LamL y e. ( G " { u } ) ( v ` y ) )
+@set INVW E. u e. A E. v e. ( $WT$ ^m ( G " { u } ) ) w = $MKU$
+@set INVM E. u e. A E. v e. ( $WT$ ^m ( G " { u } ) ) $MKT$ = $MKU$
+@set SINV { w e. $WT$ | $INVW$ }
+@set HST ( b e. A /\ t e. ( $SINV$ ^m $B0$ ) )
+
+@thm lwtinv
+@desc Every element of the W-type is a constructor value.
+@hyp lwtinv.1 |- A e. _V
+@hyp lwtinv.2 |- G e. _V
+1 ssrab2 :: |- $SINV$ C_ $WT$
+2a ovex :: |- $WT$ e. _V
+2b mapss :: |- ( ( $WT$ e. _V /\ $SINV$ C_ $WT$ ) -> ( $SINV$ ^m $B0$ ) C_ ( $WT$ ^m $B0$ ) )
+2 mp2an 2a 1 2b :: |- ( $SINV$ ^m $B0$ ) C_ ( $WT$ ^m $B0$ )
+3 simpr :: |- ( $HST$ -> t e. ( $SINV$ ^m $B0$ ) )
+4 sselid 2 3 :: |- ( $HST$ -> t e. ( $WT$ ^m $B0$ ) )
+5 simpl :: |- ( $HST$ -> b e. A )
+6 lwtcl lwtinv.1 lwtinv.2 :: |- ( $HWT$ -> $MKT$ e. $WT$ )
+7 syl2anc 5 4 6 :: |- ( $HST$ -> $MKT$ e. $WT$ )
+8a eqid :: |- $MKT$ = $MKT$
+8b !cong :: |- ( v = t -> ( $MKT$ = ( b LWm LamL y e. $B0$ ( v ` y ) ) <-> $MKT$ = $MKT$ ) )
+8c rspcev 8b :: |- ( ( t e. ( $WT$ ^m $B0$ ) /\ $MKT$ = $MKT$ ) -> E. v e. ( $WT$ ^m $B0$ ) $MKT$ = ( b LWm LamL y e. $B0$ ( v ` y ) ) )
+8d mpan2 8a 8c :: |- ( t e. ( $WT$ ^m $B0$ ) -> E. v e. ( $WT$ ^m $B0$ ) $MKT$ = ( b LWm LamL y e. $B0$ ( v ` y ) ) )
+8e syl 4 8d :: |- ( $HST$ -> E. v e. ( $WT$ ^m $B0$ ) $MKT$ = ( b LWm LamL y e. $B0$ ( v ` y ) ) )
+8f !cong :: |- ( u = b -> ( E. v e. ( $WT$ ^m ( G " { u } ) ) $MKT$ = $MKU$ <-> E. v e. ( $WT$ ^m $B0$ ) $MKT$ = ( b LWm LamL y e. $B0$ ( v ` y ) ) ) )
+8g rspcev 8f :: |- ( ( b e. A /\ E. v e. ( $WT$ ^m $B0$ ) $MKT$ = ( b LWm LamL y e. $B0$ ( v ` y ) ) ) -> $INVM$ )
+8 syl2anc 5 8e 8g :: |- ( $HST$ -> $INVM$ )
+9a !cong :: |- ( w = $MKT$ -> ( $INVW$ <-> $INVM$ ) )
+9 elrab 9a :: |- ( $MKT$ e. $SINV$ <-> ( $MKT$ e. $WT$ /\ $INVM$ ) )
+10 sylanbrc 7 8 9 :: |- ( $HST$ -> $MKT$ e. $SINV$ )
+11 rgen2 10 :: |- A. b e. A A. t e. ( $SINV$ ^m $B0$ ) $MKT$ e. $SINV$
+12 lwtind lwtinv.1 lwtinv.2 :: |- ( ( $SINV$ C_ $WT$ /\ A. b e. A A. t e. ( $SINV$ ^m $B0$ ) $MKT$ e. $SINV$ ) -> $WT$ C_ $SINV$ )
+13 mp2an 1 11 12 :: |- $WT$ C_ $SINV$
+14 sseli 13 :: |- ( w e. $WT$ -> w e. $SINV$ )
+15 rabid :: |- ( w e. $SINV$ <-> ( w e. $WT$ /\ $INVW$ ) )
+16 simprbi 15 :: |- ( w e. $SINV$ -> $INVW$ )
+17 syl 14 16 :: |- ( w e. $WT$ -> $INVW$ )
+@end
+
+@thm lwtne0
+@desc Elements of the W-type are nonempty.
+@hyp lwtne0.1 |- A e. _V
+@hyp lwtne0.2 |- G e. _V
+1 lwtinv lwtne0.1 lwtne0.2 :: |- ( w e. $WT$ -> $INVW$ )
+2a vex :: |- u e. _V
+2b imaex lwtne0.2 :: |- ( G " { u } ) e. _V
+2c fvex :: |- ( v ` y ) e. _V
+2d rgenw 2c :: |- A. y e. ( G " { u } ) ( v ` y ) e. _V
+2e lamlex :: |- ( ( ( G " { u } ) e. _V /\ A. y e. ( G " { u } ) ( v ` y ) e. _V ) -> LamL y e. ( G " { u } ) ( v ` y ) e. _V )
+2f mp2an 2b 2d 2e :: |- LamL y e. ( G " { u } ) ( v ` y ) e. _V
+2 lwmval 2a 2f :: |- $MKU$ = ( { <. (/) , u >. } u. ( { 1o } X. LamL y e. ( G " { u } ) ( v ` y ) ) )
+3a opex :: |- <. (/) , u >. e. _V
+3b snid 3a :: |- <. (/) , u >. e. { <. (/) , u >. }
+3cx_1 elun1  :: |- ( <. (/) , u >. e. { <. (/) , u >. } -> <. (/) , u >. e. ( { <. (/) , u >. } u. ( { 1o } X. LamL y e. ( G " { u } ) ( v ` y ) ) ) )
+3c ax-mp 3b 3cx_1 :: |- <. (/) , u >. e. ( { <. (/) , u >. } u. ( { 1o } X. LamL y e. ( G " { u } ) ( v ` y ) ) )
+3 eleqtrri 3c 2 :: |- <. (/) , u >. e. $MKU$
+4 eleq2 :: |- ( w = $MKU$ -> ( <. (/) , u >. e. w <-> <. (/) , u >. e. $MKU$ ) )
+5 mpbiri 3 4 :: |- ( w = $MKU$ -> <. (/) , u >. e. w )
+6 ne0d 5 :: |- ( w = $MKU$ -> w =/= (/) )
+7 a1i 6 :: |- ( ( u e. A /\ v e. ( $WT$ ^m ( G " { u } ) ) ) -> ( w = $MKU$ -> w =/= (/) ) )
+8 rexlimivv 7 :: |- ( $INVW$ -> w =/= (/) )
+9 syl 1 8 :: |- ( w e. $WT$ -> w =/= (/) )
+@end
+
+@thm lwtdom
+@desc The domain of the child function of a constructor value is the branching of its label.
+@hyp lwtdom.1 |- A e. _V
+@hyp lwtdom.2 |- G e. _V
+1 df-laml :: |- $FT$ = U_ y e. $B0$ ( { y } X. ( t ` y ) )
+2 dmeqi 1 :: |- dom $FT$ = dom U_ y e. $B0$ ( { y } X. ( t ` y ) )
+3 dmiun :: |- dom U_ y e. $B0$ ( { y } X. ( t ` y ) ) = U_ y e. $B0$ dom ( { y } X. ( t ` y ) )
+4a elmapi :: |- ( t e. ( $WT$ ^m $B0$ ) -> t : $B0$ --> $WT$ )
+4b ffvelcdmda 4a :: |- ( ( t e. ( $WT$ ^m $B0$ ) /\ y e. $B0$ ) -> ( t ` y ) e. $WT$ )
+4c lwtne0 lwtdom.1 lwtdom.2 :: |- ( w e. $WT$ -> w =/= (/) )
+4g neeq1 :: |- ( w = ( t ` y ) -> ( w =/= (/) <-> ( t ` y ) =/= (/) ) )
+4d vtoclga 4g 4c :: |- ( ( t ` y ) e. $WT$ -> ( t ` y ) =/= (/) )
+4e syl 4b 4d :: |- ( ( t e. ( $WT$ ^m $B0$ ) /\ y e. $B0$ ) -> ( t ` y ) =/= (/) )
+4f dmxp :: |- ( ( t ` y ) =/= (/) -> dom ( { y } X. ( t ` y ) ) = { y } )
+4 syl 4e 4f :: |- ( ( t e. ( $WT$ ^m $B0$ ) /\ y e. $B0$ ) -> dom ( { y } X. ( t ` y ) ) = { y } )
+5 iuneq2dv 4 :: |- ( t e. ( $WT$ ^m $B0$ ) -> U_ y e. $B0$ dom ( { y } X. ( t ` y ) ) = U_ y e. $B0$ { y } )
+6 iunid :: |- U_ y e. $B0$ { y } = $B0$
+7 eqtrdi 5 6 :: |- ( t e. ( $WT$ ^m $B0$ ) -> U_ y e. $B0$ dom ( { y } X. ( t ` y ) ) = $B0$ )
+8 eqtrid 3 7 :: |- ( t e. ( $WT$ ^m $B0$ ) -> dom U_ y e. $B0$ ( { y } X. ( t ` y ) ) = $B0$ )
+9 eqtrid 2 8 :: |- ( t e. ( $WT$ ^m $B0$ ) -> dom $FT$ = $B0$ )
+@end
+
+@thm lwtu
+@desc The W-type lies in a universe containing _om , the labels and every branching set.
+@hyp lwtu.1 |- A e. _V
+@hyp lwtu.2 |- G e. _V
+@set UH ( U e. Univ /\ _om e. U /\ ( A e. U /\ A. b e. A ( G " { b } ) e. U ) )
+1 iunid :: |- U_ b e. A { b } = A
+2 imaeq2i 1 :: |- ( G " U_ b e. A { b } ) = ( G " A )
+3 imaiun :: |- ( G " U_ b e. A { b } ) = U_ b e. A ( G " { b } )
+4 eqtr3i 2 3 :: |- ( G " A ) = U_ b e. A ( G " { b } )
+5a simp1 :: |- ( $UH$ -> U e. Univ )
+5b simp3l :: |- ( $UH$ -> A e. U )
+5c simp3r :: |- ( $UH$ -> A. b e. A ( G " { b } ) e. U )
+5d gruiun :: |- ( ( U e. Univ /\ A e. U /\ A. b e. A ( G " { b } ) e. U ) -> U_ b e. A ( G " { b } ) e. U )
+5e syl3anc 5a 5b 5c 5d :: |- ( $UH$ -> U_ b e. A ( G " { b } ) e. U )
+5 eqeltrid 4 5e :: |- ( $UH$ -> ( G " A ) e. U )
+6a imaex lwtu.2 :: |- ( G " A ) e. _V
+6b lweu lwtu.1 6a :: |- ( ( U e. Univ /\ _om e. U /\ ( A e. U /\ ( G " A ) e. U ) ) -> $EE$ e. U )
+6c simp2 :: |- ( $UH$ -> _om e. U )
+6d jca 5b 5 :: |- ( $UH$ -> ( A e. U /\ ( G " A ) e. U ) )
+6 syl3anc 5a 6c 6d 6b :: |- ( $UH$ -> $EE$ e. U )
+7a grupw :: |- ( ( U e. Univ /\ $EE$ e. U ) -> ~P $EE$ e. U )
+7 syl2anc 5a 6 7a :: |- ( $UH$ -> ~P $EE$ e. U )
+8a lwtss lwtu.1 lwtu.2 :: |- $WT$ C_ ~P $EE$
+8b gruss :: |- ( ( U e. Univ /\ ~P $EE$ e. U /\ $WT$ C_ ~P $EE$ ) -> $WT$ e. U )
+8c a1i 8a :: |- ( $UH$ -> $WT$ C_ ~P $EE$ )
+8 syl3anc 5a 7 8c 8b :: |- ( $UH$ -> $WT$ e. U )
+@end
+
+@set RCW { <. c , e >. | ( e e. $WT$ /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) }
+@set RCS { <. c , e >. | ( e e. S /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) }
+@set GFF ( z e. _V , h e. _V |-> ( ( ( F " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) )
+@set GFV ( z e. _V , h e. _V |-> ( ( ( ( 1st ` v ) " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) )
+@set GF1 ( z e. _V , h e. _V |-> ( ( ( ( 1st ` <. F , X >. ) " { U. ( z " { (/) } ) } ) " { ( z " { 1o } ) } ) " { LamL j e. dom ( z " { 1o } ) ( h ` ( ( z " { 1o } ) " { j } ) ) } ) )
+
+@thm lwrval
+@desc Value of the W-type recursor.
+@hyp lwrval.1 |- S e. _V
+@hyp lwrval.2 |- F e. _V
+@hyp lwrval.3 |- X e. _V
+1 !cong :: |- ( s = S -> ( frecs ( { <. c , e >. | ( e e. s /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) } , s , $GFV$ ) ` ( 2nd ` v ) ) = ( frecs ( $RCS$ , S , $GFV$ ) ` ( 2nd ` v ) ) )
+2 !cong :: |- ( v = <. F , X >. -> ( frecs ( $RCS$ , S , $GFV$ ) ` ( 2nd ` v ) ) = ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) ) )
+3 df-lwr :: |- LWr = ( s e. _V , v e. _V |-> ( frecs ( { <. c , e >. | ( e e. s /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) } , s , $GFV$ ) ` ( 2nd ` v ) ) )
+4 fvex :: |- ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) ) e. _V
+5 opex :: |- <. F , X >. e. _V
+6 ovmpog 1 2 3 :: |- ( ( S e. _V /\ <. F , X >. e. _V /\ ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) ) e. _V ) -> ( S LWr <. F , X >. ) = ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) ) )
+7 mp3an lwrval.1 5 4 6 :: |- ( S LWr <. F , X >. ) = ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) )
+8 op1st lwrval.2 lwrval.3 :: |- ( 1st ` <. F , X >. ) = F
+9 !cong :: |- ( ( 1st ` <. F , X >. ) = F -> ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) ) = ( frecs ( $RCS$ , S , $GFF$ ) ` ( 2nd ` <. F , X >. ) ) )
+10 ax-mp 8 9 :: |- ( frecs ( $RCS$ , S , $GF1$ ) ` ( 2nd ` <. F , X >. ) ) = ( frecs ( $RCS$ , S , $GFF$ ) ` ( 2nd ` <. F , X >. ) )
+11 op2nd lwrval.2 lwrval.3 :: |- ( 2nd ` <. F , X >. ) = X
+12 fveq2i 11 :: |- ( frecs ( $RCS$ , S , $GFF$ ) ` ( 2nd ` <. F , X >. ) ) = ( frecs ( $RCS$ , S , $GFF$ ) ` X )
+13 3eqtri 7 10 12 :: |- ( S LWr <. F , X >. ) = ( frecs ( $RCS$ , S , $GFF$ ) ` X )
+@end
+
+@thm lwtse
+@desc The immediate-subtree relation is set-like on the W-type.
+1 ovex :: |- $WT$ e. _V
+2 exse :: |- ( $WT$ e. _V -> $RCW$ Se $WT$ )
+3 ax-mp 1 2 :: |- $RCW$ Se $WT$
+@end
+
+@thm lwtchild
+@desc The immediate subtrees of a constructor value are the values of its child function.
+@hyp lwtchild.1 |- A e. _V
+@hyp lwtchild.2 |- G e. _V
+@hyp lwtchild.3 |- Z e. _V
+1a ovex :: |- $MKT$ e. _V
+1b eleq1 :: |- ( e = $MKT$ -> ( e e. $WT$ <-> $MKT$ e. $WT$ ) )
+1c !cong :: |- ( c = Z -> ( ( e e. $WT$ /\ E. k e. dom ( e " { 1o } ) c = ( ( e " { 1o } ) " { k } ) ) <-> ( e e. $WT$ /\ E. k e. dom ( e " { 1o } ) Z = ( ( e " { 1o } ) " { k } ) ) ) )
+1d !cong :: |- ( e = $MKT$ -> ( ( e e. $WT$ /\ E. k e. dom ( e " { 1o } ) Z = ( ( e " { 1o } ) " { k } ) ) <-> ( $MKT$ e. $WT$ /\ E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) ) ) )
+1e eqid :: |- $RCW$ = $RCW$
+1 brab lwtchild.3 1a 1c 1d 1e :: |- ( Z $RCW$ $MKT$ <-> ( $MKT$ e. $WT$ /\ E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) ) )
+2 lwtcl lwtchild.1 lwtchild.2 :: |- ( $HWT$ -> $MKT$ e. $WT$ )
+3a vex :: |- b e. _V
+3b lwtftex lwtchild.2 :: |- $FT$ e. _V
+3 lwmfun 3a 3b :: |- ( $MKT$ " { 1o } ) = $FT$
+4 !cong :: |- ( ( $MKT$ " { 1o } ) = $FT$ -> ( E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) <-> E. k e. dom $FT$ Z = ( $FT$ " { k } ) ) )
+5 ax-mp 3 4 :: |- ( E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) <-> E. k e. dom $FT$ Z = ( $FT$ " { k } ) )
+6a lwtdom lwtchild.1 lwtchild.2 :: |- ( t e. ( $WT$ ^m $B0$ ) -> dom $FT$ = $B0$ )
+6b adantl 6a :: |- ( $HWT$ -> dom $FT$ = $B0$ )
+6 rexeqdv 6b :: |- ( $HWT$ -> ( E. k e. dom $FT$ Z = ( $FT$ " { k } ) <-> E. k e. $B0$ Z = ( $FT$ " { k } ) ) )
+7a fveq2 :: |- ( y = k -> ( t ` y ) = ( t ` k ) )
+7b lamlbeta 7a :: |- ( k e. $B0$ -> ( $FT$ " { k } ) = ( t ` k ) )
+7c eqeq2d 7b :: |- ( k e. $B0$ -> ( Z = ( $FT$ " { k } ) <-> Z = ( t ` k ) ) )
+7d adantl 7c :: |- ( ( $HWT$ /\ k e. $B0$ ) -> ( Z = ( $FT$ " { k } ) <-> Z = ( t ` k ) ) )
+7 rexbidva 7d :: |- ( $HWT$ -> ( E. k e. $B0$ Z = ( $FT$ " { k } ) <-> E. k e. $B0$ Z = ( t ` k ) ) )
+8 bitrid 5 6 :: |- ( $HWT$ -> ( E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) <-> E. k e. $B0$ Z = ( $FT$ " { k } ) ) )
+9 bitrd 8 7 :: |- ( $HWT$ -> ( E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) <-> E. k e. $B0$ Z = ( t ` k ) ) )
+10 biantrurd 2 :: |- ( $HWT$ -> ( E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) <-> ( $MKT$ e. $WT$ /\ E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) ) ) )
+11 bitr3d 10 9 :: |- ( $HWT$ -> ( ( $MKT$ e. $WT$ /\ E. k e. dom ( $MKT$ " { 1o } ) Z = ( ( $MKT$ " { 1o } ) " { k } ) ) <-> E. k e. $B0$ Z = ( t ` k ) ) )
+12 bitrid 1 11 :: |- ( $HWT$ -> ( Z $RCW$ $MKT$ <-> E. k e. $B0$ Z = ( t ` k ) ) )
+@end
+
+@set SDX ( $WT$ \ x )
+@set H0 ( x C_ $WT$ /\ A. q e. x E. r e. x r $RCW$ q )
+@set HB ( b e. A /\ t e. ( $SDX$ ^m $B0$ ) )
+
+@thm lwtfrlem
+@desc A subset of the W-type in which every element has an immediate subtree in the subset is empty.
+@hyp lwtfrlem.1 |- A e. _V
+@hyp lwtfrlem.2 |- G e. _V
+1 difss :: |- $SDX$ C_ $WT$
+2a ovex :: |- $WT$ e. _V
+2b mapss :: |- ( ( $WT$ e. _V /\ $SDX$ C_ $WT$ ) -> ( $SDX$ ^m $B0$ ) C_ ( $WT$ ^m $B0$ ) )
+2 mp2an 2a 1 2b :: |- ( $SDX$ ^m $B0$ ) C_ ( $WT$ ^m $B0$ )
+3a simpr :: |- ( $HB$ -> t e. ( $SDX$ ^m $B0$ ) )
+3 sselid 2 3a :: |- ( $HB$ -> t e. ( $WT$ ^m $B0$ ) )
+4a simpl :: |- ( $HB$ -> b e. A )
+4 jca 4a 3 :: |- ( $HB$ -> $HWT$ )
+5a lwtcl lwtfrlem.1 lwtfrlem.2 :: |- ( $HWT$ -> $MKT$ e. $WT$ )
+5 syl 4 5a :: |- ( $HB$ -> $MKT$ e. $WT$ )
+6a !cong :: |- ( q = $MKT$ -> ( E. r e. x r $RCW$ q <-> E. r e. x r $RCW$ $MKT$ ) )
+6b rspcv 6a :: |- ( $MKT$ e. x -> ( A. q e. x E. r e. x r $RCW$ q -> E. r e. x r $RCW$ $MKT$ ) )
+6c simpr :: |- ( $H0$ -> A. q e. x E. r e. x r $RCW$ q )
+6 syl5com 6c 6b :: |- ( $H0$ -> ( $MKT$ e. x -> E. r e. x r $RCW$ $MKT$ ) )
+7a vex :: |- r e. _V
+7b lwtchild lwtfrlem.1 lwtfrlem.2 7a :: |- ( $HWT$ -> ( r $RCW$ $MKT$ <-> E. k e. $B0$ r = ( t ` k ) ) )
+7 syl 4 7b :: |- ( $HB$ -> ( r $RCW$ $MKT$ <-> E. k e. $B0$ r = ( t ` k ) ) )
+8a elmapi :: |- ( t e. ( $SDX$ ^m $B0$ ) -> t : $B0$ --> $SDX$ )
+8b ffvelcdmda 8a :: |- ( ( t e. ( $SDX$ ^m $B0$ ) /\ k e. $B0$ ) -> ( t ` k ) e. $SDX$ )
+8c eldifn :: |- ( ( t ` k ) e. $SDX$ -> -. ( t ` k ) e. x )
+8d syl 8b 8c :: |- ( ( t e. ( $SDX$ ^m $B0$ ) /\ k e. $B0$ ) -> -. ( t ` k ) e. x )
+8e eleq1 :: |- ( r = ( t ` k ) -> ( r e. x <-> ( t ` k ) e. x ) )
+8f notbid 8e :: |- ( r = ( t ` k ) -> ( -. r e. x <-> -. ( t ` k ) e. x ) )
+8g syl5ibrcom 8d 8f :: |- ( ( t e. ( $SDX$ ^m $B0$ ) /\ k e. $B0$ ) -> ( r = ( t ` k ) -> -. r e. x ) )
+8h rexlimdva 8g :: |- ( t e. ( $SDX$ ^m $B0$ ) -> ( E. k e. $B0$ r = ( t ` k ) -> -. r e. x ) )
+8i syl 3a 8h :: |- ( $HB$ -> ( E. k e. $B0$ r = ( t ` k ) -> -. r e. x ) )
+8 sylbid 7 8i :: |- ( $HB$ -> ( r $RCW$ $MKT$ -> -. r e. x ) )
+9a con2d 8 :: |- ( $HB$ -> ( r e. x -> -. r $RCW$ $MKT$ ) )
+9b ralrimiv 9a :: |- ( $HB$ -> A. r e. x -. r $RCW$ $MKT$ )
+9c ralnex :: |- ( A. r e. x -. r $RCW$ $MKT$ <-> -. E. r e. x r $RCW$ $MKT$ )
+9 sylib 9b 9c :: |- ( $HB$ -> -. E. r e. x r $RCW$ $MKT$ )
+10a con3d 6 :: |- ( $H0$ -> ( -. E. r e. x r $RCW$ $MKT$ -> -. $MKT$ e. x ) )
+10 syl5com 9 10a :: |- ( $HB$ -> ( $H0$ -> -. $MKT$ e. x ) )
+11a eldif :: |- ( $MKT$ e. $SDX$ <-> ( $MKT$ e. $WT$ /\ -. $MKT$ e. x ) )
+11b adantr 5 :: |- ( ( $HB$ /\ $H0$ ) -> $MKT$ e. $WT$ )
+11c imp 10 :: |- ( ( $HB$ /\ $H0$ ) -> -. $MKT$ e. x )
+11 sylanbrc 11b 11c 11a :: |- ( ( $HB$ /\ $H0$ ) -> $MKT$ e. $SDX$ )
+12a ancoms 11 :: |- ( ( $H0$ /\ $HB$ ) -> $MKT$ e. $SDX$ )
+12 ralrimivva 12a :: |- ( $H0$ -> A. b e. A A. t e. ( $SDX$ ^m $B0$ ) $MKT$ e. $SDX$ )
+13a lwtind lwtfrlem.1 lwtfrlem.2 :: |- ( ( $SDX$ C_ $WT$ /\ A. b e. A A. t e. ( $SDX$ ^m $B0$ ) $MKT$ e. $SDX$ ) -> $WT$ C_ $SDX$ )
+13 mpan 1 13a :: |- ( A. b e. A A. t e. ( $SDX$ ^m $B0$ ) $MKT$ e. $SDX$ -> $WT$ C_ $SDX$ )
+14 syl 12 13 :: |- ( $H0$ -> $WT$ C_ $SDX$ )
+15a simpl :: |- ( $H0$ -> x C_ $WT$ )
+15 sstrd 15a 14 :: |- ( $H0$ -> x C_ $SDX$ )
+16 ssdifeq0 :: |- ( x C_ $SDX$ <-> x = (/) )
+17 sylib 15 16 :: |- ( $H0$ -> x = (/) )
+@end
+
+@thm lwtfr
+@desc The immediate-subtree relation is well-founded on the W-type.
+@hyp lwtfr.1 |- A e. _V
+@hyp lwtfr.2 |- G e. _V
+1 lwtfrlem lwtfr.1 lwtfr.2 :: |- ( $H0$ -> x = (/) )
+2 ex 1 :: |- ( x C_ $WT$ -> ( A. q e. x E. r e. x r $RCW$ q -> x = (/) ) )
+3 necon3ad 2 :: |- ( x C_ $WT$ -> ( x =/= (/) -> -. A. q e. x E. r e. x r $RCW$ q ) )
+4 imp 3 :: |- ( ( x C_ $WT$ /\ x =/= (/) ) -> -. A. q e. x E. r e. x r $RCW$ q )
+5 rexnal :: |- ( E. q e. x -. E. r e. x r $RCW$ q <-> -. A. q e. x E. r e. x r $RCW$ q )
+6 ralnex :: |- ( A. r e. x -. r $RCW$ q <-> -. E. r e. x r $RCW$ q )
+7 rexbii 6 :: |- ( E. q e. x A. r e. x -. r $RCW$ q <-> E. q e. x -. E. r e. x r $RCW$ q )
+8 bitri 7 5 :: |- ( E. q e. x A. r e. x -. r $RCW$ q <-> -. A. q e. x E. r e. x r $RCW$ q )
+9 sylibr 4 8 :: |- ( ( x C_ $WT$ /\ x =/= (/) ) -> E. q e. x A. r e. x -. r $RCW$ q )
+10 ax-gen 9 :: |- A. x ( ( x C_ $WT$ /\ x =/= (/) ) -> E. q e. x A. r e. x -. r $RCW$ q )
+11 df-fr :: |- ( $RCW$ Fr $WT$ <-> A. x ( ( x C_ $WT$ /\ x =/= (/) ) -> E. q e. x A. r e. x -. r $RCW$ q ) )
+12 mpbir 10 11 :: |- $RCW$ Fr $WT$
+@end
+
+@thm lamlcbv
+@desc Change of bound variable for a model lambda.
+@hyp lamlcbv.1 |- ( x = y -> B = C )
+1 sneq :: |- ( x = y -> { x } = { y } )
+2 xpeq12d 1 lamlcbv.1 :: |- ( x = y -> ( { x } X. B ) = ( { y } X. C ) )
+3 cbviunv 2 :: |- U_ x e. A ( { x } X. B ) = U_ y e. A ( { y } X. C )
+4 df-laml :: |- LamL x e. A B = U_ x e. A ( { x } X. B )
+5 df-laml :: |- LamL y e. A C = U_ y e. A ( { y } X. C )
+6 3eqtr4i 3 4 5 :: |- LamL x e. A B = LamL y e. A C
+@end
+

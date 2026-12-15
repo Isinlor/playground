@@ -1,0 +1,169 @@
+
+$( Consistency: in an environment with a model, no closed term has the type
+   ` forall p : Prop , p ` (encoded as ` forallE ( sort zero ) ( bvar 0 ) ` ). $)
+
+@thm kfalse0
+@desc The interpretation of ` forall p : Prop , p ` is empty.
+1 2on :: |- 2o e. On
+2 elexi 1 :: |- 2o e. _V
+3 inex1 2 :: |- ( 2o i^i LW ) e. _V
+4 pilne0 :: |- ( ( 2o i^i LW ) e. _V -> ( PiL y e. ( 2o i^i LW ) y =/= (/) <-> A. y e. ( 2o i^i LW ) y =/= (/) ) )
+5 ax-mp 3 4 :: |- ( PiL y e. ( 2o i^i LW ) y =/= (/) <-> A. y e. ( 2o i^i LW ) y =/= (/) )
+6a eloni :: |- ( 2o e. On -> Ord 2o )
+6b ax-mp 1 6a :: |- Ord 2o
+6c ord0eln0 :: |- ( Ord 2o -> ( (/) e. 2o <-> 2o =/= (/) ) )
+6d ax-mp 6b 6c :: |- ( (/) e. 2o <-> 2o =/= (/) )
+6e 2on0 :: |- 2o =/= (/)
+6 mpbir 6e 6d :: |- (/) e. 2o
+7 lw0 :: |- (/) e. LW
+8 elini 6 7 :: |- (/) e. ( 2o i^i LW )
+9a eqid :: |- (/) = (/)
+9b nne :: |- ( -. (/) =/= (/) <-> (/) = (/) )
+9 mpbir 9a 9b :: |- -. (/) =/= (/)
+10a !cong :: |- ( y = (/) -> ( y =/= (/) <-> (/) =/= (/) ) )
+10b rspcv 10a :: |- ( (/) e. ( 2o i^i LW ) -> ( A. y e. ( 2o i^i LW ) y =/= (/) -> (/) =/= (/) ) )
+10c ax-mp 8 10b :: |- ( A. y e. ( 2o i^i LW ) y =/= (/) -> (/) =/= (/) )
+10 mto 9 10c :: |- -. A. y e. ( 2o i^i LW ) y =/= (/)
+11 mtbir 10 5 :: |- -. PiL y e. ( 2o i^i LW ) y =/= (/)
+12a nne :: |- ( -. PiL y e. ( 2o i^i LW ) y =/= (/) <-> PiL y e. ( 2o i^i LW ) y = (/) )
+12 mpbi 11 12a :: |- PiL y e. ( 2o i^i LW ) y = (/)
+@end
+
+@thm kzcl
+@desc The constant zero functions are assignments.
+1 peano1 :: |- (/) e. _om
+2 fconst6g :: |- ( (/) e. _om -> ( _om X. { (/) } ) : _om --> _om )
+3 ax-mp 1 2 :: |- ( _om X. { (/) } ) : _om --> _om
+4 omex :: |- _om e. _V
+5 elmap 4 4 :: |- ( ( _om X. { (/) } ) e. ( _om ^m _om ) <-> ( _om X. { (/) } ) : _om --> _om )
+6 mpbir 3 5 :: |- ( _om X. { (/) } ) e. ( _om ^m _om )
+7 lw0 :: |- (/) e. LW
+8 fconst6g :: |- ( (/) e. LW -> ( _om X. { (/) } ) : _om --> LW )
+9 ax-mp 7 8 :: |- ( _om X. { (/) } ) : _om --> LW
+10 lwex :: |- LW e. _V
+11 elmap 10 4 :: |- ( ( _om X. { (/) } ) e. ( LW ^m _om ) <-> ( _om X. { (/) } ) : _om --> LW )
+12 mpbir 9 11 :: |- ( _om X. { (/) } ) e. ( LW ^m _om )
+13 pm3.2i 6 12 :: |- ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) )
+@end
+
+@thm kcons
+@desc In every environment with a model, no term has type ` forall p : Prop , p ` in the empty context.
+1 ksound :: |- ( T KMod E -> ( KDer ` E ) C_ { j e. LW | ( ( ( 1st ` j ) = (/) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( f ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) ) ) /\ ( ( 1st ` j ) = 1o -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) = ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) ) ) ) ) } )
+2 sseld 1 :: |- ( T KMod E -> ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` E ) -> <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. { j e. LW | ( ( ( 1st ` j ) = (/) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( f ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) ) ) /\ ( ( 1st ` j ) = 1o -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) = ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) ) ) ) ) } ) )
+3a opex :: |- <. (/) , (/) >. e. _V
+3b vex :: |- x e. _V
+3c opex :: |- <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. e. _V
+3 ksdq 3a 3b 3b 3c :: |- ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. { j e. LW | ( ( ( 1st ` j ) = (/) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( f ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) ) ) /\ ( ( 1st ` j ) = 1o -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) = ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) ) ) ) ) } <-> ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. LW /\ A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` <. (/) , (/) >. ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. s , <. f , T >. >. ) = ( ( KI ` x ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. s , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. s , <. f , T >. >. ) ) ) ) )
+4 simprbi 3 :: |- ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. { j e. LW | ( ( ( 1st ` j ) = (/) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( f ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) ) ) /\ ( ( 1st ` j ) = 1o -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` ( 1st ` ( 2nd ` j ) ) ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) = ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` ( 1st ` ( 2nd ` ( 2nd ` j ) ) ) ) ` <. s , <. f , T >. >. ) e. ( ( KI ` ( 2nd ` ( 2nd ` ( 2nd ` ( 2nd ` j ) ) ) ) ) ` <. s , <. f , T >. >. ) ) ) ) ) } -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` <. (/) , (/) >. ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. s , <. f , T >. >. ) = ( ( KI ` x ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. s , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. s , <. f , T >. >. ) ) ) )
+5 syl6 2 4 :: |- ( T KMod E -> ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` E ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` <. (/) , (/) >. ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. s , <. f , T >. >. ) = ( ( KI ` x ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. s , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. s , <. f , T >. >. ) ) ) ) )
+6a !cong :: |- ( s = ( _om X. { (/) } ) -> ( ( ( ( KSat ` <. (/) , (/) >. ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. s , <. f , T >. >. ) = ( ( KI ` x ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. s , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. s , <. f , T >. >. ) ) ) <-> ( ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) ) ) ) )
+6b !cong :: |- ( f = ( _om X. { (/) } ) -> ( ( ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. f , T >. >. ) ) ) <-> ( ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) ) ) )
+6c rspc2v 6a 6b :: |- ( ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) ) -> ( A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` <. (/) , (/) >. ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. s , <. f , T >. >. ) = ( ( KI ` x ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. s , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. s , <. f , T >. >. ) ) ) -> ( ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) ) ) )
+6d kzcl :: |- ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) )
+6 ax-mp 6d 6c :: |- ( A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KSat ` <. (/) , (/) >. ) ` <. s , <. f , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. s , <. f , T >. >. ) = ( ( KI ` x ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` x ) ` <. s , <. f , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. s , <. f , T >. >. ) ) ) -> ( ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) ) )
+7a kzcl :: |- ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) )
+7b simpli 7a :: |- ( _om X. { (/) } ) e. ( _om ^m _om )
+7c simpri 7a :: |- ( _om X. { (/) } ) e. ( LW ^m _om )
+7d kmodd3 :: |- ( T KMod E -> T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) )
+7e a1i 7b :: |- ( T KMod E -> ( _om X. { (/) } ) e. ( _om ^m _om ) )
+7f a1i 7c :: |- ( T KMod E -> ( _om X. { (/) } ) e. ( LW ^m _om ) )
+7 3jca 7e 7f 7d :: |- ( T KMod E -> ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) /\ T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) ) )
+8 ksat0t :: |- ( ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) /\ T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) ) -> ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 1o )
+9 syl 7 8 :: |- ( T KMod E -> ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 1o )
+10 syl6 5 6 :: |- ( T KMod E -> ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` E ) -> ( ( ( KSat ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 1o -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) ) ) )
+11 mpid 9 10 :: |- ( T KMod E -> ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` E ) -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) ) )
+12a simpr :: |- ( ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) /\ ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) -> ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) )
+12 syl6 11 12a :: |- ( T KMod E -> ( <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` E ) -> ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) ) )
+13a opex :: |- <. 1o , <. (/) , (/) >. >. e. _V
+13b opex :: |- <. (/) , (/) >. e. _V
+13c kift 13a 13b :: |- ( ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) /\ T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) ) -> ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = PiL y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ( ( KI ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( ( _om X. { (/) } ) KCons y ) , T >. >. ) )
+13 syl 7 13c :: |- ( T KMod E -> ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = PiL y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ( ( KI ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( ( _om X. { (/) } ) KCons y ) , T >. >. ) )
+14a kist 13b :: |- ( ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( _om X. { (/) } ) e. ( LW ^m _om ) /\ T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) ) -> ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( LSort ` ( ( KEv ` <. (/) , (/) >. ) ` ( _om X. { (/) } ) ) ) )
+14b syl 7 14a :: |- ( T KMod E -> ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = ( LSort ` ( ( KEv ` <. (/) , (/) >. ) ` ( _om X. { (/) } ) ) ) )
+14c kev0v :: |- ( ( _om X. { (/) } ) e. ( _om ^m _om ) -> ( ( KEv ` <. (/) , (/) >. ) ` ( _om X. { (/) } ) ) = (/) )
+14d ax-mp 7b 14c :: |- ( ( KEv ` <. (/) , (/) >. ) ` ( _om X. { (/) } ) ) = (/)
+14e fveq2i 14d :: |- ( LSort ` ( ( KEv ` <. (/) , (/) >. ) ` ( _om X. { (/) } ) ) ) = ( LSort ` (/) )
+14f lsort0 :: |- ( LSort ` (/) ) = 2o
+14g eqtri 14e 14f :: |- ( LSort ` ( ( KEv ` <. (/) , (/) >. ) ` ( _om X. { (/) } ) ) ) = 2o
+14 eqtrdi 14b 14g :: |- ( T KMod E -> ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = 2o )
+15 ineq1d 14 :: |- ( T KMod E -> ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) = ( 2o i^i LW ) )
+16a simpr :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) )
+16b elin2d 16a :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> y e. LW )
+16c kconscl :: |- ( ( ( _om X. { (/) } ) e. ( LW ^m _om ) /\ y e. LW ) -> ( ( _om X. { (/) } ) KCons y ) e. ( LW ^m _om ) )
+16d a1i 7c :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> ( _om X. { (/) } ) e. ( LW ^m _om ) )
+16e syl2anc 16d 16b 16c :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> ( ( _om X. { (/) } ) KCons y ) e. ( LW ^m _om ) )
+16f a1i 7b :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> ( _om X. { (/) } ) e. ( _om ^m _om ) )
+16g adantr 7d :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) )
+16h 0ex :: |- (/) e. _V
+16i kibt 16h :: |- ( ( ( _om X. { (/) } ) e. ( _om ^m _om ) /\ ( ( _om X. { (/) } ) KCons y ) e. ( LW ^m _om ) /\ T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) ) -> ( ( KI ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( ( _om X. { (/) } ) KCons y ) , T >. >. ) = ( ( ( _om X. { (/) } ) KCons y ) ` (/) ) )
+16j syl3anc 16f 16e 16g 16i :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> ( ( KI ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( ( _om X. { (/) } ) KCons y ) , T >. >. ) = ( ( ( _om X. { (/) } ) KCons y ) ` (/) ) )
+16k kconsv0 :: |- ( ( ( _om X. { (/) } ) e. ( LW ^m _om ) /\ y e. LW ) -> ( ( ( _om X. { (/) } ) KCons y ) ` (/) ) = y )
+16l syl2anc 16d 16b 16k :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> ( ( ( _om X. { (/) } ) KCons y ) ` (/) ) = y )
+16 eqtrd 16j 16l :: |- ( ( T KMod E /\ y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ) -> ( ( KI ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( ( _om X. { (/) } ) KCons y ) , T >. >. ) = y )
+17 pileq2dva 16 :: |- ( T KMod E -> PiL y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) ( ( KI ` <. (/) , (/) >. ) ` <. ( _om X. { (/) } ) , <. ( ( _om X. { (/) } ) KCons y ) , T >. >. ) = PiL y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) y )
+18a eqidd :: |- ( T KMod E -> y = y )
+18 pileq12d 15 18a :: |- ( T KMod E -> PiL y e. ( ( ( KI ` <. 1o , <. (/) , (/) >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) i^i LW ) y = PiL y e. ( 2o i^i LW ) y )
+19 kfalse0 :: |- PiL y e. ( 2o i^i LW ) y = (/)
+20 3eqtrd 13 17 18 :: |- ( T KMod E -> ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = PiL y e. ( 2o i^i LW ) y )
+21 eqtrdi 20 19 :: |- ( T KMod E -> ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) = (/) )
+22 eleq2d 21 :: |- ( T KMod E -> ( ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) <-> ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. (/) ) )
+23 noel :: |- -. ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. (/)
+24 mtbiri 23 22 :: |- ( T KMod E -> -. ( ( KI ` x ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) e. ( ( KI ` <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. ) ` <. ( _om X. { (/) } ) , <. ( _om X. { (/) } ) , T >. >. ) )
+25 mtod 24 12 :: |- ( T KMod E -> -. <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` E ) )
+@end
+
+@thm kmod0
+@desc Every assignment of values to names is a model of the empty environment.
+1 elex :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> T e. _V )
+2 opex :: |- <. (/) , (/) >. e. _V
+3a !cong :: |- ( t = T -> ( ( t e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( t ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , t >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , t >. >. ) = ( ( KI ` d ) ` <. s , <. f , t >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , t >. >. ) e. ( ( KI ` y ) ` <. s , <. f , t >. >. ) ) ) ) <-> ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) ) )
+3b !cong :: |- ( e = <. (/) , (/) >. -> ( ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) <-> ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) ) )
+3c df-kmod :: |- KMod = { <. t , e >. | ( t e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( t ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , t >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , t >. >. ) = ( ( KI ` d ) ` <. s , <. f , t >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , t >. >. ) e. ( ( KI ` y ) ` <. s , <. f , t >. >. ) ) ) ) }
+3 brabg 3a 3b 3c :: |- ( ( T e. _V /\ <. (/) , (/) >. e. _V ) -> ( T KMod <. (/) , (/) >. <-> ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) ) )
+4 mpan2 2 3 :: |- ( T e. _V -> ( T KMod <. (/) , (/) >. <-> ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) ) )
+5 syl 1 4 :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> ( T KMod <. (/) , (/) >. <-> ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) ) )
+6a 0ex :: |- (/) e. _V
+6b op1st 6a 6a :: |- ( 1st ` <. (/) , (/) >. ) = (/)
+6c eleq2i 6b :: |- ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) <-> <. n , <. j , y >. >. e. (/) )
+6d noel :: |- -. <. n , <. j , y >. >. e. (/)
+6e mtbir 6d 6c :: |- -. <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. )
+6f pm2.21i 6e :: |- ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) )
+6g rgenw 6f :: |- A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) )
+6h rgenw 6g :: |- A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) )
+6 rgenw 6h :: |- A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) )
+7b op2nd 6a 6a :: |- ( 2nd ` <. (/) , (/) >. ) = (/)
+7c eleq2i 7b :: |- ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) <-> <. j , <. v , <. d , y >. >. >. e. (/) )
+7d noel :: |- -. <. j , <. v , <. d , y >. >. >. e. (/)
+7e mtbir 7d 7c :: |- -. <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. )
+7f pm2.21i 7e :: |- ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) )
+7g rgenw 7f :: |- A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) )
+7h rgenw 7g :: |- A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) )
+7i rgenw 7h :: |- A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) )
+7 rgenw 7i :: |- A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) )
+8a id :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) )
+8b a1i 6 :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) )
+8c a1i 7 :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) )
+8 3jca 8a 8b 8c :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` <. (/) , (/) >. ) -> A. s e. ( _om ^m _om ) A. f e. ( LW ^m _om ) ( ( ( KI ` v ) ` <. s , <. f , T >. >. ) = ( ( KI ` d ) ` <. s , <. f , T >. >. ) /\ ( ( KI ` v ) ` <. s , <. f , T >. >. ) e. ( ( KI ` y ) ` <. s , <. f , T >. >. ) ) ) ) )
+9 mpbird 8 5 :: |- ( T e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> T KMod <. (/) , (/) >. )
+@end
+
+@thm kconsistent
+@desc Consistency of the Lean4Lean judgment in the empty environment: no term has type ` forall p : Prop , p ` in the empty context.
+1 lw0 :: |- (/) e. LW
+2 fconst6g :: |- ( (/) e. LW -> ( ( _om ^m _om ) X. { (/) } ) : ( _om ^m _om ) --> LW )
+3 ax-mp 1 2 :: |- ( ( _om ^m _om ) X. { (/) } ) : ( _om ^m _om ) --> LW
+4 lwex :: |- LW e. _V
+5 ovex :: |- ( _om ^m _om ) e. _V
+6 elmap 4 5 :: |- ( ( ( _om ^m _om ) X. { (/) } ) e. ( LW ^m ( _om ^m _om ) ) <-> ( ( _om ^m _om ) X. { (/) } ) : ( _om ^m _om ) --> LW )
+7 mpbir 3 6 :: |- ( ( _om ^m _om ) X. { (/) } ) e. ( LW ^m ( _om ^m _om ) )
+8 fconst6g :: |- ( ( ( _om ^m _om ) X. { (/) } ) e. ( LW ^m ( _om ^m _om ) ) -> ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) : _om --> ( LW ^m ( _om ^m _om ) ) )
+9 ax-mp 7 8 :: |- ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) : _om --> ( LW ^m ( _om ^m _om ) )
+10 ovex :: |- ( LW ^m ( _om ^m _om ) ) e. _V
+11 omex :: |- _om e. _V
+12 elmap 10 11 :: |- ( ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) <-> ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) : _om --> ( LW ^m ( _om ^m _om ) ) )
+13 mpbir 9 12 :: |- ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) e. ( ( LW ^m ( _om ^m _om ) ) ^m _om )
+14 kmod0 :: |- ( ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) e. ( ( LW ^m ( _om ^m _om ) ) ^m _om ) -> ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) KMod <. (/) , (/) >. )
+15 ax-mp 13 14 :: |- ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) KMod <. (/) , (/) >.
+16 kcons :: |- ( ( _om X. { ( ( _om ^m _om ) X. { (/) } ) } ) KMod <. (/) , (/) >. -> -. <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` <. (/) , (/) >. ) )
+17 ax-mp 15 16 :: |- -. <. 1o , <. <. (/) , (/) >. , <. x , <. x , <. 5o , <. <. 1o , <. (/) , (/) >. >. , <. (/) , (/) >. >. >. >. >. >. >. e. ( KDer ` <. (/) , (/) >. )
+@end

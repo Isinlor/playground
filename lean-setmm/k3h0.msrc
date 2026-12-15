@@ -1,0 +1,53 @@
+$( Lean4Lean layer, stage C: the interpretation of expressions.  A valuation
+   is ` <. s , <. rho , eta >. >. ` : s assigns natural numbers to level
+   parameters, rho assigns values in ` LW ` to the bound variables
+   ( ` ( rho `` i ) ` is the value of ` bvar i ` ), and ` ( ( eta `` c ) `` t ) `
+   is the value of constant c at the level assignment t.  ` ( f KCons y ) `
+   is the assignment of bound variables with y for ` bvar 0 ` and
+   ` ( f `` i ) ` for ` bvar ( i + 1 ) ` . $)
+
+$c KCons $.
+$( Extend class notation with the extension of an assignment of bound variables. $)
+ckcons $a class KCons $.
+${
+  $d f y j $.
+  $( Define the extension of an assignment of bound variables. $)
+  df-kcons $a |- KCons = ( f e. _V , y e. _V |-> ( j e. _om |-> if ( j = (/) , y , ( f ` U. j ) ) ) ) $.
+$}
+
+@set KC ( j e. _om |-> if ( j = (/) , Y , ( R ` U. j ) ) )
+
+@thm kconsval
+@desc Value of the extension of an assignment of bound variables.
+1 !cong :: |- ( f = R -> ( j e. _om |-> if ( j = (/) , y , ( f ` U. j ) ) ) = ( j e. _om |-> if ( j = (/) , y , ( R ` U. j ) ) ) )
+2 !cong :: |- ( y = Y -> ( j e. _om |-> if ( j = (/) , y , ( R ` U. j ) ) ) = $KC$ )
+3 df-kcons :: |- KCons = ( f e. _V , y e. _V |-> ( j e. _om |-> if ( j = (/) , y , ( f ` U. j ) ) ) )
+4 omex :: |- _om e. _V
+5 mptex 4 :: |- $KC$ e. _V
+6 ovmpog 1 2 3 :: |- ( ( R e. _V /\ Y e. _V /\ $KC$ e. _V ) -> ( R KCons Y ) = $KC$ )
+7 mp3an3 5 6 :: |- ( ( R e. _V /\ Y e. _V ) -> ( R KCons Y ) = $KC$ )
+@end
+
+@set HX ( R e. ( LW ^m _om ) /\ Y e. LW )
+
+@thm kconscl
+@desc Extending the bound variables by an element of ` LW ` .
+1 elmapi :: |- ( R e. ( LW ^m _om ) -> R : _om --> LW )
+2 adantr 1 :: |- ( $HX$ -> R : _om --> LW )
+3 adantr 2 :: |- ( ( $HX$ /\ j e. _om ) -> R : _om --> LW )
+4 nnuni :: |- ( j e. _om -> U. j e. _om )
+5 adantl 4 :: |- ( ( $HX$ /\ j e. _om ) -> U. j e. _om )
+6 ffvelcdmd 3 5 :: |- ( ( $HX$ /\ j e. _om ) -> ( R ` U. j ) e. LW )
+7 simplr :: |- ( ( $HX$ /\ j e. _om ) -> Y e. LW )
+8 ifcld 7 6 :: |- ( ( $HX$ /\ j e. _om ) -> if ( j = (/) , Y , ( R ` U. j ) ) e. LW )
+9 fmpttd 8 :: |- ( $HX$ -> $KC$ : _om --> LW )
+10 lwex :: |- LW e. _V
+11 omex :: |- _om e. _V
+12 elmap 10 11 :: |- ( $KC$ e. ( LW ^m _om ) <-> $KC$ : _om --> LW )
+13 sylibr 9 12 :: |- ( $HX$ -> $KC$ e. ( LW ^m _om ) )
+14 elex :: |- ( R e. ( LW ^m _om ) -> R e. _V )
+15 elex :: |- ( Y e. LW -> Y e. _V )
+16 kconsval :: |- ( ( R e. _V /\ Y e. _V ) -> ( R KCons Y ) = $KC$ )
+17 syl2an 14 15 16 :: |- ( $HX$ -> ( R KCons Y ) = $KC$ )
+18 eqeltrd 17 13 :: |- ( $HX$ -> ( R KCons Y ) e. ( LW ^m _om ) )
+@end

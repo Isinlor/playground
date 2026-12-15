@@ -1,0 +1,553 @@
+$(
+  The accessible part of a relation, and the recursor of ` Acc ` .  A
+  relation on ` A ` is given as a model function ` F ` of two arguments
+  into Prop: ` y ` precedes ` x ` when ( ( F " { y } ) " { x } ) is
+  inhabited.  ` ( A LAc F ) ` is the least subset of ` A ` that contains
+  every element all of whose predecessors it contains.  ` LAr ` is the
+  recursor: the function on the accessible part defined by well-founded
+  recursion, which at ` x ` applies the minor premise to ` x ` , the proof
+  of accessibility ( (/) ) and the function sending each predecessor ` y `
+  and proof ` p ` to the value at ` y ` .
+$)
+
+$c LAc LAr $.
+$( Extend class notation with the accessible part of a relation. $)
+clac $a class LAc $.
+$( Extend class notation with the recursor on the accessible part. $)
+clar $a class LAr $.
+
+${
+  $d a f s x y $.
+  $( Define the accessible part of the relation given by ` f ` on ` a ` . $)
+  df-lac $a |- LAc = ( a e. _V , f e. _V |-> |^| { s e. ~P a | A. x e. a ( A. y e. a ( ( ( f " { y } ) " { x } ) =/= (/) -> y e. s ) -> x e. s ) } ) $.
+$}
+${
+  $d a v c e z h y p $.
+  $( Define the recursor on the accessible part: ` v ` is the pair of the
+     relation and the minor premise. $)
+  df-lar $a |- LAr = ( a e. _V , v e. _V |-> frecs ( { <. c , e >. | ( ( c e. a /\ e e. a ) /\ ( ( ( 1st ` v ) " { c } ) " { e } ) =/= (/) ) } , ( a LAc ( 1st ` v ) ) , ( z e. _V , h e. _V |-> ( ( ( ( 2nd ` v ) " { z } ) " { (/) } ) " { LamL y e. a LamL p e. ( ( ( 1st ` v ) " { y } ) " { z } ) ( h ` y ) } ) ) ) ) $.
+$}
+
+@set FYX ( ( F " { y } ) " { x } )
+@set CLs A. x e. A ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. s ) -> x e. s )
+@set CLA A. x e. A ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. A ) -> x e. A )
+@set CLS A. x e. A ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. S ) -> x e. S )
+@set RAB { s e. ~P A | $CLs$ }
+@set AC ( A LAc F )
+
+@thm laceval
+@desc Value of the accessible part.
+@hyp laceval.1 |- A e. _V
+@hyp laceval.2 |- F e. _V
+1 !cong :: |- ( a = A -> |^| { s e. ~P a | A. x e. a ( A. y e. a ( ( ( f " { y } ) " { x } ) =/= (/) -> y e. s ) -> x e. s ) } = |^| { s e. ~P A | A. x e. A ( A. y e. A ( ( ( f " { y } ) " { x } ) =/= (/) -> y e. s ) -> x e. s ) } )
+2 !cong :: |- ( f = F -> |^| { s e. ~P A | A. x e. A ( A. y e. A ( ( ( f " { y } ) " { x } ) =/= (/) -> y e. s ) -> x e. s ) } = |^| $RAB$ )
+3 df-lac :: |- LAc = ( a e. _V , f e. _V |-> |^| { s e. ~P a | A. x e. a ( A. y e. a ( ( ( f " { y } ) " { x } ) =/= (/) -> y e. s ) -> x e. s ) } )
+4a pwid laceval.1 :: |- A e. ~P A
+4b ax-1 :: |- ( x e. A -> ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. A ) -> x e. A ) )
+4c rgen 4b :: |- $CLA$
+4d !cong :: |- ( s = A -> ( $CLs$ <-> $CLA$ ) )
+4e rspcev 4d :: |- ( ( A e. ~P A /\ $CLA$ ) -> E. s e. ~P A $CLs$ )
+4f mp2an 4a 4c 4e :: |- E. s e. ~P A $CLs$
+4 intexrab :: |- ( E. s e. ~P A $CLs$ <-> |^| $RAB$ e. _V )
+5 mpbi 4f 4 :: |- |^| $RAB$ e. _V
+6 ovmpog 1 2 3 :: |- ( ( A e. _V /\ F e. _V /\ |^| $RAB$ e. _V ) -> ( A LAc F ) = |^| $RAB$ )
+7 mp3an laceval.1 laceval.2 5 6 :: |- $AC$ = |^| $RAB$
+@end
+
+@thm lacss
+@desc The accessible part is a subset of the carrier.
+@hyp lacss.1 |- A e. _V
+@hyp lacss.2 |- F e. _V
+1 laceval lacss.1 lacss.2 :: |- $AC$ = |^| $RAB$
+2 !cong :: |- ( s = A -> ( $CLs$ <-> $CLA$ ) )
+3 intminss 2 :: |- ( ( A e. ~P A /\ $CLA$ ) -> |^| $RAB$ C_ A )
+4 pwid lacss.1 :: |- A e. ~P A
+5a ax-1 :: |- ( x e. A -> ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. A ) -> x e. A ) )
+5 rgen 5a :: |- $CLA$
+6 mp2an 4 5 3 :: |- |^| $RAB$ C_ A
+7 eqsstri 1 6 :: |- $AC$ C_ A
+@end
+
+@thm lacind
+@desc Induction on the accessible part: a subset of the carrier that contains every element all of whose predecessors it contains includes the accessible part.
+@hyp lacind.1 |- A e. _V
+@hyp lacind.2 |- F e. _V
+1 laceval lacind.1 lacind.2 :: |- $AC$ = |^| $RAB$
+2 !cong :: |- ( s = S -> ( $CLs$ <-> $CLS$ ) )
+3 intminss 2 :: |- ( ( S e. ~P A /\ $CLS$ ) -> |^| $RAB$ C_ S )
+4 elpw2 lacind.1 :: |- ( S e. ~P A <-> S C_ A )
+5 sylanbr 4 3 :: |- ( ( S C_ A /\ $CLS$ ) -> |^| $RAB$ C_ S )
+6 eqsstrid 1 5 :: |- ( ( S C_ A /\ $CLS$ ) -> $AC$ C_ S )
+@end
+
+@set FYXX ( ( F " { y } ) " { X } )
+@set HI ( X e. A /\ A. y e. A ( ( ( F " { y } ) " { X } ) =/= (/) -> y e. $AC$ ) )
+@set HS ( ( $HI$ /\ s e. ~P A ) /\ $CLs$ )
+
+@thm lacintro
+@desc An element all of whose predecessors are accessible is accessible.
+@hyp lacintro.1 |- A e. _V
+@hyp lacintro.2 |- F e. _V
+1 simpl :: |- ( $HI$ -> X e. A )
+2 simpr :: |- ( $HI$ -> A. y e. A ( $FYXX$ =/= (/) -> y e. $AC$ ) )
+3a simplr :: |- ( $HS$ -> s e. ~P A )
+3b elpwi :: |- ( s e. ~P A -> s C_ A )
+3c syl 3a 3b :: |- ( $HS$ -> s C_ A )
+3d simpr :: |- ( $HS$ -> $CLs$ )
+3e lacind lacintro.1 lacintro.2 :: |- ( ( s C_ A /\ $CLs$ ) -> $AC$ C_ s )
+3 syl2anc 3c 3d 3e :: |- ( $HS$ -> $AC$ C_ s )
+4a ssel :: |- ( $AC$ C_ s -> ( y e. $AC$ -> y e. s ) )
+4b imim2d 4a :: |- ( $AC$ C_ s -> ( ( $FYXX$ =/= (/) -> y e. $AC$ ) -> ( $FYXX$ =/= (/) -> y e. s ) ) )
+4c ralimdv 4b :: |- ( $AC$ C_ s -> ( A. y e. A ( $FYXX$ =/= (/) -> y e. $AC$ ) -> A. y e. A ( $FYXX$ =/= (/) -> y e. s ) ) )
+4d ad2antrr 2 :: |- ( $HS$ -> A. y e. A ( $FYXX$ =/= (/) -> y e. $AC$ ) )
+4 sylc 3 4d 4c :: |- ( $HS$ -> A. y e. A ( $FYXX$ =/= (/) -> y e. s ) )
+5a !cong :: |- ( x = X -> ( ( A. y e. A ( $FYX$ =/= (/) -> y e. s ) -> x e. s ) <-> ( A. y e. A ( $FYXX$ =/= (/) -> y e. s ) -> X e. s ) ) )
+5b rspcv 5a :: |- ( X e. A -> ( $CLs$ -> ( A. y e. A ( $FYXX$ =/= (/) -> y e. s ) -> X e. s ) ) )
+5c ad2antrr 1 :: |- ( $HS$ -> X e. A )
+5 syl3c 5c 3d 4 5b :: |- ( $HS$ -> X e. s )
+6 ex 5 :: |- ( ( $HI$ /\ s e. ~P A ) -> ( $CLs$ -> X e. s ) )
+7 ralrimiva 6 :: |- ( $HI$ -> A. s e. ~P A ( $CLs$ -> X e. s ) )
+8a elintrabg :: |- ( X e. A -> ( X e. |^| $RAB$ <-> A. s e. ~P A ( $CLs$ -> X e. s ) ) )
+8b syl 1 8a :: |- ( $HI$ -> ( X e. |^| $RAB$ <-> A. s e. ~P A ( $CLs$ -> X e. s ) ) )
+8 mpbird 7 8b :: |- ( $HI$ -> X e. |^| $RAB$ )
+9a laceval lacintro.1 lacintro.2 :: |- $AC$ = |^| $RAB$
+9 eleqtrrdi 8 9a :: |- ( $HI$ -> X e. $AC$ )
+@end
+
+@set HTXX PiL i e. A PiL j e. ( ( F " { i } ) " { X } ) if ( i e. $AC$ , 1o , (/) )
+@set FWXX ( ( F " { w } ) " { X } )
+@set AVW if ( w e. $AC$ , 1o , (/) )
+@set HH ( X e. A /\ H e. $HTXX$ )
+@set KH ( ( $HH$ /\ w e. A ) /\ q e. $FWXX$ )
+
+@thm lacpi
+@desc An element is accessible if there is a proof that all its predecessors are.
+@hyp lacpi.1 |- A e. _V
+@hyp lacpi.2 |- F e. _V
+1a !cong :: |- ( i = w -> PiL j e. ( ( F " { i } ) " { X } ) if ( i e. $AC$ , 1o , (/) ) = PiL j e. $FWXX$ $AVW$ )
+1b pilapp 1a :: |- ( ( H e. $HTXX$ /\ w e. A ) -> ( H " { w } ) e. PiL j e. $FWXX$ $AVW$ )
+1c simplr :: |- ( ( $HH$ /\ w e. A ) -> H e. $HTXX$ )
+1d simpr :: |- ( ( $HH$ /\ w e. A ) -> w e. A )
+1 syl2anc 1c 1d 1b :: |- ( ( $HH$ /\ w e. A ) -> ( H " { w } ) e. PiL j e. $FWXX$ $AVW$ )
+2a eqidd :: |- ( j = q -> $AVW$ = $AVW$ )
+2b pilapp 2a :: |- ( ( ( H " { w } ) e. PiL j e. $FWXX$ $AVW$ /\ q e. $FWXX$ ) -> ( ( H " { w } ) " { q } ) e. $AVW$ )
+2 sylan 1 2b :: |- ( $KH$ -> ( ( H " { w } ) " { q } ) e. $AVW$ )
+3a ne0i :: |- ( ( ( H " { w } ) " { q } ) e. $AVW$ -> $AVW$ =/= (/) )
+3b syl 2 3a :: |- ( $KH$ -> $AVW$ =/= (/) )
+3c iffalse :: |- ( -. w e. $AC$ -> $AVW$ = (/) )
+3d necon1ai 3c :: |- ( $AVW$ =/= (/) -> w e. $AC$ )
+3 syl 3b 3d :: |- ( $KH$ -> w e. $AC$ )
+4 ex 3 :: |- ( ( $HH$ /\ w e. A ) -> ( q e. $FWXX$ -> w e. $AC$ ) )
+5 exlimdv 4 :: |- ( ( $HH$ /\ w e. A ) -> ( E. q q e. $FWXX$ -> w e. $AC$ ) )
+6 n0 :: |- ( $FWXX$ =/= (/) <-> E. q q e. $FWXX$ )
+7 biimtrid 6 5 :: |- ( ( $HH$ /\ w e. A ) -> ( $FWXX$ =/= (/) -> w e. $AC$ ) )
+8 ralrimiva 7 :: |- ( $HH$ -> A. w e. A ( $FWXX$ =/= (/) -> w e. $AC$ ) )
+9 lacintro lacpi.1 lacpi.2 :: |- ( ( X e. A /\ A. w e. A ( $FWXX$ =/= (/) -> w e. $AC$ ) ) -> X e. $AC$ )
+10 simpl :: |- ( $HH$ -> X e. A )
+11 syl2anc 10 8 9 :: |- ( $HH$ -> X e. $AC$ )
+@end
+
+@set SI { w e. $AC$ | A. t e. A ( ( ( F " { t } ) " { w } ) =/= (/) -> t e. $AC$ ) }
+@set CLI A. x e. A ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. $SI$ ) -> x e. $SI$ )
+@set HX ( x e. A /\ A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. $SI$ ) )
+@set FTX ( ( F " { t } ) " { x } )
+@set FTXX ( ( F " { t } ) " { X } )
+
+@thm lacinv
+@desc All predecessors of an accessible element are accessible.
+@hyp lacinv.1 |- A e. _V
+@hyp lacinv.2 |- F e. _V
+1 ssrab2 :: |- $SI$ C_ $AC$
+2 lacss lacinv.1 lacinv.2 :: |- $AC$ C_ A
+3 sstri 1 2 :: |- $SI$ C_ A
+4a sseli 1 :: |- ( y e. $SI$ -> y e. $AC$ )
+4b imim2i 4a :: |- ( ( $FYX$ =/= (/) -> y e. $SI$ ) -> ( $FYX$ =/= (/) -> y e. $AC$ ) )
+4c ralimi 4b :: |- ( A. y e. A ( $FYX$ =/= (/) -> y e. $SI$ ) -> A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) )
+4d simpr :: |- ( $HX$ -> A. y e. A ( $FYX$ =/= (/) -> y e. $SI$ ) )
+4 syl 4d 4c :: |- ( $HX$ -> A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) )
+5 lacintro lacinv.1 lacinv.2 :: |- ( ( x e. A /\ A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) ) -> x e. $AC$ )
+6 simpl :: |- ( $HX$ -> x e. A )
+7 syl2anc 6 4 5 :: |- ( $HX$ -> x e. $AC$ )
+7a !cong :: |- ( y = t -> ( ( $FYX$ =/= (/) -> y e. $AC$ ) <-> ( $FTX$ =/= (/) -> t e. $AC$ ) ) )
+7b cbvralvw 7a :: |- ( A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) <-> A. t e. A ( $FTX$ =/= (/) -> t e. $AC$ ) )
+7c sylib 4 7b :: |- ( $HX$ -> A. t e. A ( $FTX$ =/= (/) -> t e. $AC$ ) )
+8 !cong :: |- ( w = x -> ( A. t e. A ( ( ( F " { t } ) " { w } ) =/= (/) -> t e. $AC$ ) <-> A. t e. A ( $FTX$ =/= (/) -> t e. $AC$ ) ) )
+9 elrab 8 :: |- ( x e. $SI$ <-> ( x e. $AC$ /\ A. t e. A ( $FTX$ =/= (/) -> t e. $AC$ ) ) )
+10 sylanbrc 7 7c 9 :: |- ( $HX$ -> x e. $SI$ )
+11 ex 10 :: |- ( x e. A -> ( A. y e. A ( $FYX$ =/= (/) -> y e. $SI$ ) -> x e. $SI$ ) )
+12 rgen 11 :: |- $CLI$
+13 lacind lacinv.1 lacinv.2 :: |- ( ( $SI$ C_ A /\ $CLI$ ) -> $AC$ C_ $SI$ )
+14 mp2an 3 12 13 :: |- $AC$ C_ $SI$
+15 sseli 14 :: |- ( X e. $AC$ -> X e. $SI$ )
+16 !cong :: |- ( w = X -> ( A. t e. A ( ( ( F " { t } ) " { w } ) =/= (/) -> t e. $AC$ ) <-> A. t e. A ( $FTXX$ =/= (/) -> t e. $AC$ ) ) )
+17 elrab 16 :: |- ( X e. $SI$ <-> ( X e. $AC$ /\ A. t e. A ( $FTXX$ =/= (/) -> t e. $AC$ ) ) )
+18 simprbi 17 :: |- ( X e. $SI$ -> A. t e. A ( $FTXX$ =/= (/) -> t e. $AC$ ) )
+19a !cong :: |- ( t = y -> ( ( $FTXX$ =/= (/) -> t e. $AC$ ) <-> ( $FYXX$ =/= (/) -> y e. $AC$ ) ) )
+19b cbvralvw 19a :: |- ( A. t e. A ( $FTXX$ =/= (/) -> t e. $AC$ ) <-> A. y e. A ( $FYXX$ =/= (/) -> y e. $AC$ ) )
+19c sylib 18 19b :: |- ( X e. $SI$ -> A. y e. A ( $FYXX$ =/= (/) -> y e. $AC$ ) )
+19 syl 15 19c :: |- ( X e. $AC$ -> A. y e. A ( $FYXX$ =/= (/) -> y e. $AC$ ) )
+@end
+
+@set RA { <. c , e >. | ( ( c e. A /\ e e. A ) /\ ( ( F " { c } ) " { e } ) =/= (/) ) }
+
+@thm brac
+@desc The predecessor relation of the accessible part.
+1 !cong :: |- ( c = Y -> ( ( ( c e. A /\ e e. A ) /\ ( ( F " { c } ) " { e } ) =/= (/) ) <-> ( ( Y e. A /\ e e. A ) /\ ( ( F " { Y } ) " { e } ) =/= (/) ) ) )
+2 !cong :: |- ( e = X -> ( ( ( Y e. A /\ e e. A ) /\ ( ( F " { Y } ) " { e } ) =/= (/) ) <-> ( ( Y e. A /\ X e. A ) /\ ( ( F " { Y } ) " { X } ) =/= (/) ) ) )
+3 eqid :: |- $RA$ = $RA$
+4 brabg 1 2 3 :: |- ( ( Y e. V /\ X e. W ) -> ( Y $RA$ X <-> ( ( Y e. A /\ X e. A ) /\ ( ( F " { Y } ) " { X } ) =/= (/) ) ) )
+@end
+
+@set FWX ( ( F " { w } ) " { x } )
+@set DU ( $AC$ \ u )
+@set H0 ( u C_ $AC$ /\ A. q e. u E. w e. u w $RA$ q )
+@set HD ( $H0$ /\ ( x e. A /\ A. y e. A ( $FYX$ =/= (/) -> y e. $DU$ ) ) )
+@set PY A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. $DU$ )
+@set CLD A. x e. A ( A. y e. A ( ( ( F " { y } ) " { x } ) =/= (/) -> y e. $DU$ ) -> x e. $DU$ )
+
+@thm lacfr
+@desc The predecessor relation is well-founded on the accessible part.
+@hyp lacfr.1 |- A e. _V
+@hyp lacfr.2 |- F e. _V
+a1 difss :: |- $DU$ C_ $AC$
+a2 sseli a1 :: |- ( y e. $DU$ -> y e. $AC$ )
+a3 imim2i a2 :: |- ( ( $FYX$ =/= (/) -> y e. $DU$ ) -> ( $FYX$ =/= (/) -> y e. $AC$ ) )
+a4 ralimi a3 :: |- ( A. y e. A ( $FYX$ =/= (/) -> y e. $DU$ ) -> A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) )
+a5 simprr :: |- ( $HD$ -> A. y e. A ( $FYX$ =/= (/) -> y e. $DU$ ) )
+a6 syl a5 a4 :: |- ( $HD$ -> A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) )
+a7 simprl :: |- ( $HD$ -> x e. A )
+a8 lacintro lacfr.1 lacfr.2 :: |- ( ( x e. A /\ A. y e. A ( $FYX$ =/= (/) -> y e. $AC$ ) ) -> x e. $AC$ )
+a syl2anc a7 a6 a8 :: |- ( $HD$ -> x e. $AC$ )
+b1 vex :: |- w e. _V
+b2 vex :: |- x e. _V
+b3a brac :: |- ( ( w e. _V /\ x e. _V ) -> ( w $RA$ x <-> ( ( w e. A /\ x e. A ) /\ $FWX$ =/= (/) ) ) )
+b3 mp2an b1 b2 b3a :: |- ( w $RA$ x <-> ( ( w e. A /\ x e. A ) /\ $FWX$ =/= (/) ) )
+b4a biimpi b3 :: |- ( w $RA$ x -> ( ( w e. A /\ x e. A ) /\ $FWX$ =/= (/) ) )
+b4 adantl b4a :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> ( ( w e. A /\ x e. A ) /\ $FWX$ =/= (/) ) )
+b5 simplld b4 :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> w e. A )
+b6 simprd b4 :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> $FWX$ =/= (/) )
+b7 simpll :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> $PY$ )
+b8 !cong :: |- ( y = w -> ( ( $FYX$ =/= (/) -> y e. $DU$ ) <-> ( $FWX$ =/= (/) -> w e. $DU$ ) ) )
+b9 rspcv b8 :: |- ( w e. A -> ( $PY$ -> ( $FWX$ =/= (/) -> w e. $DU$ ) ) )
+b10 syl3c b5 b7 b6 b9 :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> w e. $DU$ )
+b11 eldifn :: |- ( w e. $DU$ -> -. w e. u )
+b12 syl b10 b11 :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> -. w e. u )
+b13 simplr :: |- ( ( ( $PY$ /\ w e. u ) /\ w $RA$ x ) -> w e. u )
+b14 pm2.65da b13 b12 :: |- ( ( $PY$ /\ w e. u ) -> -. w $RA$ x )
+b15 ralrimiva b14 :: |- ( $PY$ -> A. w e. u -. w $RA$ x )
+b16 ralnex :: |- ( A. w e. u -. w $RA$ x <-> -. E. w e. u w $RA$ x )
+b17a sylib b15 b16 :: |- ( $PY$ -> -. E. w e. u w $RA$ x )
+b17b syl a5 b17a :: |- ( $HD$ -> -. E. w e. u w $RA$ x )
+b17 adantr b17b :: |- ( ( $HD$ /\ x e. u ) -> -. E. w e. u w $RA$ x )
+b18a !cong :: |- ( q = x -> ( E. w e. u w $RA$ q <-> E. w e. u w $RA$ x ) )
+b18b rspcv b18a :: |- ( x e. u -> ( A. q e. u E. w e. u w $RA$ q -> E. w e. u w $RA$ x ) )
+b18c simpllr :: |- ( ( $HD$ /\ x e. u ) -> A. q e. u E. w e. u w $RA$ q )
+b18d simpr :: |- ( ( $HD$ /\ x e. u ) -> x e. u )
+b18 sylc b18d b18c b18b :: |- ( ( $HD$ /\ x e. u ) -> E. w e. u w $RA$ x )
+b pm2.65da b18 b17 :: |- ( $HD$ -> -. x e. u )
+c0 eldif :: |- ( x e. $DU$ <-> ( x e. $AC$ /\ -. x e. u ) )
+c sylanbrc a b c0 :: |- ( $HD$ -> x e. $DU$ )
+c1 expr c :: |- ( ( $H0$ /\ x e. A ) -> ( A. y e. A ( $FYX$ =/= (/) -> y e. $DU$ ) -> x e. $DU$ ) )
+c2 ralrimiva c1 :: |- ( $H0$ -> $CLD$ )
+c3a lacss lacfr.1 lacfr.2 :: |- $AC$ C_ A
+c3 sstri a1 c3a :: |- $DU$ C_ A
+c4 lacind lacfr.1 lacfr.2 :: |- ( ( $DU$ C_ A /\ $CLD$ ) -> $AC$ C_ $DU$ )
+c5 mpan c3 c4 :: |- ( $CLD$ -> $AC$ C_ $DU$ )
+c6 syl c2 c5 :: |- ( $H0$ -> $AC$ C_ $DU$ )
+c7 simpl :: |- ( $H0$ -> u C_ $AC$ )
+c8 sstrd c7 c6 :: |- ( $H0$ -> u C_ $DU$ )
+c9 ssdifeq0 :: |- ( u C_ $DU$ <-> u = (/) )
+c10 sylib c8 c9 :: |- ( $H0$ -> u = (/) )
+d2 ex c10 :: |- ( u C_ $AC$ -> ( A. q e. u E. w e. u w $RA$ q -> u = (/) ) )
+d3 necon3ad d2 :: |- ( u C_ $AC$ -> ( u =/= (/) -> -. A. q e. u E. w e. u w $RA$ q ) )
+d4 imp d3 :: |- ( ( u C_ $AC$ /\ u =/= (/) ) -> -. A. q e. u E. w e. u w $RA$ q )
+d5 rexnal :: |- ( E. q e. u -. E. w e. u w $RA$ q <-> -. A. q e. u E. w e. u w $RA$ q )
+d6 ralnex :: |- ( A. w e. u -. w $RA$ q <-> -. E. w e. u w $RA$ q )
+d7 rexbii d6 :: |- ( E. q e. u A. w e. u -. w $RA$ q <-> E. q e. u -. E. w e. u w $RA$ q )
+d8 bitri d7 d5 :: |- ( E. q e. u A. w e. u -. w $RA$ q <-> -. A. q e. u E. w e. u w $RA$ q )
+d9 sylibr d4 d8 :: |- ( ( u C_ $AC$ /\ u =/= (/) ) -> E. q e. u A. w e. u -. w $RA$ q )
+d10 ax-gen d9 :: |- A. u ( ( u C_ $AC$ /\ u =/= (/) ) -> E. q e. u A. w e. u -. w $RA$ q )
+d11 df-fr :: |- ( $RA$ Fr $AC$ <-> A. u ( ( u C_ $AC$ /\ u =/= (/) ) -> E. q e. u A. w e. u -. w $RA$ q ) )
+d12 mpbir d10 d11 :: |- $RA$ Fr $AC$
+@end
+
+@thm lacse
+@desc The predecessor relation is set-like on the accessible part.
+1 ovex :: |- $AC$ e. _V
+2 exse :: |- ( $AC$ e. _V -> $RA$ Se $AC$ )
+3 ax-mp 1 2 :: |- $RA$ Se $AC$
+@end
+
+@set GA ( z e. _V , h e. _V |-> ( ( ( H " { z } ) " { (/) } ) " { LamL y e. A LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) } ) )
+@set FRA frecs ( $RA$ , $AC$ , $GA$ )
+@set LR ( A LAr <. F , H >. )
+@set DBV frecs ( { <. c , e >. | ( ( c e. A /\ e e. A ) /\ ( ( ( 1st ` v ) " { c } ) " { e } ) =/= (/) ) } , ( A LAc ( 1st ` v ) ) , ( z e. _V , h e. _V |-> ( ( ( ( 2nd ` v ) " { z } ) " { (/) } ) " { LamL y e. A LamL p e. ( ( ( 1st ` v ) " { y } ) " { z } ) ( h ` y ) } ) ) )
+@set DB2 frecs ( { <. c , e >. | ( ( c e. A /\ e e. A ) /\ ( ( ( 1st ` <. F , H >. ) " { c } ) " { e } ) =/= (/) ) } , ( A LAc ( 1st ` <. F , H >. ) ) , ( z e. _V , h e. _V |-> ( ( ( ( 2nd ` <. F , H >. ) " { z } ) " { (/) } ) " { LamL y e. A LamL p e. ( ( ( 1st ` <. F , H >. ) " { y } ) " { z } ) ( h ` y ) } ) ) )
+@set DB1 frecs ( $RA$ , $AC$ , ( z e. _V , h e. _V |-> ( ( ( ( 2nd ` <. F , H >. ) " { z } ) " { (/) } ) " { LamL y e. A LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) } ) ) )
+
+@thm larval
+@desc Value of the recursor on the accessible part.
+@hyp larval.1 |- A e. _V
+@hyp larval.2 |- F e. _V
+@hyp larval.3 |- H e. _V
+1 !cong :: |- ( a = A -> frecs ( { <. c , e >. | ( ( c e. a /\ e e. a ) /\ ( ( ( 1st ` v ) " { c } ) " { e } ) =/= (/) ) } , ( a LAc ( 1st ` v ) ) , ( z e. _V , h e. _V |-> ( ( ( ( 2nd ` v ) " { z } ) " { (/) } ) " { LamL y e. a LamL p e. ( ( ( 1st ` v ) " { y } ) " { z } ) ( h ` y ) } ) ) ) = $DBV$ )
+2 !cong :: |- ( v = <. F , H >. -> $DBV$ = $DB2$ )
+3 df-lar :: |- LAr = ( a e. _V , v e. _V |-> frecs ( { <. c , e >. | ( ( c e. a /\ e e. a ) /\ ( ( ( 1st ` v ) " { c } ) " { e } ) =/= (/) ) } , ( a LAc ( 1st ` v ) ) , ( z e. _V , h e. _V |-> ( ( ( ( 2nd ` v ) " { z } ) " { (/) } ) " { LamL y e. a LamL p e. ( ( ( 1st ` v ) " { y } ) " { z } ) ( h ` y ) } ) ) ) )
+4 op1st larval.2 larval.3 :: |- ( 1st ` <. F , H >. ) = F
+5 op2nd larval.2 larval.3 :: |- ( 2nd ` <. F , H >. ) = H
+6 !cong :: |- ( ( 1st ` <. F , H >. ) = F -> $DB2$ = $DB1$ )
+7 ax-mp 4 6 :: |- $DB2$ = $DB1$
+8 !cong :: |- ( ( 2nd ` <. F , H >. ) = H -> $DB1$ = $FRA$ )
+9 ax-mp 5 8 :: |- $DB1$ = $FRA$
+10 eqtri 7 9 :: |- $DB2$ = $FRA$
+11a eqid :: |- $FRA$ = $FRA$
+11b frr1 11a :: |- ( ( $RA$ Fr $AC$ /\ $RA$ Se $AC$ ) -> $FRA$ Fn $AC$ )
+11c lacfr larval.1 larval.2 :: |- $RA$ Fr $AC$
+11d lacse :: |- $RA$ Se $AC$
+11e mp2an 11c 11d 11b :: |- $FRA$ Fn $AC$
+11f ovex :: |- $AC$ e. _V
+11g fnex :: |- ( ( $FRA$ Fn $AC$ /\ $AC$ e. _V ) -> $FRA$ e. _V )
+11 mp2an 11e 11f 11g :: |- $FRA$ e. _V
+12 eqeltri 10 11 :: |- $DB2$ e. _V
+13 opex :: |- <. F , H >. e. _V
+14 ovmpog 1 2 3 :: |- ( ( A e. _V /\ <. F , H >. e. _V /\ $DB2$ e. _V ) -> ( A LAr <. F , H >. ) = $DB2$ )
+15 mp3an larval.1 13 12 14 :: |- $LR$ = $DB2$
+16 eqtri 15 10 :: |- $LR$ = $FRA$
+@end
+
+@set PR Pred ( $RA$ , $AC$ , X )
+@set HR ( $FRA$ |` $PR$ )
+@set GB ( ( ( H " { z } ) " { (/) } ) " { LamL y e. A LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) } )
+@set GB2 ( ( ( H " { z } ) " { (/) } ) " { LamL i e. A LamL j e. ( ( F " { i } ) " { z } ) ( h ` i ) } )
+@set GK ( k e. _V , l e. _V |-> ( ( ( H " { k } ) " { (/) } ) " { LamL i e. A LamL j e. ( ( F " { i } ) " { k } ) ( l ` i ) } ) )
+@set FIX ( ( F " { i } ) " { X } )
+@set BODY ( ( ( H " { X } ) " { (/) } ) " { LamL i e. A LamL j e. $FIX$ ( $HR$ ` i ) } )
+@set BODL ( ( ( H " { X } ) " { (/) } ) " { LamL i e. A LamL j e. $FIX$ ( $LR$ ` i ) } )
+@set RES ( ( ( H " { X } ) " { (/) } ) " { LamL y e. A LamL p e. ( ( F " { y } ) " { X } ) ( $LR$ ` y ) } )
+@set KQ ( ( X e. $AC$ /\ i e. A ) /\ j e. $FIX$ )
+
+@thm lareq
+@desc Recursion equation of the recursor on the accessible part.
+@hyp lareq.1 |- A e. _V
+@hyp lareq.2 |- F e. _V
+@hyp lareq.3 |- H e. _V
+1 larval lareq.1 lareq.2 lareq.3 :: |- $LR$ = $FRA$
+2 eqid :: |- $FRA$ = $FRA$
+3 frr2 2 :: |- ( ( ( $RA$ Fr $AC$ /\ $RA$ Se $AC$ ) /\ X e. $AC$ ) -> ( $FRA$ ` X ) = ( X $GA$ $HR$ ) )
+4a lacfr lareq.1 lareq.2 :: |- $RA$ Fr $AC$
+4b lacse :: |- $RA$ Se $AC$
+4 pm3.2i 4a 4b :: |- ( $RA$ Fr $AC$ /\ $RA$ Se $AC$ )
+5 mpan 4 3 :: |- ( X e. $AC$ -> ( $FRA$ ` X ) = ( X $GA$ $HR$ ) )
+c1 !cong :: |- ( y = i -> LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) = LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) )
+c2 lamlcbv c1 :: |- LamL y e. A LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) = LamL i e. A LamL p e. ( ( F " { i } ) " { z } ) ( h ` i )
+c3 eqidd :: |- ( p = j -> ( h ` i ) = ( h ` i ) )
+c4 lamlcbv c3 :: |- LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) = LamL j e. ( ( F " { i } ) " { z } ) ( h ` i )
+c5 a1i c4 :: |- ( i e. A -> LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) = LamL j e. ( ( F " { i } ) " { z } ) ( h ` i ) )
+c6 rgen c5 :: |- A. i e. A LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) = LamL j e. ( ( F " { i } ) " { z } ) ( h ` i )
+c7x_1 lamleq  :: |- ( A. i e. A LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) = LamL j e. ( ( F " { i } ) " { z } ) ( h ` i ) -> LamL i e. A LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) = LamL i e. A LamL j e. ( ( F " { i } ) " { z } ) ( h ` i ) )
+c7 ax-mp c6 c7x_1 :: |- LamL i e. A LamL p e. ( ( F " { i } ) " { z } ) ( h ` i ) = LamL i e. A LamL j e. ( ( F " { i } ) " { z } ) ( h ` i )
+c8 eqtri c2 c7 :: |- LamL y e. A LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) = LamL i e. A LamL j e. ( ( F " { i } ) " { z } ) ( h ` i )
+c9 !cong :: |- ( LamL y e. A LamL p e. ( ( F " { y } ) " { z } ) ( h ` y ) = LamL i e. A LamL j e. ( ( F " { i } ) " { z } ) ( h ` i ) -> $GB$ = $GB2$ )
+c10 ax-mp c8 c9 :: |- $GB$ = $GB2$
+c11 a1i c10 :: |- ( ( z e. _V /\ h e. _V ) -> $GB$ = $GB2$ )
+c12 mpoeq3ia c11 :: |- $GA$ = ( z e. _V , h e. _V |-> $GB2$ )
+c13a !cong :: |- ( z = k -> $GB2$ = ( ( ( H " { k } ) " { (/) } ) " { LamL i e. A LamL j e. ( ( F " { i } ) " { k } ) ( h ` i ) } ) )
+c13b !cong :: |- ( h = l -> ( ( ( H " { k } ) " { (/) } ) " { LamL i e. A LamL j e. ( ( F " { i } ) " { k } ) ( h ` i ) } ) = ( ( ( H " { k } ) " { (/) } ) " { LamL i e. A LamL j e. ( ( F " { i } ) " { k } ) ( l ` i ) } ) )
+c13 cbvmpov c13a c13b :: |- ( z e. _V , h e. _V |-> $GB2$ ) = $GK$
+c14 eqtri c12 c13 :: |- $GA$ = $GK$
+6a !cong :: |- ( k = X -> ( ( ( H " { k } ) " { (/) } ) " { LamL i e. A LamL j e. ( ( F " { i } ) " { k } ) ( l ` i ) } ) = ( ( ( H " { X } ) " { (/) } ) " { LamL i e. A LamL j e. $FIX$ ( l ` i ) } ) )
+6b !cong :: |- ( l = $HR$ -> ( ( ( H " { X } ) " { (/) } ) " { LamL i e. A LamL j e. $FIX$ ( l ` i ) } ) = $BODY$ )
+6d ovmpog 6a 6b c14 :: |- ( ( X e. _V /\ $HR$ e. _V /\ $BODY$ e. _V ) -> ( X $GA$ $HR$ ) = $BODY$ )
+6e frr1 2 :: |- ( ( $RA$ Fr $AC$ /\ $RA$ Se $AC$ ) -> $FRA$ Fn $AC$ )
+6f ax-mp 4 6e :: |- $FRA$ Fn $AC$
+6g fnfun :: |- ( $FRA$ Fn $AC$ -> Fun $FRA$ )
+6h ax-mp 6f 6g :: |- Fun $FRA$
+6i predss :: |- $PR$ C_ $AC$
+6j ovex :: |- $AC$ e. _V
+6k ssexi 6j 6i :: |- $PR$ e. _V
+6l resfunexg :: |- ( ( Fun $FRA$ /\ $PR$ e. _V ) -> $HR$ e. _V )
+6m mp2an 6h 6k 6l :: |- $HR$ e. _V
+6n imaex lareq.3 :: |- ( H " { X } ) e. _V
+6o imaex 6n :: |- ( ( H " { X } ) " { (/) } ) e. _V
+6p imaex 6o :: |- $BODY$ e. _V
+6q mp3an23 6m 6p 6d :: |- ( X e. _V -> ( X $GA$ $HR$ ) = $BODY$ )
+6r elex :: |- ( X e. $AC$ -> X e. _V )
+6 syl 6r 6q :: |- ( X e. $AC$ -> ( X $GA$ $HR$ ) = $BODY$ )
+7a simpr :: |- ( $KQ$ -> j e. $FIX$ )
+7b ne0i :: |- ( j e. $FIX$ -> $FIX$ =/= (/) )
+7c syl 7a 7b :: |- ( $KQ$ -> $FIX$ =/= (/) )
+7d lacinv lareq.1 lareq.2 :: |- ( X e. $AC$ -> A. i e. A ( $FIX$ =/= (/) -> i e. $AC$ ) )
+7e simpll :: |- ( $KQ$ -> X e. $AC$ )
+7f syl 7e 7d :: |- ( $KQ$ -> A. i e. A ( $FIX$ =/= (/) -> i e. $AC$ ) )
+7g simplr :: |- ( $KQ$ -> i e. A )
+7h rsp :: |- ( A. i e. A ( $FIX$ =/= (/) -> i e. $AC$ ) -> ( i e. A -> ( $FIX$ =/= (/) -> i e. $AC$ ) ) )
+7i syl3c 7f 7g 7c 7h :: |- ( $KQ$ -> i e. $AC$ )
+7j lacss lareq.1 lareq.2 :: |- $AC$ C_ A
+7k sseli 7j :: |- ( X e. $AC$ -> X e. A )
+7l syl 7e 7k :: |- ( $KQ$ -> X e. A )
+7m jca 7g 7l :: |- ( $KQ$ -> ( i e. A /\ X e. A ) )
+7n jca 7m 7c :: |- ( $KQ$ -> ( ( i e. A /\ X e. A ) /\ $FIX$ =/= (/) ) )
+7o vex :: |- i e. _V
+7p brac :: |- ( ( i e. _V /\ X e. $AC$ ) -> ( i $RA$ X <-> ( ( i e. A /\ X e. A ) /\ $FIX$ =/= (/) ) ) )
+7q mpan 7o 7p :: |- ( X e. $AC$ -> ( i $RA$ X <-> ( ( i e. A /\ X e. A ) /\ $FIX$ =/= (/) ) ) )
+7r syl 7e 7q :: |- ( $KQ$ -> ( i $RA$ X <-> ( ( i e. A /\ X e. A ) /\ $FIX$ =/= (/) ) ) )
+7s mpbird 7n 7r :: |- ( $KQ$ -> i $RA$ X )
+7t elpredg :: |- ( ( X e. $AC$ /\ i e. $AC$ ) -> ( i e. $PR$ <-> i $RA$ X ) )
+7u syl2anc 7e 7i 7t :: |- ( $KQ$ -> ( i e. $PR$ <-> i $RA$ X ) )
+7v mpbird 7s 7u :: |- ( $KQ$ -> i e. $PR$ )
+7w fvres :: |- ( i e. $PR$ -> ( $HR$ ` i ) = ( $FRA$ ` i ) )
+7x syl 7v 7w :: |- ( $KQ$ -> ( $HR$ ` i ) = ( $FRA$ ` i ) )
+7y fveq1i 1 :: |- ( $LR$ ` i ) = ( $FRA$ ` i )
+7 eqtr4di 7x 7y :: |- ( $KQ$ -> ( $HR$ ` i ) = ( $LR$ ` i ) )
+8 ralrimiva 7 :: |- ( ( X e. $AC$ /\ i e. A ) -> A. j e. $FIX$ ( $HR$ ` i ) = ( $LR$ ` i ) )
+9 lamleq :: |- ( A. j e. $FIX$ ( $HR$ ` i ) = ( $LR$ ` i ) -> LamL j e. $FIX$ ( $HR$ ` i ) = LamL j e. $FIX$ ( $LR$ ` i ) )
+10 syl 8 9 :: |- ( ( X e. $AC$ /\ i e. A ) -> LamL j e. $FIX$ ( $HR$ ` i ) = LamL j e. $FIX$ ( $LR$ ` i ) )
+11 ralrimiva 10 :: |- ( X e. $AC$ -> A. i e. A LamL j e. $FIX$ ( $HR$ ` i ) = LamL j e. $FIX$ ( $LR$ ` i ) )
+12 lamleq :: |- ( A. i e. A LamL j e. $FIX$ ( $HR$ ` i ) = LamL j e. $FIX$ ( $LR$ ` i ) -> LamL i e. A LamL j e. $FIX$ ( $HR$ ` i ) = LamL i e. A LamL j e. $FIX$ ( $LR$ ` i ) )
+13 syl 11 12 :: |- ( X e. $AC$ -> LamL i e. A LamL j e. $FIX$ ( $HR$ ` i ) = LamL i e. A LamL j e. $FIX$ ( $LR$ ` i ) )
+14 !cong :: |- ( LamL i e. A LamL j e. $FIX$ ( $HR$ ` i ) = LamL i e. A LamL j e. $FIX$ ( $LR$ ` i ) -> $BODY$ = $BODL$ )
+15 syl 13 14 :: |- ( X e. $AC$ -> $BODY$ = $BODL$ )
+d1 !cong :: |- ( i = y -> LamL p e. $FIX$ ( $LR$ ` i ) = LamL p e. ( ( F " { y } ) " { X } ) ( $LR$ ` y ) )
+d2 lamlcbv d1 :: |- LamL i e. A LamL p e. $FIX$ ( $LR$ ` i ) = LamL y e. A LamL p e. ( ( F " { y } ) " { X } ) ( $LR$ ` y )
+d3 eqidd :: |- ( j = p -> ( $LR$ ` i ) = ( $LR$ ` i ) )
+d4 lamlcbv d3 :: |- LamL j e. $FIX$ ( $LR$ ` i ) = LamL p e. $FIX$ ( $LR$ ` i )
+d5 a1i d4 :: |- ( i e. A -> LamL j e. $FIX$ ( $LR$ ` i ) = LamL p e. $FIX$ ( $LR$ ` i ) )
+d6 rgen d5 :: |- A. i e. A LamL j e. $FIX$ ( $LR$ ` i ) = LamL p e. $FIX$ ( $LR$ ` i )
+d7x_1 lamleq  :: |- ( A. i e. A LamL j e. ( ( F " { i } ) " { X } ) ( ( A LAr <. F , H >. ) ` i ) = LamL p e. ( ( F " { i } ) " { X } ) ( ( A LAr <. F , H >. ) ` i ) -> LamL i e. A LamL j e. ( ( F " { i } ) " { X } ) ( ( A LAr <. F , H >. ) ` i ) = LamL i e. A LamL p e. ( ( F " { i } ) " { X } ) ( ( A LAr <. F , H >. ) ` i ) )
+d7 ax-mp d6 d7x_1 :: |- LamL i e. A LamL j e. ( ( F " { i } ) " { X } ) ( ( A LAr <. F , H >. ) ` i ) = LamL i e. A LamL p e. ( ( F " { i } ) " { X } ) ( ( A LAr <. F , H >. ) ` i )
+d8 eqtri d7 d2 :: |- LamL i e. A LamL j e. $FIX$ ( $LR$ ` i ) = LamL y e. A LamL p e. ( ( F " { y } ) " { X } ) ( $LR$ ` y )
+d9 !cong :: |- ( LamL i e. A LamL j e. $FIX$ ( $LR$ ` i ) = LamL y e. A LamL p e. ( ( F " { y } ) " { X } ) ( $LR$ ` y ) -> $BODL$ = $RES$ )
+d10 ax-mp d8 d9 :: |- $BODL$ = $RES$
+16 fveq1i 1 :: |- ( $LR$ ` X ) = ( $FRA$ ` X )
+17 eqtrd 5 6 :: |- ( X e. $AC$ -> ( $FRA$ ` X ) = $BODY$ )
+18 eqtrd 17 15 :: |- ( X e. $AC$ -> ( $FRA$ ` X ) = $BODL$ )
+18a eqtrdi 18 d10 :: |- ( X e. $AC$ -> ( $FRA$ ` X ) = $RES$ )
+19 eqtrid 16 18a :: |- ( X e. $AC$ -> ( $LR$ ` X ) = $RES$ )
+@end
+
+@set AV if ( y e. $AC$ , 1o , (/) )
+@set HTO PiL i e. A PiL j e. ( ( F " { i } ) " { o } ) if ( i e. $AC$ , 1o , (/) )
+@set IHO PiL y e. A PiL p e. ( ( F " { y } ) " { o } ) ( ( M " { y } ) " { ( ( q " { y } ) " { p } ) } )
+@set FTY PiL o e. A PiL q e. $HTO$ PiL g e. $IHO$ ( ( M " { o } ) " { (/) } )
+@set HTX PiL i e. A PiL j e. ( ( F " { i } ) " { x } ) if ( i e. $AC$ , 1o , (/) )
+@set FIXX ( ( F " { i } ) " { x } )
+@set AVI if ( i e. $AC$ , 1o , (/) )
+@set KI ( ( $HD$ /\ i e. A ) /\ j e. ( ( F " { i } ) " { x } ) )
+@set IHX PiL y e. A PiL p e. $FYX$ ( ( M " { y } ) " { ( ( q " { y } ) " { p } ) } )
+@set IH0 PiL y e. A PiL p e. $FYX$ ( ( M " { y } ) " { ( ( (/) " { y } ) " { p } ) } )
+@set PX PiL q e. $HTX$ PiL g e. $IHX$ ( ( M " { x } ) " { (/) } )
+@set P0 PiL g e. $IH0$ ( ( M " { x } ) " { (/) } )
+@set SC { w e. $AC$ | ( $LR$ ` w ) e. ( ( M " { w } ) " { (/) } ) }
+@set FBX ( ( F " { b } ) " { x } )
+@set PB A. b e. A ( ( ( F " { b } ) " { x } ) =/= (/) -> b e. $SC$ )
+@set CLC A. x e. A ( A. b e. A ( ( ( F " { b } ) " { x } ) =/= (/) -> b e. $SC$ ) -> x e. $SC$ )
+@set HC ( ( H e. $FTY$ /\ x e. A ) /\ $PB$ )
+@set HD ( x e. A /\ $PB$ )
+@set KC ( ( $HD$ /\ y e. A ) /\ p e. $FYX$ )
+@set GX LamL y e. A LamL p e. $FYX$ ( $LR$ ` y )
+@set HX0 ( ( H " { x } ) " { (/) } )
+@set MY0 ( ( M " { y } ) " { ( ( (/) " { y } ) " { p } ) } )
+
+@thm larcl
+@desc Typing of the recursor on the accessible part, for a motive ` M ` that depends on the element and the proof of its accessibility.
+@hyp larcl.1 |- A e. _V
+@hyp larcl.2 |- F e. _V
+@hyp larcl.3 |- H e. _V
+1a ssrab2 :: |- $SC$ C_ $AC$
+1b lacss larcl.1 larcl.2 :: |- $AC$ C_ A
+1 sstri 1a 1b :: |- $SC$ C_ A
+2a sseli 1a :: |- ( b e. $SC$ -> b e. $AC$ )
+2b imim2i 2a :: |- ( ( $FBX$ =/= (/) -> b e. $SC$ ) -> ( $FBX$ =/= (/) -> b e. $AC$ ) )
+2c ralimi 2b :: |- ( $PB$ -> A. b e. A ( $FBX$ =/= (/) -> b e. $AC$ ) )
+2d simpr :: |- ( $HD$ -> $PB$ )
+2 syl 2d 2c :: |- ( $HD$ -> A. b e. A ( $FBX$ =/= (/) -> b e. $AC$ ) )
+3a simpl :: |- ( $HD$ -> x e. A )
+3b lacintro larcl.1 larcl.2 :: |- ( ( x e. A /\ A. b e. A ( $FBX$ =/= (/) -> b e. $AC$ ) ) -> x e. $AC$ )
+3 syl2anc 3a 2 3b :: |- ( $HD$ -> x e. $AC$ )
+4a lareq larcl.1 larcl.2 larcl.3 :: |- ( x e. $AC$ -> ( $LR$ ` x ) = ( $HX0$ " { $GX$ } ) )
+4 syl 3 4a :: |- ( $HD$ -> ( $LR$ ` x ) = ( $HX0$ " { $GX$ } ) )
+5a simpr :: |- ( $KC$ -> p e. $FYX$ )
+5b ne0i :: |- ( p e. $FYX$ -> $FYX$ =/= (/) )
+5c syl 5a 5b :: |- ( $KC$ -> $FYX$ =/= (/) )
+5d simplr :: |- ( $KC$ -> y e. A )
+5e simpllr :: |- ( $KC$ -> $PB$ )
+5f !cong :: |- ( b = y -> ( ( $FBX$ =/= (/) -> b e. $SC$ ) <-> ( $FYX$ =/= (/) -> y e. $SC$ ) ) )
+5g rspcv 5f :: |- ( y e. A -> ( $PB$ -> ( $FYX$ =/= (/) -> y e. $SC$ ) ) )
+5 syl3c 5d 5e 5c 5g :: |- ( $KC$ -> y e. $SC$ )
+6a simpr :: |- ( $KI$ -> j e. $FIXX$ )
+6b ne0i :: |- ( j e. $FIXX$ -> $FIXX$ =/= (/) )
+6c syl 6a 6b :: |- ( $KI$ -> $FIXX$ =/= (/) )
+6d simplr :: |- ( $KI$ -> i e. A )
+6e simpllr :: |- ( $KI$ -> $PB$ )
+6f !cong :: |- ( b = i -> ( ( $FBX$ =/= (/) -> b e. $SC$ ) <-> ( $FIXX$ =/= (/) -> i e. $SC$ ) ) )
+6g rspcv 6f :: |- ( i e. A -> ( $PB$ -> ( $FIXX$ =/= (/) -> i e. $SC$ ) ) )
+6h syl3c 6d 6e 6c 6g :: |- ( $KI$ -> i e. $SC$ )
+6i sseli 1a :: |- ( i e. $SC$ -> i e. $AC$ )
+6j syl 6h 6i :: |- ( $KI$ -> i e. $AC$ )
+6k iftrue :: |- ( i e. $AC$ -> $AVI$ = 1o )
+6l syl 6j 6k :: |- ( $KI$ -> $AVI$ = 1o )
+6m 0lt1o :: |- (/) e. 1o
+6n a1i 6m :: |- ( $KI$ -> (/) e. 1o )
+6o eleqtrrd 6n 6l :: |- ( $KI$ -> (/) e. $AVI$ )
+6p ralrimiva 6o :: |- ( ( $HD$ /\ i e. A ) -> A. j e. $FIXX$ (/) e. $AVI$ )
+6q imaex larcl.2 :: |- ( F " { i } ) e. _V
+6r imaex 6q :: |- $FIXX$ e. _V
+6s pilprf :: |- ( ( $FIXX$ e. _V /\ A. j e. $FIXX$ (/) e. $AVI$ ) -> (/) e. PiL j e. $FIXX$ $AVI$ )
+6t mpan 6r 6s :: |- ( A. j e. $FIXX$ (/) e. $AVI$ -> (/) e. PiL j e. $FIXX$ $AVI$ )
+6u syl 6p 6t :: |- ( ( $HD$ /\ i e. A ) -> (/) e. PiL j e. $FIXX$ $AVI$ )
+6v ralrimiva 6u :: |- ( $HD$ -> A. i e. A (/) e. PiL j e. $FIXX$ $AVI$ )
+6w pilprf :: |- ( ( A e. _V /\ A. i e. A (/) e. PiL j e. $FIXX$ $AVI$ ) -> (/) e. $HTX$ )
+6x mpan larcl.1 6w :: |- ( A. i e. A (/) e. PiL j e. $FIXX$ $AVI$ -> (/) e. $HTX$ )
+6 syl 6v 6x :: |- ( $HD$ -> (/) e. $HTX$ )
+6y imaex larcl.2 :: |- ( F " { y } ) e. _V
+6j2 imaex 6y :: |- $FYX$ e. _V
+7a !cong :: |- ( w = y -> ( ( $LR$ ` w ) e. ( ( M " { w } ) " { (/) } ) <-> ( $LR$ ` y ) e. ( ( M " { y } ) " { (/) } ) ) )
+7b elrab 7a :: |- ( y e. $SC$ <-> ( y e. $AC$ /\ ( $LR$ ` y ) e. ( ( M " { y } ) " { (/) } ) ) )
+7c simprbi 7b :: |- ( y e. $SC$ -> ( $LR$ ` y ) e. ( ( M " { y } ) " { (/) } ) )
+7d syl 5 7c :: |- ( $KC$ -> ( $LR$ ` y ) e. ( ( M " { y } ) " { (/) } ) )
+7e 0ima :: |- ( (/) " { y } ) = (/)
+7f imaeq1i 7e :: |- ( ( (/) " { y } ) " { p } ) = ( (/) " { p } )
+7g 0ima :: |- ( (/) " { p } ) = (/)
+7h eqtri 7f 7g :: |- ( ( (/) " { y } ) " { p } ) = (/)
+7i sneqi 7h :: |- { ( ( (/) " { y } ) " { p } ) } = { (/) }
+7j imaeq2i 7i :: |- $MY0$ = ( ( M " { y } ) " { (/) } )
+7 eleqtrrdi 7d 7j :: |- ( $KC$ -> ( $LR$ ` y ) e. $MY0$ )
+8a ralrimiva 7 :: |- ( ( $HD$ /\ y e. A ) -> A. p e. $FYX$ ( $LR$ ` y ) e. $MY0$ )
+8b lamlpi :: |- ( ( $FYX$ e. _V /\ A. p e. $FYX$ ( $LR$ ` y ) e. $MY0$ ) -> LamL p e. $FYX$ ( $LR$ ` y ) e. PiL p e. $FYX$ $MY0$ )
+8c mpan 6j2 8b :: |- ( A. p e. $FYX$ ( $LR$ ` y ) e. $MY0$ -> LamL p e. $FYX$ ( $LR$ ` y ) e. PiL p e. $FYX$ $MY0$ )
+8d syl 8a 8c :: |- ( ( $HD$ /\ y e. A ) -> LamL p e. $FYX$ ( $LR$ ` y ) e. PiL p e. $FYX$ $MY0$ )
+8e ralrimiva 8d :: |- ( $HD$ -> A. y e. A LamL p e. $FYX$ ( $LR$ ` y ) e. PiL p e. $FYX$ $MY0$ )
+8f lamlpi :: |- ( ( A e. _V /\ A. y e. A LamL p e. $FYX$ ( $LR$ ` y ) e. PiL p e. $FYX$ $MY0$ ) -> $GX$ e. $IH0$ )
+8g mpan larcl.1 8f :: |- ( A. y e. A LamL p e. $FYX$ ( $LR$ ` y ) e. PiL p e. $FYX$ $MY0$ -> $GX$ e. $IH0$ )
+8 syl 8e 8g :: |- ( $HD$ -> $GX$ e. $IH0$ )
+9a simplr :: |- ( $HC$ -> x e. A )
+9b simpr :: |- ( $HC$ -> $PB$ )
+9 jca 9a 9b :: |- ( $HC$ -> $HD$ )
+10a !cong :: |- ( o = x -> PiL q e. $HTO$ PiL g e. $IHO$ ( ( M " { o } ) " { (/) } ) = $PX$ )
+10b pilapp 10a :: |- ( ( H e. $FTY$ /\ x e. A ) -> ( H " { x } ) e. $PX$ )
+10 adantr 10b :: |- ( $HC$ -> ( H " { x } ) e. $PX$ )
+11a !cong :: |- ( q = (/) -> PiL g e. $IHX$ ( ( M " { x } ) " { (/) } ) = $P0$ )
+11b pilapp 11a :: |- ( ( ( H " { x } ) e. $PX$ /\ (/) e. $HTX$ ) -> $HX0$ e. $P0$ )
+11c syl 9 6 :: |- ( $HC$ -> (/) e. $HTX$ )
+11 syl2anc 10 11c 11b :: |- ( $HC$ -> $HX0$ e. $P0$ )
+12a eqidd :: |- ( g = $GX$ -> ( ( M " { x } ) " { (/) } ) = ( ( M " { x } ) " { (/) } ) )
+12b pilapp 12a :: |- ( ( $HX0$ e. $P0$ /\ $GX$ e. $IH0$ ) -> ( $HX0$ " { $GX$ } ) e. ( ( M " { x } ) " { (/) } ) )
+12c syl 9 8 :: |- ( $HC$ -> $GX$ e. $IH0$ )
+12 syl2anc 11 12c 12b :: |- ( $HC$ -> ( $HX0$ " { $GX$ } ) e. ( ( M " { x } ) " { (/) } ) )
+13a syl 9 4 :: |- ( $HC$ -> ( $LR$ ` x ) = ( $HX0$ " { $GX$ } ) )
+13 eqeltrd 13a 12 :: |- ( $HC$ -> ( $LR$ ` x ) e. ( ( M " { x } ) " { (/) } ) )
+14a !cong :: |- ( w = x -> ( ( $LR$ ` w ) e. ( ( M " { w } ) " { (/) } ) <-> ( $LR$ ` x ) e. ( ( M " { x } ) " { (/) } ) ) )
+14b elrab 14a :: |- ( x e. $SC$ <-> ( x e. $AC$ /\ ( $LR$ ` x ) e. ( ( M " { x } ) " { (/) } ) ) )
+14c syl 9 3 :: |- ( $HC$ -> x e. $AC$ )
+14 sylanbrc 14c 13 14b :: |- ( $HC$ -> x e. $SC$ )
+15 ex 14 :: |- ( ( H e. $FTY$ /\ x e. A ) -> ( $PB$ -> x e. $SC$ ) )
+16 ralrimiva 15 :: |- ( H e. $FTY$ -> $CLC$ )
+17a lacind larcl.1 larcl.2 :: |- ( ( $SC$ C_ A /\ $CLC$ ) -> $AC$ C_ $SC$ )
+17b mpan 1 17a :: |- ( $CLC$ -> $AC$ C_ $SC$ )
+17 syl 16 17b :: |- ( H e. $FTY$ -> $AC$ C_ $SC$ )
+18 sselda 17 :: |- ( ( H e. $FTY$ /\ X e. $AC$ ) -> X e. $SC$ )
+19a !cong :: |- ( w = X -> ( ( $LR$ ` w ) e. ( ( M " { w } ) " { (/) } ) <-> ( $LR$ ` X ) e. ( ( M " { X } ) " { (/) } ) ) )
+19b elrab 19a :: |- ( X e. $SC$ <-> ( X e. $AC$ /\ ( $LR$ ` X ) e. ( ( M " { X } ) " { (/) } ) ) )
+19c simprbi 19b :: |- ( X e. $SC$ -> ( $LR$ ` X ) e. ( ( M " { X } ) " { (/) } ) )
+19 syl 18 19c :: |- ( ( H e. $FTY$ /\ X e. $AC$ ) -> ( $LR$ ` X ) e. ( ( M " { X } ) " { (/) } ) )
+@end

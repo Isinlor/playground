@@ -1,0 +1,759 @@
+$( Evaluation lemmas for ` Acc ` , ` Acc.intro ` and ` Acc.rec ` , and the
+   values of the types in their rules. $)
+
+@set XV [[EV [[EXT B X]] R]]
+@set EA [[EV A R]]
+@set EB [[EV B R]]
+@set EX [[EV X R]]
+@set EH [[EV H R]]
+
+@thm levacc
+@desc Value of ` Acc ` at an environment.
+@hyp levacc.1 |- A e. _V
+@hyp levacc.2 |- B e. _V
+@hyp levacc.3 |- X e. _V
+1 levacc0 levacc.1 levacc.2 levacc.3 :: |- ( R e. LW -> [[EV [[ACC A B X]] R]] = if ( ( 2nd ` $XV$ ) e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) )
+2 levext levacc.2 levacc.3 :: |- ( R e. LW -> $XV$ = <. $EB$ , $EX$ >. )
+3a fvex :: |- $EB$ e. _V
+3b fvex :: |- $EX$ e. _V
+3c op1st 3a 3b :: |- ( 1st ` <. $EB$ , $EX$ >. ) = $EB$
+3d op2nd 3a 3b :: |- ( 2nd ` <. $EB$ , $EX$ >. ) = $EX$
+4a fveq2d 2 :: |- ( R e. LW -> ( 1st ` $XV$ ) = ( 1st ` <. $EB$ , $EX$ >. ) )
+4 eqtrdi 4a 3c :: |- ( R e. LW -> ( 1st ` $XV$ ) = $EB$ )
+5a fveq2d 2 :: |- ( R e. LW -> ( 2nd ` $XV$ ) = ( 2nd ` <. $EB$ , $EX$ >. ) )
+5 eqtrdi 5a 3d :: |- ( R e. LW -> ( 2nd ` $XV$ ) = $EX$ )
+6 !cong :: |- ( ( 2nd ` $XV$ ) = $EX$ -> if ( ( 2nd ` $XV$ ) e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) = if ( $EX$ e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) )
+7 !cong :: |- ( ( 1st ` $XV$ ) = $EB$ -> if ( $EX$ e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) = if ( $EX$ e. ( $EA$ LAc $EB$ ) , 1o , (/) ) )
+8 syl 5 6 :: |- ( R e. LW -> if ( ( 2nd ` $XV$ ) e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) = if ( $EX$ e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) )
+9 syl 4 7 :: |- ( R e. LW -> if ( $EX$ e. ( $EA$ LAc ( 1st ` $XV$ ) ) , 1o , (/) ) = if ( $EX$ e. ( $EA$ LAc $EB$ ) , 1o , (/) ) )
+10 3eqtrd 1 8 9 :: |- ( R e. LW -> [[EV [[ACC A B X]] R]] = if ( $EX$ e. ( $EA$ LAc $EB$ ) , 1o , (/) ) )
+@end
+
+@set YV [[EV [[EXT B [[EXT H X]]]] R]]
+@set ZV [[EV [[EXT H X]] R]]
+@set RV0 ( ( $EA$ LAr <. ( 1st ` $YV$ ) , ( 1st ` ( 2nd ` $YV$ ) ) >. ) ` ( 2nd ` ( 2nd ` $YV$ ) ) )
+@set RV1 ( ( $EA$ LAr <. $EB$ , ( 1st ` ( 2nd ` $YV$ ) ) >. ) ` ( 2nd ` ( 2nd ` $YV$ ) ) )
+@set RV2 ( ( $EA$ LAr <. $EB$ , $EH$ >. ) ` ( 2nd ` ( 2nd ` $YV$ ) ) )
+@set RV3 ( ( $EA$ LAr <. $EB$ , $EH$ >. ) ` $EX$ )
+
+@thm levarec
+@desc Value of the ` Acc ` recursor at an environment.
+@hyp levarec.1 |- A e. _V
+@hyp levarec.2 |- B e. _V
+@hyp levarec.3 |- H e. _V
+@hyp levarec.4 |- X e. _V
+1 levarec0 levarec.1 levarec.2 levarec.3 levarec.4 :: |- ( R e. LW -> [[EV [[AREC A B H X]] R]] = $RV0$ )
+2a opex :: |- [[EXT H X]] e. _V
+2 levext levarec.2 2a :: |- ( R e. LW -> $YV$ = <. $EB$ , $ZV$ >. )
+3 levext levarec.3 levarec.4 :: |- ( R e. LW -> $ZV$ = <. $EH$ , $EX$ >. )
+4a fvex :: |- $EB$ e. _V
+4b fvex :: |- $ZV$ e. _V
+4c op1st 4a 4b :: |- ( 1st ` <. $EB$ , $ZV$ >. ) = $EB$
+4d op2nd 4a 4b :: |- ( 2nd ` <. $EB$ , $ZV$ >. ) = $ZV$
+5a fveq2d 2 :: |- ( R e. LW -> ( 1st ` $YV$ ) = ( 1st ` <. $EB$ , $ZV$ >. ) )
+5 eqtrdi 5a 4c :: |- ( R e. LW -> ( 1st ` $YV$ ) = $EB$ )
+6a fveq2d 2 :: |- ( R e. LW -> ( 2nd ` $YV$ ) = ( 2nd ` <. $EB$ , $ZV$ >. ) )
+6b eqtrdi 6a 4d :: |- ( R e. LW -> ( 2nd ` $YV$ ) = $ZV$ )
+6 eqtrd 6b 3 :: |- ( R e. LW -> ( 2nd ` $YV$ ) = <. $EH$ , $EX$ >. )
+7a fvex :: |- $EH$ e. _V
+7b fvex :: |- $EX$ e. _V
+7c op1st 7a 7b :: |- ( 1st ` <. $EH$ , $EX$ >. ) = $EH$
+7d op2nd 7a 7b :: |- ( 2nd ` <. $EH$ , $EX$ >. ) = $EX$
+8a fveq2d 6 :: |- ( R e. LW -> ( 1st ` ( 2nd ` $YV$ ) ) = ( 1st ` <. $EH$ , $EX$ >. ) )
+8 eqtrdi 8a 7c :: |- ( R e. LW -> ( 1st ` ( 2nd ` $YV$ ) ) = $EH$ )
+9a fveq2d 6 :: |- ( R e. LW -> ( 2nd ` ( 2nd ` $YV$ ) ) = ( 2nd ` <. $EH$ , $EX$ >. ) )
+9 eqtrdi 9a 7d :: |- ( R e. LW -> ( 2nd ` ( 2nd ` $YV$ ) ) = $EX$ )
+10a !cong :: |- ( ( 1st ` $YV$ ) = $EB$ -> $RV0$ = $RV1$ )
+10b syl 5 10a :: |- ( R e. LW -> $RV0$ = $RV1$ )
+10c !cong :: |- ( ( 1st ` ( 2nd ` $YV$ ) ) = $EH$ -> $RV1$ = $RV2$ )
+10d syl 8 10c :: |- ( R e. LW -> $RV1$ = $RV2$ )
+10e !cong :: |- ( ( 2nd ` ( 2nd ` $YV$ ) ) = $EX$ -> $RV2$ = $RV3$ )
+10f syl 9 10e :: |- ( R e. LW -> $RV2$ = $RV3$ )
+11a eqtrd 1 10b :: |- ( R e. LW -> [[EV [[AREC A B H X]] R]] = $RV1$ )
+11b eqtrd 11a 10d :: |- ( R e. LW -> [[EV [[AREC A B H X]] R]] = $RV2$ )
+11 eqtrd 11b 10f :: |- ( R e. LW -> [[EV [[AREC A B H X]] R]] = $RV3$ )
+@end
+
+@set EA [[EV A R]]
+@set EB [[EV B R]]
+@set EX [[EV X R]]
+@set EH [[EV H R]]
+@set EC [[EV C R]]
+@set EE [[EV E R]]
+@set RY <. R , y >.
+@set RYP <. <. R , y >. , p >.
+
+@thm lameq2dva
+@desc Equality deduction for the model lambda, with the bound variable in the context.
+@hyp lameq2dva.1 |- ( ( ph /\ x e. A ) -> B = C )
+1 ralrimiva lameq2dva.1 :: |- ( ph -> A. x e. A B = C )
+2 lamleq :: |- ( A. x e. A B = C -> LamL x e. A B = LamL x e. A C )
+3 syl 1 2 :: |- ( ph -> LamL x e. A B = LamL x e. A C )
+@end
+
+@thm l2olw
+@desc Propositions of the model lie in ` LW ` .
+1 peano1 :: |- (/) e. _om
+2 lsort0 :: |- ( LSort ` (/) ) = 2o
+3 eleq2i 2 :: |- ( X e. ( LSort ` (/) ) <-> X e. 2o )
+4 lsortlw :: |- ( ( (/) e. _om /\ X e. ( LSort ` (/) ) ) -> X e. LW )
+5 mpan 1 4 :: |- ( X e. ( LSort ` (/) ) -> X e. LW )
+6 sylbir 3 5 :: |- ( X e. 2o -> X e. LW )
+@end
+
+@set PIW [[PI [[WK1 A]] [[SORT (/)]]]]
+@set HR ( R e. LW /\ $EA$ e. LW )
+@set HY ( $HR$ /\ y e. $EA$ )
+@set HZ ( $HY$ /\ z e. $EA$ )
+
+@thm levrt
+@desc Value of the type of a relation, ` a -> a -> Prop ` .
+@hyp levrt.1 |- A e. _V
+1 simpl :: |- ( $HR$ -> R e. LW )
+2a opex :: |- $PIW$ e. _V
+2 levpi levrt.1 2a :: |- ( R e. LW -> [[EV [[RT A]] R]] = PiL y e. $EA$ [[EV $PIW$ $RY$]] )
+3 syl 1 2 :: |- ( $HR$ -> [[EV [[RT A]] R]] = PiL y e. $EA$ [[EV $PIW$ $RY$]] )
+4a simplr :: |- ( $HY$ -> $EA$ e. LW )
+4b simpr :: |- ( $HY$ -> y e. $EA$ )
+4c lwel :: |- ( ( $EA$ e. LW /\ y e. $EA$ ) -> y e. LW )
+4d syl2anc 4a 4b 4c :: |- ( $HY$ -> y e. LW )
+4e simpll :: |- ( $HY$ -> R e. LW )
+4f lwop :: |- ( ( R e. LW /\ y e. LW ) -> $RY$ e. LW )
+4 syl2anc 4e 4d 4f :: |- ( $HY$ -> $RY$ e. LW )
+5a opex :: |- [[WK1 A]] e. _V
+5b opex :: |- [[SORT (/)]] e. _V
+5c levpi 5a 5b :: |- ( $RY$ e. LW -> [[EV $PIW$ $RY$]] = PiL z e. [[EV [[WK1 A]] $RY$]] [[EV [[SORT (/)]] <. $RY$ , z >.]] )
+5 syl 4 5c :: |- ( $HY$ -> [[EV $PIW$ $RY$]] = PiL z e. [[EV [[WK1 A]] $RY$]] [[EV [[SORT (/)]] <. $RY$ , z >.]] )
+6a levwk levrt.1 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+6 syl2anc 4e 4d 6a :: |- ( $HY$ -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+7a adantr 4a :: |- ( $HZ$ -> $EA$ e. LW )
+7b simpr :: |- ( $HZ$ -> z e. $EA$ )
+7c lwel :: |- ( ( $EA$ e. LW /\ z e. $EA$ ) -> z e. LW )
+7d syl2anc 7a 7b 7c :: |- ( $HZ$ -> z e. LW )
+7e adantr 4 :: |- ( $HZ$ -> $RY$ e. LW )
+7f lwop :: |- ( ( $RY$ e. LW /\ z e. LW ) -> <. $RY$ , z >. e. LW )
+7g syl2anc 7e 7d 7f :: |- ( $HZ$ -> <. $RY$ , z >. e. LW )
+7h 0ex :: |- (/) e. _V
+7i levsort 7h :: |- ( <. $RY$ , z >. e. LW -> [[EV [[SORT (/)]] <. $RY$ , z >.]] = ( LSort ` (/) ) )
+7j syl 7g 7i :: |- ( $HZ$ -> [[EV [[SORT (/)]] <. $RY$ , z >.]] = ( LSort ` (/) ) )
+7k lsort0 :: |- ( LSort ` (/) ) = 2o
+7 eqtrdi 7j 7k :: |- ( $HZ$ -> [[EV [[SORT (/)]] <. $RY$ , z >.]] = 2o )
+8 pileq2dva 7 :: |- ( $HY$ -> PiL z e. $EA$ [[EV [[SORT (/)]] <. $RY$ , z >.]] = PiL z e. $EA$ 2o )
+9a eqidd :: |- ( $HY$ -> [[EV [[SORT (/)]] <. $RY$ , z >.]] = [[EV [[SORT (/)]] <. $RY$ , z >.]] )
+9 pileq12d 6 9a :: |- ( $HY$ -> PiL z e. [[EV [[WK1 A]] $RY$]] [[EV [[SORT (/)]] <. $RY$ , z >.]] = PiL z e. $EA$ [[EV [[SORT (/)]] <. $RY$ , z >.]] )
+10 3eqtrd 5 9 8 :: |- ( $HY$ -> [[EV $PIW$ $RY$]] = PiL z e. $EA$ 2o )
+11 pileq2dva 10 :: |- ( $HR$ -> PiL y e. $EA$ [[EV $PIW$ $RY$]] = PiL y e. $EA$ PiL z e. $EA$ 2o )
+12 eqtrd 3 11 :: |- ( $HR$ -> [[EV [[RT A]] R]] = PiL y e. $EA$ PiL z e. $EA$ 2o )
+@end
+
+@thm lrel2o
+@desc A relation into Prop takes values in ` 2o ` .
+1 eqidd :: |- ( y = Y -> PiL z e. A 2o = PiL z e. A 2o )
+2 pilapp 1 :: |- ( ( F e. PiL y e. A PiL z e. A 2o /\ Y e. A ) -> ( F " { Y } ) e. PiL z e. A 2o )
+3 eqidd :: |- ( z = Z -> 2o = 2o )
+4 pilapp 3 :: |- ( ( ( F " { Y } ) e. PiL z e. A 2o /\ Z e. A ) -> ( ( F " { Y } ) " { Z } ) e. 2o )
+5 3adant3 2 :: |- ( ( F e. PiL y e. A PiL z e. A 2o /\ Y e. A /\ Z e. A ) -> ( F " { Y } ) e. PiL z e. A 2o )
+6 simp3 :: |- ( ( F e. PiL y e. A PiL z e. A 2o /\ Y e. A /\ Z e. A ) -> Z e. A )
+7 syl2anc 5 6 4 :: |- ( ( F e. PiL y e. A PiL z e. A 2o /\ Y e. A /\ Z e. A ) -> ( ( F " { Y } ) " { Z } ) e. 2o )
+@end
+
+@set AV0 if ( y e. ( $EA$ LAc $EB$ ) , 1o , (/) )
+@set ACW [[ACC [[WK1 A]] [[WK1 B]] [[Q]]]]
+@set PIM [[PI $ACW$ [[SORT K]]]]
+@set HT ( $HY$ /\ t e. $AV0$ )
+@set IF0 if ( [[EV [[Q]] $RY$]] e. ( [[EV [[WK1 A]] $RY$]] LAc [[EV [[WK1 B]] $RY$]] ) , 1o , (/) )
+@set IF1 if ( y e. ( [[EV [[WK1 A]] $RY$]] LAc [[EV [[WK1 B]] $RY$]] ) , 1o , (/) )
+@set IF2 if ( y e. ( $EA$ LAc [[EV [[WK1 B]] $RY$]] ) , 1o , (/) )
+
+@thm levamot
+@desc Value of the type of the motive of the ` Acc ` recursor, ` forall x : a , Acc r x -> Sort k ` .
+@hyp levamot.1 |- A e. _V
+@hyp levamot.2 |- B e. _V
+@hyp levamot.3 |- K e. _V
+1 simpl :: |- ( $HR$ -> R e. LW )
+2a opex :: |- $PIM$ e. _V
+2 levpi levamot.1 2a :: |- ( R e. LW -> [[EV [[AMOT A B K]] R]] = PiL y e. $EA$ [[EV $PIM$ $RY$]] )
+3 syl 1 2 :: |- ( $HR$ -> [[EV [[AMOT A B K]] R]] = PiL y e. $EA$ [[EV $PIM$ $RY$]] )
+4a simplr :: |- ( $HY$ -> $EA$ e. LW )
+4b simpr :: |- ( $HY$ -> y e. $EA$ )
+4c lwel :: |- ( ( $EA$ e. LW /\ y e. $EA$ ) -> y e. LW )
+4d syl2anc 4a 4b 4c :: |- ( $HY$ -> y e. LW )
+4e simpll :: |- ( $HY$ -> R e. LW )
+4f lwop :: |- ( ( R e. LW /\ y e. LW ) -> $RY$ e. LW )
+4 syl2anc 4e 4d 4f :: |- ( $HY$ -> $RY$ e. LW )
+5a opex :: |- $ACW$ e. _V
+5b opex :: |- [[SORT K]] e. _V
+5c levpi 5a 5b :: |- ( $RY$ e. LW -> [[EV $PIM$ $RY$]] = PiL t e. [[EV $ACW$ $RY$]] [[EV [[SORT K]] <. $RY$ , t >.]] )
+5 syl 4 5c :: |- ( $HY$ -> [[EV $PIM$ $RY$]] = PiL t e. [[EV $ACW$ $RY$]] [[EV [[SORT K]] <. $RY$ , t >.]] )
+6a opex :: |- [[WK1 A]] e. _V
+6b opex :: |- [[WK1 B]] e. _V
+6c opex :: |- [[Q]] e. _V
+6d levacc 6a 6b 6c :: |- ( $RY$ e. LW -> [[EV $ACW$ $RY$]] = $IF0$ )
+6e syl 4 6d :: |- ( $HY$ -> [[EV $ACW$ $RY$]] = $IF0$ )
+6f levwk levamot.1 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+6g syl2anc 4e 4d 6f :: |- ( $HY$ -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+6h levwk levamot.2 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+6i syl2anc 4e 4d 6h :: |- ( $HY$ -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+6j levv0 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[Q]] $RY$]] = y )
+6k syl2anc 4e 4d 6j :: |- ( $HY$ -> [[EV [[Q]] $RY$]] = y )
+6l !cong :: |- ( [[EV [[Q]] $RY$]] = y -> $IF0$ = $IF1$ )
+6m syl 6k 6l :: |- ( $HY$ -> $IF0$ = $IF1$ )
+6n !cong :: |- ( [[EV [[WK1 A]] $RY$]] = $EA$ -> $IF1$ = $IF2$ )
+6o syl 6g 6n :: |- ( $HY$ -> $IF1$ = $IF2$ )
+6p !cong :: |- ( [[EV [[WK1 B]] $RY$]] = $EB$ -> $IF2$ = $AV0$ )
+6q syl 6i 6p :: |- ( $HY$ -> $IF2$ = $AV0$ )
+6r 3eqtrd 6e 6m 6o :: |- ( $HY$ -> [[EV $ACW$ $RY$]] = $IF2$ )
+6 eqtrd 6r 6q :: |- ( $HY$ -> [[EV $ACW$ $RY$]] = $AV0$ )
+7a 1oel2o :: |- 1o e. 2o
+7b 0el2o :: |- (/) e. 2o
+7c ifcl :: |- ( ( 1o e. 2o /\ (/) e. 2o ) -> $AV0$ e. 2o )
+7d mp2an 7a 7b 7c :: |- $AV0$ e. 2o
+7e l2olw :: |- ( $AV0$ e. 2o -> $AV0$ e. LW )
+7f ax-mp 7d 7e :: |- $AV0$ e. LW
+7g lwel :: |- ( ( $AV0$ e. LW /\ t e. $AV0$ ) -> t e. LW )
+7h mpan 7f 7g :: |- ( t e. $AV0$ -> t e. LW )
+7i simpr :: |- ( $HT$ -> t e. $AV0$ )
+7j syl 7i 7h :: |- ( $HT$ -> t e. LW )
+7k adantr 4 :: |- ( $HT$ -> $RY$ e. LW )
+7l lwop :: |- ( ( $RY$ e. LW /\ t e. LW ) -> <. $RY$ , t >. e. LW )
+7m syl2anc 7k 7j 7l :: |- ( $HT$ -> <. $RY$ , t >. e. LW )
+7n levsort levamot.3 :: |- ( <. $RY$ , t >. e. LW -> [[EV [[SORT K]] <. $RY$ , t >.]] = ( LSort ` K ) )
+7 syl 7m 7n :: |- ( $HT$ -> [[EV [[SORT K]] <. $RY$ , t >.]] = ( LSort ` K ) )
+8 pileq2dva 7 :: |- ( $HY$ -> PiL t e. $AV0$ [[EV [[SORT K]] <. $RY$ , t >.]] = PiL t e. $AV0$ ( LSort ` K ) )
+9a eqidd :: |- ( $HY$ -> [[EV [[SORT K]] <. $RY$ , t >.]] = [[EV [[SORT K]] <. $RY$ , t >.]] )
+9 pileq12d 6 9a :: |- ( $HY$ -> PiL t e. [[EV $ACW$ $RY$]] [[EV [[SORT K]] <. $RY$ , t >.]] = PiL t e. $AV0$ [[EV [[SORT K]] <. $RY$ , t >.]] )
+10 3eqtrd 5 9 8 :: |- ( $HY$ -> [[EV $PIM$ $RY$]] = PiL t e. $AV0$ ( LSort ` K ) )
+11 pileq2dva 10 :: |- ( $HR$ -> PiL y e. $EA$ [[EV $PIM$ $RY$]] = PiL y e. $EA$ PiL t e. $AV0$ ( LSort ` K ) )
+12 eqtrd 3 11 :: |- ( $HR$ -> [[EV [[AMOT A B K]] R]] = PiL y e. $EA$ PiL t e. $AV0$ ( LSort ` K ) )
+@end
+
+@set DOM [[APP [[APP [[WK1 B]] [[Q]]]] [[WK1 X]]]]
+@set PDD [[PI $DOM$ D]]
+@set HQY ( ph /\ y e. U )
+@set VYW ( ( V " { y } ) " { W } )
+
+@thm levpirel
+@desc Value of a product over ` y : a ` and a proof of ` r y x ` .
+@hyp levpirel.1 |- A e. _V
+@hyp levpirel.2 |- B e. _V
+@hyp levpirel.3 |- X e. _V
+@hyp levpirel.4 |- D e. _V
+@hyp levpirel.5 |- ( ph -> R e. LW )
+@hyp levpirel.6 |- ( ph -> $EA$ = U )
+@hyp levpirel.7 |- ( ph -> U e. LW )
+@hyp levpirel.8 |- ( ph -> $EB$ = V )
+@hyp levpirel.9 |- ( ph -> $EX$ = W )
+1a opex :: |- $PDD$ e. _V
+1 levpi levpirel.1 1a :: |- ( R e. LW -> [[EV [[PI A $PDD$]] R]] = PiL y e. $EA$ [[EV $PDD$ $RY$]] )
+2 syl levpirel.5 1 :: |- ( ph -> [[EV [[PI A $PDD$]] R]] = PiL y e. $EA$ [[EV $PDD$ $RY$]] )
+3a eqidd :: |- ( ph -> [[EV $PDD$ $RY$]] = [[EV $PDD$ $RY$]] )
+3 pileq12d levpirel.6 3a :: |- ( ph -> PiL y e. $EA$ [[EV $PDD$ $RY$]] = PiL y e. U [[EV $PDD$ $RY$]] )
+4a adantr levpirel.7 :: |- ( $HQY$ -> U e. LW )
+4b simpr :: |- ( $HQY$ -> y e. U )
+4c lwel :: |- ( ( U e. LW /\ y e. U ) -> y e. LW )
+4d syl2anc 4a 4b 4c :: |- ( $HQY$ -> y e. LW )
+4e adantr levpirel.5 :: |- ( $HQY$ -> R e. LW )
+4f lwop :: |- ( ( R e. LW /\ y e. LW ) -> $RY$ e. LW )
+4 syl2anc 4e 4d 4f :: |- ( $HQY$ -> $RY$ e. LW )
+5a opex :: |- $DOM$ e. _V
+5b levpi 5a levpirel.4 :: |- ( $RY$ e. LW -> [[EV $PDD$ $RY$]] = PiL p e. [[EV $DOM$ $RY$]] [[EV D $RYP$]] )
+5 syl 4 5b :: |- ( $HQY$ -> [[EV $PDD$ $RY$]] = PiL p e. [[EV $DOM$ $RY$]] [[EV D $RYP$]] )
+6a opex :: |- [[APP [[WK1 B]] [[Q]]]] e. _V
+6b opex :: |- [[WK1 X]] e. _V
+6c levapp 6a 6b :: |- ( $RY$ e. LW -> [[EV $DOM$ $RY$]] = ( [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] " { [[EV [[WK1 X]] $RY$]] } ) )
+6d syl 4 6c :: |- ( $HQY$ -> [[EV $DOM$ $RY$]] = ( [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] " { [[EV [[WK1 X]] $RY$]] } ) )
+6e opex :: |- [[WK1 B]] e. _V
+6f opex :: |- [[Q]] e. _V
+6g levapp 6e 6f :: |- ( $RY$ e. LW -> [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] = ( [[EV [[WK1 B]] $RY$]] " { [[EV [[Q]] $RY$]] } ) )
+6h syl 4 6g :: |- ( $HQY$ -> [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] = ( [[EV [[WK1 B]] $RY$]] " { [[EV [[Q]] $RY$]] } ) )
+6i levwk levpirel.2 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+6j syl2anc 4e 4d 6i :: |- ( $HQY$ -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+6k adantr levpirel.8 :: |- ( $HQY$ -> $EB$ = V )
+6l eqtrd 6j 6k :: |- ( $HQY$ -> [[EV [[WK1 B]] $RY$]] = V )
+6m levv0 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[Q]] $RY$]] = y )
+6n syl2anc 4e 4d 6m :: |- ( $HQY$ -> [[EV [[Q]] $RY$]] = y )
+6o sneqd 6n :: |- ( $HQY$ -> { [[EV [[Q]] $RY$]] } = { y } )
+6p imaeq12d 6l 6o :: |- ( $HQY$ -> ( [[EV [[WK1 B]] $RY$]] " { [[EV [[Q]] $RY$]] } ) = ( V " { y } ) )
+6q eqtrd 6h 6p :: |- ( $HQY$ -> [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] = ( V " { y } ) )
+6r levwk levpirel.3 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 X]] $RY$]] = $EX$ )
+6s syl2anc 4e 4d 6r :: |- ( $HQY$ -> [[EV [[WK1 X]] $RY$]] = $EX$ )
+6t adantr levpirel.9 :: |- ( $HQY$ -> $EX$ = W )
+6u eqtrd 6s 6t :: |- ( $HQY$ -> [[EV [[WK1 X]] $RY$]] = W )
+6v sneqd 6u :: |- ( $HQY$ -> { [[EV [[WK1 X]] $RY$]] } = { W } )
+6w imaeq12d 6q 6v :: |- ( $HQY$ -> ( [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] " { [[EV [[WK1 X]] $RY$]] } ) = $VYW$ )
+6 eqtrd 6d 6w :: |- ( $HQY$ -> [[EV $DOM$ $RY$]] = $VYW$ )
+7a eqidd :: |- ( $HQY$ -> [[EV D $RYP$]] = [[EV D $RYP$]] )
+7 pileq12d 6 7a :: |- ( $HQY$ -> PiL p e. [[EV $DOM$ $RY$]] [[EV D $RYP$]] = PiL p e. $VYW$ [[EV D $RYP$]] )
+8 eqtrd 5 7 :: |- ( $HQY$ -> [[EV $PDD$ $RY$]] = PiL p e. $VYW$ [[EV D $RYP$]] )
+9 pileq2dva 8 :: |- ( ph -> PiL y e. U [[EV $PDD$ $RY$]] = PiL y e. U PiL p e. $VYW$ [[EV D $RYP$]] )
+10 3eqtrd 2 3 9 :: |- ( ph -> [[EV [[PI A $PDD$]] R]] = PiL y e. U PiL p e. $VYW$ [[EV D $RYP$]] )
+@end
+
+@set DA [[ACC [[WK2 A]] [[WK2 B]] [[V1]]]]
+@set KP ( ( ph /\ y e. U ) /\ p e. $VYW$ )
+@set JF0 if ( [[EV [[V1]] $RYP$]] e. ( [[EV [[WK2 A]] $RYP$]] LAc [[EV [[WK2 B]] $RYP$]] ) , 1o , (/) )
+@set JF1 if ( y e. ( [[EV [[WK2 A]] $RYP$]] LAc [[EV [[WK2 B]] $RYP$]] ) , 1o , (/) )
+@set JF2 if ( y e. ( U LAc [[EV [[WK2 B]] $RYP$]] ) , 1o , (/) )
+@set JF3 if ( y e. ( U LAc V ) , 1o , (/) )
+
+@thm levaht
+@desc Value of the type of the proof that all predecessors are accessible, ` forall y : a , r y x -> Acc r y ` .
+@hyp levaht.1 |- A e. _V
+@hyp levaht.2 |- B e. _V
+@hyp levaht.3 |- X e. _V
+@hyp levaht.4 |- ( ph -> R e. LW )
+@hyp levaht.5 |- ( ph -> $EA$ = U )
+@hyp levaht.6 |- ( ph -> U e. LW )
+@hyp levaht.7 |- ( ph -> $EB$ = V )
+@hyp levaht.8 |- ( ph -> $EX$ = W )
+@hyp levaht.9 |- ( ph -> A. y e. U $VYW$ e. LW )
+1a opex :: |- $DA$ e. _V
+1 levpirel levaht.1 levaht.2 levaht.3 1a levaht.4 levaht.5 levaht.6 levaht.7 levaht.8 :: |- ( ph -> [[EV [[AHT A B X]] R]] = PiL y e. U PiL p e. $VYW$ [[EV $DA$ $RYP$]] )
+2a ad2antrr levaht.4 :: |- ( $KP$ -> R e. LW )
+2b simplr :: |- ( $KP$ -> y e. U )
+2c ad2antrr levaht.6 :: |- ( $KP$ -> U e. LW )
+2d lwel :: |- ( ( U e. LW /\ y e. U ) -> y e. LW )
+2e syl2anc 2c 2b 2d :: |- ( $KP$ -> y e. LW )
+2f lwop :: |- ( ( R e. LW /\ y e. LW ) -> $RY$ e. LW )
+2g syl2anc 2a 2e 2f :: |- ( $KP$ -> $RY$ e. LW )
+2h ad2antrr levaht.9 :: |- ( $KP$ -> A. y e. U $VYW$ e. LW )
+2i rsp :: |- ( A. y e. U $VYW$ e. LW -> ( y e. U -> $VYW$ e. LW ) )
+2j sylc 2h 2b 2i :: |- ( $KP$ -> $VYW$ e. LW )
+2k simpr :: |- ( $KP$ -> p e. $VYW$ )
+2l lwel :: |- ( ( $VYW$ e. LW /\ p e. $VYW$ ) -> p e. LW )
+2m syl2anc 2j 2k 2l :: |- ( $KP$ -> p e. LW )
+2n lwop :: |- ( ( $RY$ e. LW /\ p e. LW ) -> $RYP$ e. LW )
+2 syl2anc 2g 2m 2n :: |- ( $KP$ -> $RYP$ e. LW )
+3a opex :: |- [[WK2 A]] e. _V
+3b opex :: |- [[WK2 B]] e. _V
+3c opex :: |- [[V1]] e. _V
+3d levacc 3a 3b 3c :: |- ( $RYP$ e. LW -> [[EV $DA$ $RYP$]] = $JF0$ )
+3 syl 2 3d :: |- ( $KP$ -> [[EV $DA$ $RYP$]] = $JF0$ )
+4a opex :: |- [[WK1 A]] e. _V
+4b levwk 4a :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 A]] $RYP$]] = [[EV [[WK1 A]] $RY$]] )
+4c syl2anc 2g 2m 4b :: |- ( $KP$ -> [[EV [[WK2 A]] $RYP$]] = [[EV [[WK1 A]] $RY$]] )
+4d levwk levaht.1 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+4e syl2anc 2a 2e 4d :: |- ( $KP$ -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+4f ad2antrr levaht.5 :: |- ( $KP$ -> $EA$ = U )
+4 3eqtrd 4c 4e 4f :: |- ( $KP$ -> [[EV [[WK2 A]] $RYP$]] = U )
+5a opex :: |- [[WK1 B]] e. _V
+5b levwk 5a :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 B]] $RYP$]] = [[EV [[WK1 B]] $RY$]] )
+5c syl2anc 2g 2m 5b :: |- ( $KP$ -> [[EV [[WK2 B]] $RYP$]] = [[EV [[WK1 B]] $RY$]] )
+5d levwk levaht.2 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+5e syl2anc 2a 2e 5d :: |- ( $KP$ -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+5f ad2antrr levaht.7 :: |- ( $KP$ -> $EB$ = V )
+5 3eqtrd 5c 5e 5f :: |- ( $KP$ -> [[EV [[WK2 B]] $RYP$]] = V )
+6a opex :: |- [[Q]] e. _V
+6b levwk 6a :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[V1]] $RYP$]] = [[EV [[Q]] $RY$]] )
+6c syl2anc 2g 2m 6b :: |- ( $KP$ -> [[EV [[V1]] $RYP$]] = [[EV [[Q]] $RY$]] )
+6d levv0 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[Q]] $RY$]] = y )
+6e syl2anc 2a 2e 6d :: |- ( $KP$ -> [[EV [[Q]] $RY$]] = y )
+6 eqtrd 6c 6e :: |- ( $KP$ -> [[EV [[V1]] $RYP$]] = y )
+7a !cong :: |- ( [[EV [[V1]] $RYP$]] = y -> $JF0$ = $JF1$ )
+7b syl 6 7a :: |- ( $KP$ -> $JF0$ = $JF1$ )
+7c !cong :: |- ( [[EV [[WK2 A]] $RYP$]] = U -> $JF1$ = $JF2$ )
+7d syl 4 7c :: |- ( $KP$ -> $JF1$ = $JF2$ )
+7e !cong :: |- ( [[EV [[WK2 B]] $RYP$]] = V -> $JF2$ = $JF3$ )
+7f syl 5 7e :: |- ( $KP$ -> $JF2$ = $JF3$ )
+7g 3eqtrd 3 7b 7d :: |- ( $KP$ -> [[EV $DA$ $RYP$]] = $JF2$ )
+7 eqtrd 7g 7f :: |- ( $KP$ -> [[EV $DA$ $RYP$]] = $JF3$ )
+8 pileq2dva 7 :: |- ( ( ph /\ y e. U ) -> PiL p e. $VYW$ [[EV $DA$ $RYP$]] = PiL p e. $VYW$ $JF3$ )
+9 pileq2dva 8 :: |- ( ph -> PiL y e. U PiL p e. $VYW$ [[EV $DA$ $RYP$]] = PiL y e. U PiL p e. $VYW$ $JF3$ )
+10 eqtrd 1 9 :: |- ( ph -> [[EV [[AHT A B X]] R]] = PiL y e. U PiL p e. $VYW$ $JF3$ )
+@end
+
+@set DI [[APP [[APP [[WK2 C]] [[V1]]]] [[APP [[APP [[WK2 E]] [[V1]]]] [[Q]]]]]]
+@set DIC [[APP [[WK2 C]] [[V1]]]]
+@set DIE [[APP [[APP [[WK2 E]] [[V1]]]] [[Q]]]]
+@set DIE1 [[APP [[WK2 E]] [[V1]]]]
+@set MYN ( ( M " { y } ) " { ( ( N " { y } ) " { p } ) } )
+
+@thm levaih
+@desc Value of the type of the induction hypotheses of the ` Acc ` recursor, ` forall y : a , forall p : r y x , c y ( h y p ) ` .
+@hyp levaih.1 |- A e. _V
+@hyp levaih.2 |- B e. _V
+@hyp levaih.3 |- C e. _V
+@hyp levaih.4 |- X e. _V
+@hyp levaih.5 |- E e. _V
+@hyp levaih.6 |- ( ph -> R e. LW )
+@hyp levaih.7 |- ( ph -> $EA$ = U )
+@hyp levaih.8 |- ( ph -> U e. LW )
+@hyp levaih.9 |- ( ph -> $EB$ = V )
+@hyp levaih.10 |- ( ph -> $EX$ = W )
+@hyp levaih.11 |- ( ph -> $EC$ = M )
+@hyp levaih.12 |- ( ph -> $EE$ = N )
+@hyp levaih.13 |- ( ph -> A. y e. U $VYW$ e. LW )
+1a opex :: |- $DI$ e. _V
+1 levpirel levaih.1 levaih.2 levaih.4 1a levaih.6 levaih.7 levaih.8 levaih.9 levaih.10 :: |- ( ph -> [[EV [[AIH A B C X E]] R]] = PiL y e. U PiL p e. $VYW$ [[EV $DI$ $RYP$]] )
+2a ad2antrr levaih.6 :: |- ( $KP$ -> R e. LW )
+2b simplr :: |- ( $KP$ -> y e. U )
+2c ad2antrr levaih.8 :: |- ( $KP$ -> U e. LW )
+2d lwel :: |- ( ( U e. LW /\ y e. U ) -> y e. LW )
+2e syl2anc 2c 2b 2d :: |- ( $KP$ -> y e. LW )
+2f lwop :: |- ( ( R e. LW /\ y e. LW ) -> $RY$ e. LW )
+2g syl2anc 2a 2e 2f :: |- ( $KP$ -> $RY$ e. LW )
+2h ad2antrr levaih.13 :: |- ( $KP$ -> A. y e. U $VYW$ e. LW )
+2i rsp :: |- ( A. y e. U $VYW$ e. LW -> ( y e. U -> $VYW$ e. LW ) )
+2j sylc 2h 2b 2i :: |- ( $KP$ -> $VYW$ e. LW )
+2k simpr :: |- ( $KP$ -> p e. $VYW$ )
+2l lwel :: |- ( ( $VYW$ e. LW /\ p e. $VYW$ ) -> p e. LW )
+2m syl2anc 2j 2k 2l :: |- ( $KP$ -> p e. LW )
+2n lwop :: |- ( ( $RY$ e. LW /\ p e. LW ) -> $RYP$ e. LW )
+2 syl2anc 2g 2m 2n :: |- ( $KP$ -> $RYP$ e. LW )
+3a opex :: |- $DIC$ e. _V
+3b opex :: |- $DIE$ e. _V
+3c levapp 3a 3b :: |- ( $RYP$ e. LW -> [[EV $DI$ $RYP$]] = ( [[EV $DIC$ $RYP$]] " { [[EV $DIE$ $RYP$]] } ) )
+3 syl 2 3c :: |- ( $KP$ -> [[EV $DI$ $RYP$]] = ( [[EV $DIC$ $RYP$]] " { [[EV $DIE$ $RYP$]] } ) )
+4b opex :: |- [[Q]] e. _V
+4c levwk 4b :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[V1]] $RYP$]] = [[EV [[Q]] $RY$]] )
+4d syl2anc 2g 2m 4c :: |- ( $KP$ -> [[EV [[V1]] $RYP$]] = [[EV [[Q]] $RY$]] )
+4e levv0 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[Q]] $RY$]] = y )
+4f syl2anc 2a 2e 4e :: |- ( $KP$ -> [[EV [[Q]] $RY$]] = y )
+4 eqtrd 4d 4f :: |- ( $KP$ -> [[EV [[V1]] $RYP$]] = y )
+5a opex :: |- [[WK2 C]] e. _V
+5b opex :: |- [[V1]] e. _V
+5c levapp 5a 5b :: |- ( $RYP$ e. LW -> [[EV $DIC$ $RYP$]] = ( [[EV [[WK2 C]] $RYP$]] " { [[EV [[V1]] $RYP$]] } ) )
+5d syl 2 5c :: |- ( $KP$ -> [[EV $DIC$ $RYP$]] = ( [[EV [[WK2 C]] $RYP$]] " { [[EV [[V1]] $RYP$]] } ) )
+5e opex :: |- [[WK1 C]] e. _V
+5f levwk 5e :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 C]] $RYP$]] = [[EV [[WK1 C]] $RY$]] )
+5g syl2anc 2g 2m 5f :: |- ( $KP$ -> [[EV [[WK2 C]] $RYP$]] = [[EV [[WK1 C]] $RY$]] )
+5h levwk levaih.3 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 C]] $RY$]] = $EC$ )
+5i syl2anc 2a 2e 5h :: |- ( $KP$ -> [[EV [[WK1 C]] $RY$]] = $EC$ )
+5j ad2antrr levaih.11 :: |- ( $KP$ -> $EC$ = M )
+5k 3eqtrd 5g 5i 5j :: |- ( $KP$ -> [[EV [[WK2 C]] $RYP$]] = M )
+5l sneqd 4 :: |- ( $KP$ -> { [[EV [[V1]] $RYP$]] } = { y } )
+5m imaeq12d 5k 5l :: |- ( $KP$ -> ( [[EV [[WK2 C]] $RYP$]] " { [[EV [[V1]] $RYP$]] } ) = ( M " { y } ) )
+5 eqtrd 5d 5m :: |- ( $KP$ -> [[EV $DIC$ $RYP$]] = ( M " { y } ) )
+6a opex :: |- $DIE1$ e. _V
+6b levapp 6a 4b :: |- ( $RYP$ e. LW -> [[EV $DIE$ $RYP$]] = ( [[EV $DIE1$ $RYP$]] " { [[EV [[Q]] $RYP$]] } ) )
+6c syl 2 6b :: |- ( $KP$ -> [[EV $DIE$ $RYP$]] = ( [[EV $DIE1$ $RYP$]] " { [[EV [[Q]] $RYP$]] } ) )
+6d opex :: |- [[WK2 E]] e. _V
+6e levapp 6d 5b :: |- ( $RYP$ e. LW -> [[EV $DIE1$ $RYP$]] = ( [[EV [[WK2 E]] $RYP$]] " { [[EV [[V1]] $RYP$]] } ) )
+6f syl 2 6e :: |- ( $KP$ -> [[EV $DIE1$ $RYP$]] = ( [[EV [[WK2 E]] $RYP$]] " { [[EV [[V1]] $RYP$]] } ) )
+6g opex :: |- [[WK1 E]] e. _V
+6h levwk 6g :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 E]] $RYP$]] = [[EV [[WK1 E]] $RY$]] )
+6i syl2anc 2g 2m 6h :: |- ( $KP$ -> [[EV [[WK2 E]] $RYP$]] = [[EV [[WK1 E]] $RY$]] )
+6j levwk levaih.5 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 E]] $RY$]] = $EE$ )
+6k syl2anc 2a 2e 6j :: |- ( $KP$ -> [[EV [[WK1 E]] $RY$]] = $EE$ )
+6l ad2antrr levaih.12 :: |- ( $KP$ -> $EE$ = N )
+6m 3eqtrd 6i 6k 6l :: |- ( $KP$ -> [[EV [[WK2 E]] $RYP$]] = N )
+6n imaeq12d 6m 5l :: |- ( $KP$ -> ( [[EV [[WK2 E]] $RYP$]] " { [[EV [[V1]] $RYP$]] } ) = ( N " { y } ) )
+6o eqtrd 6f 6n :: |- ( $KP$ -> [[EV $DIE1$ $RYP$]] = ( N " { y } ) )
+6p levv0 :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[Q]] $RYP$]] = p )
+6q syl2anc 2g 2m 6p :: |- ( $KP$ -> [[EV [[Q]] $RYP$]] = p )
+6r sneqd 6q :: |- ( $KP$ -> { [[EV [[Q]] $RYP$]] } = { p } )
+6s imaeq12d 6o 6r :: |- ( $KP$ -> ( [[EV $DIE1$ $RYP$]] " { [[EV [[Q]] $RYP$]] } ) = ( ( N " { y } ) " { p } ) )
+6 eqtrd 6c 6s :: |- ( $KP$ -> [[EV $DIE$ $RYP$]] = ( ( N " { y } ) " { p } ) )
+7a sneqd 6 :: |- ( $KP$ -> { [[EV $DIE$ $RYP$]] } = { ( ( N " { y } ) " { p } ) } )
+7b imaeq12d 5 7a :: |- ( $KP$ -> ( [[EV $DIC$ $RYP$]] " { [[EV $DIE$ $RYP$]] } ) = $MYN$ )
+7 eqtrd 3 7b :: |- ( $KP$ -> [[EV $DI$ $RYP$]] = $MYN$ )
+8 pileq2dva 7 :: |- ( ( ph /\ y e. U ) -> PiL p e. $VYW$ [[EV $DI$ $RYP$]] = PiL p e. $VYW$ $MYN$ )
+9 pileq2dva 8 :: |- ( ph -> PiL y e. U PiL p e. $VYW$ [[EV $DI$ $RYP$]] = PiL y e. U PiL p e. $VYW$ $MYN$ )
+10 eqtrd 1 9 :: |- ( ph -> [[EV [[AIH A B C X E]] R]] = PiL y e. U PiL p e. $VYW$ $MYN$ )
+@end
+
+@set ACR ( $EA$ LAc $EB$ )
+@set E6 ( R e. LW /\ ( $EA$ e. LW /\ A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o ) /\ A. u e. $EA$ A. v e. if ( u e. $ACR$ , 1o , (/) ) ( ( $EC$ " { u } ) " { v } ) e. LW )
+@set AHT1 [[AHT [[WK1 A]] [[WK1 B]] [[Q]]]]
+@set AIH1 [[AIH [[WK2 A]] [[WK2 B]] [[WK2 C]] [[V1]] [[Q]]]]
+@set RES1 [[APP [[APP [[WK3 C]] [[V2]]]] [[AINTRO [[V2]] [[V1]]]]]]
+@set P3 [[PI $AIH1$ $RES1$]]
+@set P2 [[PI $AHT1$ $P3$]]
+@set RO <. R , o >.
+@set ROQ <. <. R , o >. , q >.
+@set ROQG <. <. <. R , o >. , q >. , g >.
+@set HO ( $E6$ /\ o e. $EA$ )
+@set HQ ( $HO$ /\ q e. $HTV$ )
+@set HG ( $HQ$ /\ g e. $IHV$ )
+@set HP ( ( $HQ$ /\ y e. $EA$ ) /\ p e. ( ( $EB$ " { y } ) " { o } ) )
+@set AVY if ( y e. $ACR$ , 1o , (/) )
+@set AVI if ( i e. $ACR$ , 1o , (/) )
+@set HTV PiL i e. $EA$ PiL j e. ( ( $EB$ " { i } ) " { o } ) if ( i e. $ACR$ , 1o , (/) )
+@set IHV PiL y e. $EA$ PiL p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { ( ( q " { y } ) " { p } ) } )
+@set QYP ( ( q " { y } ) " { p } )
+@set CO0 ( ( $EC$ " { o } ) " { (/) } )
+
+@thm levamin
+@desc Value of the type of the minor premise of the ` Acc ` recursor.
+@hyp levamin.1 |- A e. _V
+@hyp levamin.2 |- B e. _V
+@hyp levamin.3 |- C e. _V
+1 simp1 :: |- ( $E6$ -> R e. LW )
+2a opex :: |- $P2$ e. _V
+2b levpi levamin.1 2a :: |- ( R e. LW -> [[EV [[AMIN A B C]] R]] = PiL o e. $EA$ [[EV $P2$ $RO$]] )
+2 syl 1 2b :: |- ( $E6$ -> [[EV [[AMIN A B C]] R]] = PiL o e. $EA$ [[EV $P2$ $RO$]] )
+3a simp2l :: |- ( $E6$ -> $EA$ e. LW )
+3b adantr 3a :: |- ( $HO$ -> $EA$ e. LW )
+3c simpr :: |- ( $HO$ -> o e. $EA$ )
+3d lwel :: |- ( ( $EA$ e. LW /\ o e. $EA$ ) -> o e. LW )
+3e syl2anc 3b 3c 3d :: |- ( $HO$ -> o e. LW )
+3f adantr 1 :: |- ( $HO$ -> R e. LW )
+3g lwop :: |- ( ( R e. LW /\ o e. LW ) -> $RO$ e. LW )
+3 syl2anc 3f 3e 3g :: |- ( $HO$ -> $RO$ e. LW )
+4a opex :: |- $AHT1$ e. _V
+4b opex :: |- $P3$ e. _V
+4c levpi 4a 4b :: |- ( $RO$ e. LW -> [[EV $P2$ $RO$]] = PiL q e. [[EV $AHT1$ $RO$]] [[EV $P3$ $ROQ$]] )
+4 syl 3 4c :: |- ( $HO$ -> [[EV $P2$ $RO$]] = PiL q e. [[EV $AHT1$ $RO$]] [[EV $P3$ $ROQ$]] )
+5a opex :: |- [[WK1 A]] e. _V
+5b opex :: |- [[WK1 B]] e. _V
+5c opex :: |- [[Q]] e. _V
+5d levwk levamin.1 :: |- ( ( R e. LW /\ o e. LW ) -> [[EV [[WK1 A]] $RO$]] = $EA$ )
+5e syl2anc 3f 3e 5d :: |- ( $HO$ -> [[EV [[WK1 A]] $RO$]] = $EA$ )
+5f levwk levamin.2 :: |- ( ( R e. LW /\ o e. LW ) -> [[EV [[WK1 B]] $RO$]] = $EB$ )
+5g syl2anc 3f 3e 5f :: |- ( $HO$ -> [[EV [[WK1 B]] $RO$]] = $EB$ )
+5h levv0 :: |- ( ( R e. LW /\ o e. LW ) -> [[EV [[Q]] $RO$]] = o )
+5i syl2anc 3f 3e 5h :: |- ( $HO$ -> [[EV [[Q]] $RO$]] = o )
+5j simp2r :: |- ( $E6$ -> A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o )
+5k adantr 5j :: |- ( $HO$ -> A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o )
+5l !cong :: |- ( u = i -> ( ( ( $EB$ " { u } ) " { v } ) e. 2o <-> ( ( $EB$ " { i } ) " { v } ) e. 2o ) )
+5m !cong :: |- ( v = o -> ( ( ( $EB$ " { i } ) " { v } ) e. 2o <-> ( ( $EB$ " { i } ) " { o } ) e. 2o ) )
+5n rspc2v 5l 5m :: |- ( ( i e. $EA$ /\ o e. $EA$ ) -> ( A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o -> ( ( $EB$ " { i } ) " { o } ) e. 2o ) )
+5o simpr :: |- ( ( $HO$ /\ i e. $EA$ ) -> i e. $EA$ )
+5p simplr :: |- ( ( $HO$ /\ i e. $EA$ ) -> o e. $EA$ )
+5q adantr 5k :: |- ( ( $HO$ /\ i e. $EA$ ) -> A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o )
+5r syl2anc 5o 5p 5n :: |- ( ( $HO$ /\ i e. $EA$ ) -> ( A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o -> ( ( $EB$ " { i } ) " { o } ) e. 2o ) )
+5s mpd 5q 5r :: |- ( ( $HO$ /\ i e. $EA$ ) -> ( ( $EB$ " { i } ) " { o } ) e. 2o )
+5t l2olw :: |- ( ( ( $EB$ " { i } ) " { o } ) e. 2o -> ( ( $EB$ " { i } ) " { o } ) e. LW )
+5u syl 5s 5t :: |- ( ( $HO$ /\ i e. $EA$ ) -> ( ( $EB$ " { i } ) " { o } ) e. LW )
+5v ralrimiva 5u :: |- ( $HO$ -> A. i e. $EA$ ( ( $EB$ " { i } ) " { o } ) e. LW )
+5 levaht 5a 5b 5c 3 5e 3b 5g 5i 5v :: |- ( $HO$ -> [[EV $AHT1$ $RO$]] = $HTV$ )
+6a 1oel2o :: |- 1o e. 2o
+6b 0el2o :: |- (/) e. 2o
+6c ifcl :: |- ( ( 1o e. 2o /\ (/) e. 2o ) -> $AVI$ e. 2o )
+6d mp2an 6a 6b 6c :: |- $AVI$ e. 2o
+6e rgenw 6d :: |- A. j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ e. 2o
+6f pilprop :: |- ( A. j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ e. 2o -> PiL j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ e. 2o )
+6g ax-mp 6e 6f :: |- PiL j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ e. 2o
+6h rgenw 6g :: |- A. i e. $EA$ PiL j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ e. 2o
+6i pilprop :: |- ( A. i e. $EA$ PiL j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ e. 2o -> $HTV$ e. 2o )
+6j ax-mp 6h 6i :: |- $HTV$ e. 2o
+6k l2olw :: |- ( $HTV$ e. 2o -> $HTV$ e. LW )
+6l ax-mp 6j 6k :: |- $HTV$ e. LW
+6m lwel :: |- ( ( $HTV$ e. LW /\ q e. $HTV$ ) -> q e. LW )
+6n mpan 6l 6m :: |- ( q e. $HTV$ -> q e. LW )
+6o simpr :: |- ( $HQ$ -> q e. $HTV$ )
+6p syl 6o 6n :: |- ( $HQ$ -> q e. LW )
+6q adantr 3 :: |- ( $HQ$ -> $RO$ e. LW )
+6r lwop :: |- ( ( $RO$ e. LW /\ q e. LW ) -> $ROQ$ e. LW )
+6 syl2anc 6q 6p 6r :: |- ( $HQ$ -> $ROQ$ e. LW )
+7a opex :: |- $AIH1$ e. _V
+7b opex :: |- $RES1$ e. _V
+7c levpi 7a 7b :: |- ( $ROQ$ e. LW -> [[EV $P3$ $ROQ$]] = PiL g e. [[EV $AIH1$ $ROQ$]] [[EV $RES1$ $ROQG$]] )
+7 syl 6 7c :: |- ( $HQ$ -> [[EV $P3$ $ROQ$]] = PiL g e. [[EV $AIH1$ $ROQ$]] [[EV $RES1$ $ROQG$]] )
+8a opex :: |- [[WK2 A]] e. _V
+8b opex :: |- [[WK2 B]] e. _V
+8c opex :: |- [[WK2 C]] e. _V
+8d opex :: |- [[V1]] e. _V
+8e levwk 5a :: |- ( ( $RO$ e. LW /\ q e. LW ) -> [[EV [[WK2 A]] $ROQ$]] = [[EV [[WK1 A]] $RO$]] )
+8f syl2anc 6q 6p 8e :: |- ( $HQ$ -> [[EV [[WK2 A]] $ROQ$]] = [[EV [[WK1 A]] $RO$]] )
+8g adantr 5e :: |- ( $HQ$ -> [[EV [[WK1 A]] $RO$]] = $EA$ )
+8h eqtrd 8f 8g :: |- ( $HQ$ -> [[EV [[WK2 A]] $ROQ$]] = $EA$ )
+8i adantr 3b :: |- ( $HQ$ -> $EA$ e. LW )
+8j levwk 5b :: |- ( ( $RO$ e. LW /\ q e. LW ) -> [[EV [[WK2 B]] $ROQ$]] = [[EV [[WK1 B]] $RO$]] )
+8k syl2anc 6q 6p 8j :: |- ( $HQ$ -> [[EV [[WK2 B]] $ROQ$]] = [[EV [[WK1 B]] $RO$]] )
+8l adantr 5g :: |- ( $HQ$ -> [[EV [[WK1 B]] $RO$]] = $EB$ )
+8m eqtrd 8k 8l :: |- ( $HQ$ -> [[EV [[WK2 B]] $ROQ$]] = $EB$ )
+8n levwk 5c :: |- ( ( $RO$ e. LW /\ q e. LW ) -> [[EV [[V1]] $ROQ$]] = [[EV [[Q]] $RO$]] )
+8o syl2anc 6q 6p 8n :: |- ( $HQ$ -> [[EV [[V1]] $ROQ$]] = [[EV [[Q]] $RO$]] )
+8p adantr 5i :: |- ( $HQ$ -> [[EV [[Q]] $RO$]] = o )
+8q eqtrd 8o 8p :: |- ( $HQ$ -> [[EV [[V1]] $ROQ$]] = o )
+8r opex :: |- [[WK1 C]] e. _V
+8s levwk 8r :: |- ( ( $RO$ e. LW /\ q e. LW ) -> [[EV [[WK2 C]] $ROQ$]] = [[EV [[WK1 C]] $RO$]] )
+8t syl2anc 6q 6p 8s :: |- ( $HQ$ -> [[EV [[WK2 C]] $ROQ$]] = [[EV [[WK1 C]] $RO$]] )
+8u levwk levamin.3 :: |- ( ( R e. LW /\ o e. LW ) -> [[EV [[WK1 C]] $RO$]] = $EC$ )
+8v syl2anc 3f 3e 8u :: |- ( $HO$ -> [[EV [[WK1 C]] $RO$]] = $EC$ )
+8w adantr 8v :: |- ( $HQ$ -> [[EV [[WK1 C]] $RO$]] = $EC$ )
+8x eqtrd 8t 8w :: |- ( $HQ$ -> [[EV [[WK2 C]] $ROQ$]] = $EC$ )
+8y levv0 :: |- ( ( $RO$ e. LW /\ q e. LW ) -> [[EV [[Q]] $ROQ$]] = q )
+8z syl2anc 6q 6p 8y :: |- ( $HQ$ -> [[EV [[Q]] $ROQ$]] = q )
+9a adantr 5k :: |- ( $HQ$ -> A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o )
+9b !cong :: |- ( u = y -> ( ( ( $EB$ " { u } ) " { v } ) e. 2o <-> ( ( $EB$ " { y } ) " { v } ) e. 2o ) )
+9c !cong :: |- ( v = o -> ( ( ( $EB$ " { y } ) " { v } ) e. 2o <-> ( ( $EB$ " { y } ) " { o } ) e. 2o ) )
+9d rspc2v 9b 9c :: |- ( ( y e. $EA$ /\ o e. $EA$ ) -> ( A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o -> ( ( $EB$ " { y } ) " { o } ) e. 2o ) )
+9e simpr :: |- ( ( $HQ$ /\ y e. $EA$ ) -> y e. $EA$ )
+9f adantr 3c :: |- ( $HQ$ -> o e. $EA$ )
+9g adantr 9f :: |- ( ( $HQ$ /\ y e. $EA$ ) -> o e. $EA$ )
+9h syl2anc 9e 9g 9d :: |- ( ( $HQ$ /\ y e. $EA$ ) -> ( A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o -> ( ( $EB$ " { y } ) " { o } ) e. 2o ) )
+9i adantr 9a :: |- ( ( $HQ$ /\ y e. $EA$ ) -> A. u e. $EA$ A. v e. $EA$ ( ( $EB$ " { u } ) " { v } ) e. 2o )
+9j mpd 9i 9h :: |- ( ( $HQ$ /\ y e. $EA$ ) -> ( ( $EB$ " { y } ) " { o } ) e. 2o )
+9k l2olw :: |- ( ( ( $EB$ " { y } ) " { o } ) e. 2o -> ( ( $EB$ " { y } ) " { o } ) e. LW )
+9l syl 9j 9k :: |- ( ( $HQ$ /\ y e. $EA$ ) -> ( ( $EB$ " { y } ) " { o } ) e. LW )
+9m ralrimiva 9l :: |- ( $HQ$ -> A. y e. $EA$ ( ( $EB$ " { y } ) " { o } ) e. LW )
+9 levaih 8a 8b 8c 8d 5c 6 8h 8i 8m 8q 8x 8z 9m :: |- ( $HQ$ -> [[EV $AIH1$ $ROQ$]] = $IHV$ )
+10a !cong :: |- ( i = y -> PiL j e. ( ( $EB$ " { i } ) " { o } ) $AVI$ = PiL j e. ( ( $EB$ " { y } ) " { o } ) $AVY$ )
+10b pilapp 10a :: |- ( ( q e. $HTV$ /\ y e. $EA$ ) -> ( q " { y } ) e. PiL j e. ( ( $EB$ " { y } ) " { o } ) $AVY$ )
+10c eqidd :: |- ( j = p -> $AVY$ = $AVY$ )
+10d pilapp 10c :: |- ( ( ( q " { y } ) e. PiL j e. ( ( $EB$ " { y } ) " { o } ) $AVY$ /\ p e. ( ( $EB$ " { y } ) " { o } ) ) -> $QYP$ e. $AVY$ )
+10e simpllr :: |- ( $HP$ -> q e. $HTV$ )
+10f simplr :: |- ( $HP$ -> y e. $EA$ )
+10g syl2anc 10e 10f 10b :: |- ( $HP$ -> ( q " { y } ) e. PiL j e. ( ( $EB$ " { y } ) " { o } ) $AVY$ )
+10h simpr :: |- ( $HP$ -> p e. ( ( $EB$ " { y } ) " { o } ) )
+10i syl2anc 10g 10h 10d :: |- ( $HP$ -> $QYP$ e. $AVY$ )
+10j simp3 :: |- ( $E6$ -> A. u e. $EA$ A. v e. if ( u e. $ACR$ , 1o , (/) ) ( ( $EC$ " { u } ) " { v } ) e. LW )
+10k ad4antr 10j :: |- ( $HP$ -> A. u e. $EA$ A. v e. if ( u e. $ACR$ , 1o , (/) ) ( ( $EC$ " { u } ) " { v } ) e. LW )
+10l !cong :: |- ( u = y -> ( A. v e. if ( u e. $ACR$ , 1o , (/) ) ( ( $EC$ " { u } ) " { v } ) e. LW <-> A. v e. $AVY$ ( ( $EC$ " { y } ) " { v } ) e. LW ) )
+10m rspcv 10l :: |- ( y e. $EA$ -> ( A. u e. $EA$ A. v e. if ( u e. $ACR$ , 1o , (/) ) ( ( $EC$ " { u } ) " { v } ) e. LW -> A. v e. $AVY$ ( ( $EC$ " { y } ) " { v } ) e. LW ) )
+10n sylc 10f 10k 10m :: |- ( $HP$ -> A. v e. $AVY$ ( ( $EC$ " { y } ) " { v } ) e. LW )
+10o !cong :: |- ( v = $QYP$ -> ( ( ( $EC$ " { y } ) " { v } ) e. LW <-> ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW ) )
+10p rspcv 10o :: |- ( $QYP$ e. $AVY$ -> ( A. v e. $AVY$ ( ( $EC$ " { y } ) " { v } ) e. LW -> ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW ) )
+10q sylc 10i 10n 10p :: |- ( $HP$ -> ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW )
+10r ralrimiva 10q :: |- ( ( $HQ$ /\ y e. $EA$ ) -> A. p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW )
+10s lwpil :: |- ( ( ( ( $EB$ " { y } ) " { o } ) e. LW /\ A. p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW ) -> PiL p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW )
+10t syl2anc 9l 10r 10s :: |- ( ( $HQ$ /\ y e. $EA$ ) -> PiL p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW )
+10u ralrimiva 10t :: |- ( $HQ$ -> A. y e. $EA$ PiL p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW )
+10v lwpil :: |- ( ( $EA$ e. LW /\ A. y e. $EA$ PiL p e. ( ( $EB$ " { y } ) " { o } ) ( ( $EC$ " { y } ) " { $QYP$ } ) e. LW ) -> $IHV$ e. LW )
+10 syl2anc 8i 10u 10v :: |- ( $HQ$ -> $IHV$ e. LW )
+11a simpr :: |- ( $HG$ -> g e. $IHV$ )
+11b adantr 10 :: |- ( $HG$ -> $IHV$ e. LW )
+11c lwel :: |- ( ( $IHV$ e. LW /\ g e. $IHV$ ) -> g e. LW )
+11d syl2anc 11b 11a 11c :: |- ( $HG$ -> g e. LW )
+11e adantr 6 :: |- ( $HG$ -> $ROQ$ e. LW )
+11f lwop :: |- ( ( $ROQ$ e. LW /\ g e. LW ) -> $ROQG$ e. LW )
+11 syl2anc 11e 11d 11f :: |- ( $HG$ -> $ROQG$ e. LW )
+12a opex :: |- [[APP [[WK3 C]] [[V2]]]] e. _V
+12b opex :: |- [[AINTRO [[V2]] [[V1]]]] e. _V
+12c levapp 12a 12b :: |- ( $ROQG$ e. LW -> [[EV $RES1$ $ROQG$]] = ( [[EV [[APP [[WK3 C]] [[V2]]]] $ROQG$]] " { [[EV [[AINTRO [[V2]] [[V1]]]] $ROQG$]] } ) )
+12d syl 11 12c :: |- ( $HG$ -> [[EV $RES1$ $ROQG$]] = ( [[EV [[APP [[WK3 C]] [[V2]]]] $ROQG$]] " { [[EV [[AINTRO [[V2]] [[V1]]]] $ROQG$]] } ) )
+12e opex :: |- [[WK3 C]] e. _V
+12f opex :: |- [[V2]] e. _V
+12g levapp 12e 12f :: |- ( $ROQG$ e. LW -> [[EV [[APP [[WK3 C]] [[V2]]]] $ROQG$]] = ( [[EV [[WK3 C]] $ROQG$]] " { [[EV [[V2]] $ROQG$]] } ) )
+12h syl 11 12g :: |- ( $HG$ -> [[EV [[APP [[WK3 C]] [[V2]]]] $ROQG$]] = ( [[EV [[WK3 C]] $ROQG$]] " { [[EV [[V2]] $ROQG$]] } ) )
+12i levwk 8c :: |- ( ( $ROQ$ e. LW /\ g e. LW ) -> [[EV [[WK3 C]] $ROQG$]] = [[EV [[WK2 C]] $ROQ$]] )
+12j syl2anc 11e 11d 12i :: |- ( $HG$ -> [[EV [[WK3 C]] $ROQG$]] = [[EV [[WK2 C]] $ROQ$]] )
+12k adantr 8x :: |- ( $HG$ -> [[EV [[WK2 C]] $ROQ$]] = $EC$ )
+12l eqtrd 12j 12k :: |- ( $HG$ -> [[EV [[WK3 C]] $ROQG$]] = $EC$ )
+12m levwk 8d :: |- ( ( $ROQ$ e. LW /\ g e. LW ) -> [[EV [[V2]] $ROQG$]] = [[EV [[V1]] $ROQ$]] )
+12n syl2anc 11e 11d 12m :: |- ( $HG$ -> [[EV [[V2]] $ROQG$]] = [[EV [[V1]] $ROQ$]] )
+12o adantr 8q :: |- ( $HG$ -> [[EV [[V1]] $ROQ$]] = o )
+12p eqtrd 12n 12o :: |- ( $HG$ -> [[EV [[V2]] $ROQG$]] = o )
+12q sneqd 12p :: |- ( $HG$ -> { [[EV [[V2]] $ROQG$]] } = { o } )
+12r imaeq12d 12l 12q :: |- ( $HG$ -> ( [[EV [[WK3 C]] $ROQG$]] " { [[EV [[V2]] $ROQG$]] } ) = ( $EC$ " { o } ) )
+12s eqtrd 12h 12r :: |- ( $HG$ -> [[EV [[APP [[WK3 C]] [[V2]]]] $ROQG$]] = ( $EC$ " { o } ) )
+12t levaintro 12f 8d :: |- ( $ROQG$ e. LW -> [[EV [[AINTRO [[V2]] [[V1]]]] $ROQG$]] = (/) )
+12u syl 11 12t :: |- ( $HG$ -> [[EV [[AINTRO [[V2]] [[V1]]]] $ROQG$]] = (/) )
+12v sneqd 12u :: |- ( $HG$ -> { [[EV [[AINTRO [[V2]] [[V1]]]] $ROQG$]] } = { (/) } )
+12w imaeq12d 12s 12v :: |- ( $HG$ -> ( [[EV [[APP [[WK3 C]] [[V2]]]] $ROQG$]] " { [[EV [[AINTRO [[V2]] [[V1]]]] $ROQG$]] } ) = $CO0$ )
+12 eqtrd 12d 12w :: |- ( $HG$ -> [[EV $RES1$ $ROQG$]] = $CO0$ )
+13 pileq2dva 12 :: |- ( $HQ$ -> PiL g e. $IHV$ [[EV $RES1$ $ROQG$]] = PiL g e. $IHV$ $CO0$ )
+14a eqidd :: |- ( $HQ$ -> [[EV $RES1$ $ROQG$]] = [[EV $RES1$ $ROQG$]] )
+14b pileq12d 9 14a :: |- ( $HQ$ -> PiL g e. [[EV $AIH1$ $ROQ$]] [[EV $RES1$ $ROQG$]] = PiL g e. $IHV$ [[EV $RES1$ $ROQG$]] )
+14 3eqtrd 7 14b 13 :: |- ( $HQ$ -> [[EV $P3$ $ROQ$]] = PiL g e. $IHV$ $CO0$ )
+15 pileq2dva 14 :: |- ( $HO$ -> PiL q e. $HTV$ [[EV $P3$ $ROQ$]] = PiL q e. $HTV$ PiL g e. $IHV$ $CO0$ )
+16a eqidd :: |- ( $HO$ -> [[EV $P3$ $ROQ$]] = [[EV $P3$ $ROQ$]] )
+16b pileq12d 5 16a :: |- ( $HO$ -> PiL q e. [[EV $AHT1$ $RO$]] [[EV $P3$ $ROQ$]] = PiL q e. $HTV$ [[EV $P3$ $ROQ$]] )
+16 3eqtrd 4 16b 15 :: |- ( $HO$ -> [[EV $P2$ $RO$]] = PiL q e. $HTV$ PiL g e. $IHV$ $CO0$ )
+17 pileq2dva 16 :: |- ( $E6$ -> PiL o e. $EA$ [[EV $P2$ $RO$]] = PiL o e. $EA$ PiL q e. $HTV$ PiL g e. $IHV$ $CO0$ )
+18 eqtrd 2 17 :: |- ( $E6$ -> [[EV [[AMIN A B C]] R]] = PiL o e. $EA$ PiL q e. $HTV$ PiL g e. $IHV$ $CO0$ )
+@end
+
+@set LB [[AREC [[WK2 A]] [[WK2 B]] [[WK2 H]] [[V1]]]]
+@set LDD [[LAM $DOM$ $LB$]]
+@set LRV ( ( U LAr <. V , N >. ) ` y )
+@set KF0 ( ( [[EV [[WK2 A]] $RYP$]] LAr <. [[EV [[WK2 B]] $RYP$]] , [[EV [[WK2 H]] $RYP$]] >. ) ` [[EV [[V1]] $RYP$]] )
+
+@thm levalam
+@desc Value of the function ` fun y p => Acc.rec h y ` in the computation rule of the ` Acc ` recursor.
+@hyp levalam.1 |- A e. _V
+@hyp levalam.2 |- B e. _V
+@hyp levalam.3 |- H e. _V
+@hyp levalam.4 |- X e. _V
+@hyp levalam.5 |- ( ph -> R e. LW )
+@hyp levalam.6 |- ( ph -> $EA$ = U )
+@hyp levalam.7 |- ( ph -> U e. LW )
+@hyp levalam.8 |- ( ph -> $EB$ = V )
+@hyp levalam.9 |- ( ph -> $EX$ = W )
+@hyp levalam.10 |- ( ph -> $EH$ = N )
+@hyp levalam.11 |- ( ph -> A. y e. U $VYW$ e. LW )
+1a opex :: |- $LDD$ e. _V
+1 levlam levalam.1 1a :: |- ( R e. LW -> [[EV [[LAM A $LDD$]] R]] = LamL y e. $EA$ [[EV $LDD$ $RY$]] )
+2 syl levalam.5 1 :: |- ( ph -> [[EV [[LAM A $LDD$]] R]] = LamL y e. $EA$ [[EV $LDD$ $RY$]] )
+3a eqidd :: |- ( ph -> [[EV $LDD$ $RY$]] = [[EV $LDD$ $RY$]] )
+3 lameq12d levalam.6 3a :: |- ( ph -> LamL y e. $EA$ [[EV $LDD$ $RY$]] = LamL y e. U [[EV $LDD$ $RY$]] )
+4a adantr levalam.7 :: |- ( $HQY$ -> U e. LW )
+4b simpr :: |- ( $HQY$ -> y e. U )
+4c lwel :: |- ( ( U e. LW /\ y e. U ) -> y e. LW )
+4d syl2anc 4a 4b 4c :: |- ( $HQY$ -> y e. LW )
+4e adantr levalam.5 :: |- ( $HQY$ -> R e. LW )
+4f lwop :: |- ( ( R e. LW /\ y e. LW ) -> $RY$ e. LW )
+4 syl2anc 4e 4d 4f :: |- ( $HQY$ -> $RY$ e. LW )
+5a opex :: |- $DOM$ e. _V
+5b opex :: |- $LB$ e. _V
+5c levlam 5a 5b :: |- ( $RY$ e. LW -> [[EV $LDD$ $RY$]] = LamL p e. [[EV $DOM$ $RY$]] [[EV $LB$ $RYP$]] )
+5 syl 4 5c :: |- ( $HQY$ -> [[EV $LDD$ $RY$]] = LamL p e. [[EV $DOM$ $RY$]] [[EV $LB$ $RYP$]] )
+6a opex :: |- [[APP [[WK1 B]] [[Q]]]] e. _V
+6b opex :: |- [[WK1 X]] e. _V
+6c levapp 6a 6b :: |- ( $RY$ e. LW -> [[EV $DOM$ $RY$]] = ( [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] " { [[EV [[WK1 X]] $RY$]] } ) )
+6d syl 4 6c :: |- ( $HQY$ -> [[EV $DOM$ $RY$]] = ( [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] " { [[EV [[WK1 X]] $RY$]] } ) )
+6e opex :: |- [[WK1 B]] e. _V
+6f opex :: |- [[Q]] e. _V
+6g levapp 6e 6f :: |- ( $RY$ e. LW -> [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] = ( [[EV [[WK1 B]] $RY$]] " { [[EV [[Q]] $RY$]] } ) )
+6h syl 4 6g :: |- ( $HQY$ -> [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] = ( [[EV [[WK1 B]] $RY$]] " { [[EV [[Q]] $RY$]] } ) )
+6i levwk levalam.2 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+6j syl2anc 4e 4d 6i :: |- ( $HQY$ -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+6k adantr levalam.8 :: |- ( $HQY$ -> $EB$ = V )
+6l eqtrd 6j 6k :: |- ( $HQY$ -> [[EV [[WK1 B]] $RY$]] = V )
+6m levv0 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[Q]] $RY$]] = y )
+6n syl2anc 4e 4d 6m :: |- ( $HQY$ -> [[EV [[Q]] $RY$]] = y )
+6o sneqd 6n :: |- ( $HQY$ -> { [[EV [[Q]] $RY$]] } = { y } )
+6p imaeq12d 6l 6o :: |- ( $HQY$ -> ( [[EV [[WK1 B]] $RY$]] " { [[EV [[Q]] $RY$]] } ) = ( V " { y } ) )
+6q eqtrd 6h 6p :: |- ( $HQY$ -> [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] = ( V " { y } ) )
+6r levwk levalam.4 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 X]] $RY$]] = $EX$ )
+6s syl2anc 4e 4d 6r :: |- ( $HQY$ -> [[EV [[WK1 X]] $RY$]] = $EX$ )
+6t adantr levalam.9 :: |- ( $HQY$ -> $EX$ = W )
+6u eqtrd 6s 6t :: |- ( $HQY$ -> [[EV [[WK1 X]] $RY$]] = W )
+6v sneqd 6u :: |- ( $HQY$ -> { [[EV [[WK1 X]] $RY$]] } = { W } )
+6w imaeq12d 6q 6v :: |- ( $HQY$ -> ( [[EV [[APP [[WK1 B]] [[Q]]]] $RY$]] " { [[EV [[WK1 X]] $RY$]] } ) = $VYW$ )
+6 eqtrd 6d 6w :: |- ( $HQY$ -> [[EV $DOM$ $RY$]] = $VYW$ )
+7a ad2antrr levalam.5 :: |- ( $KP$ -> R e. LW )
+7b simplr :: |- ( $KP$ -> y e. U )
+7c ad2antrr levalam.7 :: |- ( $KP$ -> U e. LW )
+7d syl2anc 7c 7b 4c :: |- ( $KP$ -> y e. LW )
+7e syl2anc 7a 7d 4f :: |- ( $KP$ -> $RY$ e. LW )
+7f ad2antrr levalam.11 :: |- ( $KP$ -> A. y e. U $VYW$ e. LW )
+7g rsp :: |- ( A. y e. U $VYW$ e. LW -> ( y e. U -> $VYW$ e. LW ) )
+7h sylc 7f 7b 7g :: |- ( $KP$ -> $VYW$ e. LW )
+7i simpr :: |- ( $KP$ -> p e. $VYW$ )
+7j lwel :: |- ( ( $VYW$ e. LW /\ p e. $VYW$ ) -> p e. LW )
+7k syl2anc 7h 7i 7j :: |- ( $KP$ -> p e. LW )
+7l lwop :: |- ( ( $RY$ e. LW /\ p e. LW ) -> $RYP$ e. LW )
+7 syl2anc 7e 7k 7l :: |- ( $KP$ -> $RYP$ e. LW )
+8a opex :: |- [[WK2 A]] e. _V
+8b opex :: |- [[WK2 B]] e. _V
+8c opex :: |- [[WK2 H]] e. _V
+8d opex :: |- [[V1]] e. _V
+8e levarec 8a 8b 8c 8d :: |- ( $RYP$ e. LW -> [[EV $LB$ $RYP$]] = $KF0$ )
+8 syl 7 8e :: |- ( $KP$ -> [[EV $LB$ $RYP$]] = $KF0$ )
+9a opex :: |- [[WK1 A]] e. _V
+9b levwk 9a :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 A]] $RYP$]] = [[EV [[WK1 A]] $RY$]] )
+9c syl2anc 7e 7k 9b :: |- ( $KP$ -> [[EV [[WK2 A]] $RYP$]] = [[EV [[WK1 A]] $RY$]] )
+9d levwk levalam.1 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+9e syl2anc 7a 7d 9d :: |- ( $KP$ -> [[EV [[WK1 A]] $RY$]] = $EA$ )
+9f ad2antrr levalam.6 :: |- ( $KP$ -> $EA$ = U )
+9 3eqtrd 9c 9e 9f :: |- ( $KP$ -> [[EV [[WK2 A]] $RYP$]] = U )
+10b levwk 6e :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 B]] $RYP$]] = [[EV [[WK1 B]] $RY$]] )
+10c syl2anc 7e 7k 10b :: |- ( $KP$ -> [[EV [[WK2 B]] $RYP$]] = [[EV [[WK1 B]] $RY$]] )
+10e syl2anc 7a 7d 6i :: |- ( $KP$ -> [[EV [[WK1 B]] $RY$]] = $EB$ )
+10f ad2antrr levalam.8 :: |- ( $KP$ -> $EB$ = V )
+10 3eqtrd 10c 10e 10f :: |- ( $KP$ -> [[EV [[WK2 B]] $RYP$]] = V )
+11a opex :: |- [[WK1 H]] e. _V
+11b levwk 11a :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[WK2 H]] $RYP$]] = [[EV [[WK1 H]] $RY$]] )
+11c syl2anc 7e 7k 11b :: |- ( $KP$ -> [[EV [[WK2 H]] $RYP$]] = [[EV [[WK1 H]] $RY$]] )
+11d levwk levalam.3 :: |- ( ( R e. LW /\ y e. LW ) -> [[EV [[WK1 H]] $RY$]] = $EH$ )
+11e syl2anc 7a 7d 11d :: |- ( $KP$ -> [[EV [[WK1 H]] $RY$]] = $EH$ )
+11f ad2antrr levalam.10 :: |- ( $KP$ -> $EH$ = N )
+11 3eqtrd 11c 11e 11f :: |- ( $KP$ -> [[EV [[WK2 H]] $RYP$]] = N )
+12a levwk 6f :: |- ( ( $RY$ e. LW /\ p e. LW ) -> [[EV [[V1]] $RYP$]] = [[EV [[Q]] $RY$]] )
+12b syl2anc 7e 7k 12a :: |- ( $KP$ -> [[EV [[V1]] $RYP$]] = [[EV [[Q]] $RY$]] )
+12c syl2anc 7a 7d 6m :: |- ( $KP$ -> [[EV [[Q]] $RY$]] = y )
+12 eqtrd 12b 12c :: |- ( $KP$ -> [[EV [[V1]] $RYP$]] = y )
+13a opeq12d 10 11 :: |- ( $KP$ -> <. [[EV [[WK2 B]] $RYP$]] , [[EV [[WK2 H]] $RYP$]] >. = <. V , N >. )
+13b oveq12d 9 13a :: |- ( $KP$ -> ( [[EV [[WK2 A]] $RYP$]] LAr <. [[EV [[WK2 B]] $RYP$]] , [[EV [[WK2 H]] $RYP$]] >. ) = ( U LAr <. V , N >. ) )
+13c fveq12d 13b 12 :: |- ( $KP$ -> $KF0$ = $LRV$ )
+13 eqtrd 8 13c :: |- ( $KP$ -> [[EV $LB$ $RYP$]] = $LRV$ )
+14 lameq2dva 13 :: |- ( $HQY$ -> LamL p e. $VYW$ [[EV $LB$ $RYP$]] = LamL p e. $VYW$ $LRV$ )
+15a eqidd :: |- ( $HQY$ -> [[EV $LB$ $RYP$]] = [[EV $LB$ $RYP$]] )
+15b lameq12d 6 15a :: |- ( $HQY$ -> LamL p e. [[EV $DOM$ $RY$]] [[EV $LB$ $RYP$]] = LamL p e. $VYW$ [[EV $LB$ $RYP$]] )
+15 3eqtrd 5 15b 14 :: |- ( $HQY$ -> [[EV $LDD$ $RY$]] = LamL p e. $VYW$ $LRV$ )
+16 lameq2dva 15 :: |- ( ph -> LamL y e. U [[EV $LDD$ $RY$]] = LamL y e. U LamL p e. $VYW$ $LRV$ )
+17 3eqtrd 2 3 16 :: |- ( ph -> [[EV [[LAM A $LDD$]] R]] = LamL y e. U LamL p e. $VYW$ $LRV$ )
+@end

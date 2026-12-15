@@ -1,0 +1,53 @@
+# Eq, Nonempty and Quot.
+def J(kind, *args):
+    return (kind, list(args))
+
+SO = lambda n: "[[SORT %s]]" % n
+T, F = True, False
+
+EXTRA2 = [
+    dict(name="eqform", params=["g", "a", "t", "u", "n"], side=None,
+         prem=[(J("TY", "g", "a", SO("n")), F), (J("TY", "g", "t", "a"), F), (J("TY", "g", "u", "a"), F)],
+         concl=J("TY", "g", "[[EQ t u]]", SO("(/)"))),
+    dict(name="eqrefl", params=["g", "t", "a"], side=None,
+         prem=[(J("TY", "g", "t", "a"), F)],
+         concl=J("TY", "g", "[[RFL t]]", "[[EQ t t]]")),
+    dict(name="eqcast", params=["g", "m", "c", "a", "b", "h"], side=None,
+         prem=[(J("TY", "g", "m", "[[SUB c [[EXT [[ID]] a]]]]"), T), (J("TY", "g", "h", "[[EQ a b]]"), T)],
+         concl=J("TY", "g", "[[CAST m h]]", "[[SUB c [[EXT [[ID]] b]]]]")),
+    dict(name="eqiota", params=["g", "m", "c", "a", "h"], side=None,
+         prem=[(J("TY", "g", "m", "[[SUB c [[EXT [[ID]] a]]]]"), T), (J("TY", "g", "h", "[[EQ a a]]"), F)],
+         concl=J("EQ", "g", "[[CAST m h]]", "m", "[[SUB c [[EXT [[ID]] a]]]]")),
+    dict(name="neform", params=["g", "a", "n"], side=None,
+         prem=[(J("TY", "g", "a", SO("n")), F)],
+         concl=J("TY", "g", "[[NE a]]", SO("(/)"))),
+    dict(name="neintro", params=["g", "u", "a"], side=None,
+         prem=[(J("TY", "g", "u", "a"), T)],
+         concl=J("TY", "g", "[[NEI u]]", "[[NE a]]")),
+    dict(name="nerec", params=["g", "a", "p", "f", "h", "n"], side="n e. _om",
+         prem=[(J("TY", "g", "a", SO("n")), T), (J("TY", "g", "p", SO("(/)")), T),
+               (J("TY", "[[CONS g a]]", "f", "[[WK1 p]]"), T), (J("TY", "g", "h", "[[NE a]]"), T)],
+         concl=J("TY", "g", "[[NEREC f h]]", "p")),
+    dict(name="qform", params=["g", "a", "c", "n"], side="n e. _om",
+         prem=[(J("TY", "g", "a", SO("n")), T), (J("TY", "g", "c", "[[RT a]]"), F)],
+         concl=J("TY", "g", "[[QUOT a c]]", SO("n"))),
+    dict(name="qmk", params=["g", "a", "c", "t", "n"], side=None,
+         prem=[(J("TY", "g", "a", SO("n")), F), (J("TY", "g", "c", "[[RT a]]"), F), (J("TY", "g", "t", "a"), T)],
+         concl=J("TY", "g", "[[QMK a c t]]", "[[QUOT a c]]")),
+    dict(name="qlift", params=["g", "a", "c", "b", "f", "e", "q", "n"], side="n e. _om",
+         prem=[(J("TY", "g", "a", SO("n")), T), (J("TY", "g", "c", "[[RT a]]"), F),
+               (J("TY", "g", "f", "[[FUN a b]]"), T), (J("TY", "g", "e", "[[RESP a c f]]"), T),
+               (J("TY", "g", "q", "[[QUOT a c]]"), T)],
+         concl=J("TY", "g", "[[QLIFT f q]]", "b")),
+    dict(name="qliota", params=["g", "a", "c", "b", "f", "e", "t", "n"], side="n e. _om",
+         prem=[(J("TY", "g", "a", SO("n")), T), (J("TY", "g", "c", "[[RT a]]"), F),
+               (J("TY", "g", "f", "[[FUN a b]]"), T), (J("TY", "g", "e", "[[RESP a c f]]"), T),
+               (J("TY", "g", "t", "a"), T)],
+         concl=J("EQ", "g", "[[QLIFT f [[QMK a c t]]]]", "[[APP f t]]", "b")),
+    dict(name="qind", params=["g", "a", "c", "m", "k", "q", "n"], side="n e. _om",
+         prem=[(J("TY", "g", "a", SO("n")), T), (J("TY", "g", "c", "[[RT a]]"), F),
+               (J("TY", "[[CONS g [[QUOT a c]]]]", "m", SO("(/)")), T),
+               (J("TY", "[[CONS g a]]", "k", "[[SUB m [[EXT [[P]] [[QMK [[WK1 a]] [[WK1 c]] [[Q]]]]]]]]"), T),
+               (J("TY", "g", "q", "[[QUOT a c]]"), T)],
+         concl=J("TY", "g", "[[QIND k q]]", "[[SUB m [[EXT [[ID]] q]]]]")),
+]

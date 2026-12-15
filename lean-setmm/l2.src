@@ -1,0 +1,410 @@
+
+$(
+  The universe hierarchy of the model.  ` LUnext ` sends a set to the least
+  Grothendieck universe of the form ` ( R1 `` k ) ` containing it (this exists
+  by the Tarski-Grothendieck axiom).  ` LU ` iterates it starting above _om , so the
+  bottom universe is uncountable, and
+  ` LSort ` interprets Lean's ` Sort n ` : ` Sort 0 ` is Prop = 2o and
+  ` Sort ( n + 1 ) ` is the n-th universe.
+$)
+
+$c LUnext LU LSort $.
+
+$( Extend class notation with the next-universe function. $)
+clunext $a class LUnext $.
+
+$( Extend class notation with the universe chain. $)
+clu $a class LU $.
+
+$( Extend class notation with the interpretation of Lean's sorts. $)
+clsort $a class LSort $.
+
+${
+  $d x k $.
+  $( Define the next-universe function: the least Grothendieck universe of
+     the form ` ( R1 `` k ) ` that contains the argument. $)
+  df-lunext $a |- LUnext = ( x e. _V |-> ( R1 ` |^| { k e. On | ( x e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) ) $.
+$}
+
+$( Define the universe chain of the model. $)
+df-lu $a |- LU = rec ( LUnext , ( LUnext ` _om ) ) $.
+
+${
+
+  $( Define the interpretation of Lean's ` Sort n ` . $)
+  df-lsort $a |- LSort = ( n e. _om |-> if ( n = (/) , 2o , ( LU ` U. n ) ) ) $.
+$}
+
+@thm lunextlem1
+@desc Every set lies in a Grothendieck universe of the form ( R1 ` k ) (uses the Tarski-Grothendieck axiom).
+1 gruex :: |- E. y e. Univ x e. y
+2 eleq1 :: |- ( x = A -> ( x e. y <-> A e. y ) )
+3 rexbidv 2 :: |- ( x = A -> ( E. y e. Univ x e. y <-> E. y e. Univ A e. y ) )
+4 vtoclg 3 1 :: |- ( A e. V -> E. y e. Univ A e. y )
+5 eqid :: |- ( y i^i On ) = ( y i^i On )
+6 gruina 5 :: |- ( ( y e. Univ /\ y =/= (/) ) -> ( y i^i On ) e. Inacc )
+7 inawina :: |- ( ( y i^i On ) e. Inacc -> ( y i^i On ) e. InaccW )
+8 winaon :: |- ( ( y i^i On ) e. InaccW -> ( y i^i On ) e. On )
+9 syl 6 7 :: |- ( ( y e. Univ /\ y =/= (/) ) -> ( y i^i On ) e. InaccW )
+10 syl 9 8 :: |- ( ( y e. Univ /\ y =/= (/) ) -> ( y i^i On ) e. On )
+11 ne0i :: |- ( A e. y -> y =/= (/) )
+12 sylan2 11 10 :: |- ( ( y e. Univ /\ A e. y ) -> ( y i^i On ) e. On )
+13 grur1 5 :: |- ( ( y e. Univ /\ y e. U. ( R1 " On ) ) -> y = ( R1 ` ( y i^i On ) ) )
+14 vex :: |- y e. _V
+15 unir1 :: |- U. ( R1 " On ) = _V
+16 eleqtrri 14 15 :: |- y e. U. ( R1 " On )
+17 mpan2 16 13 :: |- ( y e. Univ -> y = ( R1 ` ( y i^i On ) ) )
+18 adantr 17 :: |- ( ( y e. Univ /\ A e. y ) -> y = ( R1 ` ( y i^i On ) ) )
+19 simpr :: |- ( ( y e. Univ /\ A e. y ) -> A e. y )
+20 eleqtrd 19 18 :: |- ( ( y e. Univ /\ A e. y ) -> A e. ( R1 ` ( y i^i On ) ) )
+21 simpl :: |- ( ( y e. Univ /\ A e. y ) -> y e. Univ )
+22 eqeltrrd 18 21 :: |- ( ( y e. Univ /\ A e. y ) -> ( R1 ` ( y i^i On ) ) e. Univ )
+23 jca 20 22 :: |- ( ( y e. Univ /\ A e. y ) -> ( A e. ( R1 ` ( y i^i On ) ) /\ ( R1 ` ( y i^i On ) ) e. Univ ) )
+24 fveq2 :: |- ( k = ( y i^i On ) -> ( R1 ` k ) = ( R1 ` ( y i^i On ) ) )
+25 eleq2d 24 :: |- ( k = ( y i^i On ) -> ( A e. ( R1 ` k ) <-> A e. ( R1 ` ( y i^i On ) ) ) )
+26 eleq1d 24 :: |- ( k = ( y i^i On ) -> ( ( R1 ` k ) e. Univ <-> ( R1 ` ( y i^i On ) ) e. Univ ) )
+27 anbi12d 25 26 :: |- ( k = ( y i^i On ) -> ( ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) <-> ( A e. ( R1 ` ( y i^i On ) ) /\ ( R1 ` ( y i^i On ) ) e. Univ ) ) )
+28 rspcev 27 :: |- ( ( ( y i^i On ) e. On /\ ( A e. ( R1 ` ( y i^i On ) ) /\ ( R1 ` ( y i^i On ) ) e. Univ ) ) -> E. k e. On ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) )
+29 syl2anc 12 23 28 :: |- ( ( y e. Univ /\ A e. y ) -> E. k e. On ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) )
+30 rexlimiva 29 :: |- ( E. y e. Univ A e. y -> E. k e. On ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) )
+31 syl 4 30 :: |- ( A e. V -> E. k e. On ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) )
+@end
+
+@thm lunextlem
+@desc The next-universe function returns a Grothendieck universe containing its argument.
+1 lunextlem1 :: |- ( A e. V -> E. k e. On ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) )
+2 rabn0 :: |- ( { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } =/= (/) <-> E. k e. On ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) )
+3 sylibr 1 2 :: |- ( A e. V -> { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } =/= (/) )
+4 ssrab2 :: |- { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } C_ On
+5 onint :: |- ( ( { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } C_ On /\ { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } =/= (/) ) -> |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } )
+6 mpan 4 5 :: |- ( { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } =/= (/) -> |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } )
+7 syl 3 6 :: |- ( A e. V -> |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } )
+8 fveq2 :: |- ( k = m -> ( R1 ` k ) = ( R1 ` m ) )
+9 eleq2d 8 :: |- ( k = m -> ( A e. ( R1 ` k ) <-> A e. ( R1 ` m ) ) )
+10 eleq1d 8 :: |- ( k = m -> ( ( R1 ` k ) e. Univ <-> ( R1 ` m ) e. Univ ) )
+11 anbi12d 9 10 :: |- ( k = m -> ( ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) <-> ( A e. ( R1 ` m ) /\ ( R1 ` m ) e. Univ ) ) )
+12 elrab 11 :: |- ( m e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } <-> ( m e. On /\ ( A e. ( R1 ` m ) /\ ( R1 ` m ) e. Univ ) ) )
+13 simprbi 12 :: |- ( m e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( A e. ( R1 ` m ) /\ ( R1 ` m ) e. Univ ) )
+14 rgen 13 :: |- A. m e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ( A e. ( R1 ` m ) /\ ( R1 ` m ) e. Univ )
+15 fveq2 :: |- ( m = |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( R1 ` m ) = ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) )
+16 eleq2d 15 :: |- ( m = |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( A e. ( R1 ` m ) <-> A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) ) )
+17 eleq1d 15 :: |- ( m = |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( ( R1 ` m ) e. Univ <-> ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) )
+18 anbi12d 16 17 :: |- ( m = |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( ( A e. ( R1 ` m ) /\ ( R1 ` m ) e. Univ ) <-> ( A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) /\ ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) ) )
+19 rspcv 18 :: |- ( |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( A. m e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ( A e. ( R1 ` m ) /\ ( R1 ` m ) e. Univ ) -> ( A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) /\ ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) ) )
+20 mpi 19 14 :: |- ( |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } e. { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } -> ( A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) /\ ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) )
+21 syl 7 20 :: |- ( A e. V -> ( A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) /\ ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) )
+22 eleq1 :: |- ( x = A -> ( x e. ( R1 ` k ) <-> A e. ( R1 ` k ) ) )
+23 anbi1d 22 :: |- ( x = A -> ( ( x e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) <-> ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) ) )
+24 rabbidv 23 :: |- ( x = A -> { k e. On | ( x e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } = { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } )
+25 inteqd 24 :: |- ( x = A -> |^| { k e. On | ( x e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } = |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } )
+26 fveq2d 25 :: |- ( x = A -> ( R1 ` |^| { k e. On | ( x e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) = ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) )
+27 df-lunext :: |- LUnext = ( x e. _V |-> ( R1 ` |^| { k e. On | ( x e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) )
+28 fvmptg 26 27 :: |- ( ( A e. _V /\ ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. _V ) -> ( LUnext ` A ) = ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) )
+29 elex :: |- ( A e. V -> A e. _V )
+30 fvex :: |- ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. _V
+31 sylancl 29 30 28 :: |- ( A e. V -> ( LUnext ` A ) = ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) )
+32 eleq1d 31 :: |- ( A e. V -> ( ( LUnext ` A ) e. Univ <-> ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) )
+33 eleq2d 31 :: |- ( A e. V -> ( A e. ( LUnext ` A ) <-> A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) ) )
+34 anbi12d 32 33 :: |- ( A e. V -> ( ( ( LUnext ` A ) e. Univ /\ A e. ( LUnext ` A ) ) <-> ( ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ /\ A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) ) ) )
+35 ancom :: |- ( ( A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) /\ ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ ) <-> ( ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ /\ A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) ) )
+36 sylib 21 35 :: |- ( A e. V -> ( ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) e. Univ /\ A e. ( R1 ` |^| { k e. On | ( A e. ( R1 ` k ) /\ ( R1 ` k ) e. Univ ) } ) ) )
+37 mpbird 36 34 :: |- ( A e. V -> ( ( LUnext ` A ) e. Univ /\ A e. ( LUnext ` A ) ) )
+@end
+
+@thm lu0
+@desc The bottom universe of the chain.
+1 df-lu :: |- LU = rec ( LUnext , ( LUnext ` _om ) )
+2 fveq1i 1 :: |- ( LU ` (/) ) = ( rec ( LUnext , ( LUnext ` _om ) ) ` (/) )
+3 fvex :: |- ( LUnext ` _om ) e. _V
+4 rdg0 3 :: |- ( rec ( LUnext , ( LUnext ` _om ) ) ` (/) ) = ( LUnext ` _om )
+5 eqtri 2 4 :: |- ( LU ` (/) ) = ( LUnext ` _om )
+@end
+
+@thm lusuc
+@desc Successor step of the universe chain.
+1 df-lu :: |- LU = rec ( LUnext , ( LUnext ` _om ) )
+2 fveq1i 1 :: |- ( LU ` suc N ) = ( rec ( LUnext , ( LUnext ` _om ) ) ` suc N )
+3 rdgsuc :: |- ( N e. On -> ( rec ( LUnext , ( LUnext ` _om ) ) ` suc N ) = ( LUnext ` ( rec ( LUnext , ( LUnext ` _om ) ) ` N ) ) )
+4 fveq1i 1 :: |- ( LU ` N ) = ( rec ( LUnext , ( LUnext ` _om ) ) ` N )
+5 fveq2i 4 :: |- ( LUnext ` ( LU ` N ) ) = ( LUnext ` ( rec ( LUnext , ( LUnext ` _om ) ) ` N ) )
+6 3eqtr4g 3 2 5 :: |- ( N e. On -> ( LU ` suc N ) = ( LUnext ` ( LU ` N ) ) )
+@end
+
+@thm luuniv
+@desc Every finite stage of the chain is a Grothendieck universe.
+1 omex :: |- _om e. _V
+2 lunextlem :: |- ( _om e. _V -> ( ( LUnext ` _om ) e. Univ /\ _om e. ( LUnext ` _om ) ) )
+3 ax-mp 1 2 :: |- ( ( LUnext ` _om ) e. Univ /\ _om e. ( LUnext ` _om ) )
+4 simpli 3 :: |- ( LUnext ` _om ) e. Univ
+5 lu0 :: |- ( LU ` (/) ) = ( LUnext ` _om )
+6 eqeltri 5 4 :: |- ( LU ` (/) ) e. Univ
+7 fveq2 :: |- ( N = (/) -> ( LU ` N ) = ( LU ` (/) ) )
+8 eleq1d 7 :: |- ( N = (/) -> ( ( LU ` N ) e. Univ <-> ( LU ` (/) ) e. Univ ) )
+9 mpbiri 6 8 :: |- ( N = (/) -> ( LU ` N ) e. Univ )
+10 fvex :: |- ( LU ` x ) e. _V
+11 lunextlem :: |- ( ( LU ` x ) e. _V -> ( ( LUnext ` ( LU ` x ) ) e. Univ /\ ( LU ` x ) e. ( LUnext ` ( LU ` x ) ) ) )
+12 ax-mp 10 11 :: |- ( ( LUnext ` ( LU ` x ) ) e. Univ /\ ( LU ` x ) e. ( LUnext ` ( LU ` x ) ) )
+13 simpli 12 :: |- ( LUnext ` ( LU ` x ) ) e. Univ
+14 nnon :: |- ( x e. _om -> x e. On )
+15 lusuc :: |- ( x e. On -> ( LU ` suc x ) = ( LUnext ` ( LU ` x ) ) )
+16 syl 14 15 :: |- ( x e. _om -> ( LU ` suc x ) = ( LUnext ` ( LU ` x ) ) )
+17 eqeltrdi 16 13 :: |- ( x e. _om -> ( LU ` suc x ) e. Univ )
+18 fveq2 :: |- ( N = suc x -> ( LU ` N ) = ( LU ` suc x ) )
+19 eleq1d 18 :: |- ( N = suc x -> ( ( LU ` N ) e. Univ <-> ( LU ` suc x ) e. Univ ) )
+20 syl5ibrcom 17 19 :: |- ( x e. _om -> ( N = suc x -> ( LU ` N ) e. Univ ) )
+21 rexlimiv 20 :: |- ( E. x e. _om N = suc x -> ( LU ` N ) e. Univ )
+22 jaoi 9 21 :: |- ( ( N = (/) \/ E. x e. _om N = suc x ) -> ( LU ` N ) e. Univ )
+23 nn0suc :: |- ( N e. _om -> ( N = (/) \/ E. x e. _om N = suc x ) )
+24 syl 23 22 :: |- ( N e. _om -> ( LU ` N ) e. Univ )
+@end
+
+@thm luel
+@desc Each universe of the chain is an element of the next one.
+1 fvex :: |- ( LU ` N ) e. _V
+2 lunextlem :: |- ( ( LU ` N ) e. _V -> ( ( LUnext ` ( LU ` N ) ) e. Univ /\ ( LU ` N ) e. ( LUnext ` ( LU ` N ) ) ) )
+3 ax-mp 1 2 :: |- ( ( LUnext ` ( LU ` N ) ) e. Univ /\ ( LU ` N ) e. ( LUnext ` ( LU ` N ) ) )
+4 simpri 3 :: |- ( LU ` N ) e. ( LUnext ` ( LU ` N ) )
+5 nnon :: |- ( N e. _om -> N e. On )
+6 lusuc :: |- ( N e. On -> ( LU ` suc N ) = ( LUnext ` ( LU ` N ) ) )
+7 syl 5 6 :: |- ( N e. _om -> ( LU ` suc N ) = ( LUnext ` ( LU ` N ) ) )
+8 eleqtrrid 4 7 :: |- ( N e. _om -> ( LU ` N ) e. ( LU ` suc N ) )
+@end
+
+@thm omlu0
+@desc The bottom universe contains the natural numbers, so it is uncountable.
+1 omex :: |- _om e. _V
+2 lunextlem :: |- ( _om e. _V -> ( ( LUnext ` _om ) e. Univ /\ _om e. ( LUnext ` _om ) ) )
+3 ax-mp 1 2 :: |- ( ( LUnext ` _om ) e. Univ /\ _om e. ( LUnext ` _om ) )
+4 simpri 3 :: |- _om e. ( LUnext ` _om )
+5 lu0 :: |- ( LU ` (/) ) = ( LUnext ` _om )
+6 eleqtrri 4 5 :: |- _om e. ( LU ` (/) )
+@end
+
+@thm 2olu0
+@desc Prop is an element of the bottom universe.
+1 peano1 :: |- (/) e. _om
+2 luuniv :: |- ( (/) e. _om -> ( LU ` (/) ) e. Univ )
+3 ax-mp 1 2 :: |- ( LU ` (/) ) e. Univ
+4 grutr :: |- ( ( LU ` (/) ) e. Univ -> Tr ( LU ` (/) ) )
+5 ax-mp 3 4 :: |- Tr ( LU ` (/) )
+6 omlu0 :: |- _om e. ( LU ` (/) )
+7 2onn :: |- 2o e. _om
+8 trel :: |- ( Tr ( LU ` (/) ) -> ( ( 2o e. _om /\ _om e. ( LU ` (/) ) ) -> 2o e. ( LU ` (/) ) ) )
+9 ax-mp 5 8 :: |- ( ( 2o e. _om /\ _om e. ( LU ` (/) ) ) -> 2o e. ( LU ` (/) ) )
+10 mp2an 7 6 9 :: |- 2o e. ( LU ` (/) )
+@end
+
+@thm lussuc
+@desc Each universe of the chain is included in the next one.
+1 luel :: |- ( N e. _om -> ( LU ` N ) e. ( LU ` suc N ) )
+2 peano2 :: |- ( N e. _om -> suc N e. _om )
+3 luuniv :: |- ( suc N e. _om -> ( LU ` suc N ) e. Univ )
+4 syl 2 3 :: |- ( N e. _om -> ( LU ` suc N ) e. Univ )
+5 grutr :: |- ( ( LU ` suc N ) e. Univ -> Tr ( LU ` suc N ) )
+6 syl 4 5 :: |- ( N e. _om -> Tr ( LU ` suc N ) )
+7 trss :: |- ( Tr ( LU ` suc N ) -> ( ( LU ` N ) e. ( LU ` suc N ) -> ( LU ` N ) C_ ( LU ` suc N ) ) )
+8 sylc 6 1 7 :: |- ( N e. _om -> ( LU ` N ) C_ ( LU ` suc N ) )
+@end
+
+@thm lumono
+@desc The universe chain is increasing.
+1 fveq2 :: |- ( x = M -> ( LU ` x ) = ( LU ` M ) )
+2 sseq2d 1 :: |- ( x = M -> ( ( LU ` M ) C_ ( LU ` x ) <-> ( LU ` M ) C_ ( LU ` M ) ) )
+3 fveq2 :: |- ( x = y -> ( LU ` x ) = ( LU ` y ) )
+4 sseq2d 3 :: |- ( x = y -> ( ( LU ` M ) C_ ( LU ` x ) <-> ( LU ` M ) C_ ( LU ` y ) ) )
+5 fveq2 :: |- ( x = suc y -> ( LU ` x ) = ( LU ` suc y ) )
+6 sseq2d 5 :: |- ( x = suc y -> ( ( LU ` M ) C_ ( LU ` x ) <-> ( LU ` M ) C_ ( LU ` suc y ) ) )
+7 fveq2 :: |- ( x = N -> ( LU ` x ) = ( LU ` N ) )
+8 sseq2d 7 :: |- ( x = N -> ( ( LU ` M ) C_ ( LU ` x ) <-> ( LU ` M ) C_ ( LU ` N ) ) )
+9 ssid :: |- ( LU ` M ) C_ ( LU ` M )
+10 a1i 9 :: |- ( M e. _om -> ( LU ` M ) C_ ( LU ` M ) )
+11 lussuc :: |- ( y e. _om -> ( LU ` y ) C_ ( LU ` suc y ) )
+12 sstr2 :: |- ( ( LU ` M ) C_ ( LU ` y ) -> ( ( LU ` y ) C_ ( LU ` suc y ) -> ( LU ` M ) C_ ( LU ` suc y ) ) )
+13 com12 12 :: |- ( ( LU ` y ) C_ ( LU ` suc y ) -> ( ( LU ` M ) C_ ( LU ` y ) -> ( LU ` M ) C_ ( LU ` suc y ) ) )
+14 syl 11 13 :: |- ( y e. _om -> ( ( LU ` M ) C_ ( LU ` y ) -> ( LU ` M ) C_ ( LU ` suc y ) ) )
+15 ad2antrr 14 :: |- ( ( ( y e. _om /\ M e. _om ) /\ M C_ y ) -> ( ( LU ` M ) C_ ( LU ` y ) -> ( LU ` M ) C_ ( LU ` suc y ) ) )
+16 findsg 2 4 6 8 10 15 :: |- ( ( ( N e. _om /\ M e. _om ) /\ M C_ N ) -> ( LU ` M ) C_ ( LU ` N ) )
+17 3impa 16 :: |- ( ( N e. _om /\ M e. _om /\ M C_ N ) -> ( LU ` M ) C_ ( LU ` N ) )
+18 3com12 17 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> ( LU ` M ) C_ ( LU ` N ) )
+@end
+
+@thm lsortval
+@desc Value of the sort interpretation.
+@dv n N
+1 eqeq1 :: |- ( n = N -> ( n = (/) <-> N = (/) ) )
+2 unieq :: |- ( n = N -> U. n = U. N )
+3 fveq2d 2 :: |- ( n = N -> ( LU ` U. n ) = ( LU ` U. N ) )
+4 ifbieq2d 1 3 :: |- ( n = N -> if ( n = (/) , 2o , ( LU ` U. n ) ) = if ( N = (/) , 2o , ( LU ` U. N ) ) )
+5 df-lsort :: |- LSort = ( n e. _om |-> if ( n = (/) , 2o , ( LU ` U. n ) ) )
+6 2oex :: |- 2o e. _V
+7 fvex :: |- ( LU ` U. N ) e. _V
+8 ifex 6 7 :: |- if ( N = (/) , 2o , ( LU ` U. N ) ) e. _V
+9 fvmpt 4 5 8 :: |- ( N e. _om -> ( LSort ` N ) = if ( N = (/) , 2o , ( LU ` U. N ) ) )
+@end
+
+@thm lsort0
+@desc Sort 0 is interpreted as Prop, i.e. 2o.
+1 peano1 :: |- (/) e. _om
+2 lsortval :: |- ( (/) e. _om -> ( LSort ` (/) ) = if ( (/) = (/) , 2o , ( LU ` U. (/) ) ) )
+3 ax-mp 1 2 :: |- ( LSort ` (/) ) = if ( (/) = (/) , 2o , ( LU ` U. (/) ) )
+4 eqid :: |- (/) = (/)
+5 iftrue :: |- ( (/) = (/) -> if ( (/) = (/) , 2o , ( LU ` U. (/) ) ) = 2o )
+6 ax-mp 4 5 :: |- if ( (/) = (/) , 2o , ( LU ` U. (/) ) ) = 2o
+7 eqtri 3 6 :: |- ( LSort ` (/) ) = 2o
+@end
+
+@thm lsortn0
+@desc A nonzero sort is interpreted as a universe of the chain.
+1 lsortval :: |- ( N e. _om -> ( LSort ` N ) = if ( N = (/) , 2o , ( LU ` U. N ) ) )
+2 ifnefalse :: |- ( N =/= (/) -> if ( N = (/) , 2o , ( LU ` U. N ) ) = ( LU ` U. N ) )
+3 sylan9eq 1 2 :: |- ( ( N e. _om /\ N =/= (/) ) -> ( LSort ` N ) = ( LU ` U. N ) )
+@end
+
+@thm lsortsuc
+@desc ` Sort ( n + 1 ) ` is interpreted as the n-th universe.
+1 peano2 :: |- ( N e. _om -> suc N e. _om )
+2 nsuceq0 :: |- suc N =/= (/)
+3 lsortn0 :: |- ( ( suc N e. _om /\ suc N =/= (/) ) -> ( LSort ` suc N ) = ( LU ` U. suc N ) )
+4 sylancl 1 2 3 :: |- ( N e. _om -> ( LSort ` suc N ) = ( LU ` U. suc N ) )
+5 nnord :: |- ( N e. _om -> Ord N )
+6 ordunisuc :: |- ( Ord N -> U. suc N = N )
+7 syl 5 6 :: |- ( N e. _om -> U. suc N = N )
+8 fveq2d 7 :: |- ( N e. _om -> ( LU ` U. suc N ) = ( LU ` N ) )
+9 eqtrd 4 8 :: |- ( N e. _om -> ( LSort ` suc N ) = ( LU ` N ) )
+@end
+
+@thm lsortuniv
+@desc A nonzero sort is interpreted as a Grothendieck universe.
+1 lsortn0 :: |- ( ( N e. _om /\ N =/= (/) ) -> ( LSort ` N ) = ( LU ` U. N ) )
+2 nnuni :: |- ( N e. _om -> U. N e. _om )
+3 luuniv :: |- ( U. N e. _om -> ( LU ` U. N ) e. Univ )
+4 syl 2 3 :: |- ( N e. _om -> ( LU ` U. N ) e. Univ )
+5 adantr 4 :: |- ( ( N e. _om /\ N =/= (/) ) -> ( LU ` U. N ) e. Univ )
+6 eqeltrd 1 5 :: |- ( ( N e. _om /\ N =/= (/) ) -> ( LSort ` N ) e. Univ )
+@end
+
+@thm lsortelu
+@desc The interpretation of ` Sort n ` is an element of the n-th universe.
+1 lsort0 :: |- ( LSort ` (/) ) = 2o
+2 2olu0 :: |- 2o e. ( LU ` (/) )
+3 eqeltri 1 2 :: |- ( LSort ` (/) ) e. ( LU ` (/) )
+4 fveq2 :: |- ( N = (/) -> ( LSort ` N ) = ( LSort ` (/) ) )
+5 fveq2 :: |- ( N = (/) -> ( LU ` N ) = ( LU ` (/) ) )
+6 eleq12d 4 5 :: |- ( N = (/) -> ( ( LSort ` N ) e. ( LU ` N ) <-> ( LSort ` (/) ) e. ( LU ` (/) ) ) )
+7 mpbiri 3 6 :: |- ( N = (/) -> ( LSort ` N ) e. ( LU ` N ) )
+8 lsortsuc :: |- ( x e. _om -> ( LSort ` suc x ) = ( LU ` x ) )
+9 luel :: |- ( x e. _om -> ( LU ` x ) e. ( LU ` suc x ) )
+10 eqeltrd 8 9 :: |- ( x e. _om -> ( LSort ` suc x ) e. ( LU ` suc x ) )
+11 fveq2 :: |- ( N = suc x -> ( LSort ` N ) = ( LSort ` suc x ) )
+12 fveq2 :: |- ( N = suc x -> ( LU ` N ) = ( LU ` suc x ) )
+13 eleq12d 11 12 :: |- ( N = suc x -> ( ( LSort ` N ) e. ( LU ` N ) <-> ( LSort ` suc x ) e. ( LU ` suc x ) ) )
+14 syl5ibrcom 10 13 :: |- ( x e. _om -> ( N = suc x -> ( LSort ` N ) e. ( LU ` N ) ) )
+15 rexlimiv 14 :: |- ( E. x e. _om N = suc x -> ( LSort ` N ) e. ( LU ` N ) )
+16 jaoi 7 15 :: |- ( ( N = (/) \/ E. x e. _om N = suc x ) -> ( LSort ` N ) e. ( LU ` N ) )
+17 nn0suc :: |- ( N e. _om -> ( N = (/) \/ E. x e. _om N = suc x ) )
+18 syl 17 16 :: |- ( N e. _om -> ( LSort ` N ) e. ( LU ` N ) )
+@end
+
+@thm lsortel
+@desc Sort typing in the model: ` Sort n : Sort ( n + 1 ) ` .
+1 lsortelu :: |- ( N e. _om -> ( LSort ` N ) e. ( LU ` N ) )
+2 lsortsuc :: |- ( N e. _om -> ( LSort ` suc N ) = ( LU ` N ) )
+3 eleqtrrd 1 2 :: |- ( N e. _om -> ( LSort ` N ) e. ( LSort ` suc N ) )
+@end
+
+@thm lsortsubu
+@desc The interpretation of a lower sort is included in the universe interpreting a higher nonzero sort.
+1 lumono :: |- ( ( (/) e. _om /\ U. N e. _om /\ (/) C_ U. N ) -> ( LU ` (/) ) C_ ( LU ` U. N ) )
+2 peano1 :: |- (/) e. _om
+3 a1i 2 :: |- ( N e. _om -> (/) e. _om )
+4 nnuni :: |- ( N e. _om -> U. N e. _om )
+5 0ss :: |- (/) C_ U. N
+6 a1i 5 :: |- ( N e. _om -> (/) C_ U. N )
+7 syl3anc 3 4 6 1 :: |- ( N e. _om -> ( LU ` (/) ) C_ ( LU ` U. N ) )
+8 2olu0 :: |- 2o e. ( LU ` (/) )
+9 sseld 7 :: |- ( N e. _om -> ( 2o e. ( LU ` (/) ) -> 2o e. ( LU ` U. N ) ) )
+10 mpi 9 8 :: |- ( N e. _om -> 2o e. ( LU ` U. N ) )
+11 luuniv :: |- ( U. N e. _om -> ( LU ` U. N ) e. Univ )
+12 syl 4 11 :: |- ( N e. _om -> ( LU ` U. N ) e. Univ )
+13 grutr :: |- ( ( LU ` U. N ) e. Univ -> Tr ( LU ` U. N ) )
+14 syl 12 13 :: |- ( N e. _om -> Tr ( LU ` U. N ) )
+15 trss :: |- ( Tr ( LU ` U. N ) -> ( 2o e. ( LU ` U. N ) -> 2o C_ ( LU ` U. N ) ) )
+16 sylc 14 10 15 :: |- ( N e. _om -> 2o C_ ( LU ` U. N ) )
+17 fveq2 :: |- ( M = (/) -> ( LSort ` M ) = ( LSort ` (/) ) )
+18 lsort0 :: |- ( LSort ` (/) ) = 2o
+19 eqtrdi 17 18 :: |- ( M = (/) -> ( LSort ` M ) = 2o )
+20 sseq1d 19 :: |- ( M = (/) -> ( ( LSort ` M ) C_ ( LU ` U. N ) <-> 2o C_ ( LU ` U. N ) ) )
+21 syl5ibrcom 16 20 :: |- ( N e. _om -> ( M = (/) -> ( LSort ` M ) C_ ( LU ` U. N ) ) )
+22 3ad2ant2 21 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> ( M = (/) -> ( LSort ` M ) C_ ( LU ` U. N ) ) )
+23 lsortn0 :: |- ( ( M e. _om /\ M =/= (/) ) -> ( LSort ` M ) = ( LU ` U. M ) )
+24 simpl1 :: |- ( ( ( M e. _om /\ N e. _om /\ M C_ N ) /\ M =/= (/) ) -> M e. _om )
+25 simpr :: |- ( ( ( M e. _om /\ N e. _om /\ M C_ N ) /\ M =/= (/) ) -> M =/= (/) )
+26 syl2anc 24 25 23 :: |- ( ( ( M e. _om /\ N e. _om /\ M C_ N ) /\ M =/= (/) ) -> ( LSort ` M ) = ( LU ` U. M ) )
+27 lumono :: |- ( ( U. M e. _om /\ U. N e. _om /\ U. M C_ U. N ) -> ( LU ` U. M ) C_ ( LU ` U. N ) )
+28 nnuni :: |- ( M e. _om -> U. M e. _om )
+29 3ad2ant1 28 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> U. M e. _om )
+30 3ad2ant2 4 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> U. N e. _om )
+31 uniss :: |- ( M C_ N -> U. M C_ U. N )
+32 3ad2ant3 31 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> U. M C_ U. N )
+33 syl3anc 29 30 32 27 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> ( LU ` U. M ) C_ ( LU ` U. N ) )
+34 adantr 33 :: |- ( ( ( M e. _om /\ N e. _om /\ M C_ N ) /\ M =/= (/) ) -> ( LU ` U. M ) C_ ( LU ` U. N ) )
+35 eqsstrd 26 34 :: |- ( ( ( M e. _om /\ N e. _om /\ M C_ N ) /\ M =/= (/) ) -> ( LSort ` M ) C_ ( LU ` U. N ) )
+36 ex 35 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> ( M =/= (/) -> ( LSort ` M ) C_ ( LU ` U. N ) ) )
+37 pm2.61dne 22 36 :: |- ( ( M e. _om /\ N e. _om /\ M C_ N ) -> ( LSort ` M ) C_ ( LU ` U. N ) )
+@end
+
+@thm lsortpi
+@desc Pi formation in the model with Lean's imax rule: if A : Sort m and B : Sort n then the product lies in Sort ( imax m n ) , where imax m n is 0 when n = 0 and max m n otherwise.
+1 iftrue :: |- ( N = (/) -> if ( N = (/) , (/) , ( M u. N ) ) = (/) )
+2 fveq2d 1 :: |- ( N = (/) -> ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) = ( LSort ` (/) ) )
+3 lsort0 :: |- ( LSort ` (/) ) = 2o
+4 eqtrdi 2 3 :: |- ( N = (/) -> ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) = 2o )
+5 fveq2 :: |- ( N = (/) -> ( LSort ` N ) = ( LSort ` (/) ) )
+6 eqtrdi 5 3 :: |- ( N = (/) -> ( LSort ` N ) = 2o )
+7 eleq2d 6 :: |- ( N = (/) -> ( B e. ( LSort ` N ) <-> B e. 2o ) )
+8 ralbidv 7 :: |- ( N = (/) -> ( A. x e. A B e. ( LSort ` N ) <-> A. x e. A B e. 2o ) )
+9 pilprop :: |- ( A. x e. A B e. 2o -> PiL x e. A B e. 2o )
+10 biimtrdi 8 9 :: |- ( N = (/) -> ( A. x e. A B e. ( LSort ` N ) -> PiL x e. A B e. 2o ) )
+11 eleq2d 4 :: |- ( N = (/) -> ( PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) <-> PiL x e. A B e. 2o ) )
+12 sylibrd 10 11 :: |- ( N = (/) -> ( A. x e. A B e. ( LSort ` N ) -> PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) ) )
+13 com12 12 :: |- ( A. x e. A B e. ( LSort ` N ) -> ( N = (/) -> PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) ) )
+14 3ad2ant3 13 :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) -> ( N = (/) -> PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) ) )
+15 ifnefalse :: |- ( N =/= (/) -> if ( N = (/) , (/) , ( M u. N ) ) = ( M u. N ) )
+16 fveq2d 15 :: |- ( N =/= (/) -> ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) = ( LSort ` ( M u. N ) ) )
+17 adantl 16 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) = ( LSort ` ( M u. N ) ) )
+18 simpl1 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( M e. _om /\ N e. _om ) )
+19 omun :: |- ( ( M e. _om /\ N e. _om ) -> ( M u. N ) e. _om )
+20 syl 18 19 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( M u. N ) e. _om )
+21 ssun2 :: |- N C_ ( M u. N )
+22 ssn0 :: |- ( ( N C_ ( M u. N ) /\ N =/= (/) ) -> ( M u. N ) =/= (/) )
+23 mpan 21 22 :: |- ( N =/= (/) -> ( M u. N ) =/= (/) )
+24 adantl 23 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( M u. N ) =/= (/) )
+25 lsortuniv :: |- ( ( ( M u. N ) e. _om /\ ( M u. N ) =/= (/) ) -> ( LSort ` ( M u. N ) ) e. Univ )
+26 syl2anc 20 24 25 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` ( M u. N ) ) e. Univ )
+27 lsortn0 :: |- ( ( ( M u. N ) e. _om /\ ( M u. N ) =/= (/) ) -> ( LSort ` ( M u. N ) ) = ( LU ` U. ( M u. N ) ) )
+28 syl2anc 20 24 27 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` ( M u. N ) ) = ( LU ` U. ( M u. N ) ) )
+29 simpl :: |- ( ( M e. _om /\ N e. _om ) -> M e. _om )
+30 syl 18 29 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> M e. _om )
+31 ssun1 :: |- M C_ ( M u. N )
+32 a1i 31 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> M C_ ( M u. N ) )
+33 lsortsubu :: |- ( ( M e. _om /\ ( M u. N ) e. _om /\ M C_ ( M u. N ) ) -> ( LSort ` M ) C_ ( LU ` U. ( M u. N ) ) )
+34 syl3anc 30 20 32 33 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` M ) C_ ( LU ` U. ( M u. N ) ) )
+35 sseqtrrd 34 28 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` M ) C_ ( LSort ` ( M u. N ) ) )
+36 simpr :: |- ( ( M e. _om /\ N e. _om ) -> N e. _om )
+37 syl 18 36 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> N e. _om )
+38 a1i 21 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> N C_ ( M u. N ) )
+39 lsortsubu :: |- ( ( N e. _om /\ ( M u. N ) e. _om /\ N C_ ( M u. N ) ) -> ( LSort ` N ) C_ ( LU ` U. ( M u. N ) ) )
+40 syl3anc 37 20 38 39 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` N ) C_ ( LU ` U. ( M u. N ) ) )
+41 sseqtrrd 40 28 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> ( LSort ` N ) C_ ( LSort ` ( M u. N ) ) )
+42 simpl2 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> A e. ( LSort ` M ) )
+43 sseldd 35 42 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> A e. ( LSort ` ( M u. N ) ) )
+44 ssel :: |- ( ( LSort ` N ) C_ ( LSort ` ( M u. N ) ) -> ( B e. ( LSort ` N ) -> B e. ( LSort ` ( M u. N ) ) ) )
+45 ralimdv 44 :: |- ( ( LSort ` N ) C_ ( LSort ` ( M u. N ) ) -> ( A. x e. A B e. ( LSort ` N ) -> A. x e. A B e. ( LSort ` ( M u. N ) ) ) )
+46 simpl3 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> A. x e. A B e. ( LSort ` N ) )
+47 sylc 41 46 45 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> A. x e. A B e. ( LSort ` ( M u. N ) ) )
+48 piluniv :: |- ( ( ( LSort ` ( M u. N ) ) e. Univ /\ A e. ( LSort ` ( M u. N ) ) /\ A. x e. A B e. ( LSort ` ( M u. N ) ) ) -> PiL x e. A B e. ( LSort ` ( M u. N ) ) )
+49 syl3anc 26 43 47 48 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> PiL x e. A B e. ( LSort ` ( M u. N ) ) )
+50 eleqtrrd 49 17 :: |- ( ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) /\ N =/= (/) ) -> PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) )
+51 ex 50 :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) -> ( N =/= (/) -> PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) ) )
+52 pm2.61dne 14 51 :: |- ( ( ( M e. _om /\ N e. _om ) /\ A e. ( LSort ` M ) /\ A. x e. A B e. ( LSort ` N ) ) -> PiL x e. A B e. ( LSort ` if ( N = (/) , (/) , ( M u. N ) ) ) )
+@end

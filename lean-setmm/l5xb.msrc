@@ -1,0 +1,64 @@
+@thm lnd3
+@desc Components of a node of the extension.
+@hyp lnd3.1 |- K e. _V
+@hyp lnd3.2 |- J e. _V
+@hyp lnd3.3 |- A e. _V
+@hyp lnd3.4 |- B e. _V
+@set N <. K , <. J , <. A , B >. >. >.
+1 opex :: |- <. A , B >. e. _V
+2 lnd2 lnd3.1 lnd3.2 1 :: |- ( x = $N$ -> ( ( 1st ` x ) = K /\ ( 1st ` ( 2nd ` x ) ) = J /\ ( 2nd ` ( 2nd ` x ) ) = <. A , B >. ) )
+3 simp3d 2 :: |- ( x = $N$ -> ( 2nd ` ( 2nd ` x ) ) = <. A , B >. )
+4 fveq2d 3 :: |- ( x = $N$ -> ( 1st ` ( 2nd ` ( 2nd ` x ) ) ) = ( 1st ` <. A , B >. ) )
+5 op1st lnd3.3 lnd3.4 :: |- ( 1st ` <. A , B >. ) = A
+6 eqtrdi 4 5 :: |- ( x = $N$ -> ( 1st ` ( 2nd ` ( 2nd ` x ) ) ) = A )
+7 fveq2d 3 :: |- ( x = $N$ -> ( 2nd ` ( 2nd ` ( 2nd ` x ) ) ) = ( 2nd ` <. A , B >. ) )
+8 op2nd lnd3.3 lnd3.4 :: |- ( 2nd ` <. A , B >. ) = B
+9 eqtrdi 7 8 :: |- ( x = $N$ -> ( 2nd ` ( 2nd ` ( 2nd ` x ) ) ) = B )
+10 jca 6 9 :: |- ( x = $N$ -> ( ( 1st ` ( 2nd ` ( 2nd ` x ) ) ) = A /\ ( 2nd ` ( 2nd ` ( 2nd ` x ) ) ) = B ) )
+11 simp1d 2 :: |- ( x = $N$ -> ( 1st ` x ) = K )
+12 simp2d 2 :: |- ( x = $N$ -> ( 1st ` ( 2nd ` x ) ) = J )
+13 3jca 11 12 10 :: |- ( x = $N$ -> ( ( 1st ` x ) = K /\ ( 1st ` ( 2nd ` x ) ) = J /\ ( ( 1st ` ( 2nd ` ( 2nd ` x ) ) ) = A /\ ( 2nd ` ( 2nd ` ( 2nd ` x ) ) ) = B ) ) )
+@end
+
+@thm lipred3
+@desc The arguments of a node of the extension precede it in the rank ordering.
+@hyp lipred3.1 |- K e. _V
+@hyp lipred3.2 |- J e. _V
+@hyp lipred3.3 |- A e. _V
+@hyp lipred3.4 |- B e. _V
+@set N <. K , <. J , <. A , B >. >. >.
+1 lrkop1 lipred3.3 lipred3.4 :: |- ( rank ` A ) e. ( rank ` <. A , B >. )
+2 lrkop2 lipred3.3 lipred3.4 :: |- ( rank ` B ) e. ( rank ` <. A , B >. )
+3 opex :: |- <. A , B >. e. _V
+4 lrkop2 lipred3.2 3 :: |- ( rank ` <. A , B >. ) e. ( rank ` <. J , <. A , B >. >. )
+5 opex :: |- <. J , <. A , B >. >. e. _V
+6 lrkop2 lipred3.1 5 :: |- ( rank ` <. J , <. A , B >. >. ) e. ( rank ` $N$ )
+7 rankon :: |- ( rank ` $N$ ) e. On
+8 ontr1 :: |- ( ( rank ` $N$ ) e. On -> ( ( ( rank ` <. A , B >. ) e. ( rank ` <. J , <. A , B >. >. ) /\ ( rank ` <. J , <. A , B >. >. ) e. ( rank ` $N$ ) ) -> ( rank ` <. A , B >. ) e. ( rank ` $N$ ) ) )
+9 ax-mp 7 8 :: |- ( ( ( rank ` <. A , B >. ) e. ( rank ` <. J , <. A , B >. >. ) /\ ( rank ` <. J , <. A , B >. >. ) e. ( rank ` $N$ ) ) -> ( rank ` <. A , B >. ) e. ( rank ` $N$ ) )
+10 mp2an 4 6 9 :: |- ( rank ` <. A , B >. ) e. ( rank ` $N$ )
+11 ontr1 :: |- ( ( rank ` $N$ ) e. On -> ( ( ( rank ` A ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` $N$ ) ) -> ( rank ` A ) e. ( rank ` $N$ ) ) )
+12 ax-mp 7 11 :: |- ( ( ( rank ` A ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` $N$ ) ) -> ( rank ` A ) e. ( rank ` $N$ ) )
+13 mp2an 1 10 12 :: |- ( rank ` A ) e. ( rank ` $N$ )
+14 ontr1 :: |- ( ( rank ` $N$ ) e. On -> ( ( ( rank ` B ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` $N$ ) ) -> ( rank ` B ) e. ( rank ` $N$ ) ) )
+15 ax-mp 7 14 :: |- ( ( ( rank ` B ) e. ( rank ` <. A , B >. ) /\ ( rank ` <. A , B >. ) e. ( rank ` $N$ ) ) -> ( rank ` B ) e. ( rank ` $N$ ) )
+16 mp2an 2 10 15 :: |- ( rank ` B ) e. ( rank ` $N$ )
+17 fveq2 :: |- ( x = $N$ -> ( rank ` x ) = ( rank ` $N$ ) )
+18 eleqtrrid 13 17 :: |- ( x = $N$ -> ( rank ` A ) e. ( rank ` x ) )
+19 eleqtrrid 16 17 :: |- ( x = $N$ -> ( rank ` B ) e. ( rank ` x ) )
+20 vex :: |- x e. _V
+21 elpredg :: |- ( ( x e. _V /\ A e. _V ) -> ( A e. Pred ( LRk , _V , x ) <-> A LRk x ) )
+22 mp2an 20 lipred3.3 21 :: |- ( A e. Pred ( LRk , _V , x ) <-> A LRk x )
+23 brlrk :: |- ( ( A e. _V /\ x e. _V ) -> ( A LRk x <-> ( rank ` A ) e. ( rank ` x ) ) )
+24 mp2an lipred3.3 20 23 :: |- ( A LRk x <-> ( rank ` A ) e. ( rank ` x ) )
+25 bitri 22 24 :: |- ( A e. Pred ( LRk , _V , x ) <-> ( rank ` A ) e. ( rank ` x ) )
+26 sylibr 18 25 :: |- ( x = $N$ -> A e. Pred ( LRk , _V , x ) )
+27 elpredg :: |- ( ( x e. _V /\ B e. _V ) -> ( B e. Pred ( LRk , _V , x ) <-> B LRk x ) )
+28 mp2an 20 lipred3.4 27 :: |- ( B e. Pred ( LRk , _V , x ) <-> B LRk x )
+29 brlrk :: |- ( ( B e. _V /\ x e. _V ) -> ( B LRk x <-> ( rank ` B ) e. ( rank ` x ) ) )
+30 mp2an lipred3.4 20 29 :: |- ( B LRk x <-> ( rank ` B ) e. ( rank ` x ) )
+31 bitri 28 30 :: |- ( B e. Pred ( LRk , _V , x ) <-> ( rank ` B ) e. ( rank ` x ) )
+32 sylibr 19 31 :: |- ( x = $N$ -> B e. Pred ( LRk , _V , x ) )
+33 jca 26 32 :: |- ( x = $N$ -> ( A e. Pred ( LRk , _V , x ) /\ B e. Pred ( LRk , _V , x ) ) )
+@end
+

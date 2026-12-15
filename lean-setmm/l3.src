@@ -1,0 +1,330 @@
+
+$(
+  Propositions, equality, propext, Nonempty and Classical.choice in the
+  model.  A proposition is an element of 2o; it is true when it is 1o, and its
+  only possible proof is (/) .  Lean's ` Eq a b ` is interpreted as
+  ` if ( a = b , 1o , (/) ) ` , ` Iff p q ` as the proposition stating that both
+  implications are inhabited, and ` Nonempty A ` as
+  ` if ( A = (/) , (/) , 1o ) ` .
+$)
+
+@thm el2o
+@desc The two elements of Prop.
+1 df2o3 :: |- 2o = { (/) , 1o }
+2 eleq2i 1 :: |- ( A e. 2o <-> A e. { (/) , 1o } )
+3 0ex :: |- (/) e. _V
+4 1oex :: |- 1o e. _V
+5 elpr2 3 4 :: |- ( A e. { (/) , 1o } <-> ( A = (/) \/ A = 1o ) )
+6 bitri 2 5 :: |- ( A e. 2o <-> ( A = (/) \/ A = 1o ) )
+@end
+
+@thm 0el2o
+@desc False is a proposition.
+1 eqid :: |- (/) = (/)
+2 orci 1 :: |- ( (/) = (/) \/ (/) = 1o )
+3 el2o :: |- ( (/) e. 2o <-> ( (/) = (/) \/ (/) = 1o ) )
+4 mpbir 2 3 :: |- (/) e. 2o
+@end
+
+@thm 1oel2o
+@desc True is a proposition.
+1 eqid :: |- 1o = 1o
+2 olci 1 :: |- ( 1o = (/) \/ 1o = 1o )
+3 el2o :: |- ( 1o e. 2o <-> ( 1o = (/) \/ 1o = 1o ) )
+4 mpbir 2 3 :: |- 1o e. 2o
+@end
+
+@thm elifprop
+@desc An inhabitant of a conditionally true proposition witnesses the condition.
+1 iffalse :: |- ( -. ph -> if ( ph , B , (/) ) = (/) )
+2 eleq2d 1 :: |- ( -. ph -> ( A e. if ( ph , B , (/) ) <-> A e. (/) ) )
+3 noel :: |- -. A e. (/)
+4 mtbiri 3 2 :: |- ( -. ph -> -. A e. if ( ph , B , (/) ) )
+5 con4i 4 :: |- ( A e. if ( ph , B , (/) ) -> ph )
+@end
+
+@thm leqprop
+@desc The model's equality type is a proposition.
+1 1oel2o :: |- 1o e. 2o
+2 0el2o :: |- (/) e. 2o
+3 ifcl :: |- ( ( 1o e. 2o /\ (/) e. 2o ) -> if ( A = B , 1o , (/) ) e. 2o )
+4 mp2an 1 2 3 :: |- if ( A = B , 1o , (/) ) e. 2o
+@end
+
+@thm leqrefl
+@desc Eq.refl in the model: (/) proves ` A = A ` .
+1 eqid :: |- A = A
+2 iftrue :: |- ( A = A -> if ( A = A , 1o , (/) ) = 1o )
+3 ax-mp 1 2 :: |- if ( A = A , 1o , (/) ) = 1o
+4 0lt1o :: |- (/) e. 1o
+5 eleqtrri 4 3 :: |- (/) e. if ( A = A , 1o , (/) )
+@end
+
+@thm leqelim
+@desc An inhabitant of the model's ` Eq A B ` forces ` A = B ` .
+1 elifprop :: |- ( H e. if ( A = B , 1o , (/) ) -> A = B )
+@end
+
+@thm leqrec
+@desc Eq.rec in the model (transport along an equality proof): the identity map is a valid interpretation.
+@hyp leqrec.1 |- ( A = B -> C = D )
+1 leqelim :: |- ( H e. if ( A = B , 1o , (/) ) -> A = B )
+2 syl 1 leqrec.1 :: |- ( H e. if ( A = B , 1o , (/) ) -> C = D )
+3 eleq2d 2 :: |- ( H e. if ( A = B , 1o , (/) ) -> ( M e. C <-> M e. D ) )
+4 biimpac 3 :: |- ( ( M e. C /\ H e. if ( A = B , 1o , (/) ) ) -> M e. D )
+@end
+
+@thm pilss
+@desc A model dependent product is included in a power set.
+1 vex :: |- y e. _V
+2 elpil :: |- ( y e. _V -> ( y e. PiL x e. A B <-> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) ) )
+3 ax-mp 1 2 :: |- ( y e. PiL x e. A B <-> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) )
+4 elixp2 :: |- ( f e. X_ x e. A B <-> ( f e. _V /\ f Fn A /\ A. x e. A ( f ` x ) e. B ) )
+5 simp3bi 4 :: |- ( f e. X_ x e. A B -> A. x e. A ( f ` x ) e. B )
+6 r19.21bi 5 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) e. B )
+7 ssiun2 :: |- ( x e. A -> B C_ U_ x e. A B )
+8 adantl 7 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> B C_ U_ x e. A B )
+9 sseldd 8 6 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) e. U_ x e. A B )
+10 elssuni :: |- ( ( f ` x ) e. U_ x e. A B -> ( f ` x ) C_ U. U_ x e. A B )
+11 syl 9 10 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) C_ U. U_ x e. A B )
+12 snssi :: |- ( x e. A -> { x } C_ A )
+13 adantl 12 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> { x } C_ A )
+14 xpss12 :: |- ( ( { x } C_ A /\ ( f ` x ) C_ U. U_ x e. A B ) -> ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+15 syl2anc 13 11 14 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+16 nfcv :: |- F/_ x f
+17 nfixp1 :: |- F/_ x X_ x e. A B
+18 nfel 16 17 :: |- F/ x f e. X_ x e. A B
+19 ex 15 :: |- ( f e. X_ x e. A B -> ( x e. A -> ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) ) )
+20 ralrimi 18 19 :: |- ( f e. X_ x e. A B -> A. x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+21 nfcv :: |- F/_ x A
+22 nfiu1 :: |- F/_ x U_ x e. A B
+23 nfuni 22 :: |- F/_ x U. U_ x e. A B
+24 nfxp 21 23 :: |- F/_ x ( A X. U. U_ x e. A B )
+25 iunssf 24 :: |- ( U_ x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) <-> A. x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+26 sylibr 20 25 :: |- ( f e. X_ x e. A B -> U_ x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+27 df-laml :: |- LamL x e. A ( f ` x ) = U_ x e. A ( { x } X. ( f ` x ) )
+28 sseq1i 27 :: |- ( LamL x e. A ( f ` x ) C_ ( A X. U. U_ x e. A B ) <-> U_ x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+29 sylibr 26 28 :: |- ( f e. X_ x e. A B -> LamL x e. A ( f ` x ) C_ ( A X. U. U_ x e. A B ) )
+30 sseq1 :: |- ( y = LamL x e. A ( f ` x ) -> ( y C_ ( A X. U. U_ x e. A B ) <-> LamL x e. A ( f ` x ) C_ ( A X. U. U_ x e. A B ) ) )
+31 syl5ibrcom 29 30 :: |- ( f e. X_ x e. A B -> ( y = LamL x e. A ( f ` x ) -> y C_ ( A X. U. U_ x e. A B ) ) )
+32 imp 31 :: |- ( ( f e. X_ x e. A B /\ y = LamL x e. A ( f ` x ) ) -> y C_ ( A X. U. U_ x e. A B ) )
+33 rexlimiva 32 :: |- ( E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) -> y C_ ( A X. U. U_ x e. A B ) )
+34 sylbi 3 33 :: |- ( y e. PiL x e. A B -> y C_ ( A X. U. U_ x e. A B ) )
+35 velpw :: |- ( y e. ~P ( A X. U. U_ x e. A B ) <-> y C_ ( A X. U. U_ x e. A B ) )
+36 sylibr 34 35 :: |- ( y e. PiL x e. A B -> y e. ~P ( A X. U. U_ x e. A B ) )
+37 ssriv 36 :: |- PiL x e. A B C_ ~P ( A X. U. U_ x e. A B )
+@end
+
+@thm pilex
+@desc A model dependent product over a set of sets is a set.
+1 iunexg :: |- ( ( A e. V /\ A. x e. A B e. W ) -> U_ x e. A B e. _V )
+2 uniexg :: |- ( U_ x e. A B e. _V -> U. U_ x e. A B e. _V )
+3 syl 1 2 :: |- ( ( A e. V /\ A. x e. A B e. W ) -> U. U_ x e. A B e. _V )
+4 simpl :: |- ( ( A e. V /\ A. x e. A B e. W ) -> A e. V )
+5 xpexg :: |- ( ( A e. V /\ U. U_ x e. A B e. _V ) -> ( A X. U. U_ x e. A B ) e. _V )
+6 syl2anc 4 3 5 :: |- ( ( A e. V /\ A. x e. A B e. W ) -> ( A X. U. U_ x e. A B ) e. _V )
+7 pwexg :: |- ( ( A X. U. U_ x e. A B ) e. _V -> ~P ( A X. U. U_ x e. A B ) e. _V )
+8 syl 6 7 :: |- ( ( A e. V /\ A. x e. A B e. W ) -> ~P ( A X. U. U_ x e. A B ) e. _V )
+9 pilss :: |- PiL x e. A B C_ ~P ( A X. U. U_ x e. A B )
+10 ssexg :: |- ( ( PiL x e. A B C_ ~P ( A X. U. U_ x e. A B ) /\ ~P ( A X. U. U_ x e. A B ) e. _V ) -> PiL x e. A B e. _V )
+11 sylancr 9 8 10 :: |- ( ( A e. V /\ A. x e. A B e. W ) -> PiL x e. A B e. _V )
+@end
+
+@thm pilprf
+@desc Proof introduction in the model: if every fiber contains the proof (/) , so does the product.
+1 lamlpi :: |- ( ( A e. V /\ A. x e. A (/) e. B ) -> LamL x e. A (/) e. PiL x e. A B )
+2 laml0 :: |- LamL x e. A (/) = (/)
+3 eleq1i 2 :: |- ( LamL x e. A (/) e. PiL x e. A B <-> (/) e. PiL x e. A B )
+4 sylib 1 3 :: |- ( ( A e. V /\ A. x e. A (/) e. B ) -> (/) e. PiL x e. A B )
+@end
+
+@thm pilne0a
+@desc An inhabited model product comes from an inhabited set-theoretic product.
+1 n0 :: |- ( PiL x e. A B =/= (/) <-> E. y y e. PiL x e. A B )
+2 elpili :: |- ( y e. PiL x e. A B -> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) )
+3 ne0i :: |- ( f e. X_ x e. A B -> X_ x e. A B =/= (/) )
+4 adantr 3 :: |- ( ( f e. X_ x e. A B /\ y = LamL x e. A ( f ` x ) ) -> X_ x e. A B =/= (/) )
+5 rexlimiva 4 :: |- ( E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) -> X_ x e. A B =/= (/) )
+6 syl 2 5 :: |- ( y e. PiL x e. A B -> X_ x e. A B =/= (/) )
+7 exlimiv 6 :: |- ( E. y y e. PiL x e. A B -> X_ x e. A B =/= (/) )
+8 sylbi 1 7 :: |- ( PiL x e. A B =/= (/) -> X_ x e. A B =/= (/) )
+@end
+
+@thm pilne0b
+@desc An inhabited set-theoretic product gives an inhabited model product.
+@dv f g x
+1 n0 :: |- ( X_ x e. A B =/= (/) <-> E. f f e. X_ x e. A B )
+2 fvex :: |- ( f ` x ) e. _V
+3 rgenw 2 :: |- A. x e. A ( f ` x ) e. _V
+4 lamlex :: |- ( ( A e. V /\ A. x e. A ( f ` x ) e. _V ) -> LamL x e. A ( f ` x ) e. _V )
+5 mpan2 3 4 :: |- ( A e. V -> LamL x e. A ( f ` x ) e. _V )
+6 elpil :: |- ( LamL x e. A ( f ` x ) e. _V -> ( LamL x e. A ( f ` x ) e. PiL x e. A B <-> E. g e. X_ x e. A B LamL x e. A ( f ` x ) = LamL x e. A ( g ` x ) ) )
+7 syl 5 6 :: |- ( A e. V -> ( LamL x e. A ( f ` x ) e. PiL x e. A B <-> E. g e. X_ x e. A B LamL x e. A ( f ` x ) = LamL x e. A ( g ` x ) ) )
+8 eqid :: |- LamL x e. A ( f ` x ) = LamL x e. A ( f ` x )
+9 fveq1 :: |- ( g = f -> ( g ` x ) = ( f ` x ) )
+10 ralrimivw 9 :: |- ( g = f -> A. x e. A ( g ` x ) = ( f ` x ) )
+11 lamleq :: |- ( A. x e. A ( g ` x ) = ( f ` x ) -> LamL x e. A ( g ` x ) = LamL x e. A ( f ` x ) )
+12 syl 10 11 :: |- ( g = f -> LamL x e. A ( g ` x ) = LamL x e. A ( f ` x ) )
+13 eqeq2d 12 :: |- ( g = f -> ( LamL x e. A ( f ` x ) = LamL x e. A ( g ` x ) <-> LamL x e. A ( f ` x ) = LamL x e. A ( f ` x ) ) )
+14 rspcev 13 :: |- ( ( f e. X_ x e. A B /\ LamL x e. A ( f ` x ) = LamL x e. A ( f ` x ) ) -> E. g e. X_ x e. A B LamL x e. A ( f ` x ) = LamL x e. A ( g ` x ) )
+15 mpan2 8 14 :: |- ( f e. X_ x e. A B -> E. g e. X_ x e. A B LamL x e. A ( f ` x ) = LamL x e. A ( g ` x ) )
+16 biimpar 7 :: |- ( ( A e. V /\ E. g e. X_ x e. A B LamL x e. A ( f ` x ) = LamL x e. A ( g ` x ) ) -> LamL x e. A ( f ` x ) e. PiL x e. A B )
+17 sylan2 15 16 :: |- ( ( A e. V /\ f e. X_ x e. A B ) -> LamL x e. A ( f ` x ) e. PiL x e. A B )
+18 ne0i :: |- ( LamL x e. A ( f ` x ) e. PiL x e. A B -> PiL x e. A B =/= (/) )
+19 syl 17 18 :: |- ( ( A e. V /\ f e. X_ x e. A B ) -> PiL x e. A B =/= (/) )
+20 ex 19 :: |- ( A e. V -> ( f e. X_ x e. A B -> PiL x e. A B =/= (/) ) )
+21 exlimdv 20 :: |- ( A e. V -> ( E. f f e. X_ x e. A B -> PiL x e. A B =/= (/) ) )
+22 biimtrid 1 21 :: |- ( A e. V -> ( X_ x e. A B =/= (/) -> PiL x e. A B =/= (/) ) )
+@end
+
+@thm ac9g
+@desc Closed form of the axiom of choice ac9s for a set domain.
+1 vex :: |- y e. _V
+2 ac9s 1 :: |- ( A. x e. y B =/= (/) <-> X_ x e. y B =/= (/) )
+3 raleq :: |- ( y = A -> ( A. x e. y B =/= (/) <-> A. x e. A B =/= (/) ) )
+4 ixpeq1 :: |- ( y = A -> X_ x e. y B = X_ x e. A B )
+5 neeq1d 4 :: |- ( y = A -> ( X_ x e. y B =/= (/) <-> X_ x e. A B =/= (/) ) )
+6 bibi12d 3 5 :: |- ( y = A -> ( ( A. x e. y B =/= (/) <-> X_ x e. y B =/= (/) ) <-> ( A. x e. A B =/= (/) <-> X_ x e. A B =/= (/) ) ) )
+7 vtoclg 6 2 :: |- ( A e. V -> ( A. x e. A B =/= (/) <-> X_ x e. A B =/= (/) ) )
+@end
+
+@thm pilne0
+@desc A model product over a set is inhabited iff every fiber is inhabited (uses the axiom of choice).
+1 pilne0a :: |- ( PiL x e. A B =/= (/) -> X_ x e. A B =/= (/) )
+2 a1i 1 :: |- ( A e. V -> ( PiL x e. A B =/= (/) -> X_ x e. A B =/= (/) ) )
+3 pilne0b :: |- ( A e. V -> ( X_ x e. A B =/= (/) -> PiL x e. A B =/= (/) ) )
+4 impbid 2 3 :: |- ( A e. V -> ( PiL x e. A B =/= (/) <-> X_ x e. A B =/= (/) ) )
+5 ac9g :: |- ( A e. V -> ( A. x e. A B =/= (/) <-> X_ x e. A B =/= (/) ) )
+6 bitr4d 4 5 :: |- ( A e. V -> ( PiL x e. A B =/= (/) <-> A. x e. A B =/= (/) ) )
+@end
+
+@thm prop2eq
+@desc Two propositions of the model with the same truth value are equal.
+1 el2o :: |- ( P e. 2o <-> ( P = (/) \/ P = 1o ) )
+2 biimpi 1 :: |- ( P e. 2o -> ( P = (/) \/ P = 1o ) )
+3 ad2antrr 2 :: |- ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) -> ( P = (/) \/ P = 1o ) )
+4 simpr :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = (/) ) -> P = (/) )
+5 simplr :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = (/) ) -> ( P = (/) <-> Q = (/) ) )
+6 mpbid 4 5 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = (/) ) -> Q = (/) )
+7 eqtr4d 4 6 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = (/) ) -> P = Q )
+8 simpr :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> P = 1o )
+9 1n0 :: |- 1o =/= (/)
+10 neeq1 :: |- ( P = 1o -> ( P =/= (/) <-> 1o =/= (/) ) )
+11 mpbiri 9 10 :: |- ( P = 1o -> P =/= (/) )
+12 syl 8 11 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> P =/= (/) )
+13 simplr :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> ( P = (/) <-> Q = (/) ) )
+14 necon3bid 13 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> ( P =/= (/) <-> Q =/= (/) ) )
+15 mpbid 12 14 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> Q =/= (/) )
+16 simpllr :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> Q e. 2o )
+17 el2o :: |- ( Q e. 2o <-> ( Q = (/) \/ Q = 1o ) )
+18 sylib 16 17 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> ( Q = (/) \/ Q = 1o ) )
+19 neneqd 15 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> -. Q = (/) )
+20 orcnd 18 19 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> Q = 1o )
+21 eqtr4d 8 20 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ P = 1o ) -> P = Q )
+22 jaodan 7 21 :: |- ( ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) /\ ( P = (/) \/ P = 1o ) ) -> P = Q )
+23 mpdan 3 22 :: |- ( ( ( P e. 2o /\ Q e. 2o ) /\ ( P = (/) <-> Q = (/) ) ) -> P = Q )
+24 ex 23 :: |- ( ( P e. 2o /\ Q e. 2o ) -> ( ( P = (/) <-> Q = (/) ) -> P = Q ) )
+@end
+
+@thm propextlem
+@desc Semantic core of propext: propositions that imply each other are equal.
+1 pilne0a :: |- ( PiL x e. P Q =/= (/) -> X_ x e. P Q =/= (/) )
+2 ixpn0 :: |- ( X_ x e. P Q =/= (/) -> A. x e. P Q =/= (/) )
+3 r19.2z :: |- ( ( P =/= (/) /\ A. x e. P Q =/= (/) ) -> E. x e. P Q =/= (/) )
+4 id :: |- ( Q =/= (/) -> Q =/= (/) )
+5 rexlimivw 4 :: |- ( E. x e. P Q =/= (/) -> Q =/= (/) )
+6 syl 3 5 :: |- ( ( P =/= (/) /\ A. x e. P Q =/= (/) ) -> Q =/= (/) )
+7 expcom 6 :: |- ( A. x e. P Q =/= (/) -> ( P =/= (/) -> Q =/= (/) ) )
+8 syl 1 2 :: |- ( PiL x e. P Q =/= (/) -> A. x e. P Q =/= (/) )
+9 syl 8 7 :: |- ( PiL x e. P Q =/= (/) -> ( P =/= (/) -> Q =/= (/) ) )
+10 pilne0a :: |- ( PiL x e. Q P =/= (/) -> X_ x e. Q P =/= (/) )
+11 ixpn0 :: |- ( X_ x e. Q P =/= (/) -> A. x e. Q P =/= (/) )
+12 r19.2z :: |- ( ( Q =/= (/) /\ A. x e. Q P =/= (/) ) -> E. x e. Q P =/= (/) )
+13 id :: |- ( P =/= (/) -> P =/= (/) )
+14 rexlimivw 13 :: |- ( E. x e. Q P =/= (/) -> P =/= (/) )
+15 syl 12 14 :: |- ( ( Q =/= (/) /\ A. x e. Q P =/= (/) ) -> P =/= (/) )
+16 expcom 15 :: |- ( A. x e. Q P =/= (/) -> ( Q =/= (/) -> P =/= (/) ) )
+17 syl 10 11 :: |- ( PiL x e. Q P =/= (/) -> A. x e. Q P =/= (/) )
+18 syl 17 16 :: |- ( PiL x e. Q P =/= (/) -> ( Q =/= (/) -> P =/= (/) ) )
+19 adantr 9 :: |- ( ( PiL x e. P Q =/= (/) /\ PiL x e. Q P =/= (/) ) -> ( P =/= (/) -> Q =/= (/) ) )
+20 adantl 18 :: |- ( ( PiL x e. P Q =/= (/) /\ PiL x e. Q P =/= (/) ) -> ( Q =/= (/) -> P =/= (/) ) )
+21 impbid 19 20 :: |- ( ( PiL x e. P Q =/= (/) /\ PiL x e. Q P =/= (/) ) -> ( P =/= (/) <-> Q =/= (/) ) )
+22 necon4bid 21 :: |- ( ( PiL x e. P Q =/= (/) /\ PiL x e. Q P =/= (/) ) -> ( P = (/) <-> Q = (/) ) )
+23 prop2eq :: |- ( ( P e. 2o /\ Q e. 2o ) -> ( ( P = (/) <-> Q = (/) ) -> P = Q ) )
+24 syl5 22 23 :: |- ( ( P e. 2o /\ Q e. 2o ) -> ( ( PiL x e. P Q =/= (/) /\ PiL x e. Q P =/= (/) ) -> P = Q ) )
+@end
+
+@thm lpropext
+@desc The axiom propext holds in the model: (/) inhabits the interpretation of ` A. ( p q : Prop ) , ( p <-> q ) -> p = q ` .
+1 elifprop :: |- ( h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) -> ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) )
+2 propextlem :: |- ( ( p e. 2o /\ q e. 2o ) -> ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) -> p = q ) )
+3 syl5 1 2 :: |- ( ( p e. 2o /\ q e. 2o ) -> ( h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) -> p = q ) )
+4 iftrue :: |- ( p = q -> if ( p = q , 1o , (/) ) = 1o )
+5 0lt1o :: |- (/) e. 1o
+6 eleqtrrid 5 4 :: |- ( p = q -> (/) e. if ( p = q , 1o , (/) ) )
+7 syl6 3 6 :: |- ( ( p e. 2o /\ q e. 2o ) -> ( h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) -> (/) e. if ( p = q , 1o , (/) ) ) )
+8 ralrimiv 7 :: |- ( ( p e. 2o /\ q e. 2o ) -> A. h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) (/) e. if ( p = q , 1o , (/) ) )
+9 1oex :: |- 1o e. _V
+10 0ex :: |- (/) e. _V
+11 ifex 9 10 :: |- if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) e. _V
+12 pilprf :: |- ( ( if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) e. _V /\ A. h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) (/) e. if ( p = q , 1o , (/) ) ) -> (/) e. PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) )
+13 sylancr 11 8 12 :: |- ( ( p e. 2o /\ q e. 2o ) -> (/) e. PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) )
+14 ralrimiva 13 :: |- ( p e. 2o -> A. q e. 2o (/) e. PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) )
+15 2oex :: |- 2o e. _V
+16 pilprf :: |- ( ( 2o e. _V /\ A. q e. 2o (/) e. PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) ) -> (/) e. PiL q e. 2o PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) )
+17 sylancr 15 14 16 :: |- ( p e. 2o -> (/) e. PiL q e. 2o PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) )
+18 rgen 17 :: |- A. p e. 2o (/) e. PiL q e. 2o PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) )
+19 pilprf :: |- ( ( 2o e. _V /\ A. p e. 2o (/) e. PiL q e. 2o PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) ) -> (/) e. PiL p e. 2o PiL q e. 2o PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) ) )
+20 mp2an 15 18 19 :: |- (/) e. PiL p e. 2o PiL q e. 2o PiL h e. if ( ( PiL x e. p q =/= (/) /\ PiL x e. q p =/= (/) ) , 1o , (/) ) if ( p = q , 1o , (/) )
+@end
+
+@thm lnonempty
+@desc The model's ` Nonempty A ` is a proposition.
+1 0el2o :: |- (/) e. 2o
+2 1oel2o :: |- 1o e. 2o
+3 ifcl :: |- ( ( (/) e. 2o /\ 1o e. 2o ) -> if ( A = (/) , (/) , 1o ) e. 2o )
+4 mp2an 1 2 3 :: |- if ( A = (/) , (/) , 1o ) e. 2o
+@end
+
+@thm lnonemptyintro
+@desc Nonempty.intro in the model.
+1 ne0i :: |- ( B e. A -> A =/= (/) )
+2 ifnefalse :: |- ( A =/= (/) -> if ( A = (/) , (/) , 1o ) = 1o )
+3 syl 1 2 :: |- ( B e. A -> if ( A = (/) , (/) , 1o ) = 1o )
+4 0lt1o :: |- (/) e. 1o
+5 eleqtrrid 4 3 :: |- ( B e. A -> (/) e. if ( A = (/) , (/) , 1o ) )
+@end
+
+@thm lnonemptyne0
+@desc An inhabitant of the model's ` Nonempty A ` forces A to be inhabited.
+1 iftrue :: |- ( A = (/) -> if ( A = (/) , (/) , 1o ) = (/) )
+2 eleq2d 1 :: |- ( A = (/) -> ( H e. if ( A = (/) , (/) , 1o ) <-> H e. (/) ) )
+3 noel :: |- -. H e. (/)
+4 mtbiri 3 2 :: |- ( A = (/) -> -. H e. if ( A = (/) , (/) , 1o ) )
+5 necon2ai 4 :: |- ( H e. if ( A = (/) , (/) , 1o ) -> A =/= (/) )
+@end
+
+@thm lnonemptyrec
+@desc Nonempty.rec (elimination into Prop) in the model.
+1 lnonemptyne0 :: |- ( H e. if ( A = (/) , (/) , 1o ) -> A =/= (/) )
+2 r19.2z :: |- ( ( A =/= (/) /\ A. y e. A (/) e. P ) -> E. y e. A (/) e. P )
+3 id :: |- ( (/) e. P -> (/) e. P )
+4 rexlimivw 3 :: |- ( E. y e. A (/) e. P -> (/) e. P )
+5 syl 2 4 :: |- ( ( A =/= (/) /\ A. y e. A (/) e. P ) -> (/) e. P )
+6 sylan 1 5 :: |- ( ( H e. if ( A = (/) , (/) , 1o ) /\ A. y e. A (/) e. P ) -> (/) e. P )
+@end
+
+@thm lchoice
+@desc The axiom Classical.choice holds in the model: for any set U of types (for instance ` ( LSort `` n ) ` ), the interpretation of ` A. { a : U } , Nonempty a -> a ` is inhabited.  Uses the axiom of choice.
+1 lnonemptyne0 :: |- ( h e. if ( a = (/) , (/) , 1o ) -> a =/= (/) )
+2 rgen 1 :: |- A. h e. if ( a = (/) , (/) , 1o ) a =/= (/)
+3 0ex :: |- (/) e. _V
+4 1oex :: |- 1o e. _V
+5 ifex 3 4 :: |- if ( a = (/) , (/) , 1o ) e. _V
+6 pilne0 :: |- ( if ( a = (/) , (/) , 1o ) e. _V -> ( PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/) <-> A. h e. if ( a = (/) , (/) , 1o ) a =/= (/) ) )
+7 ax-mp 5 6 :: |- ( PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/) <-> A. h e. if ( a = (/) , (/) , 1o ) a =/= (/) )
+8 mpbir 2 7 :: |- PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/)
+9 rgenw 8 :: |- A. a e. U PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/)
+10 pilne0 :: |- ( U e. V -> ( PiL a e. U PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/) <-> A. a e. U PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/) ) )
+11 mpbiri 9 10 :: |- ( U e. V -> PiL a e. U PiL h e. if ( a = (/) , (/) , 1o ) a =/= (/) )
+@end

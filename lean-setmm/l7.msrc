@@ -1,0 +1,518 @@
+
+$(
+  Semantic cores of the inference rules.  Each lsem<rule> states that the
+  semantic content of the rule's premises (validity at every environment)
+  implies that of its conclusion.
+$)
+
+@thm lsemsid
+@desc Semantic core of the identity substitution rule.
+1 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 levid :: |- ( r e. LW -> [[EV [[ID]] r]] = r )
+3 syl 1 2 :: |- ( r e. [[CE g]] -> [[EV [[ID]] r]] = r )
+4 id :: |- ( r e. [[CE g]] -> r e. [[CE g]] )
+5 eqeltrd 3 4 :: |- ( r e. [[CE g]] -> [[EV [[ID]] r]] e. [[CE g]] )
+6 rgen 5 :: |- $CS_sid$
+@end
+
+@thm lsemswk
+@desc Semantic core of the weakening substitution rule.
+1 vex :: |- g e. _V
+2 vex :: |- a e. _V
+3 lcee 1 2 :: |- ( r e. [[CE [[CONS g a]]]] -> ( r = <. ( 1st ` r ) , ( 2nd ` r ) >. /\ ( 1st ` r ) e. [[CE g]] /\ ( 2nd ` r ) e. [[EV a ( 1st ` r )]] ) )
+4 simp2d 3 :: |- ( r e. [[CE [[CONS g a]]]] -> ( 1st ` r ) e. [[CE g]] )
+5 elinel2 :: |- ( r e. [[CE [[CONS g a]]]] -> r e. LW )
+6 levp :: |- ( r e. LW -> [[EV [[P]] r]] = ( 1st ` r ) )
+7 syl 5 6 :: |- ( r e. [[CE [[CONS g a]]]] -> [[EV [[P]] r]] = ( 1st ` r ) )
+8 eqeltrd 7 4 :: |- ( r e. [[CE [[CONS g a]]]] -> [[EV [[P]] r]] e. [[CE g]] )
+9 rgen 8 :: |- $CS_swk$
+@end
+
+@set V1 [[VSB g s d z]]
+@set V2 [[VSB d t e z]]
+@set H ( ( $V1$ /\ $V2$ ) /\ r e. [[CE g]] )
+@thm lsemscomp
+@desc Semantic core of substitution composition.
+1 lvsbat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV s r]] e. [[CE d]] )
+2 adantlr 1 :: |- ( $H$ -> [[EV s r]] e. [[CE d]] )
+3 simplr :: |- ( $H$ -> $V2$ )
+4 lvsbat :: |- ( ( $V2$ /\ [[EV s r]] e. [[CE d]] ) -> [[EV t [[EV s r]]]] e. [[CE e]] )
+5 syl2anc 3 2 4 :: |- ( $H$ -> [[EV t [[EV s r]]]] e. [[CE e]] )
+6 simpr :: |- ( $H$ -> r e. [[CE g]] )
+7 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+8 vex :: |- t e. _V
+9 vex :: |- s e. _V
+10 levsub 8 9 :: |- ( r e. LW -> [[EV [[SUB t s]] r]] = [[EV t [[EV s r]]]] )
+11 3syl 6 7 10 :: |- ( $H$ -> [[EV [[SUB t s]] r]] = [[EV t [[EV s r]]]] )
+12 eqeltrd 11 5 :: |- ( $H$ -> [[EV [[SUB t s]] r]] e. [[CE e]] )
+13 ralrimiva 12 :: |- $CS_scomp$
+@end
+
+@set V1 [[VSB g s d z]]
+@set V2 [[VTY d a [[SORT n]] z]]
+@set V3 [[VTY g t [[SUB a s]] z]]
+@set H ( ( n e. _om /\ ( $V1$ /\ $V2$ /\ $V3$ ) ) /\ r e. [[CE g]] )
+@thm lsemsext
+@desc Semantic core of substitution extension.
+1 simplr :: |- ( $H$ -> ( $V1$ /\ $V2$ /\ $V3$ ) )
+2 simp1d 1 :: |- ( $H$ -> $V1$ )
+3 simp2d 1 :: |- ( $H$ -> $V2$ )
+4 simp3d 1 :: |- ( $H$ -> $V3$ )
+5 simpll :: |- ( $H$ -> n e. _om )
+6 simpr :: |- ( $H$ -> r e. [[CE g]] )
+7 lvsbat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV s r]] e. [[CE d]] )
+8 syl2anc 2 6 7 :: |- ( $H$ -> [[EV s r]] e. [[CE d]] )
+9 lvtyat :: |- ( ( $V3$ /\ r e. [[CE g]] ) -> [[EV t r]] e. [[EV [[SUB a s]] r]] )
+10 syl2anc 4 6 9 :: |- ( $H$ -> [[EV t r]] e. [[EV [[SUB a s]] r]] )
+11 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+12 syl 6 11 :: |- ( $H$ -> r e. LW )
+13a vex :: |- a e. _V
+13b vex :: |- s e. _V
+13 levsub 13a 13b :: |- ( r e. LW -> [[EV [[SUB a s]] r]] = [[EV a [[EV s r]]]] )
+14 syl 12 13 :: |- ( $H$ -> [[EV [[SUB a s]] r]] = [[EV a [[EV s r]]]] )
+15 eleqtrd 10 14 :: |- ( $H$ -> [[EV t r]] e. [[EV a [[EV s r]]]] )
+16a vex :: |- d e. _V
+16b vex :: |- n e. _V
+16 lcext 16a 13a 16b :: |- ( ( ( n e. _om /\ $V2$ ) /\ ( [[EV s r]] e. [[CE d]] /\ [[EV t r]] e. [[EV a [[EV s r]]]] ) ) -> <. [[EV s r]] , [[EV t r]] >. e. [[CE [[CONS d a]]]] )
+17 jca 5 3 :: |- ( $H$ -> ( n e. _om /\ $V2$ ) )
+18 jca 8 15 :: |- ( $H$ -> ( [[EV s r]] e. [[CE d]] /\ [[EV t r]] e. [[EV a [[EV s r]]]] ) )
+19 syl2anc 17 18 16 :: |- ( $H$ -> <. [[EV s r]] , [[EV t r]] >. e. [[CE [[CONS d a]]]] )
+20a vex :: |- t e. _V
+20 levext 13b 20a :: |- ( r e. LW -> [[EV [[EXT s t]] r]] = <. [[EV s r]] , [[EV t r]] >. )
+21 syl 12 20 :: |- ( $H$ -> [[EV [[EXT s t]] r]] = <. [[EV s r]] , [[EV t r]] >. )
+22 eqeltrd 21 19 :: |- ( $H$ -> [[EV [[EXT s t]] r]] e. [[CE [[CONS d a]]]] )
+23 ralrimiva 22 :: |- $CS_sext$
+@end
+
+@set K r e. [[CE [[CONS g a]]]]
+@thm lsemtvar
+@desc Semantic core of the variable rule.
+1 vex :: |- g e. _V
+2 vex :: |- a e. _V
+3 lcee 1 2 :: |- ( $K$ -> ( r = <. ( 1st ` r ) , ( 2nd ` r ) >. /\ ( 1st ` r ) e. [[CE g]] /\ ( 2nd ` r ) e. [[EV a ( 1st ` r )]] ) )
+4 simp3d 3 :: |- ( $K$ -> ( 2nd ` r ) e. [[EV a ( 1st ` r )]] )
+5 elinel2 :: |- ( $K$ -> r e. LW )
+6 levq :: |- ( r e. LW -> [[EV [[Q]] r]] = ( 2nd ` r ) )
+7 syl 5 6 :: |- ( $K$ -> [[EV [[Q]] r]] = ( 2nd ` r ) )
+8 opex :: |- [[P]] e. _V
+9 levsub 2 8 :: |- ( r e. LW -> [[EV [[SUB a [[P]]]] r]] = ( ( LI ` a ) ` [[EV [[P]] r]] ) )
+10 syl 5 9 :: |- ( $K$ -> [[EV [[SUB a [[P]]]] r]] = ( ( LI ` a ) ` [[EV [[P]] r]] ) )
+11 levp :: |- ( r e. LW -> [[EV [[P]] r]] = ( 1st ` r ) )
+12 syl 5 11 :: |- ( $K$ -> [[EV [[P]] r]] = ( 1st ` r ) )
+13 fveq2d 12 :: |- ( $K$ -> ( ( LI ` a ) ` [[EV [[P]] r]] ) = [[EV a ( 1st ` r )]] )
+14 eqtrd 10 13 :: |- ( $K$ -> [[EV [[SUB a [[P]]]] r]] = [[EV a ( 1st ` r )]] )
+15 3eltr4d 4 7 14 :: |- ( $K$ -> [[EV [[Q]] r]] e. [[EV [[SUB a [[P]]]] r]] )
+16 rgen 15 :: |- $CS_tvar$
+@end
+
+@set V1 [[VTY d t a z]]
+@set V2 [[VSB g s d z]]
+@set H ( ( $V1$ /\ $V2$ ) /\ r e. [[CE g]] )
+@thm lsemtsub
+@desc Semantic core of the substitution rule for typing.
+1 lvsbat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> [[EV s r]] e. [[CE d]] )
+2 adantll 1 :: |- ( $H$ -> [[EV s r]] e. [[CE d]] )
+3 simpll :: |- ( $H$ -> $V1$ )
+4 lvtyat :: |- ( ( $V1$ /\ [[EV s r]] e. [[CE d]] ) -> [[EV t [[EV s r]]]] e. [[EV a [[EV s r]]]] )
+5 syl2anc 3 2 4 :: |- ( $H$ -> [[EV t [[EV s r]]]] e. [[EV a [[EV s r]]]] )
+6 simpr :: |- ( $H$ -> r e. [[CE g]] )
+7 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+8 syl 6 7 :: |- ( $H$ -> r e. LW )
+9a vex :: |- t e. _V
+9b vex :: |- s e. _V
+9 levsub 9a 9b :: |- ( r e. LW -> [[EV [[SUB t s]] r]] = [[EV t [[EV s r]]]] )
+10 syl 8 9 :: |- ( $H$ -> [[EV [[SUB t s]] r]] = [[EV t [[EV s r]]]] )
+11a vex :: |- a e. _V
+11 levsub 11a 9b :: |- ( r e. LW -> [[EV [[SUB a s]] r]] = [[EV a [[EV s r]]]] )
+12 syl 8 11 :: |- ( $H$ -> [[EV [[SUB a s]] r]] = [[EV a [[EV s r]]]] )
+13 3eltr4d 5 10 12 :: |- ( $H$ -> [[EV [[SUB t s]] r]] e. [[EV [[SUB a s]] r]] )
+14 ralrimiva 13 :: |- $CS_tsub$
+@end
+
+@set H ( n e. _om /\ r e. [[CE g]] )
+@thm lsemtsort
+@desc Semantic core of the sort rule.
+1 lsortel :: |- ( n e. _om -> ( LSort ` n ) e. ( LSort ` suc n ) )
+2 adantr 1 :: |- ( $H$ -> ( LSort ` n ) e. ( LSort ` suc n ) )
+3 simpr :: |- ( $H$ -> r e. [[CE g]] )
+4 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+5 syl 3 4 :: |- ( $H$ -> r e. LW )
+6 vex :: |- n e. _V
+7 levsort 6 :: |- ( r e. LW -> [[EV [[SORT n]] r]] = ( LSort ` n ) )
+8 syl 5 7 :: |- ( $H$ -> [[EV [[SORT n]] r]] = ( LSort ` n ) )
+9 sucex 6 :: |- suc n e. _V
+10 levsort 9 :: |- ( r e. LW -> [[EV [[SORT suc n]] r]] = ( LSort ` suc n ) )
+11 syl 5 10 :: |- ( $H$ -> [[EV [[SORT suc n]] r]] = ( LSort ` suc n ) )
+12 3eltr4d 2 8 11 :: |- ( $H$ -> [[EV [[SORT n]] r]] e. [[EV [[SORT suc n]] r]] )
+13 ralrimiva 12 :: |- $CS_tsort$
+@end
+
+@set V1 [[VTY g a [[SORT m]] z]]
+@set V2 [[VTY [[CONS g a]] b [[SORT n]] z]]
+@set H ( ( ( m e. _om /\ n e. _om ) /\ ( $V1$ /\ $V2$ ) ) /\ r e. [[CE g]] )
+@set HY ( $H$ /\ y e. [[EV a r]] )
+@thm lsemtpi
+@desc Semantic core of the product formation rule.
+1 simpll :: |- ( $H$ -> ( m e. _om /\ n e. _om ) )
+2 simpld 1 :: |- ( $H$ -> m e. _om )
+3 simprd 1 :: |- ( $H$ -> n e. _om )
+4 simplr :: |- ( $H$ -> ( $V1$ /\ $V2$ ) )
+5 simpld 4 :: |- ( $H$ -> $V1$ )
+6 simprd 4 :: |- ( $H$ -> $V2$ )
+7 simpr :: |- ( $H$ -> r e. [[CE g]] )
+8 vex :: |- m e. _V
+9 lvtysort 8 :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV a r]] e. ( LSort ` m ) )
+10 syl2anc 5 7 9 :: |- ( $H$ -> [[EV a r]] e. ( LSort ` m ) )
+11a vex :: |- g e. _V
+11b vex :: |- a e. _V
+12 lcext 11a 11b 8 :: |- ( ( ( m e. _om /\ $V1$ ) /\ ( r e. [[CE g]] /\ y e. [[EV a r]] ) ) -> <. r , y >. e. [[CE [[CONS g a]]]] )
+13 jca 2 5 :: |- ( $H$ -> ( m e. _om /\ $V1$ ) )
+14 adantr 13 :: |- ( $HY$ -> ( m e. _om /\ $V1$ ) )
+15 adantr 7 :: |- ( $HY$ -> r e. [[CE g]] )
+16 simpr :: |- ( $HY$ -> y e. [[EV a r]] )
+17 jca 15 16 :: |- ( $HY$ -> ( r e. [[CE g]] /\ y e. [[EV a r]] ) )
+18 syl2anc 14 17 12 :: |- ( $HY$ -> <. r , y >. e. [[CE [[CONS g a]]]] )
+19 vex :: |- n e. _V
+20 lvtysort 19 :: |- ( ( $V2$ /\ <. r , y >. e. [[CE [[CONS g a]]]] ) -> [[EV b <. r , y >.]] e. ( LSort ` n ) )
+21 adantr 6 :: |- ( $HY$ -> $V2$ )
+22 syl2anc 21 18 20 :: |- ( $HY$ -> [[EV b <. r , y >.]] e. ( LSort ` n ) )
+23 ralrimiva 22 :: |- ( $H$ -> A. y e. [[EV a r]] [[EV b <. r , y >.]] e. ( LSort ` n ) )
+24 lsortpi :: |- ( ( ( m e. _om /\ n e. _om ) /\ [[EV a r]] e. ( LSort ` m ) /\ A. y e. [[EV a r]] [[EV b <. r , y >.]] e. ( LSort ` n ) ) -> PiL y e. [[EV a r]] [[EV b <. r , y >.]] e. ( LSort ` [[IMAX m n]] ) )
+25 syl3anc 1 10 23 24 :: |- ( $H$ -> PiL y e. [[EV a r]] [[EV b <. r , y >.]] e. ( LSort ` [[IMAX m n]] ) )
+26 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+27 syl 7 26 :: |- ( $H$ -> r e. LW )
+28a vex :: |- b e. _V
+28 levpi 11b 28a :: |- ( r e. LW -> [[EV [[PI a b]] r]] = PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+29 syl 27 28 :: |- ( $H$ -> [[EV [[PI a b]] r]] = PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+30a 0ex :: |- (/) e. _V
+30b unex 8 19 :: |- ( m u. n ) e. _V
+30 ifex 30a 30b :: |- [[IMAX m n]] e. _V
+31 levsort 30 :: |- ( r e. LW -> [[EV [[SORT [[IMAX m n]]]] r]] = ( LSort ` [[IMAX m n]] ) )
+32 syl 27 31 :: |- ( $H$ -> [[EV [[SORT [[IMAX m n]]]] r]] = ( LSort ` [[IMAX m n]] ) )
+33 3eltr4d 25 29 32 :: |- ( $H$ -> [[EV [[PI a b]] r]] e. [[EV [[SORT [[IMAX m n]]]] r]] )
+34 ralrimiva 33 :: |- $CS_tpi$
+@end
+
+@set V1 [[VTY g a [[SORT m]] z]]
+@set V2 [[VTY [[CONS g a]] t b z]]
+@set H ( ( m e. _om /\ ( $V1$ /\ $V2$ ) ) /\ r e. [[CE g]] )
+@set HY ( $H$ /\ y e. [[EV a r]] )
+@thm lsemtlam
+@desc Semantic core of the abstraction rule.
+1 simpll :: |- ( $H$ -> m e. _om )
+2 simplr :: |- ( $H$ -> ( $V1$ /\ $V2$ ) )
+3 simpld 2 :: |- ( $H$ -> $V1$ )
+4 simprd 2 :: |- ( $H$ -> $V2$ )
+5 simpr :: |- ( $H$ -> r e. [[CE g]] )
+6 jca 1 3 :: |- ( $H$ -> ( m e. _om /\ $V1$ ) )
+7 adantr 6 :: |- ( $HY$ -> ( m e. _om /\ $V1$ ) )
+8 adantr 5 :: |- ( $HY$ -> r e. [[CE g]] )
+9 simpr :: |- ( $HY$ -> y e. [[EV a r]] )
+10 jca 8 9 :: |- ( $HY$ -> ( r e. [[CE g]] /\ y e. [[EV a r]] ) )
+11a vex :: |- g e. _V
+11b vex :: |- a e. _V
+11c vex :: |- m e. _V
+11 lcext 11a 11b 11c :: |- ( ( ( m e. _om /\ $V1$ ) /\ ( r e. [[CE g]] /\ y e. [[EV a r]] ) ) -> <. r , y >. e. [[CE [[CONS g a]]]] )
+12 syl2anc 7 10 11 :: |- ( $HY$ -> <. r , y >. e. [[CE [[CONS g a]]]] )
+13 lvtyat :: |- ( ( $V2$ /\ <. r , y >. e. [[CE [[CONS g a]]]] ) -> [[EV t <. r , y >.]] e. [[EV b <. r , y >.]] )
+14 adantr 4 :: |- ( $HY$ -> $V2$ )
+15 syl2anc 14 12 13 :: |- ( $HY$ -> [[EV t <. r , y >.]] e. [[EV b <. r , y >.]] )
+16 ralrimiva 15 :: |- ( $H$ -> A. y e. [[EV a r]] [[EV t <. r , y >.]] e. [[EV b <. r , y >.]] )
+17 fvex :: |- [[EV a r]] e. _V
+18 lamlpi :: |- ( ( [[EV a r]] e. _V /\ A. y e. [[EV a r]] [[EV t <. r , y >.]] e. [[EV b <. r , y >.]] ) -> LamL y e. [[EV a r]] [[EV t <. r , y >.]] e. PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+19 sylancr 17 16 18 :: |- ( $H$ -> LamL y e. [[EV a r]] [[EV t <. r , y >.]] e. PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+20a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+20 syl 5 20a :: |- ( $H$ -> r e. LW )
+21a vex :: |- t e. _V
+21 levlam 11b 21a :: |- ( r e. LW -> [[EV [[LAM a t]] r]] = LamL y e. [[EV a r]] [[EV t <. r , y >.]] )
+22 syl 20 21 :: |- ( $H$ -> [[EV [[LAM a t]] r]] = LamL y e. [[EV a r]] [[EV t <. r , y >.]] )
+23a vex :: |- b e. _V
+23 levpi 11b 23a :: |- ( r e. LW -> [[EV [[PI a b]] r]] = PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+24 syl 20 23 :: |- ( $H$ -> [[EV [[PI a b]] r]] = PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+25 3eltr4d 19 22 24 :: |- ( $H$ -> [[EV [[LAM a t]] r]] e. [[EV [[PI a b]] r]] )
+26 ralrimiva 25 :: |- $CS_tlam$
+@end
+
+@set V1 [[VTY g f [[PI a b]] z]]
+@set V2 [[VTY g t a z]]
+@set H ( ( $V1$ /\ $V2$ ) /\ r e. [[CE g]] )
+@thm lsemtapp
+@desc Semantic core of the application rule.
+1 lvtyat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV f r]] e. [[EV [[PI a b]] r]] )
+2 adantlr 1 :: |- ( $H$ -> [[EV f r]] e. [[EV [[PI a b]] r]] )
+3 lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> [[EV t r]] e. [[EV a r]] )
+4 adantll 3 :: |- ( $H$ -> [[EV t r]] e. [[EV a r]] )
+5 simpr :: |- ( $H$ -> r e. [[CE g]] )
+6 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+7 syl 5 6 :: |- ( $H$ -> r e. LW )
+8a vex :: |- a e. _V
+8b vex :: |- b e. _V
+8 levpi 8a 8b :: |- ( r e. LW -> [[EV [[PI a b]] r]] = PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+9 syl 7 8 :: |- ( $H$ -> [[EV [[PI a b]] r]] = PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+10 eleqtrd 2 9 :: |- ( $H$ -> [[EV f r]] e. PiL y e. [[EV a r]] [[EV b <. r , y >.]] )
+11 !cong :: |- ( y = [[EV t r]] -> [[EV b <. r , y >.]] = [[EV b <. r , [[EV t r]] >.]] )
+12 pilapp 11 :: |- ( ( [[EV f r]] e. PiL y e. [[EV a r]] [[EV b <. r , y >.]] /\ [[EV t r]] e. [[EV a r]] ) -> ( [[EV f r]] " { [[EV t r]] } ) e. [[EV b <. r , [[EV t r]] >.]] )
+13 syl2anc 10 4 12 :: |- ( $H$ -> ( [[EV f r]] " { [[EV t r]] } ) e. [[EV b <. r , [[EV t r]] >.]] )
+14a vex :: |- f e. _V
+14b vex :: |- t e. _V
+14 levapp 14a 14b :: |- ( r e. LW -> [[EV [[APP f t]] r]] = ( [[EV f r]] " { [[EV t r]] } ) )
+15 syl 7 14 :: |- ( $H$ -> [[EV [[APP f t]] r]] = ( [[EV f r]] " { [[EV t r]] } ) )
+16 levinst 8b 14b :: |- ( r e. LW -> [[EV [[SUB b [[EXT [[ID]] t]]]] r]] = [[EV b <. r , [[EV t r]] >.]] )
+17 syl 7 16 :: |- ( $H$ -> [[EV [[SUB b [[EXT [[ID]] t]]]] r]] = [[EV b <. r , [[EV t r]] >.]] )
+18 3eltr4d 13 15 17 :: |- ( $H$ -> [[EV [[APP f t]] r]] e. [[EV [[SUB b [[EXT [[ID]] t]]]] r]] )
+19 ralrimiva 18 :: |- $CS_tapp$
+@end
+
+@set V1 [[VTY g t a z]]
+@set V2 [[VEQ g a b [[SORT n]] z]]
+@set H ( ( $V1$ /\ $V2$ ) /\ r e. [[CE g]] )
+@thm lsemtconv
+@desc Semantic core of the conversion rule for typing.
+1 lvtyat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV t r]] e. [[EV a r]] )
+2 adantlr 1 :: |- ( $H$ -> [[EV t r]] e. [[EV a r]] )
+3 lveqat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> ( [[EV a r]] = [[EV b r]] /\ [[EV a r]] e. [[EV [[SORT n]] r]] ) )
+4 adantll 3 :: |- ( $H$ -> ( [[EV a r]] = [[EV b r]] /\ [[EV a r]] e. [[EV [[SORT n]] r]] ) )
+5 simpld 4 :: |- ( $H$ -> [[EV a r]] = [[EV b r]] )
+6 eleqtrd 2 5 :: |- ( $H$ -> [[EV t r]] e. [[EV b r]] )
+7 ralrimiva 6 :: |- $CS_tconv$
+@end
+
+@set V1 [[VTY g t a z]]
+@set H ( $V1$ /\ r e. [[CE g]] )
+@thm lsemerefl
+@desc Semantic core of reflexivity.
+1 eqidd :: |- ( $H$ -> [[EV t r]] = [[EV t r]] )
+2 lvtyat :: |- ( $H$ -> [[EV t r]] e. [[EV a r]] )
+3 jca 1 2 :: |- ( $H$ -> ( [[EV t r]] = [[EV t r]] /\ [[EV t r]] e. [[EV a r]] ) )
+4 ralrimiva 3 :: |- $CS_erefl$
+@end
+
+@set V1 [[VEQ g t u a z]]
+@set H ( $V1$ /\ r e. [[CE g]] )
+@thm lsemesym
+@desc Semantic core of symmetry.
+1 lveqat :: |- ( $H$ -> ( [[EV t r]] = [[EV u r]] /\ [[EV t r]] e. [[EV a r]] ) )
+2 simpld 1 :: |- ( $H$ -> [[EV t r]] = [[EV u r]] )
+3 simprd 1 :: |- ( $H$ -> [[EV t r]] e. [[EV a r]] )
+4 eqcomd 2 :: |- ( $H$ -> [[EV u r]] = [[EV t r]] )
+5 eqeltrrd 2 3 :: |- ( $H$ -> [[EV u r]] e. [[EV a r]] )
+6 jca 4 5 :: |- ( $H$ -> ( [[EV u r]] = [[EV t r]] /\ [[EV u r]] e. [[EV a r]] ) )
+7 ralrimiva 6 :: |- $CS_esym$
+@end
+
+@set V1 [[VEQ g t u a z]]
+@set V2 [[VEQ g u v a z]]
+@set H ( ( $V1$ /\ $V2$ ) /\ r e. [[CE g]] )
+@thm lsemetrans
+@desc Semantic core of transitivity.
+1 lveqat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> ( [[EV t r]] = [[EV u r]] /\ [[EV t r]] e. [[EV a r]] ) )
+2 adantlr 1 :: |- ( $H$ -> ( [[EV t r]] = [[EV u r]] /\ [[EV t r]] e. [[EV a r]] ) )
+3 lveqat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> ( [[EV u r]] = [[EV v r]] /\ [[EV u r]] e. [[EV a r]] ) )
+4 adantll 3 :: |- ( $H$ -> ( [[EV u r]] = [[EV v r]] /\ [[EV u r]] e. [[EV a r]] ) )
+5 simpld 2 :: |- ( $H$ -> [[EV t r]] = [[EV u r]] )
+6 simpld 4 :: |- ( $H$ -> [[EV u r]] = [[EV v r]] )
+7 eqtrd 5 6 :: |- ( $H$ -> [[EV t r]] = [[EV v r]] )
+8 simprd 2 :: |- ( $H$ -> [[EV t r]] e. [[EV a r]] )
+9 jca 7 8 :: |- ( $H$ -> ( [[EV t r]] = [[EV v r]] /\ [[EV t r]] e. [[EV a r]] ) )
+10 ralrimiva 9 :: |- $CS_etrans$
+@end
+
+@set V1 [[VEQ g t u a z]]
+@set V2 [[VEQ g a b [[SORT n]] z]]
+@set H ( ( $V1$ /\ $V2$ ) /\ r e. [[CE g]] )
+@thm lsemeconv
+@desc Semantic core of the conversion rule for equality.
+1 lveqat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> ( [[EV t r]] = [[EV u r]] /\ [[EV t r]] e. [[EV a r]] ) )
+2 adantlr 1 :: |- ( $H$ -> ( [[EV t r]] = [[EV u r]] /\ [[EV t r]] e. [[EV a r]] ) )
+3 lveqat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> ( [[EV a r]] = [[EV b r]] /\ [[EV a r]] e. [[EV [[SORT n]] r]] ) )
+4 adantll 3 :: |- ( $H$ -> ( [[EV a r]] = [[EV b r]] /\ [[EV a r]] e. [[EV [[SORT n]] r]] ) )
+5 simpld 2 :: |- ( $H$ -> [[EV t r]] = [[EV u r]] )
+6 simprd 2 :: |- ( $H$ -> [[EV t r]] e. [[EV a r]] )
+7 simpld 4 :: |- ( $H$ -> [[EV a r]] = [[EV b r]] )
+8 eleqtrd 6 7 :: |- ( $H$ -> [[EV t r]] e. [[EV b r]] )
+9 jca 5 8 :: |- ( $H$ -> ( [[EV t r]] = [[EV u r]] /\ [[EV t r]] e. [[EV b r]] ) )
+10 ralrimiva 9 :: |- $CS_econv$
+@end
+
+@set V1 [[VTY g a [[SORT m]] z]]
+@set V2 [[VTY [[CONS g a]] t b z]]
+@set V3 [[VTY g s a z]]
+@set H ( ( m e. _om /\ ( $V1$ /\ $V2$ /\ $V3$ ) ) /\ r e. [[CE g]] )
+@set S [[EV s r]]
+@thm lsemebeta
+@desc Semantic core of beta reduction.
+1 simpll :: |- ( $H$ -> m e. _om )
+2 simplr :: |- ( $H$ -> ( $V1$ /\ $V2$ /\ $V3$ ) )
+3 simp1d 2 :: |- ( $H$ -> $V1$ )
+4 simp2d 2 :: |- ( $H$ -> $V2$ )
+5 simp3d 2 :: |- ( $H$ -> $V3$ )
+6 simpr :: |- ( $H$ -> r e. [[CE g]] )
+7 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+8 syl 6 7 :: |- ( $H$ -> r e. LW )
+9 lvtyat :: |- ( ( $V3$ /\ r e. [[CE g]] ) -> $S$ e. [[EV a r]] )
+10 syl2anc 5 6 9 :: |- ( $H$ -> $S$ e. [[EV a r]] )
+11a vex :: |- g e. _V
+11b vex :: |- a e. _V
+11c vex :: |- m e. _V
+11 lcext 11a 11b 11c :: |- ( ( ( m e. _om /\ $V1$ ) /\ ( r e. [[CE g]] /\ $S$ e. [[EV a r]] ) ) -> <. r , $S$ >. e. [[CE [[CONS g a]]]] )
+12 jca 1 3 :: |- ( $H$ -> ( m e. _om /\ $V1$ ) )
+13 jca 6 10 :: |- ( $H$ -> ( r e. [[CE g]] /\ $S$ e. [[EV a r]] ) )
+14 syl2anc 12 13 11 :: |- ( $H$ -> <. r , $S$ >. e. [[CE [[CONS g a]]]] )
+15 lvtyat :: |- ( ( $V2$ /\ <. r , $S$ >. e. [[CE [[CONS g a]]]] ) -> [[EV t <. r , $S$ >.]] e. [[EV b <. r , $S$ >.]] )
+16 syl2anc 4 14 15 :: |- ( $H$ -> [[EV t <. r , $S$ >.]] e. [[EV b <. r , $S$ >.]] )
+17 opex :: |- [[LAM a t]] e. _V
+17b vex :: |- s e. _V
+18 levapp 17 17b :: |- ( r e. LW -> [[EV [[APP [[LAM a t]] s]] r]] = ( [[EV [[LAM a t]] r]] " { $S$ } ) )
+19 syl 8 18 :: |- ( $H$ -> [[EV [[APP [[LAM a t]] s]] r]] = ( [[EV [[LAM a t]] r]] " { $S$ } ) )
+20a vex :: |- t e. _V
+20 levlam 11b 20a :: |- ( r e. LW -> [[EV [[LAM a t]] r]] = LamL y e. [[EV a r]] [[EV t <. r , y >.]] )
+21 syl 8 20 :: |- ( $H$ -> [[EV [[LAM a t]] r]] = LamL y e. [[EV a r]] [[EV t <. r , y >.]] )
+22 imaeq1d 21 :: |- ( $H$ -> ( [[EV [[LAM a t]] r]] " { $S$ } ) = ( LamL y e. [[EV a r]] [[EV t <. r , y >.]] " { $S$ } ) )
+23 !cong :: |- ( y = $S$ -> [[EV t <. r , y >.]] = [[EV t <. r , $S$ >.]] )
+24 lamlbeta 23 :: |- ( $S$ e. [[EV a r]] -> ( LamL y e. [[EV a r]] [[EV t <. r , y >.]] " { $S$ } ) = [[EV t <. r , $S$ >.]] )
+25 syl 10 24 :: |- ( $H$ -> ( LamL y e. [[EV a r]] [[EV t <. r , y >.]] " { $S$ } ) = [[EV t <. r , $S$ >.]] )
+26 3eqtrd 19 22 25 :: |- ( $H$ -> [[EV [[APP [[LAM a t]] s]] r]] = [[EV t <. r , $S$ >.]] )
+27 levinst 20a 17b :: |- ( r e. LW -> [[EV [[SUB t [[EXT [[ID]] s]]]] r]] = [[EV t <. r , $S$ >.]] )
+28 syl 8 27 :: |- ( $H$ -> [[EV [[SUB t [[EXT [[ID]] s]]]] r]] = [[EV t <. r , $S$ >.]] )
+29 eqtr4d 26 28 :: |- ( $H$ -> [[EV [[APP [[LAM a t]] s]] r]] = [[EV [[SUB t [[EXT [[ID]] s]]]] r]] )
+30a vex :: |- b e. _V
+30 levinst 30a 17b :: |- ( r e. LW -> [[EV [[SUB b [[EXT [[ID]] s]]]] r]] = [[EV b <. r , $S$ >.]] )
+31 syl 8 30 :: |- ( $H$ -> [[EV [[SUB b [[EXT [[ID]] s]]]] r]] = [[EV b <. r , $S$ >.]] )
+32 3eltr4d 16 26 31 :: |- ( $H$ -> [[EV [[APP [[LAM a t]] s]] r]] e. [[EV [[SUB b [[EXT [[ID]] s]]]] r]] )
+33 jca 29 32 :: |- ( $H$ -> ( [[EV [[APP [[LAM a t]] s]] r]] = [[EV [[SUB t [[EXT [[ID]] s]]]] r]] /\ [[EV [[APP [[LAM a t]] s]] r]] e. [[EV [[SUB b [[EXT [[ID]] s]]]] r]] ) )
+34 ralrimiva 33 :: |- $CS_ebeta$
+@end
+
+@set V1 [[VTY g a [[SORT m]] z]]
+@set V2 [[VTY g f [[PI a b]] z]]
+@set H ( ( m e. _om /\ ( $V1$ /\ $V2$ ) ) /\ r e. [[CE g]] )
+@set HY ( $H$ /\ y e. [[EV a r]] )
+@set F [[EV f r]]
+@set A [[EV a r]]
+@set ET [[APP [[SUB f [[P]]]] [[Q]]]]
+@set BODY [[EV $ET$ <. r , y >.]]
+@thm lsemeeta
+@desc Semantic core of eta conversion.
+1 simpll :: |- ( $H$ -> m e. _om )
+2 simplr :: |- ( $H$ -> ( $V1$ /\ $V2$ ) )
+3 simpld 2 :: |- ( $H$ -> $V1$ )
+4 simprd 2 :: |- ( $H$ -> $V2$ )
+5 simpr :: |- ( $H$ -> r e. [[CE g]] )
+6 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+7 syl 5 6 :: |- ( $H$ -> r e. LW )
+8 lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> $F$ e. [[EV [[PI a b]] r]] )
+9 syl2anc 4 5 8 :: |- ( $H$ -> $F$ e. [[EV [[PI a b]] r]] )
+10a vex :: |- a e. _V
+10b vex :: |- b e. _V
+10 levpi 10a 10b :: |- ( r e. LW -> [[EV [[PI a b]] r]] = PiL y e. $A$ [[EV b <. r , y >.]] )
+11 syl 7 10 :: |- ( $H$ -> [[EV [[PI a b]] r]] = PiL y e. $A$ [[EV b <. r , y >.]] )
+12 eleqtrd 9 11 :: |- ( $H$ -> $F$ e. PiL y e. $A$ [[EV b <. r , y >.]] )
+13 vex :: |- m e. _V
+14 lvtysort 13 :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> $A$ e. ( LSort ` m ) )
+15 syl2anc 3 5 14 :: |- ( $H$ -> $A$ e. ( LSort ` m ) )
+16 lsortelw :: |- ( ( ( m e. _om /\ $A$ e. ( LSort ` m ) ) /\ y e. $A$ ) -> y e. LW )
+17 jca 1 15 :: |- ( $H$ -> ( m e. _om /\ $A$ e. ( LSort ` m ) ) )
+18 sylan 17 16 :: |- ( $HY$ -> y e. LW )
+19 adantr 7 :: |- ( $HY$ -> r e. LW )
+20 lwop :: |- ( ( r e. LW /\ y e. LW ) -> <. r , y >. e. LW )
+21 syl2anc 19 18 20 :: |- ( $HY$ -> <. r , y >. e. LW )
+22a opex :: |- [[SUB f [[P]]]] e. _V
+22b opex :: |- [[Q]] e. _V
+23 levapp 22a 22b :: |- ( <. r , y >. e. LW -> $BODY$ = ( [[EV [[SUB f [[P]]]] <. r , y >.]] " { [[EV [[Q]] <. r , y >.]] } ) )
+24 syl 21 23 :: |- ( $HY$ -> $BODY$ = ( [[EV [[SUB f [[P]]]] <. r , y >.]] " { [[EV [[Q]] <. r , y >.]] } ) )
+25a vex :: |- f e. _V
+25b opex :: |- [[P]] e. _V
+25 levsub 25a 25b :: |- ( <. r , y >. e. LW -> [[EV [[SUB f [[P]]]] <. r , y >.]] = ( ( LI ` f ) ` [[EV [[P]] <. r , y >.]] ) )
+26 syl 21 25 :: |- ( $HY$ -> [[EV [[SUB f [[P]]]] <. r , y >.]] = ( ( LI ` f ) ` [[EV [[P]] <. r , y >.]] ) )
+27 levp :: |- ( <. r , y >. e. LW -> [[EV [[P]] <. r , y >.]] = ( 1st ` <. r , y >. ) )
+28 syl 21 27 :: |- ( $HY$ -> [[EV [[P]] <. r , y >.]] = ( 1st ` <. r , y >. ) )
+29a vex :: |- r e. _V
+29b vex :: |- y e. _V
+29 op1st 29a 29b :: |- ( 1st ` <. r , y >. ) = r
+30 eqtrdi 28 29 :: |- ( $HY$ -> [[EV [[P]] <. r , y >.]] = r )
+31 fveq2d 30 :: |- ( $HY$ -> ( ( LI ` f ) ` [[EV [[P]] <. r , y >.]] ) = $F$ )
+32 eqtrd 26 31 :: |- ( $HY$ -> [[EV [[SUB f [[P]]]] <. r , y >.]] = $F$ )
+33a levq :: |- ( <. r , y >. e. LW -> [[EV [[Q]] <. r , y >.]] = ( 2nd ` <. r , y >. ) )
+33 syl 21 33a :: |- ( $HY$ -> [[EV [[Q]] <. r , y >.]] = ( 2nd ` <. r , y >. ) )
+34a op2nd 29a 29b :: |- ( 2nd ` <. r , y >. ) = y
+34 eqtrdi 33 34a :: |- ( $HY$ -> [[EV [[Q]] <. r , y >.]] = y )
+35 sneqd 34 :: |- ( $HY$ -> { [[EV [[Q]] <. r , y >.]] } = { y } )
+36 imaeq12d 32 35 :: |- ( $HY$ -> ( [[EV [[SUB f [[P]]]] <. r , y >.]] " { [[EV [[Q]] <. r , y >.]] } ) = ( $F$ " { y } ) )
+37 eqtrd 24 36 :: |- ( $HY$ -> $BODY$ = ( $F$ " { y } ) )
+38 ralrimiva 37 :: |- ( $H$ -> A. y e. $A$ $BODY$ = ( $F$ " { y } ) )
+39 lamleq :: |- ( A. y e. $A$ $BODY$ = ( $F$ " { y } ) -> LamL y e. $A$ $BODY$ = LamL y e. $A$ ( $F$ " { y } ) )
+40 syl 38 39 :: |- ( $H$ -> LamL y e. $A$ $BODY$ = LamL y e. $A$ ( $F$ " { y } ) )
+41 pileta :: |- ( $F$ e. PiL y e. $A$ [[EV b <. r , y >.]] -> LamL w e. $A$ ( $F$ " { w } ) = $F$ )
+42 syl 12 41 :: |- ( $H$ -> LamL w e. $A$ ( $F$ " { w } ) = $F$ )
+43 !cong :: |- ( w = y -> ( $F$ " { w } ) = ( $F$ " { y } ) )
+44 lamlcbv 43 :: |- LamL w e. $A$ ( $F$ " { w } ) = LamL y e. $A$ ( $F$ " { y } )
+45 eqtr3id 44 42 :: |- ( $H$ -> LamL y e. $A$ ( $F$ " { y } ) = $F$ )
+46 eqtrd 40 45 :: |- ( $H$ -> LamL y e. $A$ $BODY$ = $F$ )
+47a opex :: |- $ET$ e. _V
+47 levlam 10a 47a :: |- ( r e. LW -> [[EV [[LAM a $ET$]] r]] = LamL y e. $A$ $BODY$ )
+48 syl 7 47 :: |- ( $H$ -> [[EV [[LAM a $ET$]] r]] = LamL y e. $A$ $BODY$ )
+49 eqtrd 48 46 :: |- ( $H$ -> [[EV [[LAM a $ET$]] r]] = $F$ )
+50 eqeltrd 49 9 :: |- ( $H$ -> [[EV [[LAM a $ET$]] r]] e. [[EV [[PI a b]] r]] )
+51 jca 49 50 :: |- ( $H$ -> ( [[EV [[LAM a $ET$]] r]] = $F$ /\ [[EV [[LAM a $ET$]] r]] e. [[EV [[PI a b]] r]] ) )
+52 ralrimiva 51 :: |- $CS_eeta$
+@end
+
+@set V1 [[VTY g p [[SORT (/)]] z]]
+@set V2 [[VTY g s p z]]
+@set V3 [[VTY g t p z]]
+@set H ( ( $V1$ /\ $V2$ /\ $V3$ ) /\ r e. [[CE g]] )
+@thm lsemepirr
+@desc Semantic core of definitional proof irrelevance.
+1 simpl :: |- ( $H$ -> ( $V1$ /\ $V2$ /\ $V3$ ) )
+2 simp1d 1 :: |- ( $H$ -> $V1$ )
+3 simp2d 1 :: |- ( $H$ -> $V2$ )
+4 simp3d 1 :: |- ( $H$ -> $V3$ )
+5 simpr :: |- ( $H$ -> r e. [[CE g]] )
+6 0ex :: |- (/) e. _V
+7 lvtysort 6 :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV p r]] e. ( LSort ` (/) ) )
+8 syl2anc 2 5 7 :: |- ( $H$ -> [[EV p r]] e. ( LSort ` (/) ) )
+9 lsort0 :: |- ( LSort ` (/) ) = 2o
+10 eleqtrdi 8 9 :: |- ( $H$ -> [[EV p r]] e. 2o )
+11 lvtyat :: |- ( ( $V2$ /\ r e. [[CE g]] ) -> [[EV s r]] e. [[EV p r]] )
+12 syl2anc 3 5 11 :: |- ( $H$ -> [[EV s r]] e. [[EV p r]] )
+13 lvtyat :: |- ( ( $V3$ /\ r e. [[CE g]] ) -> [[EV t r]] e. [[EV p r]] )
+14 syl2anc 4 5 13 :: |- ( $H$ -> [[EV t r]] e. [[EV p r]] )
+15 lpirr :: |- ( ( [[EV p r]] e. 2o /\ [[EV s r]] e. [[EV p r]] /\ [[EV t r]] e. [[EV p r]] ) -> [[EV s r]] = [[EV t r]] )
+16 syl3anc 10 12 14 15 :: |- ( $H$ -> [[EV s r]] = [[EV t r]] )
+17 jca 16 12 :: |- ( $H$ -> ( [[EV s r]] = [[EV t r]] /\ [[EV s r]] e. [[EV p r]] ) )
+18 ralrimiva 17 :: |- $CS_epirr$
+@end
+
+@set V1 [[VSB g s d z]]
+@set H ( ( n e. _om /\ $V1$ ) /\ r e. [[CE g]] )
+@thm lsemesort
+@desc Semantic core of substitution into a sort.
+1 simpll :: |- ( $H$ -> n e. _om )
+2 simplr :: |- ( $H$ -> $V1$ )
+3 simpr :: |- ( $H$ -> r e. [[CE g]] )
+4 lvsbat :: |- ( ( $V1$ /\ r e. [[CE g]] ) -> [[EV s r]] e. [[CE d]] )
+5 syl2anc 2 3 4 :: |- ( $H$ -> [[EV s r]] e. [[CE d]] )
+6 elinel2 :: |- ( [[EV s r]] e. [[CE d]] -> [[EV s r]] e. LW )
+7 syl 5 6 :: |- ( $H$ -> [[EV s r]] e. LW )
+8 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+9 syl 3 8 :: |- ( $H$ -> r e. LW )
+10a opex :: |- [[SORT n]] e. _V
+10b vex :: |- s e. _V
+10 levsub 10a 10b :: |- ( r e. LW -> [[EV [[SUB [[SORT n]] s]] r]] = [[EV [[SORT n]] [[EV s r]]]] )
+11 syl 9 10 :: |- ( $H$ -> [[EV [[SUB [[SORT n]] s]] r]] = [[EV [[SORT n]] [[EV s r]]]] )
+12a vex :: |- n e. _V
+12 levsort 12a :: |- ( [[EV s r]] e. LW -> [[EV [[SORT n]] [[EV s r]]]] = ( LSort ` n ) )
+13 syl 7 12 :: |- ( $H$ -> [[EV [[SORT n]] [[EV s r]]]] = ( LSort ` n ) )
+14 eqtrd 11 13 :: |- ( $H$ -> [[EV [[SUB [[SORT n]] s]] r]] = ( LSort ` n ) )
+15 levsort 12a :: |- ( r e. LW -> [[EV [[SORT n]] r]] = ( LSort ` n ) )
+16 syl 9 15 :: |- ( $H$ -> [[EV [[SORT n]] r]] = ( LSort ` n ) )
+17 eqtr4d 14 16 :: |- ( $H$ -> [[EV [[SUB [[SORT n]] s]] r]] = [[EV [[SORT n]] r]] )
+18 lsortel :: |- ( n e. _om -> ( LSort ` n ) e. ( LSort ` suc n ) )
+19 syl 1 18 :: |- ( $H$ -> ( LSort ` n ) e. ( LSort ` suc n ) )
+20a sucex 12a :: |- suc n e. _V
+20b levsort 20a :: |- ( r e. LW -> [[EV [[SORT suc n]] r]] = ( LSort ` suc n ) )
+20 syl 9 20b :: |- ( $H$ -> [[EV [[SORT suc n]] r]] = ( LSort ` suc n ) )
+21 3eltr4d 19 14 20 :: |- ( $H$ -> [[EV [[SUB [[SORT n]] s]] r]] e. [[EV [[SORT suc n]] r]] )
+22 jca 17 21 :: |- ( $H$ -> ( [[EV [[SUB [[SORT n]] s]] r]] = [[EV [[SORT n]] r]] /\ [[EV [[SUB [[SORT n]] s]] r]] e. [[EV [[SORT suc n]] r]] ) )
+23 ralrimiva 22 :: |- $CS_esort$
+@end

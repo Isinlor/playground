@@ -1,0 +1,749 @@
+
+$(
+  Judgments and their validity in the model.  Judgments are encoded as
+    [[JCTX G]]           context G is well formed
+    [[JSB G S D]]        S is a substitution from G to D
+    [[JTY G T A]]        T has type A in context G
+    [[JEQ G T U A]]      T and U are definitionally equal at type A in G
+  ` LV ` is the class of judgments valid in the model: for every environment
+  of the context lying in LW, the stated membership (and equality) holds.
+$)
+
+$c LVsb LVty LVeq LV $.
+clvsb $a class LVsb $.
+clvty $a class LVty $.
+clveq $a class LVeq $.
+clv $a class LV $.
+
+${
+  $d g s d r $.
+  $( Valid substitution judgments. $)
+  df-lvsb $a |- LVsb = { <. <. g , s >. , d >. | A. r e. [[CE g]] [[EV s r]] e. [[CE d]] } $.
+$}
+${
+  $d g t a r $.
+  $( Valid typing judgments. $)
+  df-lvty $a |- LVty = { <. <. g , t >. , a >. | A. r e. [[CE g]] [[EV t r]] e. [[EV a r]] } $.
+$}
+${
+  $d g w a r $.
+  $( Valid equality judgments. $)
+  df-lveq $a |- LVeq = { <. <. g , w >. , a >. | A. r e. [[CE g]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) } $.
+$}
+${
+  $( Valid judgments. $)
+  df-lv $a |- LV = { j | ( ( ( 1st ` j ) = 1 -> ( 2nd ` j ) e. LVsb ) /\ ( ( 1st ` j ) = 2 -> ( 2nd ` j ) e. LVty ) /\ ( ( 1st ` j ) = 3 -> ( 2nd ` j ) e. LVeq ) ) } $.
+$}
+
+@thm lveltag
+@desc Validity of a tagged judgment.
+@hyp lveltag.1 |- K e. _V
+@hyp lveltag.2 |- P e. _V
+1 fveq2 :: |- ( j = <. K , P >. -> ( 1st ` j ) = ( 1st ` <. K , P >. ) )
+2 op1st lveltag.1 lveltag.2 :: |- ( 1st ` <. K , P >. ) = K
+3 eqtrdi 1 2 :: |- ( j = <. K , P >. -> ( 1st ` j ) = K )
+4 fveq2 :: |- ( j = <. K , P >. -> ( 2nd ` j ) = ( 2nd ` <. K , P >. ) )
+5 op2nd lveltag.1 lveltag.2 :: |- ( 2nd ` <. K , P >. ) = P
+6 eqtrdi 4 5 :: |- ( j = <. K , P >. -> ( 2nd ` j ) = P )
+7 eqeq1d 3 :: |- ( j = <. K , P >. -> ( ( 1st ` j ) = 1 <-> K = 1 ) )
+8 eleq1d 6 :: |- ( j = <. K , P >. -> ( ( 2nd ` j ) e. LVsb <-> P e. LVsb ) )
+9 imbi12d 7 8 :: |- ( j = <. K , P >. -> ( ( ( 1st ` j ) = 1 -> ( 2nd ` j ) e. LVsb ) <-> ( K = 1 -> P e. LVsb ) ) )
+10 eqeq1d 3 :: |- ( j = <. K , P >. -> ( ( 1st ` j ) = 2 <-> K = 2 ) )
+11 eleq1d 6 :: |- ( j = <. K , P >. -> ( ( 2nd ` j ) e. LVty <-> P e. LVty ) )
+12 imbi12d 10 11 :: |- ( j = <. K , P >. -> ( ( ( 1st ` j ) = 2 -> ( 2nd ` j ) e. LVty ) <-> ( K = 2 -> P e. LVty ) ) )
+13 eqeq1d 3 :: |- ( j = <. K , P >. -> ( ( 1st ` j ) = 3 <-> K = 3 ) )
+14 eleq1d 6 :: |- ( j = <. K , P >. -> ( ( 2nd ` j ) e. LVeq <-> P e. LVeq ) )
+15 imbi12d 13 14 :: |- ( j = <. K , P >. -> ( ( ( 1st ` j ) = 3 -> ( 2nd ` j ) e. LVeq ) <-> ( K = 3 -> P e. LVeq ) ) )
+16 3anbi123d 9 12 15 :: |- ( j = <. K , P >. -> ( ( ( ( 1st ` j ) = 1 -> ( 2nd ` j ) e. LVsb ) /\ ( ( 1st ` j ) = 2 -> ( 2nd ` j ) e. LVty ) /\ ( ( 1st ` j ) = 3 -> ( 2nd ` j ) e. LVeq ) ) <-> ( ( K = 1 -> P e. LVsb ) /\ ( K = 2 -> P e. LVty ) /\ ( K = 3 -> P e. LVeq ) ) ) )
+17 opex :: |- <. K , P >. e. _V
+18 elab 17 16 :: |- ( <. K , P >. e. { j | ( ( ( 1st ` j ) = 1 -> ( 2nd ` j ) e. LVsb ) /\ ( ( 1st ` j ) = 2 -> ( 2nd ` j ) e. LVty ) /\ ( ( 1st ` j ) = 3 -> ( 2nd ` j ) e. LVeq ) ) } <-> ( ( K = 1 -> P e. LVsb ) /\ ( K = 2 -> P e. LVty ) /\ ( K = 3 -> P e. LVeq ) ) )
+19 df-lv :: |- LV = { j | ( ( ( 1st ` j ) = 1 -> ( 2nd ` j ) e. LVsb ) /\ ( ( 1st ` j ) = 2 -> ( 2nd ` j ) e. LVty ) /\ ( ( 1st ` j ) = 3 -> ( 2nd ` j ) e. LVeq ) ) }
+20 eleq2i 19 :: |- ( <. K , P >. e. LV <-> <. K , P >. e. { j | ( ( ( 1st ` j ) = 1 -> ( 2nd ` j ) e. LVsb ) /\ ( ( 1st ` j ) = 2 -> ( 2nd ` j ) e. LVty ) /\ ( ( 1st ` j ) = 3 -> ( 2nd ` j ) e. LVeq ) ) } )
+21 bitri 20 18 :: |- ( <. K , P >. e. LV <-> ( ( K = 1 -> P e. LVsb ) /\ ( K = 2 -> P e. LVty ) /\ ( K = 3 -> P e. LVeq ) ) )
+@end
+
+@thm lvctx
+@desc Context judgments carry no semantic content.
+@hyp lvctx.1 |- G e. _V
+1a 0cn :: |- 0 e. CC
+1 elexi 1a :: |- 0 e. _V
+2 lveltag 1 lvctx.1 :: |- ( <. 0 , G >. e. LV <-> ( ( 0 = 1 -> G e. LVsb ) /\ ( 0 = 2 -> G e. LVty ) /\ ( 0 = 3 -> G e. LVeq ) ) )
+3a ax-1ne0 :: |- 1 =/= 0
+3b nesymi 3a :: |- -. 0 = 1
+3 pm2.21i 3b :: |- ( 0 = 1 -> G e. LVsb )
+4a 2ne0 :: |- 2 =/= 0
+4b nesymi 4a :: |- -. 0 = 2
+4 pm2.21i 4b :: |- ( 0 = 2 -> G e. LVty )
+5a 3ne0 :: |- 3 =/= 0
+5b nesymi 5a :: |- -. 0 = 3
+5 pm2.21i 5b :: |- ( 0 = 3 -> G e. LVeq )
+6 3pm3.2i 3 4 5 :: |- ( ( 0 = 1 -> G e. LVsb ) /\ ( 0 = 2 -> G e. LVty ) /\ ( 0 = 3 -> G e. LVeq ) )
+7 mpbir 6 2 :: |- [[JCTX G]] e. LV
+@end
+
+@thm lvty
+@desc Validity of a typing judgment.
+@hyp lvty.1 |- G e. _V
+@hyp lvty.2 |- T e. _V
+@hyp lvty.3 |- A e. _V
+1a 2cn :: |- 2 e. CC
+1 elexi 1a :: |- 2 e. _V
+2 opex :: |- <. <. G , T >. , A >. e. _V
+3 lveltag 1 2 :: |- ( <. 2 , <. <. G , T >. , A >. >. e. LV <-> ( ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb ) /\ ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) /\ ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq ) ) )
+4 1ne2 :: |- 1 =/= 2
+5 nesymi 4 :: |- -. 2 = 1
+6 pm2.21i 5 :: |- ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb )
+7a 2ne3 :: |- 2 =/= 3
+7 necomi 7a :: |- 3 =/= 2
+8 nesymi 7 :: |- -. 2 = 3
+9 pm2.21i 8 :: |- ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq )
+10 eqid :: |- 2 = 2
+11a biimt :: |- ( 2 = 2 -> ( <. <. G , T >. , A >. e. LVty <-> ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) ) )
+11 ax-mp 10 11a :: |- ( <. <. G , T >. , A >. e. LVty <-> ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) )
+12a simp2 :: |- ( ( ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb ) /\ ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) /\ ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq ) ) -> ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) )
+12b sylibr 12a 11 :: |- ( ( ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb ) /\ ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) /\ ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq ) ) -> <. <. G , T >. , A >. e. LVty )
+12c a1i 6 :: |- ( <. <. G , T >. , A >. e. LVty -> ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb ) )
+12d biimpi 11 :: |- ( <. <. G , T >. , A >. e. LVty -> ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) )
+12e a1i 9 :: |- ( <. <. G , T >. , A >. e. LVty -> ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq ) )
+12f 3jca 12c 12d 12e :: |- ( <. <. G , T >. , A >. e. LVty -> ( ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb ) /\ ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) /\ ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq ) ) )
+12 impbii 12b 12f :: |- ( ( ( 2 = 1 -> <. <. G , T >. , A >. e. LVsb ) /\ ( 2 = 2 -> <. <. G , T >. , A >. e. LVty ) /\ ( 2 = 3 -> <. <. G , T >. , A >. e. LVeq ) ) <-> <. <. G , T >. , A >. e. LVty )
+13 bitri 3 12 :: |- ( <. 2 , <. <. G , T >. , A >. >. e. LV <-> <. <. G , T >. , A >. e. LVty )
+14a fveq2 :: |- ( g = G -> ( LI ` g ) = ( LI ` G ) )
+14b ineq1d 14a :: |- ( g = G -> [[CE g]] = [[CE G]] )
+14c raleqdv 14b :: |- ( g = G -> ( A. r e. [[CE g]] [[EV t r]] e. [[EV a r]] <-> A. r e. [[CE G]] [[EV t r]] e. [[EV a r]] ) )
+14d fveq2 :: |- ( t = T -> ( LI ` t ) = ( LI ` T ) )
+14e fveq1d 14d :: |- ( t = T -> [[EV t r]] = [[EV T r]] )
+14f eleq1d 14e :: |- ( t = T -> ( [[EV t r]] e. [[EV a r]] <-> [[EV T r]] e. [[EV a r]] ) )
+14g ralbidv 14f :: |- ( t = T -> ( A. r e. [[CE G]] [[EV t r]] e. [[EV a r]] <-> A. r e. [[CE G]] [[EV T r]] e. [[EV a r]] ) )
+14h fveq2 :: |- ( a = A -> ( LI ` a ) = ( LI ` A ) )
+14i fveq1d 14h :: |- ( a = A -> [[EV a r]] = [[EV A r]] )
+14j eleq2d 14i :: |- ( a = A -> ( [[EV T r]] e. [[EV a r]] <-> [[EV T r]] e. [[EV A r]] ) )
+14k ralbidv 14j :: |- ( a = A -> ( A. r e. [[CE G]] [[EV T r]] e. [[EV a r]] <-> A. r e. [[CE G]] [[EV T r]] e. [[EV A r]] ) )
+14m eloprabg 14c 14g 14k :: |- ( ( G e. _V /\ T e. _V /\ A e. _V ) -> ( <. <. G , T >. , A >. e. { <. <. g , t >. , a >. | A. r e. [[CE g]] [[EV t r]] e. [[EV a r]] } <-> A. r e. [[CE G]] [[EV T r]] e. [[EV A r]] ) )
+14n mp3an lvty.1 lvty.2 lvty.3 14m :: |- ( <. <. G , T >. , A >. e. { <. <. g , t >. , a >. | A. r e. [[CE g]] [[EV t r]] e. [[EV a r]] } <-> A. r e. [[CE G]] [[EV T r]] e. [[EV A r]] )
+14l df-lvty :: |- LVty = { <. <. g , t >. , a >. | A. r e. [[CE g]] [[EV t r]] e. [[EV a r]] }
+14o eleq2i 14l :: |- ( <. <. G , T >. , A >. e. LVty <-> <. <. G , T >. , A >. e. { <. <. g , t >. , a >. | A. r e. [[CE g]] [[EV t r]] e. [[EV a r]] } )
+14 bitri 14o 14n :: |- ( <. <. G , T >. , A >. e. LVty <-> A. r e. [[CE G]] [[EV T r]] e. [[EV A r]] )
+15a fveq2 :: |- ( r = z -> [[EV T r]] = [[EV T z]] )
+15b fveq2 :: |- ( r = z -> [[EV A r]] = [[EV A z]] )
+15c eleq12d 15a 15b :: |- ( r = z -> ( [[EV T r]] e. [[EV A r]] <-> [[EV T z]] e. [[EV A z]] ) )
+15 cbvralvw 15c :: |- ( A. r e. [[CE G]] [[EV T r]] e. [[EV A r]] <-> A. z e. [[CE G]] [[EV T z]] e. [[EV A z]] )
+16 3bitri 13 14 15 :: |- ( [[JTY G T A]] e. LV <-> [[VTY G T A z]] )
+@end
+
+@thm lvsb
+@desc Validity of a substitution judgment.
+@hyp lvsb.1 |- G e. _V
+@hyp lvsb.2 |- S e. _V
+@hyp lvsb.3 |- D e. _V
+1 ax-1cn :: |- 1 e. CC
+1a elexi 1 :: |- 1 e. _V
+2 opex :: |- <. <. G , S >. , D >. e. _V
+3 lveltag 1a 2 :: |- ( <. 1 , <. <. G , S >. , D >. >. e. LV <-> ( ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) /\ ( 1 = 2 -> <. <. G , S >. , D >. e. LVty ) /\ ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq ) ) )
+4 1ne2 :: |- 1 =/= 2
+5 neii 4 :: |- -. 1 = 2
+6 pm2.21i 5 :: |- ( 1 = 2 -> <. <. G , S >. , D >. e. LVty )
+7 1ne3 :: |- 1 =/= 3
+8 neii 7 :: |- -. 1 = 3
+9 pm2.21i 8 :: |- ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq )
+10 eqid :: |- 1 = 1
+11a biimt :: |- ( 1 = 1 -> ( <. <. G , S >. , D >. e. LVsb <-> ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) ) )
+11 ax-mp 10 11a :: |- ( <. <. G , S >. , D >. e. LVsb <-> ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) )
+12a simp1 :: |- ( ( ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) /\ ( 1 = 2 -> <. <. G , S >. , D >. e. LVty ) /\ ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq ) ) -> ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) )
+12b sylibr 12a 11 :: |- ( ( ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) /\ ( 1 = 2 -> <. <. G , S >. , D >. e. LVty ) /\ ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq ) ) -> <. <. G , S >. , D >. e. LVsb )
+12c biimpi 11 :: |- ( <. <. G , S >. , D >. e. LVsb -> ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) )
+12d a1i 6 :: |- ( <. <. G , S >. , D >. e. LVsb -> ( 1 = 2 -> <. <. G , S >. , D >. e. LVty ) )
+12e a1i 9 :: |- ( <. <. G , S >. , D >. e. LVsb -> ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq ) )
+12f 3jca 12c 12d 12e :: |- ( <. <. G , S >. , D >. e. LVsb -> ( ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) /\ ( 1 = 2 -> <. <. G , S >. , D >. e. LVty ) /\ ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq ) ) )
+12 impbii 12b 12f :: |- ( ( ( 1 = 1 -> <. <. G , S >. , D >. e. LVsb ) /\ ( 1 = 2 -> <. <. G , S >. , D >. e. LVty ) /\ ( 1 = 3 -> <. <. G , S >. , D >. e. LVeq ) ) <-> <. <. G , S >. , D >. e. LVsb )
+13 bitri 3 12 :: |- ( <. 1 , <. <. G , S >. , D >. >. e. LV <-> <. <. G , S >. , D >. e. LVsb )
+14a fveq2 :: |- ( g = G -> ( LI ` g ) = ( LI ` G ) )
+14b ineq1d 14a :: |- ( g = G -> [[CE g]] = [[CE G]] )
+14c raleqdv 14b :: |- ( g = G -> ( A. r e. [[CE g]] [[EV s r]] e. [[CE d]] <-> A. r e. [[CE G]] [[EV s r]] e. [[CE d]] ) )
+14d fveq2 :: |- ( s = S -> ( LI ` s ) = ( LI ` S ) )
+14e fveq1d 14d :: |- ( s = S -> [[EV s r]] = [[EV S r]] )
+14f eleq1d 14e :: |- ( s = S -> ( [[EV s r]] e. [[CE d]] <-> [[EV S r]] e. [[CE d]] ) )
+14g ralbidv 14f :: |- ( s = S -> ( A. r e. [[CE G]] [[EV s r]] e. [[CE d]] <-> A. r e. [[CE G]] [[EV S r]] e. [[CE d]] ) )
+14h fveq2 :: |- ( d = D -> ( LI ` d ) = ( LI ` D ) )
+14i ineq1d 14h :: |- ( d = D -> [[CE d]] = [[CE D]] )
+14j eleq2d 14i :: |- ( d = D -> ( [[EV S r]] e. [[CE d]] <-> [[EV S r]] e. [[CE D]] ) )
+14k ralbidv 14j :: |- ( d = D -> ( A. r e. [[CE G]] [[EV S r]] e. [[CE d]] <-> A. r e. [[CE G]] [[EV S r]] e. [[CE D]] ) )
+14m eloprabg 14c 14g 14k :: |- ( ( G e. _V /\ S e. _V /\ D e. _V ) -> ( <. <. G , S >. , D >. e. { <. <. g , s >. , d >. | A. r e. [[CE g]] [[EV s r]] e. [[CE d]] } <-> A. r e. [[CE G]] [[EV S r]] e. [[CE D]] ) )
+14n mp3an lvsb.1 lvsb.2 lvsb.3 14m :: |- ( <. <. G , S >. , D >. e. { <. <. g , s >. , d >. | A. r e. [[CE g]] [[EV s r]] e. [[CE d]] } <-> A. r e. [[CE G]] [[EV S r]] e. [[CE D]] )
+14l df-lvsb :: |- LVsb = { <. <. g , s >. , d >. | A. r e. [[CE g]] [[EV s r]] e. [[CE d]] }
+14o eleq2i 14l :: |- ( <. <. G , S >. , D >. e. LVsb <-> <. <. G , S >. , D >. e. { <. <. g , s >. , d >. | A. r e. [[CE g]] [[EV s r]] e. [[CE d]] } )
+14 bitri 14o 14n :: |- ( <. <. G , S >. , D >. e. LVsb <-> A. r e. [[CE G]] [[EV S r]] e. [[CE D]] )
+15a fveq2 :: |- ( r = z -> [[EV S r]] = [[EV S z]] )
+15b eleq1d 15a :: |- ( r = z -> ( [[EV S r]] e. [[CE D]] <-> [[EV S z]] e. [[CE D]] ) )
+15 cbvralvw 15b :: |- ( A. r e. [[CE G]] [[EV S r]] e. [[CE D]] <-> A. z e. [[CE G]] [[EV S z]] e. [[CE D]] )
+16 3bitri 13 14 15 :: |- ( [[JSB G S D]] e. LV <-> [[VSB G S D z]] )
+@end
+
+@thm lveq
+@desc Validity of an equality judgment.
+@hyp lveq.1 |- G e. _V
+@hyp lveq.2 |- T e. _V
+@hyp lveq.3 |- U e. _V
+@hyp lveq.4 |- A e. _V
+1a 3cn :: |- 3 e. CC
+1 elexi 1a :: |- 3 e. _V
+2 opex :: |- <. <. G , <. T , U >. >. , A >. e. _V
+3 lveltag 1 2 :: |- ( <. 3 , <. <. G , <. T , U >. >. , A >. >. e. LV <-> ( ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb ) /\ ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty ) /\ ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) ) )
+4 1ne3 :: |- 1 =/= 3
+5 nesymi 4 :: |- -. 3 = 1
+6 pm2.21i 5 :: |- ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb )
+7 2ne3 :: |- 2 =/= 3
+8 nesymi 7 :: |- -. 3 = 2
+9 pm2.21i 8 :: |- ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty )
+10 eqid :: |- 3 = 3
+11a biimt :: |- ( 3 = 3 -> ( <. <. G , <. T , U >. >. , A >. e. LVeq <-> ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) ) )
+11 ax-mp 10 11a :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq <-> ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) )
+12a simp3 :: |- ( ( ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb ) /\ ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty ) /\ ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) ) -> ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) )
+12b sylibr 12a 11 :: |- ( ( ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb ) /\ ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty ) /\ ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) ) -> <. <. G , <. T , U >. >. , A >. e. LVeq )
+12c a1i 6 :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq -> ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb ) )
+12d a1i 9 :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq -> ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty ) )
+12e biimpi 11 :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq -> ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) )
+12f 3jca 12c 12d 12e :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq -> ( ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb ) /\ ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty ) /\ ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) ) )
+12 impbii 12b 12f :: |- ( ( ( 3 = 1 -> <. <. G , <. T , U >. >. , A >. e. LVsb ) /\ ( 3 = 2 -> <. <. G , <. T , U >. >. , A >. e. LVty ) /\ ( 3 = 3 -> <. <. G , <. T , U >. >. , A >. e. LVeq ) ) <-> <. <. G , <. T , U >. >. , A >. e. LVeq )
+13 bitri 3 12 :: |- ( <. 3 , <. <. G , <. T , U >. >. , A >. >. e. LV <-> <. <. G , <. T , U >. >. , A >. e. LVeq )
+14a fveq2 :: |- ( g = G -> ( LI ` g ) = ( LI ` G ) )
+14b ineq1d 14a :: |- ( g = G -> [[CE g]] = [[CE G]] )
+14c raleqdv 14b :: |- ( g = G -> ( A. r e. [[CE g]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) <-> A. r e. [[CE G]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) ) )
+14d fveq2 :: |- ( w = <. T , U >. -> ( 1st ` w ) = ( 1st ` <. T , U >. ) )
+14e op1st lveq.2 lveq.3 :: |- ( 1st ` <. T , U >. ) = T
+14f eqtrdi 14d 14e :: |- ( w = <. T , U >. -> ( 1st ` w ) = T )
+14g fveq2 :: |- ( w = <. T , U >. -> ( 2nd ` w ) = ( 2nd ` <. T , U >. ) )
+14h op2nd lveq.2 lveq.3 :: |- ( 2nd ` <. T , U >. ) = U
+14i eqtrdi 14g 14h :: |- ( w = <. T , U >. -> ( 2nd ` w ) = U )
+14j fveq2d 14f :: |- ( w = <. T , U >. -> ( LI ` ( 1st ` w ) ) = ( LI ` T ) )
+14k fveq1d 14j :: |- ( w = <. T , U >. -> [[EV ( 1st ` w ) r]] = [[EV T r]] )
+14l fveq2d 14i :: |- ( w = <. T , U >. -> ( LI ` ( 2nd ` w ) ) = ( LI ` U ) )
+14p fveq1d 14l :: |- ( w = <. T , U >. -> [[EV ( 2nd ` w ) r]] = [[EV U r]] )
+14q eqeq12d 14k 14p :: |- ( w = <. T , U >. -> ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] <-> [[EV T r]] = [[EV U r]] ) )
+14r eleq1d 14k :: |- ( w = <. T , U >. -> ( [[EV ( 1st ` w ) r]] e. [[EV a r]] <-> [[EV T r]] e. [[EV a r]] ) )
+14s anbi12d 14q 14r :: |- ( w = <. T , U >. -> ( ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) <-> ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV a r]] ) ) )
+14t ralbidv 14s :: |- ( w = <. T , U >. -> ( A. r e. [[CE G]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) <-> A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV a r]] ) ) )
+14u fveq2 :: |- ( a = A -> ( LI ` a ) = ( LI ` A ) )
+14v fveq1d 14u :: |- ( a = A -> [[EV a r]] = [[EV A r]] )
+14w eleq2d 14v :: |- ( a = A -> ( [[EV T r]] e. [[EV a r]] <-> [[EV T r]] e. [[EV A r]] ) )
+14x anbi2d 14w :: |- ( a = A -> ( ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV a r]] ) <-> ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) ) )
+14y ralbidv 14x :: |- ( a = A -> ( A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV a r]] ) <-> A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) ) )
+14m eloprabg 14c 14t 14y :: |- ( ( G e. _V /\ <. T , U >. e. _V /\ A e. _V ) -> ( <. <. G , <. T , U >. >. , A >. e. { <. <. g , w >. , a >. | A. r e. [[CE g]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) } <-> A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) ) )
+14z opex :: |- <. T , U >. e. _V
+14n mp3an lveq.1 14z lveq.4 14m :: |- ( <. <. G , <. T , U >. >. , A >. e. { <. <. g , w >. , a >. | A. r e. [[CE g]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) } <-> A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) )
+14o df-lveq :: |- LVeq = { <. <. g , w >. , a >. | A. r e. [[CE g]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) }
+14oo eleq2i 14o :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq <-> <. <. G , <. T , U >. >. , A >. e. { <. <. g , w >. , a >. | A. r e. [[CE g]] ( [[EV ( 1st ` w ) r]] = [[EV ( 2nd ` w ) r]] /\ [[EV ( 1st ` w ) r]] e. [[EV a r]] ) } )
+14 bitri 14oo 14n :: |- ( <. <. G , <. T , U >. >. , A >. e. LVeq <-> A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) )
+15a fveq2 :: |- ( r = z -> [[EV T r]] = [[EV T z]] )
+15b fveq2 :: |- ( r = z -> [[EV U r]] = [[EV U z]] )
+15c fveq2 :: |- ( r = z -> [[EV A r]] = [[EV A z]] )
+15d eqeq12d 15a 15b :: |- ( r = z -> ( [[EV T r]] = [[EV U r]] <-> [[EV T z]] = [[EV U z]] ) )
+15e eleq12d 15a 15c :: |- ( r = z -> ( [[EV T r]] e. [[EV A r]] <-> [[EV T z]] e. [[EV A z]] ) )
+15f anbi12d 15d 15e :: |- ( r = z -> ( ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) <-> ( [[EV T z]] = [[EV U z]] /\ [[EV T z]] e. [[EV A z]] ) ) )
+15 cbvralvw 15f :: |- ( A. r e. [[CE G]] ( [[EV T r]] = [[EV U r]] /\ [[EV T r]] e. [[EV A r]] ) <-> A. z e. [[CE G]] ( [[EV T z]] = [[EV U z]] /\ [[EV T z]] e. [[EV A z]] ) )
+16 3bitri 13 14 15 :: |- ( [[JEQ G T U A]] e. LV <-> [[VEQ G T U A z]] )
+@end
+
+@thm lw0
+@desc The empty set lies in the ambient universe.
+1 peano1 :: |- (/) e. _om
+2 lwsort :: |- ( (/) e. _om -> ( LSort ` (/) ) e. LW )
+3 ax-mp 1 2 :: |- ( LSort ` (/) ) e. LW
+4 lsort0 :: |- ( LSort ` (/) ) = 2o
+5 eqeltrri 4 3 :: |- 2o e. LW
+6 0el2o :: |- (/) e. 2o
+7 lwtr :: |- Tr LW
+8 trel :: |- ( Tr LW -> ( ( (/) e. 2o /\ 2o e. LW ) -> (/) e. LW ) )
+9 ax-mp 7 8 :: |- ( ( (/) e. 2o /\ 2o e. LW ) -> (/) e. LW )
+10 mp2an 6 5 9 :: |- (/) e. LW
+@end
+
+@thm lwop
+@desc The ambient universe is closed under ordered pairs.
+1 lwuniv :: |- LW e. Univ
+2 gruop :: |- ( ( LW e. Univ /\ A e. LW /\ B e. LW ) -> <. A , B >. e. LW )
+3 mp3an1 1 2 :: |- ( ( A e. LW /\ B e. LW ) -> <. A , B >. e. LW )
+@end
+
+@thm lwop1
+@desc The first component of a pair in the ambient universe lies in it.
+@hyp lwop1.1 |- A e. _V
+@hyp lwop1.2 |- B e. _V
+1 opi1 lwop1.1 lwop1.2 :: |- { A } e. <. A , B >.
+2 lwtr :: |- Tr LW
+3 trel :: |- ( Tr LW -> ( ( { A } e. <. A , B >. /\ <. A , B >. e. LW ) -> { A } e. LW ) )
+4 ax-mp 2 3 :: |- ( ( { A } e. <. A , B >. /\ <. A , B >. e. LW ) -> { A } e. LW )
+5 mpan 1 4 :: |- ( <. A , B >. e. LW -> { A } e. LW )
+6 snid lwop1.1 :: |- A e. { A }
+7 trel :: |- ( Tr LW -> ( ( A e. { A } /\ { A } e. LW ) -> A e. LW ) )
+8 ax-mp 2 7 :: |- ( ( A e. { A } /\ { A } e. LW ) -> A e. LW )
+9 mpan 6 8 :: |- ( { A } e. LW -> A e. LW )
+10 syl 5 9 :: |- ( <. A , B >. e. LW -> A e. LW )
+@end
+
+@thm lsortlw
+@desc Elements of an interpreted sort lie in the ambient universe.
+1 lwsort :: |- ( N e. _om -> ( LSort ` N ) e. LW )
+2 lwtr :: |- Tr LW
+3 trel :: |- ( Tr LW -> ( ( X e. ( LSort ` N ) /\ ( LSort ` N ) e. LW ) -> X e. LW ) )
+4 ax-mp 2 3 :: |- ( ( X e. ( LSort ` N ) /\ ( LSort ` N ) e. LW ) -> X e. LW )
+5 simpr :: |- ( ( N e. _om /\ X e. ( LSort ` N ) ) -> X e. ( LSort ` N ) )
+6 adantr 1 :: |- ( ( N e. _om /\ X e. ( LSort ` N ) ) -> ( LSort ` N ) e. LW )
+7 syl2anc 5 6 4 :: |- ( ( N e. _om /\ X e. ( LSort ` N ) ) -> X e. LW )
+@end
+
+@thm lce0
+@desc The empty environment is an environment of the empty context.
+1 lieps :: |- ( LI ` [[EPS]] ) = { (/) }
+2 0ex :: |- (/) e. _V
+3 snid 2 :: |- (/) e. { (/) }
+4 eleqtrri 3 1 :: |- (/) e. ( LI ` [[EPS]] )
+5 lw0 :: |- (/) e. LW
+6 elin :: |- ( (/) e. [[CE [[EPS]]]] <-> ( (/) e. ( LI ` [[EPS]] ) /\ (/) e. LW ) )
+7 mpbir2an 4 5 6 :: |- (/) e. [[CE [[EPS]]]]
+@end
+
+@thm lcons
+@desc Environments of an extended context.
+@hyp lcons.1 |- G e. _V
+@hyp lcons.2 |- A e. _V
+1 licons lcons.1 lcons.2 :: |- ( LI ` [[CONS G A]] ) = ( ( LI ` G ) LScons ( LI ` A ) )
+2 fvex :: |- ( LI ` G ) e. _V
+3 fvex :: |- ( LI ` A ) e. _V
+4 lsconsv 2 3 :: |- ( ( LI ` G ) LScons ( LI ` A ) ) = U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] )
+5 eqtri 1 4 :: |- ( LI ` [[CONS G A]] ) = U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] )
+@end
+
+@thm lceis
+@desc Extending an environment by an element of a type in the ambient universe.
+@hyp lceis.1 |- G e. _V
+@hyp lceis.2 |- A e. _V
+1 simp1 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> R e. [[CE G]] )
+2 elinel1 :: |- ( R e. [[CE G]] -> R e. ( LI ` G ) )
+3 syl 1 2 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> R e. ( LI ` G ) )
+4 simp2 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> Y e. [[EV A R]] )
+5a elex :: |- ( R e. [[CE G]] -> R e. _V )
+5b syl 1 5a :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> R e. _V )
+5c snidg :: |- ( R e. _V -> R e. { R } )
+5 syl 5b 5c :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> R e. { R } )
+6 opelxp :: |- ( <. R , Y >. e. ( { R } X. [[EV A R]] ) <-> ( R e. { R } /\ Y e. [[EV A R]] ) )
+7 sylanbrc 5 4 6 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> <. R , Y >. e. ( { R } X. [[EV A R]] ) )
+8a sneq :: |- ( r = R -> { r } = { R } )
+8b fveq2 :: |- ( r = R -> [[EV A r]] = [[EV A R]] )
+8c xpeq12d 8a 8b :: |- ( r = R -> ( { r } X. [[EV A r]] ) = ( { R } X. [[EV A R]] ) )
+8 eleq2d 8c :: |- ( r = R -> ( <. R , Y >. e. ( { r } X. [[EV A r]] ) <-> <. R , Y >. e. ( { R } X. [[EV A R]] ) ) )
+9 rspcev 8 :: |- ( ( R e. ( LI ` G ) /\ <. R , Y >. e. ( { R } X. [[EV A R]] ) ) -> E. r e. ( LI ` G ) <. R , Y >. e. ( { r } X. [[EV A r]] ) )
+10 syl2anc 3 7 9 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> E. r e. ( LI ` G ) <. R , Y >. e. ( { r } X. [[EV A r]] ) )
+11 eliun :: |- ( <. R , Y >. e. U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] ) <-> E. r e. ( LI ` G ) <. R , Y >. e. ( { r } X. [[EV A r]] ) )
+12 sylibr 10 11 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> <. R , Y >. e. U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] ) )
+13 lcons lceis.1 lceis.2 :: |- ( LI ` [[CONS G A]] ) = U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] )
+14 eleqtrrdi 12 13 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> <. R , Y >. e. ( LI ` [[CONS G A]] ) )
+15 elinel2 :: |- ( R e. [[CE G]] -> R e. LW )
+16 syl 1 15 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> R e. LW )
+17 lwtr :: |- Tr LW
+18 trel :: |- ( Tr LW -> ( ( Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> Y e. LW ) )
+19 ax-mp 17 18 :: |- ( ( Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> Y e. LW )
+20 simp3 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> [[EV A R]] e. LW )
+21 syl2anc 4 20 19 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> Y e. LW )
+22 lwop :: |- ( ( R e. LW /\ Y e. LW ) -> <. R , Y >. e. LW )
+23 syl2anc 16 21 22 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> <. R , Y >. e. LW )
+24 elin :: |- ( <. R , Y >. e. [[CE [[CONS G A]]]] <-> ( <. R , Y >. e. ( LI ` [[CONS G A]] ) /\ <. R , Y >. e. LW ) )
+25 sylanbrc 14 23 24 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> <. R , Y >. e. [[CE [[CONS G A]]]] )
+@end
+
+@thm lcee
+@desc Decomposing an environment of an extended context.
+@hyp lcee.1 |- G e. _V
+@hyp lcee.2 |- A e. _V
+1 elinel1 :: |- ( R e. [[CE [[CONS G A]]]] -> R e. ( LI ` [[CONS G A]] ) )
+2 lcons lcee.1 lcee.2 :: |- ( LI ` [[CONS G A]] ) = U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] )
+3 eleq2i 2 :: |- ( R e. ( LI ` [[CONS G A]] ) <-> R e. U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] ) )
+4 eliun :: |- ( R e. U_ r e. ( LI ` G ) ( { r } X. [[EV A r]] ) <-> E. r e. ( LI ` G ) R e. ( { r } X. [[EV A r]] ) )
+5 bitri 3 4 :: |- ( R e. ( LI ` [[CONS G A]] ) <-> E. r e. ( LI ` G ) R e. ( { r } X. [[EV A r]] ) )
+6 sylib 1 5 :: |- ( R e. [[CE [[CONS G A]]]] -> E. r e. ( LI ` G ) R e. ( { r } X. [[EV A r]] ) )
+7 1st2nd2 :: |- ( R e. ( { r } X. [[EV A r]] ) -> R = <. ( 1st ` R ) , ( 2nd ` R ) >. )
+8 xp1st :: |- ( R e. ( { r } X. [[EV A r]] ) -> ( 1st ` R ) e. { r } )
+9 elsni :: |- ( ( 1st ` R ) e. { r } -> ( 1st ` R ) = r )
+10 syl 8 9 :: |- ( R e. ( { r } X. [[EV A r]] ) -> ( 1st ` R ) = r )
+11 adantl 10 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> ( 1st ` R ) = r )
+12 simpl :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> r e. ( LI ` G ) )
+13 eqeltrd 11 12 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> ( 1st ` R ) e. ( LI ` G ) )
+14 xp2nd :: |- ( R e. ( { r } X. [[EV A r]] ) -> ( 2nd ` R ) e. [[EV A r]] )
+15 adantl 14 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> ( 2nd ` R ) e. [[EV A r]] )
+16 fveq2d 11 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> [[EV A ( 1st ` R )]] = [[EV A r]] )
+17 eleqtrrd 15 16 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> ( 2nd ` R ) e. [[EV A ( 1st ` R )]] )
+18 adantl 7 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> R = <. ( 1st ` R ) , ( 2nd ` R ) >. )
+19 3jca 18 13 17 :: |- ( ( r e. ( LI ` G ) /\ R e. ( { r } X. [[EV A r]] ) ) -> ( R = <. ( 1st ` R ) , ( 2nd ` R ) >. /\ ( 1st ` R ) e. ( LI ` G ) /\ ( 2nd ` R ) e. [[EV A ( 1st ` R )]] ) )
+20 rexlimiva 19 :: |- ( E. r e. ( LI ` G ) R e. ( { r } X. [[EV A r]] ) -> ( R = <. ( 1st ` R ) , ( 2nd ` R ) >. /\ ( 1st ` R ) e. ( LI ` G ) /\ ( 2nd ` R ) e. [[EV A ( 1st ` R )]] ) )
+21 syl 6 20 :: |- ( R e. [[CE [[CONS G A]]]] -> ( R = <. ( 1st ` R ) , ( 2nd ` R ) >. /\ ( 1st ` R ) e. ( LI ` G ) /\ ( 2nd ` R ) e. [[EV A ( 1st ` R )]] ) )
+22 simp1d 21 :: |- ( R e. [[CE [[CONS G A]]]] -> R = <. ( 1st ` R ) , ( 2nd ` R ) >. )
+23 simp2d 21 :: |- ( R e. [[CE [[CONS G A]]]] -> ( 1st ` R ) e. ( LI ` G ) )
+24 simp3d 21 :: |- ( R e. [[CE [[CONS G A]]]] -> ( 2nd ` R ) e. [[EV A ( 1st ` R )]] )
+25 elinel2 :: |- ( R e. [[CE [[CONS G A]]]] -> R e. LW )
+26 eleq1d 22 :: |- ( R e. [[CE [[CONS G A]]]] -> ( R e. LW <-> <. ( 1st ` R ) , ( 2nd ` R ) >. e. LW ) )
+27 mpbid 25 26 :: |- ( R e. [[CE [[CONS G A]]]] -> <. ( 1st ` R ) , ( 2nd ` R ) >. e. LW )
+28a fvex :: |- ( 1st ` R ) e. _V
+28b fvex :: |- ( 2nd ` R ) e. _V
+28 lwop1 28a 28b :: |- ( <. ( 1st ` R ) , ( 2nd ` R ) >. e. LW -> ( 1st ` R ) e. LW )
+29 syl 27 28 :: |- ( R e. [[CE [[CONS G A]]]] -> ( 1st ` R ) e. LW )
+30 elin :: |- ( ( 1st ` R ) e. [[CE G]] <-> ( ( 1st ` R ) e. ( LI ` G ) /\ ( 1st ` R ) e. LW ) )
+31 sylanbrc 23 29 30 :: |- ( R e. [[CE [[CONS G A]]]] -> ( 1st ` R ) e. [[CE G]] )
+32 3jca 22 31 24 :: |- ( R e. [[CE [[CONS G A]]]] -> ( R = <. ( 1st ` R ) , ( 2nd ` R ) >. /\ ( 1st ` R ) e. [[CE G]] /\ ( 2nd ` R ) e. [[EV A ( 1st ` R )]] ) )
+@end
+
+$( Evaluation of the interpretation at an environment. $)
+
+@thm levsub
+@desc Value of a substitution application or composition.
+@hyp levsub.1 |- T e. _V
+@hyp levsub.2 |- S e. _V
+1 lisub levsub.1 levsub.2 :: |- ( LI ` [[SUB T S]] ) = ( ( LI ` T ) LScomp ( LI ` S ) )
+2 fveq1i 1 :: |- [[EV [[SUB T S]] r]] = ( ( ( LI ` T ) LScomp ( LI ` S ) ) ` r )
+3 fvex :: |- ( LI ` T ) e. _V
+4 fvex :: |- ( LI ` S ) e. _V
+5 lscompv 3 4 :: |- ( r e. LW -> ( ( ( LI ` T ) LScomp ( LI ` S ) ) ` r ) = ( ( LI ` T ) ` [[EV S r]] ) )
+6 eqtrid 2 5 :: |- ( r e. LW -> [[EV [[SUB T S]] r]] = ( ( LI ` T ) ` [[EV S r]] ) )
+7 !cong :: |- ( r = R -> ( [[EV [[SUB T S]] r]] = ( ( LI ` T ) ` [[EV S r]] ) <-> [[EV [[SUB T S]] R]] = ( ( LI ` T ) ` [[EV S R]] ) ) )
+8 vtoclga 7 6 :: |- ( R e. LW -> [[EV [[SUB T S]] R]] = ( ( LI ` T ) ` [[EV S R]] ) )
+@end
+
+@thm levext
+@desc Value of a substitution extension.
+@hyp levext.1 |- S e. _V
+@hyp levext.2 |- T e. _V
+1 liext levext.1 levext.2 :: |- ( LI ` [[EXT S T]] ) = ( ( LI ` S ) LSext ( LI ` T ) )
+2 fveq1i 1 :: |- [[EV [[EXT S T]] r]] = ( ( ( LI ` S ) LSext ( LI ` T ) ) ` r )
+3 fvex :: |- ( LI ` S ) e. _V
+4 fvex :: |- ( LI ` T ) e. _V
+5 lsextv 3 4 :: |- ( r e. LW -> ( ( ( LI ` S ) LSext ( LI ` T ) ) ` r ) = <. [[EV S r]] , [[EV T r]] >. )
+6 eqtrid 2 5 :: |- ( r e. LW -> [[EV [[EXT S T]] r]] = <. [[EV S r]] , [[EV T r]] >. )
+7 !cong :: |- ( r = R -> ( [[EV [[EXT S T]] r]] = <. [[EV S r]] , [[EV T r]] >. <-> [[EV [[EXT S T]] R]] = <. [[EV S R]] , [[EV T R]] >. ) )
+8 vtoclga 7 6 :: |- ( R e. LW -> [[EV [[EXT S T]] R]] = <. [[EV S R]] , [[EV T R]] >. )
+@end
+
+@thm levid
+@desc Value of the identity substitution.
+1 liid :: |- ( LI ` [[ID]] ) = LSid
+2 fveq1i 1 :: |- [[EV [[ID]] r]] = ( LSid ` r )
+3 lsidv :: |- ( r e. LW -> ( LSid ` r ) = r )
+4 eqtrid 2 3 :: |- ( r e. LW -> [[EV [[ID]] r]] = r )
+5 !cong :: |- ( r = R -> ( [[EV [[ID]] r]] = r <-> [[EV [[ID]] R]] = R ) )
+6 vtoclga 5 4 :: |- ( R e. LW -> [[EV [[ID]] R]] = R )
+@end
+
+@thm levp
+@desc Value of the weakening substitution.
+1 lip :: |- ( LI ` [[P]] ) = LSwk
+2 fveq1i 1 :: |- [[EV [[P]] r]] = ( LSwk ` r )
+3 lswkv :: |- ( r e. LW -> ( LSwk ` r ) = ( 1st ` r ) )
+4 eqtrid 2 3 :: |- ( r e. LW -> [[EV [[P]] r]] = ( 1st ` r ) )
+5 !cong :: |- ( r = R -> ( [[EV [[P]] r]] = ( 1st ` r ) <-> [[EV [[P]] R]] = ( 1st ` R ) ) )
+6 vtoclga 5 4 :: |- ( R e. LW -> [[EV [[P]] R]] = ( 1st ` R ) )
+@end
+
+@thm levq
+@desc Value of the last variable.
+1 liq :: |- ( LI ` [[Q]] ) = LSq
+2 fveq1i 1 :: |- [[EV [[Q]] r]] = ( LSq ` r )
+3 lsqv :: |- ( r e. LW -> ( LSq ` r ) = ( 2nd ` r ) )
+4 eqtrid 2 3 :: |- ( r e. LW -> [[EV [[Q]] r]] = ( 2nd ` r ) )
+5 !cong :: |- ( r = R -> ( [[EV [[Q]] r]] = ( 2nd ` r ) <-> [[EV [[Q]] R]] = ( 2nd ` R ) ) )
+6 vtoclga 5 4 :: |- ( R e. LW -> [[EV [[Q]] R]] = ( 2nd ` R ) )
+@end
+
+@thm levsort
+@desc Value of a sort.
+@hyp levsort.1 |- N e. _V
+1 lisort levsort.1 :: |- ( LI ` [[SORT N]] ) = ( LSsort ` N )
+2 fveq1i 1 :: |- [[EV [[SORT N]] r]] = ( ( LSsort ` N ) ` r )
+3 lssortv levsort.1 :: |- ( r e. LW -> ( ( LSsort ` N ) ` r ) = ( LSort ` N ) )
+4 eqtrid 2 3 :: |- ( r e. LW -> [[EV [[SORT N]] r]] = ( LSort ` N ) )
+5 !cong :: |- ( r = R -> ( [[EV [[SORT N]] r]] = ( LSort ` N ) <-> [[EV [[SORT N]] R]] = ( LSort ` N ) ) )
+6 vtoclga 5 4 :: |- ( R e. LW -> [[EV [[SORT N]] R]] = ( LSort ` N ) )
+@end
+
+@thm levpi
+@desc Value of a dependent product.
+@hyp levpi.1 |- A e. _V
+@hyp levpi.2 |- B e. _V
+1 lipi levpi.1 levpi.2 :: |- ( LI ` [[PI A B]] ) = ( ( LI ` A ) LSpi ( LI ` B ) )
+2 fveq1i 1 :: |- [[EV [[PI A B]] r]] = ( ( ( LI ` A ) LSpi ( LI ` B ) ) ` r )
+3 fvex :: |- ( LI ` A ) e. _V
+4 fvex :: |- ( LI ` B ) e. _V
+5 lspiv 3 4 :: |- ( r e. LW -> ( ( ( LI ` A ) LSpi ( LI ` B ) ) ` r ) = PiL y e. [[EV A r]] [[EV B <. r , y >.]] )
+6 eqtrid 2 5 :: |- ( r e. LW -> [[EV [[PI A B]] r]] = PiL y e. [[EV A r]] [[EV B <. r , y >.]] )
+7a fveq2 :: |- ( r = R -> [[EV [[PI A B]] r]] = [[EV [[PI A B]] R]] )
+7b fveq2 :: |- ( r = R -> [[EV A r]] = [[EV A R]] )
+7c opeq1 :: |- ( r = R -> <. r , y >. = <. R , y >. )
+7d fveq2d 7c :: |- ( r = R -> [[EV B <. r , y >.]] = [[EV B <. R , y >.]] )
+7e pileq12d 7b 7d :: |- ( r = R -> PiL y e. [[EV A r]] [[EV B <. r , y >.]] = PiL y e. [[EV A R]] [[EV B <. R , y >.]] )
+7 eqeq12d 7a 7e :: |- ( r = R -> ( [[EV [[PI A B]] r]] = PiL y e. [[EV A r]] [[EV B <. r , y >.]] <-> [[EV [[PI A B]] R]] = PiL y e. [[EV A R]] [[EV B <. R , y >.]] ) )
+8 vtoclga 7 6 :: |- ( R e. LW -> [[EV [[PI A B]] R]] = PiL y e. [[EV A R]] [[EV B <. R , y >.]] )
+@end
+
+@thm levlam
+@desc Value of a lambda.
+@hyp levlam.1 |- A e. _V
+@hyp levlam.2 |- B e. _V
+1 lilam levlam.1 levlam.2 :: |- ( LI ` [[LAM A B]] ) = ( ( LI ` A ) LSlam ( LI ` B ) )
+2 fveq1i 1 :: |- [[EV [[LAM A B]] r]] = ( ( ( LI ` A ) LSlam ( LI ` B ) ) ` r )
+3 fvex :: |- ( LI ` A ) e. _V
+4 fvex :: |- ( LI ` B ) e. _V
+5 lslamv 3 4 :: |- ( r e. LW -> ( ( ( LI ` A ) LSlam ( LI ` B ) ) ` r ) = LamL y e. [[EV A r]] [[EV B <. r , y >.]] )
+6 eqtrid 2 5 :: |- ( r e. LW -> [[EV [[LAM A B]] r]] = LamL y e. [[EV A r]] [[EV B <. r , y >.]] )
+7a fveq2 :: |- ( r = R -> [[EV [[LAM A B]] r]] = [[EV [[LAM A B]] R]] )
+7b fveq2 :: |- ( r = R -> [[EV A r]] = [[EV A R]] )
+7c opeq1 :: |- ( r = R -> <. r , y >. = <. R , y >. )
+7d fveq2d 7c :: |- ( r = R -> [[EV B <. r , y >.]] = [[EV B <. R , y >.]] )
+7e lameq12d 7b 7d :: |- ( r = R -> LamL y e. [[EV A r]] [[EV B <. r , y >.]] = LamL y e. [[EV A R]] [[EV B <. R , y >.]] )
+7 eqeq12d 7a 7e :: |- ( r = R -> ( [[EV [[LAM A B]] r]] = LamL y e. [[EV A r]] [[EV B <. r , y >.]] <-> [[EV [[LAM A B]] R]] = LamL y e. [[EV A R]] [[EV B <. R , y >.]] ) )
+8 vtoclga 7 6 :: |- ( R e. LW -> [[EV [[LAM A B]] R]] = LamL y e. [[EV A R]] [[EV B <. R , y >.]] )
+@end
+
+@thm levapp
+@desc Value of an application.
+@hyp levapp.1 |- F e. _V
+@hyp levapp.2 |- T e. _V
+1 liapp levapp.1 levapp.2 :: |- ( LI ` [[APP F T]] ) = ( ( LI ` F ) LSapp ( LI ` T ) )
+2 fveq1i 1 :: |- [[EV [[APP F T]] r]] = ( ( ( LI ` F ) LSapp ( LI ` T ) ) ` r )
+3 fvex :: |- ( LI ` F ) e. _V
+4 fvex :: |- ( LI ` T ) e. _V
+5 lsappv 3 4 :: |- ( r e. LW -> ( ( ( LI ` F ) LSapp ( LI ` T ) ) ` r ) = ( [[EV F r]] " { [[EV T r]] } ) )
+6 eqtrid 2 5 :: |- ( r e. LW -> [[EV [[APP F T]] r]] = ( [[EV F r]] " { [[EV T r]] } ) )
+7 !cong :: |- ( r = R -> ( [[EV [[APP F T]] r]] = ( [[EV F r]] " { [[EV T r]] } ) <-> [[EV [[APP F T]] R]] = ( [[EV F R]] " { [[EV T R]] } ) ) )
+8 vtoclga 7 6 :: |- ( R e. LW -> [[EV [[APP F T]] R]] = ( [[EV F R]] " { [[EV T R]] } ) )
+@end
+
+@thm levinst
+@desc Value of a term under instantiation of its last variable.
+@hyp levinst.1 |- B e. _V
+@hyp levinst.2 |- T e. _V
+1 opex :: |- [[EXT [[ID]] T]] e. _V
+2 levsub levinst.1 1 :: |- ( R e. LW -> [[EV [[SUB B [[EXT [[ID]] T]]]] R]] = ( ( LI ` B ) ` [[EV [[EXT [[ID]] T]] R]] ) )
+3 opex :: |- [[ID]] e. _V
+4 levext 3 levinst.2 :: |- ( R e. LW -> [[EV [[EXT [[ID]] T]] R]] = <. [[EV [[ID]] R]] , [[EV T R]] >. )
+5 levid :: |- ( R e. LW -> [[EV [[ID]] R]] = R )
+6 opeq1d 5 :: |- ( R e. LW -> <. [[EV [[ID]] R]] , [[EV T R]] >. = <. R , [[EV T R]] >. )
+7 eqtrd 4 6 :: |- ( R e. LW -> [[EV [[EXT [[ID]] T]] R]] = <. R , [[EV T R]] >. )
+8 fveq2d 7 :: |- ( R e. LW -> ( ( LI ` B ) ` [[EV [[EXT [[ID]] T]] R]] ) = [[EV B <. R , [[EV T R]] >.]] )
+9 eqtrd 2 8 :: |- ( R e. LW -> [[EV [[SUB B [[EXT [[ID]] T]]]] R]] = [[EV B <. R , [[EV T R]] >.]] )
+@end
+
+$( Reading off the semantic content of valid premises at an environment. $)
+
+@thm lvtyat
+@desc A valid typing judgment at an environment.
+1 !cong :: |- ( z = R -> ( [[EV T z]] e. [[EV A z]] <-> [[EV T R]] e. [[EV A R]] ) )
+2 rspcv 1 :: |- ( R e. [[CE G]] -> ( [[VTY G T A z]] -> [[EV T R]] e. [[EV A R]] ) )
+3 impcom 2 :: |- ( ( [[VTY G T A z]] /\ R e. [[CE G]] ) -> [[EV T R]] e. [[EV A R]] )
+@end
+
+@thm lvsbat
+@desc A valid substitution judgment at an environment.
+1 !cong :: |- ( z = R -> ( [[EV S z]] e. [[CE D]] <-> [[EV S R]] e. [[CE D]] ) )
+2 rspcv 1 :: |- ( R e. [[CE G]] -> ( [[VSB G S D z]] -> [[EV S R]] e. [[CE D]] ) )
+3 impcom 2 :: |- ( ( [[VSB G S D z]] /\ R e. [[CE G]] ) -> [[EV S R]] e. [[CE D]] )
+@end
+
+@thm lveqat
+@desc A valid equality judgment at an environment.
+1 !cong :: |- ( z = R -> ( ( [[EV T z]] = [[EV U z]] /\ [[EV T z]] e. [[EV A z]] ) <-> ( [[EV T R]] = [[EV U R]] /\ [[EV T R]] e. [[EV A R]] ) ) )
+2 rspcv 1 :: |- ( R e. [[CE G]] -> ( [[VEQ G T U A z]] -> ( [[EV T R]] = [[EV U R]] /\ [[EV T R]] e. [[EV A R]] ) ) )
+3 impcom 2 :: |- ( ( [[VEQ G T U A z]] /\ R e. [[CE G]] ) -> ( [[EV T R]] = [[EV U R]] /\ [[EV T R]] e. [[EV A R]] ) )
+@end
+
+@thm lvtysort
+@desc A valid sort judgment at an environment.
+@hyp lvtysort.1 |- N e. _V
+1 lvtyat :: |- ( ( [[VTY G A [[SORT N]] z]] /\ R e. [[CE G]] ) -> [[EV A R]] e. [[EV [[SORT N]] R]] )
+2 elinel2 :: |- ( R e. [[CE G]] -> R e. LW )
+3 levsort lvtysort.1 :: |- ( R e. LW -> [[EV [[SORT N]] R]] = ( LSort ` N ) )
+4 syl 2 3 :: |- ( R e. [[CE G]] -> [[EV [[SORT N]] R]] = ( LSort ` N ) )
+5 adantl 4 :: |- ( ( [[VTY G A [[SORT N]] z]] /\ R e. [[CE G]] ) -> [[EV [[SORT N]] R]] = ( LSort ` N ) )
+6 eleqtrd 1 5 :: |- ( ( [[VTY G A [[SORT N]] z]] /\ R e. [[CE G]] ) -> [[EV A R]] e. ( LSort ` N ) )
+@end
+
+@thm lcext
+@desc Extending an environment by an element of a well-sorted type.
+@hyp lcext.1 |- G e. _V
+@hyp lcext.2 |- A e. _V
+@hyp lcext.3 |- N e. _V
+1 lvtysort lcext.3 :: |- ( ( [[VTY G A [[SORT N]] z]] /\ R e. [[CE G]] ) -> [[EV A R]] e. ( LSort ` N ) )
+2 adantll 1 :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ R e. [[CE G]] ) -> [[EV A R]] e. ( LSort ` N ) )
+3 adantrr 2 :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ ( R e. [[CE G]] /\ Y e. [[EV A R]] ) ) -> [[EV A R]] e. ( LSort ` N ) )
+4 simpll :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ ( R e. [[CE G]] /\ Y e. [[EV A R]] ) ) -> N e. _om )
+5 lsortlw :: |- ( ( N e. _om /\ [[EV A R]] e. ( LSort ` N ) ) -> [[EV A R]] e. LW )
+6 syl2anc 4 3 5 :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ ( R e. [[CE G]] /\ Y e. [[EV A R]] ) ) -> [[EV A R]] e. LW )
+7 simprl :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ ( R e. [[CE G]] /\ Y e. [[EV A R]] ) ) -> R e. [[CE G]] )
+8 simprr :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ ( R e. [[CE G]] /\ Y e. [[EV A R]] ) ) -> Y e. [[EV A R]] )
+9 lceis lcext.1 lcext.2 :: |- ( ( R e. [[CE G]] /\ Y e. [[EV A R]] /\ [[EV A R]] e. LW ) -> <. R , Y >. e. [[CE [[CONS G A]]]] )
+10 syl3anc 7 8 6 9 :: |- ( ( ( N e. _om /\ [[VTY G A [[SORT N]] z]] ) /\ ( R e. [[CE G]] /\ Y e. [[EV A R]] ) ) -> <. R , Y >. e. [[CE [[CONS G A]]]] )
+@end
+
+@thm lsortelw
+@desc Elements of elements of an interpreted sort lie in the ambient universe.
+1 lsortlw :: |- ( ( N e. _om /\ A e. ( LSort ` N ) ) -> A e. LW )
+2 lwtr :: |- Tr LW
+3 trel :: |- ( Tr LW -> ( ( Y e. A /\ A e. LW ) -> Y e. LW ) )
+4 ax-mp 2 3 :: |- ( ( Y e. A /\ A e. LW ) -> Y e. LW )
+5 simpr :: |- ( ( ( N e. _om /\ A e. ( LSort ` N ) ) /\ Y e. A ) -> Y e. A )
+6 adantr 1 :: |- ( ( ( N e. _om /\ A e. ( LSort ` N ) ) /\ Y e. A ) -> A e. LW )
+7 syl2anc 5 6 4 :: |- ( ( ( N e. _om /\ A e. ( LSort ` N ) ) /\ Y e. A ) -> Y e. LW )
+@end
+
+@thm pileq2
+@desc Pointwise equal families have equal dependent products.
+1 ixpeq2 :: |- ( A. x e. A B = C -> X_ x e. A B = X_ x e. A C )
+2 rexeqdv 1 :: |- ( A. x e. A B = C -> ( E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) <-> E. f e. X_ x e. A C y = LamL x e. A ( f ` x ) ) )
+3 abbidv 2 :: |- ( A. x e. A B = C -> { y | E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) } = { y | E. f e. X_ x e. A C y = LamL x e. A ( f ` x ) } )
+4 df-pil :: |- PiL x e. A B = { y | E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) }
+5 df-pil :: |- PiL x e. A C = { y | E. f e. X_ x e. A C y = LamL x e. A ( f ` x ) }
+6 3eqtr4g 3 4 5 :: |- ( A. x e. A B = C -> PiL x e. A B = PiL x e. A C )
+@end
+
+
+$( Closure of the ambient universe, in inference form, for closed terms. $)
+
+@thm lwopi
+@desc The ambient universe is closed under ordered pairs (inference).
+@hyp lwopi.1 |- A e. LW
+@hyp lwopi.2 |- B e. LW
+1 lwop :: |- ( ( A e. LW /\ B e. LW ) -> <. A , B >. e. LW )
+2 mp2an lwopi.1 lwopi.2 1 :: |- <. A , B >. e. LW
+@end
+
+@thm lwcni
+@desc Complex numbers lie in the ambient universe.
+@hyp lwcni.1 |- A e. CC
+1 lwcc :: |- ( CC e. LW /\ _om e. LW )
+2 simpli 1 :: |- CC e. LW
+3 lwtr :: |- Tr LW
+4 trel :: |- ( Tr LW -> ( ( A e. CC /\ CC e. LW ) -> A e. LW ) )
+5 ax-mp 3 4 :: |- ( ( A e. CC /\ CC e. LW ) -> A e. LW )
+6 mp2an lwcni.1 2 5 :: |- A e. LW
+@end
+
+@thm lwuni
+@desc The ambient universe is closed under binary union (inference).
+@hyp lwuni.1 |- A e. LW
+@hyp lwuni.2 |- B e. LW
+1 lwuniv :: |- LW e. Univ
+2 gruun :: |- ( ( LW e. Univ /\ A e. LW /\ B e. LW ) -> ( A u. B ) e. LW )
+3 mp3an 1 lwuni.1 lwuni.2 2 :: |- ( A u. B ) e. LW
+@end
+
+@thm lwsuci
+@desc The ambient universe is closed under successor (inference).
+@hyp lwsuci.1 |- A e. LW
+1 lwuniv :: |- LW e. Univ
+2 grusn :: |- ( ( LW e. Univ /\ A e. LW ) -> { A } e. LW )
+3 mp2an 1 lwsuci.1 2 :: |- { A } e. LW
+4 lwuni lwsuci.1 3 :: |- ( A u. { A } ) e. LW
+5 df-suc :: |- suc A = ( A u. { A } )
+6 eqeltri 5 4 :: |- suc A e. LW
+@end
+
+@thm lwifi
+@desc The ambient universe contains conditional terms of its elements.
+@hyp lwifi.1 |- A e. LW
+@hyp lwifi.2 |- B e. LW
+1 ifcl :: |- ( ( A e. LW /\ B e. LW ) -> if ( ph , A , B ) e. LW )
+2 mp2an lwifi.1 lwifi.2 1 :: |- if ( ph , A , B ) e. LW
+@end
+
+@thm lw2o
+@desc The interpretation of ` Prop ` lies in the ambient universe.
+1 peano1 :: |- (/) e. _om
+2 lwsort :: |- ( (/) e. _om -> ( LSort ` (/) ) e. LW )
+3 ax-mp 1 2 :: |- ( LSort ` (/) ) e. LW
+4 lsort0 :: |- ( LSort ` (/) ) = 2o
+5 eqeltrri 4 3 :: |- 2o e. LW
+@end
+
+@thm levfalse
+@desc The closed proposition ` A. A : Prop , A ` is interpreted as the empty set.
+@set PQ PiL y e. [[EV [[SORT (/)]] R]] [[EV [[Q]] <. R , y >.]]
+1a opex :: |- [[SORT (/)]] e. _V
+1b opex :: |- [[Q]] e. _V
+1 levpi 1a 1b :: |- ( R e. LW -> [[EV [[FALSE]] R]] = $PQ$ )
+2a 0ex :: |- (/) e. _V
+2 levsort 2a :: |- ( R e. LW -> [[EV [[SORT (/)]] R]] = ( LSort ` (/) ) )
+3 lsort0 :: |- ( LSort ` (/) ) = 2o
+4 eqtrdi 2 3 :: |- ( R e. LW -> [[EV [[SORT (/)]] R]] = 2o )
+5 eqidd :: |- ( R e. LW -> [[EV [[Q]] <. R , y >.]] = [[EV [[Q]] <. R , y >.]] )
+6 pileq12d 4 5 :: |- ( R e. LW -> $PQ$ = PiL y e. 2o [[EV [[Q]] <. R , y >.]] )
+7 lw2o :: |- 2o e. LW
+8 lwtr :: |- Tr LW
+9 trel :: |- ( Tr LW -> ( ( y e. 2o /\ 2o e. LW ) -> y e. LW ) )
+10 ax-mp 8 9 :: |- ( ( y e. 2o /\ 2o e. LW ) -> y e. LW )
+11 mpan2 7 10 :: |- ( y e. 2o -> y e. LW )
+12 lwop :: |- ( ( R e. LW /\ y e. LW ) -> <. R , y >. e. LW )
+13 sylan2 11 12 :: |- ( ( R e. LW /\ y e. 2o ) -> <. R , y >. e. LW )
+14 levq :: |- ( <. R , y >. e. LW -> [[EV [[Q]] <. R , y >.]] = ( 2nd ` <. R , y >. ) )
+15 syl 13 14 :: |- ( ( R e. LW /\ y e. 2o ) -> [[EV [[Q]] <. R , y >.]] = ( 2nd ` <. R , y >. ) )
+16 op2ndg :: |- ( ( R e. LW /\ y e. 2o ) -> ( 2nd ` <. R , y >. ) = y )
+17 eqtrd 15 16 :: |- ( ( R e. LW /\ y e. 2o ) -> [[EV [[Q]] <. R , y >.]] = y )
+18 ralrimiva 17 :: |- ( R e. LW -> A. y e. 2o [[EV [[Q]] <. R , y >.]] = y )
+19 pileq2 :: |- ( A. y e. 2o [[EV [[Q]] <. R , y >.]] = y -> PiL y e. 2o [[EV [[Q]] <. R , y >.]] = PiL y e. 2o y )
+20 syl 18 19 :: |- ( R e. LW -> PiL y e. 2o [[EV [[Q]] <. R , y >.]] = PiL y e. 2o y )
+21 0el2o :: |- (/) e. 2o
+22 !cong :: |- ( y = (/) -> ( y =/= (/) <-> (/) =/= (/) ) )
+23 rspcv 22 :: |- ( (/) e. 2o -> ( A. y e. 2o y =/= (/) -> (/) =/= (/) ) )
+24 ax-mp 21 23 :: |- ( A. y e. 2o y =/= (/) -> (/) =/= (/) )
+25 neirr :: |- -. (/) =/= (/)
+26 mto 25 24 :: |- -. A. y e. 2o y =/= (/)
+27 2oex :: |- 2o e. _V
+28 pilne0 :: |- ( 2o e. _V -> ( PiL y e. 2o y =/= (/) <-> A. y e. 2o y =/= (/) ) )
+29 ax-mp 27 28 :: |- ( PiL y e. 2o y =/= (/) <-> A. y e. 2o y =/= (/) )
+30 mtbir 26 29 :: |- -. PiL y e. 2o y =/= (/)
+31 nne :: |- ( -. PiL y e. 2o y =/= (/) <-> PiL y e. 2o y = (/) )
+32 mpbi 30 31 :: |- PiL y e. 2o y = (/)
+33 eqtrdi 20 32 :: |- ( R e. LW -> PiL y e. 2o [[EV [[Q]] <. R , y >.]] = (/) )
+34 3eqtrd 1 6 33 :: |- ( R e. LW -> [[EV [[FALSE]] R]] = (/) )
+@end
+
+@thm lveqty
+@desc A valid equality judgment yields a valid typing judgment.
+1 simpr :: |- ( ( [[EV T z]] = [[EV U z]] /\ [[EV T z]] e. [[EV A z]] ) -> [[EV T z]] e. [[EV A z]] )
+2 ralimi 1 :: |- ( [[VEQ G T U A z]] -> [[VTY G T A z]] )
+@end
+
+@thm levlift
+@desc Value of a term under the lifted substitution.
+@hyp levlift.1 |- B e. _V
+@hyp levlift.2 |- S e. _V
+@set LF [[EXT [[SUB S [[P]]]] [[Q]]]]
+@set X <. R , Y >.
+@set K ( R e. LW /\ Y e. LW )
+1 lwop :: |- ( $K$ -> $X$ e. LW )
+2a opex :: |- $LF$ e. _V
+2 levsub levlift.1 2a :: |- ( $X$ e. LW -> [[EV [[SUB B $LF$]] $X$]] = ( ( LI ` B ) ` [[EV $LF$ $X$]] ) )
+3 syl 1 2 :: |- ( $K$ -> [[EV [[SUB B $LF$]] $X$]] = ( ( LI ` B ) ` [[EV $LF$ $X$]] ) )
+4a opex :: |- [[SUB S [[P]]]] e. _V
+4b opex :: |- [[Q]] e. _V
+4 levext 4a 4b :: |- ( $X$ e. LW -> [[EV $LF$ $X$]] = <. [[EV [[SUB S [[P]]]] $X$]] , [[EV [[Q]] $X$]] >. )
+5 syl 1 4 :: |- ( $K$ -> [[EV $LF$ $X$]] = <. [[EV [[SUB S [[P]]]] $X$]] , [[EV [[Q]] $X$]] >. )
+6a opex :: |- [[P]] e. _V
+6 levsub levlift.2 6a :: |- ( $X$ e. LW -> [[EV [[SUB S [[P]]]] $X$]] = ( ( LI ` S ) ` [[EV [[P]] $X$]] ) )
+7 syl 1 6 :: |- ( $K$ -> [[EV [[SUB S [[P]]]] $X$]] = ( ( LI ` S ) ` [[EV [[P]] $X$]] ) )
+8 levp :: |- ( $X$ e. LW -> [[EV [[P]] $X$]] = ( 1st ` $X$ ) )
+9 syl 1 8 :: |- ( $K$ -> [[EV [[P]] $X$]] = ( 1st ` $X$ ) )
+10 op1stg :: |- ( $K$ -> ( 1st ` $X$ ) = R )
+11 eqtrd 9 10 :: |- ( $K$ -> [[EV [[P]] $X$]] = R )
+12 fveq2d 11 :: |- ( $K$ -> ( ( LI ` S ) ` [[EV [[P]] $X$]] ) = [[EV S R]] )
+13 eqtrd 7 12 :: |- ( $K$ -> [[EV [[SUB S [[P]]]] $X$]] = [[EV S R]] )
+14 levq :: |- ( $X$ e. LW -> [[EV [[Q]] $X$]] = ( 2nd ` $X$ ) )
+15 syl 1 14 :: |- ( $K$ -> [[EV [[Q]] $X$]] = ( 2nd ` $X$ ) )
+16 op2ndg :: |- ( $K$ -> ( 2nd ` $X$ ) = Y )
+17 eqtrd 15 16 :: |- ( $K$ -> [[EV [[Q]] $X$]] = Y )
+18 opeq12d 13 17 :: |- ( $K$ -> <. [[EV [[SUB S [[P]]]] $X$]] , [[EV [[Q]] $X$]] >. = <. [[EV S R]] , Y >. )
+19 eqtrd 5 18 :: |- ( $K$ -> [[EV $LF$ $X$]] = <. [[EV S R]] , Y >. )
+20 fveq2d 19 :: |- ( $K$ -> ( ( LI ` B ) ` [[EV $LF$ $X$]] ) = [[EV B <. [[EV S R]] , Y >.]] )
+21 eqtrd 3 20 :: |- ( $K$ -> [[EV [[SUB B $LF$]] $X$]] = [[EV B <. [[EV S R]] , Y >.]] )
+@end
+
+@thm lwccc
+@desc The complex numbers, the tag of the extension nodes, lie in the ambient universe.
+1 lwcc :: |- ( CC e. LW /\ _om e. LW )
+2 simpli 1 :: |- CC e. LW
+@end

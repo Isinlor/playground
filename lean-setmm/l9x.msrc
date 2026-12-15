@@ -1,0 +1,759 @@
+
+$(
+  Lean's three axioms.  Each is a closed type of the extended syntax:
+    propext          forall a b : Prop, (a <-> b) -> a = b
+    Quot.sound.{k}   forall (A : Sort k) (r : A -> A -> Prop) (a b : A),
+                       r a b -> Quot.mk r a = Quot.mk r b
+    Classical.choice.{k}  forall A : Sort k, Nonempty A -> A
+  Every context made of instances of these axioms has an
+  environment in the model, so no proof of ` A. A : Prop , A ` is derivable
+  in it.
+$)
+
+@thm lw2om
+@desc Interpreted propositions lie in the ambient universe.
+1 lw2o :: |- 2o e. LW
+2 lwtr :: |- Tr LW
+3 trel :: |- ( Tr LW -> ( ( P e. 2o /\ 2o e. LW ) -> P e. LW ) )
+4 ax-mp 2 3 :: |- ( ( P e. 2o /\ 2o e. LW ) -> P e. LW )
+5 mpan2 1 4 :: |- ( P e. 2o -> P e. LW )
+@end
+
+@thm lw2oel
+@desc Proofs lie in the ambient universe.
+1 lw2om :: |- ( P e. 2o -> P e. LW )
+2 lwtr :: |- Tr LW
+3 trel :: |- ( Tr LW -> ( ( W e. P /\ P e. LW ) -> W e. LW ) )
+4 ax-mp 2 3 :: |- ( ( W e. P /\ P e. LW ) -> W e. LW )
+5 simpr :: |- ( ( P e. 2o /\ W e. P ) -> W e. P )
+6 simpl :: |- ( ( P e. 2o /\ W e. P ) -> P e. 2o )
+7 syl 6 1 :: |- ( ( P e. 2o /\ W e. P ) -> P e. LW )
+8 syl2anc 5 7 4 :: |- ( ( P e. 2o /\ W e. P ) -> W e. LW )
+@end
+
+@thm lpilw
+@desc The ambient universe is closed under the model's dependent product.
+1 lwuniv :: |- LW e. Univ
+2 piluniv :: |- ( ( LW e. Univ /\ A e. LW /\ A. x e. A B e. LW ) -> PiL x e. A B e. LW )
+3 mp3an1 1 2 :: |- ( ( A e. LW /\ A. x e. A B e. LW ) -> PiL x e. A B e. LW )
+@end
+
+@thm lprop0
+@desc An interpreted proposition is empty exactly when it lacks ` (/) ` .
+1 noel :: |- -. (/) e. (/)
+2 eleq2 :: |- ( P = (/) -> ( (/) e. P <-> (/) e. (/) ) )
+3 mtbiri 1 2 :: |- ( P = (/) -> -. (/) e. P )
+4 a1i 3 :: |- ( P e. 2o -> ( P = (/) -> -. (/) e. P ) )
+5 lprfin :: |- ( ( P e. 2o /\ w e. P ) -> (/) e. P )
+6 ex 5 :: |- ( P e. 2o -> ( w e. P -> (/) e. P ) )
+7 exlimdv 6 :: |- ( P e. 2o -> ( E. w w e. P -> (/) e. P ) )
+8 neq0 :: |- ( -. P = (/) <-> E. w w e. P )
+9 biimpi 8 :: |- ( -. P = (/) -> E. w w e. P )
+10 syl5 9 7 :: |- ( P e. 2o -> ( -. P = (/) -> (/) e. P ) )
+11 con1d 10 :: |- ( P e. 2o -> ( -. (/) e. P -> P = (/) ) )
+12 impbid 4 11 :: |- ( P e. 2o -> ( P = (/) <-> -. (/) e. P ) )
+@end
+
+@set S0 [[SORT (/)]]
+@set H1 [[IFF [[V1]] [[Q]]]]
+@set L3 [[EQ [[V2]] [[V1]]]]
+@set L2 [[PI $H1$ $L3$]]
+@set L1 [[PI $S0$ $L2$]]
+@set TPE [[PI $S0$ $L1$]]
+@set X1 <. R , a >.
+@set X2 <. $X1$ , b >.
+@set X3 <. $X2$ , i >.
+@set C1 ( R e. LW /\ a e. [[EV $S0$ R]] )
+@set C2 ( $C1$ /\ b e. [[EV $S0$ $X1$]] )
+@set C3 ( $C2$ /\ i e. [[EV $H1$ $X2$]] )
+@set IAB if ( a = b , 1o , (/) )
+@thm lpeinh
+@desc The type of ` propext ` , ` forall a b : Prop , ( a <-> b ) -> a = b ` , is inhabited in the model.
+p1 simpl :: |- ( $C1$ -> R e. LW )
+p2 simpr :: |- ( $C1$ -> a e. [[EV $S0$ R]] )
+p3a 0ex :: |- (/) e. _V
+p3 levsort p3a :: |- ( R e. LW -> [[EV $S0$ R]] = ( LSort ` (/) ) )
+p4 syl p1 p3 :: |- ( $C1$ -> [[EV $S0$ R]] = ( LSort ` (/) ) )
+p5 lsort0 :: |- ( LSort ` (/) ) = 2o
+p6 eqtrdi p4 p5 :: |- ( $C1$ -> [[EV $S0$ R]] = 2o )
+p7 eleqtrd p2 p6 :: |- ( $C1$ -> a e. 2o )
+p8 lw2om :: |- ( a e. 2o -> a e. LW )
+p10 syl p7 p8 :: |- ( $C1$ -> a e. LW )
+p11 lwop :: |- ( ( R e. LW /\ a e. LW ) -> $X1$ e. LW )
+p12 syl2anc p1 p10 p11 :: |- ( $C1$ -> $X1$ e. LW )
+q1 adantr p1 :: |- ( $C2$ -> R e. LW )
+q3 adantr p10 :: |- ( $C2$ -> a e. LW )
+q4 adantr p12 :: |- ( $C2$ -> $X1$ e. LW )
+q5 simpr :: |- ( $C2$ -> b e. [[EV $S0$ $X1$]] )
+q6a levsort p3a :: |- ( $X1$ e. LW -> [[EV $S0$ $X1$]] = ( LSort ` (/) ) )
+q6b syl q4 q6a :: |- ( $C2$ -> [[EV $S0$ $X1$]] = ( LSort ` (/) ) )
+q6 eqtrdi q6b p5 :: |- ( $C2$ -> [[EV $S0$ $X1$]] = 2o )
+q7 eleqtrd q5 q6 :: |- ( $C2$ -> b e. 2o )
+q8a lw2om :: |- ( b e. 2o -> b e. LW )
+q8 syl q7 q8a :: |- ( $C2$ -> b e. LW )
+q9a lwop :: |- ( ( $X1$ e. LW /\ b e. LW ) -> $X2$ e. LW )
+q9 syl2anc q4 q8 q9a :: |- ( $C2$ -> $X2$ e. LW )
+q10a opex :: |- [[Q]] e. _V
+q10b levwk q10a :: |- ( ( $X1$ e. LW /\ b e. LW ) -> [[EV [[V1]] $X2$]] = [[EV [[Q]] $X1$]] )
+q10c syl2anc q4 q8 q10b :: |- ( $C2$ -> [[EV [[V1]] $X2$]] = [[EV [[Q]] $X1$]] )
+q11a levv0 :: |- ( ( R e. LW /\ a e. LW ) -> [[EV [[Q]] $X1$]] = a )
+q11b syl2anc q1 q3 q11a :: |- ( $C2$ -> [[EV [[Q]] $X1$]] = a )
+q12 eqtrd q10c q11b :: |- ( $C2$ -> [[EV [[V1]] $X2$]] = a )
+q13a levv0 :: |- ( ( $X1$ e. LW /\ b e. LW ) -> [[EV [[Q]] $X2$]] = b )
+q13 syl2anc q4 q8 q13a :: |- ( $C2$ -> [[EV [[Q]] $X2$]] = b )
+r1a opex :: |- [[V1]] e. _V
+r1 leviff r1a q10a :: |- ( $X2$ e. LW -> [[EV $H1$ $X2$]] = if ( [[EV [[V1]] $X2$]] = [[EV [[Q]] $X2$]] , 1o , (/) ) )
+r2 syl q9 r1 :: |- ( $C2$ -> [[EV $H1$ $X2$]] = if ( [[EV [[V1]] $X2$]] = [[EV [[Q]] $X2$]] , 1o , (/) ) )
+r3 eqeq12d q12 q13 :: |- ( $C2$ -> ( [[EV [[V1]] $X2$]] = [[EV [[Q]] $X2$]] <-> a = b ) )
+r4 ifbid r3 :: |- ( $C2$ -> if ( [[EV [[V1]] $X2$]] = [[EV [[Q]] $X2$]] , 1o , (/) ) = $IAB$ )
+r5 eqtrd r2 r4 :: |- ( $C2$ -> [[EV $H1$ $X2$]] = $IAB$ )
+s1 simpr :: |- ( $C3$ -> i e. [[EV $H1$ $X2$]] )
+s2 adantr r5 :: |- ( $C3$ -> [[EV $H1$ $X2$]] = $IAB$ )
+s3 eleqtrd s1 s2 :: |- ( $C3$ -> i e. $IAB$ )
+s4a ne0i :: |- ( i e. $IAB$ -> $IAB$ =/= (/) )
+s4b iffalse :: |- ( -. a = b -> $IAB$ = (/) )
+s4c necon1ai s4b :: |- ( $IAB$ =/= (/) -> a = b )
+s4d syl s3 s4a :: |- ( $C3$ -> $IAB$ =/= (/) )
+s4 syl s4d s4c :: |- ( $C3$ -> a = b )
+s5a 1oel2o :: |- 1o e. 2o
+s5b 0el2o :: |- (/) e. 2o
+s5c ifcl :: |- ( ( 1o e. 2o /\ (/) e. 2o ) -> $IAB$ e. 2o )
+s5d mp2an s5a s5b s5c :: |- $IAB$ e. 2o
+s5e lw2oel :: |- ( ( $IAB$ e. 2o /\ i e. $IAB$ ) -> i e. LW )
+s5 mpan s5d s5e :: |- ( i e. $IAB$ -> i e. LW )
+s6a syl s3 s5 :: |- ( $C3$ -> i e. LW )
+s6b adantr q9 :: |- ( $C3$ -> $X2$ e. LW )
+s6c lwop :: |- ( ( $X2$ e. LW /\ i e. LW ) -> $X3$ e. LW )
+s6 syl2anc s6b s6a s6c :: |- ( $C3$ -> $X3$ e. LW )
+s7a levwk r1a :: |- ( ( $X2$ e. LW /\ i e. LW ) -> [[EV [[V2]] $X3$]] = [[EV [[V1]] $X2$]] )
+s7b syl2anc s6b s6a s7a :: |- ( $C3$ -> [[EV [[V2]] $X3$]] = [[EV [[V1]] $X2$]] )
+s7c adantr q12 :: |- ( $C3$ -> [[EV [[V1]] $X2$]] = a )
+s7 eqtrd s7b s7c :: |- ( $C3$ -> [[EV [[V2]] $X3$]] = a )
+s8a levwk q10a :: |- ( ( $X2$ e. LW /\ i e. LW ) -> [[EV [[V1]] $X3$]] = [[EV [[Q]] $X2$]] )
+s8b syl2anc s6b s6a s8a :: |- ( $C3$ -> [[EV [[V1]] $X3$]] = [[EV [[Q]] $X2$]] )
+s8c adantr q13 :: |- ( $C3$ -> [[EV [[Q]] $X2$]] = b )
+s8 eqtrd s8b s8c :: |- ( $C3$ -> [[EV [[V1]] $X3$]] = b )
+t1a opex :: |- [[V2]] e. _V
+t1 leveq t1a r1a :: |- ( $X3$ e. LW -> [[EV $L3$ $X3$]] = if ( [[EV [[V2]] $X3$]] = [[EV [[V1]] $X3$]] , 1o , (/) ) )
+t2 syl s6 t1 :: |- ( $C3$ -> [[EV $L3$ $X3$]] = if ( [[EV [[V2]] $X3$]] = [[EV [[V1]] $X3$]] , 1o , (/) ) )
+t3 eqeq12d s7 s8 :: |- ( $C3$ -> ( [[EV [[V2]] $X3$]] = [[EV [[V1]] $X3$]] <-> a = b ) )
+t4 ifbid t3 :: |- ( $C3$ -> if ( [[EV [[V2]] $X3$]] = [[EV [[V1]] $X3$]] , 1o , (/) ) = $IAB$ )
+t5a iftrue :: |- ( a = b -> $IAB$ = 1o )
+t5 syl s4 t5a :: |- ( $C3$ -> $IAB$ = 1o )
+t6 3eqtrd t2 t4 t5 :: |- ( $C3$ -> [[EV $L3$ $X3$]] = 1o )
+t7a 0lt1o :: |- (/) e. 1o
+t7b a1i t7a :: |- ( $C3$ -> (/) e. 1o )
+t7 eleqtrrd t7b t6 :: |- ( $C3$ -> (/) e. [[EV $L3$ $X3$]] )
+u1 ralrimiva t7 :: |- ( $C2$ -> A. i e. [[EV $H1$ $X2$]] (/) e. [[EV $L3$ $X3$]] )
+u2a opex :: |- $H1$ e. _V
+u2b opex :: |- $L3$ e. _V
+u2c lpiprf u2a u2b :: |- ( ( $X2$ e. LW /\ A. i e. [[EV $H1$ $X2$]] (/) e. [[EV $L3$ $X3$]] ) -> (/) e. [[EV $L2$ $X2$]] )
+u2 syl2anc q9 u1 u2c :: |- ( $C2$ -> (/) e. [[EV $L2$ $X2$]] )
+u3 ralrimiva u2 :: |- ( $C1$ -> A. b e. [[EV $S0$ $X1$]] (/) e. [[EV $L2$ $X2$]] )
+u4a opex :: |- $S0$ e. _V
+u4b opex :: |- $L2$ e. _V
+u4c lpiprf u4a u4b :: |- ( ( $X1$ e. LW /\ A. b e. [[EV $S0$ $X1$]] (/) e. [[EV $L2$ $X2$]] ) -> (/) e. [[EV $L1$ $X1$]] )
+u4 syl2anc p12 u3 u4c :: |- ( $C1$ -> (/) e. [[EV $L1$ $X1$]] )
+u5 ralrimiva u4 :: |- ( R e. LW -> A. a e. [[EV $S0$ R]] (/) e. [[EV $L1$ $X1$]] )
+u6a opex :: |- $L1$ e. _V
+u6b lpiprf u4a u6a :: |- ( ( R e. LW /\ A. a e. [[EV $S0$ R]] (/) e. [[EV $L1$ $X1$]] ) -> (/) e. [[EV $TPE$ R]] )
+u6 mpdan u5 u6b :: |- ( R e. LW -> (/) e. [[EV $TPE$ R]] )
+@end
+
+@set RAB [[APP [[APP [[V2]] [[V1]]]] [[Q]]]]
+@set M5 [[EQ [[QMK [[V4]] [[V3]] [[V2]]]] [[QMK [[V4]] [[V3]] [[V1]]]]]]
+@set M4 [[PI $RAB$ $M5$]]
+@set M3 [[PI [[V2]] $M4$]]
+@set M2 [[PI [[V1]] $M3$]]
+@set RTQ [[RT [[Q]]]]
+@set PV [[PI [[V1]] $S0$]]
+@set M1 [[PI $RTQ$ $M2$]]
+@set TQS [[PI [[SORT K]] $M1$]]
+@set Y1 <. R , s >.
+@set Y2 <. $Y1$ , c >.
+@set Y3 <. $Y2$ , a >.
+@set Y4 <. $Y3$ , b >.
+@set Y5 <. $Y4$ , i >.
+@set D0 ( R e. LW /\ K e. _om )
+@set D1 ( $D0$ /\ s e. [[EV [[SORT K]] R]] )
+@set D1X ( $D1$ /\ x e. [[EV [[Q]] $Y1$]] )
+@set D1Y ( $D1X$ /\ y e. [[EV [[V1]] <. $Y1$ , x >.]] )
+@set D2 ( $D1$ /\ c e. [[EV $RTQ$ $Y1$]] )
+@set D3 ( $D2$ /\ a e. [[EV [[V1]] $Y2$]] )
+@set D4 ( $D3$ /\ b e. [[EV [[V2]] $Y3$]] )
+@set D5 ( $D4$ /\ i e. [[EV $RAB$ $Y4$]] )
+@set CAB ( ( c " { a } ) " { b } )
+@thm lqsinh
+@desc The type of ` Quot.sound ` at universe level ` K ` is inhabited in the model.
+@hyp lqsinh.1 |- K e. _V
+d1 simpll :: |- ( $D1$ -> R e. LW )
+d2 simplr :: |- ( $D1$ -> K e. _om )
+d3 simpr :: |- ( $D1$ -> s e. [[EV [[SORT K]] R]] )
+d4a levsort lqsinh.1 :: |- ( R e. LW -> [[EV [[SORT K]] R]] = ( LSort ` K ) )
+d4b syl d1 d4a :: |- ( $D1$ -> [[EV [[SORT K]] R]] = ( LSort ` K ) )
+d4 eleqtrd d3 d4b :: |- ( $D1$ -> s e. ( LSort ` K ) )
+d5a lsortlw :: |- ( ( K e. _om /\ s e. ( LSort ` K ) ) -> s e. LW )
+d5 syl2anc d2 d4 d5a :: |- ( $D1$ -> s e. LW )
+d6a lwop :: |- ( ( R e. LW /\ s e. LW ) -> $Y1$ e. LW )
+d6 syl2anc d1 d5 d6a :: |- ( $D1$ -> $Y1$ e. LW )
+d7a levv0 :: |- ( ( R e. LW /\ s e. LW ) -> [[EV [[Q]] $Y1$]] = s )
+d7 syl2anc d1 d5 d7a :: |- ( $D1$ -> [[EV [[Q]] $Y1$]] = s )
+d8a lsortelw :: |- ( ( ( K e. _om /\ s e. ( LSort ` K ) ) /\ x e. s ) -> x e. LW )
+d8b jca d2 d4 :: |- ( $D1$ -> ( K e. _om /\ s e. ( LSort ` K ) ) )
+e1 simpr :: |- ( $D1X$ -> x e. [[EV [[Q]] $Y1$]] )
+e2a adantr d7 :: |- ( $D1X$ -> [[EV [[Q]] $Y1$]] = s )
+e2 eleqtrd e1 e2a :: |- ( $D1X$ -> x e. s )
+e3a adantr d8b :: |- ( $D1X$ -> ( K e. _om /\ s e. ( LSort ` K ) ) )
+e3 syl2anc e3a e2 d8a :: |- ( $D1X$ -> x e. LW )
+e4a adantr d6 :: |- ( $D1X$ -> $Y1$ e. LW )
+e4b lwop :: |- ( ( $Y1$ e. LW /\ x e. LW ) -> <. $Y1$ , x >. e. LW )
+e4 syl2anc e4a e3 e4b :: |- ( $D1X$ -> <. $Y1$ , x >. e. LW )
+e5a opex :: |- [[Q]] e. _V
+e5b levwk e5a :: |- ( ( $Y1$ e. LW /\ x e. LW ) -> [[EV [[V1]] <. $Y1$ , x >.]] = [[EV [[Q]] $Y1$]] )
+e5c syl2anc e4a e3 e5b :: |- ( $D1X$ -> [[EV [[V1]] <. $Y1$ , x >.]] = [[EV [[Q]] $Y1$]] )
+e5 eqtrd e5c e2a :: |- ( $D1X$ -> [[EV [[V1]] <. $Y1$ , x >.]] = s )
+e6a adantr d5 :: |- ( $D1X$ -> s e. LW )
+e6 eqeltrd e5 e6a :: |- ( $D1X$ -> [[EV [[V1]] <. $Y1$ , x >.]] e. LW )
+f1 simpr :: |- ( $D1Y$ -> y e. [[EV [[V1]] <. $Y1$ , x >.]] )
+f2a adantr e5 :: |- ( $D1Y$ -> [[EV [[V1]] <. $Y1$ , x >.]] = s )
+f2 eleqtrd f1 f2a :: |- ( $D1Y$ -> y e. s )
+f3a lsortelw :: |- ( ( ( K e. _om /\ s e. ( LSort ` K ) ) /\ y e. s ) -> y e. LW )
+f3b adantr e3a :: |- ( $D1Y$ -> ( K e. _om /\ s e. ( LSort ` K ) ) )
+f3 syl2anc f3b f2 f3a :: |- ( $D1Y$ -> y e. LW )
+f4a adantr e4 :: |- ( $D1Y$ -> <. $Y1$ , x >. e. LW )
+f4b lwop :: |- ( ( <. $Y1$ , x >. e. LW /\ y e. LW ) -> <. <. $Y1$ , x >. , y >. e. LW )
+f4 syl2anc f4a f3 f4b :: |- ( $D1Y$ -> <. <. $Y1$ , x >. , y >. e. LW )
+f5a 0ex :: |- (/) e. _V
+f5b levsort f5a :: |- ( <. <. $Y1$ , x >. , y >. e. LW -> [[EV $S0$ <. <. $Y1$ , x >. , y >.]] = ( LSort ` (/) ) )
+f5c syl f4 f5b :: |- ( $D1Y$ -> [[EV $S0$ <. <. $Y1$ , x >. , y >.]] = ( LSort ` (/) ) )
+f5d peano1 :: |- (/) e. _om
+f5e lwsort :: |- ( (/) e. _om -> ( LSort ` (/) ) e. LW )
+f5f ax-mp f5d f5e :: |- ( LSort ` (/) ) e. LW
+f5 eqeltrdi f5c f5f :: |- ( $D1Y$ -> [[EV $S0$ <. <. $Y1$ , x >. , y >.]] e. LW )
+f6 ralrimiva f5 :: |- ( $D1X$ -> A. y e. [[EV [[V1]] <. $Y1$ , x >.]] [[EV $S0$ <. <. $Y1$ , x >. , y >.]] e. LW )
+f7a lpilw :: |- ( ( [[EV [[V1]] <. $Y1$ , x >.]] e. LW /\ A. y e. [[EV [[V1]] <. $Y1$ , x >.]] [[EV $S0$ <. <. $Y1$ , x >. , y >.]] e. LW ) -> PiL y e. [[EV [[V1]] <. $Y1$ , x >.]] [[EV $S0$ <. <. $Y1$ , x >. , y >.]] e. LW )
+f7 syl2anc e6 f6 f7a :: |- ( $D1X$ -> PiL y e. [[EV [[V1]] <. $Y1$ , x >.]] [[EV $S0$ <. <. $Y1$ , x >. , y >.]] e. LW )
+f8a opex :: |- [[V1]] e. _V
+f8b opex :: |- $S0$ e. _V
+f8c levpi f8a f8b :: |- ( <. $Y1$ , x >. e. LW -> [[EV $PV$ <. $Y1$ , x >.]] = PiL y e. [[EV [[V1]] <. $Y1$ , x >.]] [[EV $S0$ <. <. $Y1$ , x >. , y >.]] )
+f8 syl e4 f8c :: |- ( $D1X$ -> [[EV $PV$ <. $Y1$ , x >.]] = PiL y e. [[EV [[V1]] <. $Y1$ , x >.]] [[EV $S0$ <. <. $Y1$ , x >. , y >.]] )
+f9 eqeltrd f8 f7 :: |- ( $D1X$ -> [[EV $PV$ <. $Y1$ , x >.]] e. LW )
+f10 ralrimiva f9 :: |- ( $D1$ -> A. x e. [[EV [[Q]] $Y1$]] [[EV $PV$ <. $Y1$ , x >.]] e. LW )
+f11a eqeltrd d7 d5 :: |- ( $D1$ -> [[EV [[Q]] $Y1$]] e. LW )
+f11b lpilw :: |- ( ( [[EV [[Q]] $Y1$]] e. LW /\ A. x e. [[EV [[Q]] $Y1$]] [[EV $PV$ <. $Y1$ , x >.]] e. LW ) -> PiL x e. [[EV [[Q]] $Y1$]] [[EV $PV$ <. $Y1$ , x >.]] e. LW )
+f11 syl2anc f11a f10 f11b :: |- ( $D1$ -> PiL x e. [[EV [[Q]] $Y1$]] [[EV $PV$ <. $Y1$ , x >.]] e. LW )
+f12a opex :: |- $PV$ e. _V
+f12b levpi e5a f12a :: |- ( $Y1$ e. LW -> [[EV $RTQ$ $Y1$]] = PiL x e. [[EV [[Q]] $Y1$]] [[EV $PV$ <. $Y1$ , x >.]] )
+f12 syl d6 f12b :: |- ( $D1$ -> [[EV $RTQ$ $Y1$]] = PiL x e. [[EV [[Q]] $Y1$]] [[EV $PV$ <. $Y1$ , x >.]] )
+f13 eqeltrd f12 f11 :: |- ( $D1$ -> [[EV $RTQ$ $Y1$]] e. LW )
+g1 simpr :: |- ( $D2$ -> c e. [[EV $RTQ$ $Y1$]] )
+g2a adantr f13 :: |- ( $D2$ -> [[EV $RTQ$ $Y1$]] e. LW )
+g2b lwtr :: |- Tr LW
+g2c trel :: |- ( Tr LW -> ( ( c e. [[EV $RTQ$ $Y1$]] /\ [[EV $RTQ$ $Y1$]] e. LW ) -> c e. LW ) )
+g2d ax-mp g2b g2c :: |- ( ( c e. [[EV $RTQ$ $Y1$]] /\ [[EV $RTQ$ $Y1$]] e. LW ) -> c e. LW )
+g2 syl2anc g1 g2a g2d :: |- ( $D2$ -> c e. LW )
+g3a adantr d6 :: |- ( $D2$ -> $Y1$ e. LW )
+g3b lwop :: |- ( ( $Y1$ e. LW /\ c e. LW ) -> $Y2$ e. LW )
+g3 syl2anc g3a g2 g3b :: |- ( $D2$ -> $Y2$ e. LW )
+g4a levwk e5a :: |- ( ( $Y1$ e. LW /\ c e. LW ) -> [[EV [[V1]] $Y2$]] = [[EV [[Q]] $Y1$]] )
+g4b syl2anc g3a g2 g4a :: |- ( $D2$ -> [[EV [[V1]] $Y2$]] = [[EV [[Q]] $Y1$]] )
+g4c adantr d7 :: |- ( $D2$ -> [[EV [[Q]] $Y1$]] = s )
+g4 eqtrd g4b g4c :: |- ( $D2$ -> [[EV [[V1]] $Y2$]] = s )
+g5a levv0 :: |- ( ( $Y1$ e. LW /\ c e. LW ) -> [[EV [[Q]] $Y2$]] = c )
+g5 syl2anc g3a g2 g5a :: |- ( $D2$ -> [[EV [[Q]] $Y2$]] = c )
+h1 simpr :: |- ( $D3$ -> a e. [[EV [[V1]] $Y2$]] )
+h2a adantr g4 :: |- ( $D3$ -> [[EV [[V1]] $Y2$]] = s )
+h2 eleqtrd h1 h2a :: |- ( $D3$ -> a e. s )
+h3a adantr d8b :: |- ( $D2$ -> ( K e. _om /\ s e. ( LSort ` K ) ) )
+h3b adantr h3a :: |- ( $D3$ -> ( K e. _om /\ s e. ( LSort ` K ) ) )
+h3c lsortelw :: |- ( ( ( K e. _om /\ s e. ( LSort ` K ) ) /\ a e. s ) -> a e. LW )
+h3 syl2anc h3b h2 h3c :: |- ( $D3$ -> a e. LW )
+h4a adantr g3 :: |- ( $D3$ -> $Y2$ e. LW )
+h4b lwop :: |- ( ( $Y2$ e. LW /\ a e. LW ) -> $Y3$ e. LW )
+h4 syl2anc h4a h3 h4b :: |- ( $D3$ -> $Y3$ e. LW )
+h5a levwk f8a :: |- ( ( $Y2$ e. LW /\ a e. LW ) -> [[EV [[V2]] $Y3$]] = [[EV [[V1]] $Y2$]] )
+h5b syl2anc h4a h3 h5a :: |- ( $D3$ -> [[EV [[V2]] $Y3$]] = [[EV [[V1]] $Y2$]] )
+h5 eqtrd h5b h2a :: |- ( $D3$ -> [[EV [[V2]] $Y3$]] = s )
+h6a levwk e5a :: |- ( ( $Y2$ e. LW /\ a e. LW ) -> [[EV [[V1]] $Y3$]] = [[EV [[Q]] $Y2$]] )
+h6b syl2anc h4a h3 h6a :: |- ( $D3$ -> [[EV [[V1]] $Y3$]] = [[EV [[Q]] $Y2$]] )
+h6c adantr g5 :: |- ( $D3$ -> [[EV [[Q]] $Y2$]] = c )
+h6 eqtrd h6b h6c :: |- ( $D3$ -> [[EV [[V1]] $Y3$]] = c )
+h7a levv0 :: |- ( ( $Y2$ e. LW /\ a e. LW ) -> [[EV [[Q]] $Y3$]] = a )
+h7 syl2anc h4a h3 h7a :: |- ( $D3$ -> [[EV [[Q]] $Y3$]] = a )
+k1 simpr :: |- ( $D4$ -> b e. [[EV [[V2]] $Y3$]] )
+k2a adantr h5 :: |- ( $D4$ -> [[EV [[V2]] $Y3$]] = s )
+k2 eleqtrd k1 k2a :: |- ( $D4$ -> b e. s )
+k3a adantr h3b :: |- ( $D4$ -> ( K e. _om /\ s e. ( LSort ` K ) ) )
+k3b lsortelw :: |- ( ( ( K e. _om /\ s e. ( LSort ` K ) ) /\ b e. s ) -> b e. LW )
+k3 syl2anc k3a k2 k3b :: |- ( $D4$ -> b e. LW )
+k4a adantr h4 :: |- ( $D4$ -> $Y3$ e. LW )
+k4b lwop :: |- ( ( $Y3$ e. LW /\ b e. LW ) -> $Y4$ e. LW )
+k4 syl2anc k4a k3 k4b :: |- ( $D4$ -> $Y4$ e. LW )
+k5a opex :: |- [[V2]] e. _V
+k5b levwk k5a :: |- ( ( $Y3$ e. LW /\ b e. LW ) -> [[EV [[V3]] $Y4$]] = [[EV [[V2]] $Y3$]] )
+k5c syl2anc k4a k3 k5b :: |- ( $D4$ -> [[EV [[V3]] $Y4$]] = [[EV [[V2]] $Y3$]] )
+k5 eqtrd k5c k2a :: |- ( $D4$ -> [[EV [[V3]] $Y4$]] = s )
+k6a levwk f8a :: |- ( ( $Y3$ e. LW /\ b e. LW ) -> [[EV [[V2]] $Y4$]] = [[EV [[V1]] $Y3$]] )
+k6b syl2anc k4a k3 k6a :: |- ( $D4$ -> [[EV [[V2]] $Y4$]] = [[EV [[V1]] $Y3$]] )
+k6c adantr h6 :: |- ( $D4$ -> [[EV [[V1]] $Y3$]] = c )
+k6 eqtrd k6b k6c :: |- ( $D4$ -> [[EV [[V2]] $Y4$]] = c )
+k7a levwk e5a :: |- ( ( $Y3$ e. LW /\ b e. LW ) -> [[EV [[V1]] $Y4$]] = [[EV [[Q]] $Y3$]] )
+k7b syl2anc k4a k3 k7a :: |- ( $D4$ -> [[EV [[V1]] $Y4$]] = [[EV [[Q]] $Y3$]] )
+k7c adantr h7 :: |- ( $D4$ -> [[EV [[Q]] $Y3$]] = a )
+k7 eqtrd k7b k7c :: |- ( $D4$ -> [[EV [[V1]] $Y4$]] = a )
+k8a levv0 :: |- ( ( $Y3$ e. LW /\ b e. LW ) -> [[EV [[Q]] $Y4$]] = b )
+k8 syl2anc k4a k3 k8a :: |- ( $D4$ -> [[EV [[Q]] $Y4$]] = b )
+k9a opex :: |- [[APP [[V2]] [[V1]]]] e. _V
+k9b levapp k9a e5a :: |- ( $Y4$ e. LW -> [[EV $RAB$ $Y4$]] = ( [[EV [[APP [[V2]] [[V1]]]] $Y4$]] " { [[EV [[Q]] $Y4$]] } ) )
+k9c syl k4 k9b :: |- ( $D4$ -> [[EV $RAB$ $Y4$]] = ( [[EV [[APP [[V2]] [[V1]]]] $Y4$]] " { [[EV [[Q]] $Y4$]] } ) )
+k9d levapp k5a f8a :: |- ( $Y4$ e. LW -> [[EV [[APP [[V2]] [[V1]]]] $Y4$]] = ( [[EV [[V2]] $Y4$]] " { [[EV [[V1]] $Y4$]] } ) )
+k9e syl k4 k9d :: |- ( $D4$ -> [[EV [[APP [[V2]] [[V1]]]] $Y4$]] = ( [[EV [[V2]] $Y4$]] " { [[EV [[V1]] $Y4$]] } ) )
+k9f sneqd k7 :: |- ( $D4$ -> { [[EV [[V1]] $Y4$]] } = { a } )
+k9g imaeq12d k6 k9f :: |- ( $D4$ -> ( [[EV [[V2]] $Y4$]] " { [[EV [[V1]] $Y4$]] } ) = ( c " { a } ) )
+k9h eqtrd k9e k9g :: |- ( $D4$ -> [[EV [[APP [[V2]] [[V1]]]] $Y4$]] = ( c " { a } ) )
+k9i sneqd k8 :: |- ( $D4$ -> { [[EV [[Q]] $Y4$]] } = { b } )
+k9j imaeq12d k9h k9i :: |- ( $D4$ -> ( [[EV [[APP [[V2]] [[V1]]]] $Y4$]] " { [[EV [[Q]] $Y4$]] } ) = $CAB$ )
+k9 eqtrd k9c k9j :: |- ( $D4$ -> [[EV $RAB$ $Y4$]] = $CAB$ )
+m1a adantr g3a :: |- ( $D3$ -> $Y1$ e. LW )
+m1b adantr m1a :: |- ( $D4$ -> $Y1$ e. LW )
+m1c adantr g1 :: |- ( $D3$ -> c e. [[EV $RTQ$ $Y1$]] )
+m1d adantr m1c :: |- ( $D4$ -> c e. [[EV $RTQ$ $Y1$]] )
+m1e adantr d7 :: |- ( $D2$ -> [[EV [[Q]] $Y1$]] = s )
+m1f adantr m1e :: |- ( $D3$ -> [[EV [[Q]] $Y1$]] = s )
+m1g adantr m1f :: |- ( $D4$ -> [[EV [[Q]] $Y1$]] = s )
+m1h adantr h2 :: |- ( $D4$ -> a e. s )
+m1i eleqtrrd m1h m1g :: |- ( $D4$ -> a e. [[EV [[Q]] $Y1$]] )
+m1j lpiapp e5a f12a :: |- ( ( $Y1$ e. LW /\ c e. [[EV $RTQ$ $Y1$]] /\ a e. [[EV [[Q]] $Y1$]] ) -> ( c " { a } ) e. [[EV $PV$ <. $Y1$ , a >.]] )
+m1 syl3anc m1b m1d m1i m1j :: |- ( $D4$ -> ( c " { a } ) e. [[EV $PV$ <. $Y1$ , a >.]] )
+m2a adantr h3 :: |- ( $D4$ -> a e. LW )
+m2b lwop :: |- ( ( $Y1$ e. LW /\ a e. LW ) -> <. $Y1$ , a >. e. LW )
+m2 syl2anc m1b m2a m2b :: |- ( $D4$ -> <. $Y1$ , a >. e. LW )
+m3a levwk e5a :: |- ( ( $Y1$ e. LW /\ a e. LW ) -> [[EV [[V1]] <. $Y1$ , a >.]] = [[EV [[Q]] $Y1$]] )
+m3b syl2anc m1b m2a m3a :: |- ( $D4$ -> [[EV [[V1]] <. $Y1$ , a >.]] = [[EV [[Q]] $Y1$]] )
+m3c eqtrd m3b m1g :: |- ( $D4$ -> [[EV [[V1]] <. $Y1$ , a >.]] = s )
+m3 eleqtrrd k2 m3c :: |- ( $D4$ -> b e. [[EV [[V1]] <. $Y1$ , a >.]] )
+m4a lpiapp f8a f8b :: |- ( ( <. $Y1$ , a >. e. LW /\ ( c " { a } ) e. [[EV $PV$ <. $Y1$ , a >.]] /\ b e. [[EV [[V1]] <. $Y1$ , a >.]] ) -> $CAB$ e. [[EV $S0$ <. <. $Y1$ , a >. , b >.]] )
+m4 syl3anc m2 m1 m3 m4a :: |- ( $D4$ -> $CAB$ e. [[EV $S0$ <. <. $Y1$ , a >. , b >.]] )
+m5a lwop :: |- ( ( <. $Y1$ , a >. e. LW /\ b e. LW ) -> <. <. $Y1$ , a >. , b >. e. LW )
+m5b syl2anc m2 k3 m5a :: |- ( $D4$ -> <. <. $Y1$ , a >. , b >. e. LW )
+m5c levsort f5a :: |- ( <. <. $Y1$ , a >. , b >. e. LW -> [[EV $S0$ <. <. $Y1$ , a >. , b >.]] = ( LSort ` (/) ) )
+m5d syl m5b m5c :: |- ( $D4$ -> [[EV $S0$ <. <. $Y1$ , a >. , b >.]] = ( LSort ` (/) ) )
+m5e lsort0 :: |- ( LSort ` (/) ) = 2o
+m5f eqtrdi m5d m5e :: |- ( $D4$ -> [[EV $S0$ <. <. $Y1$ , a >. , b >.]] = 2o )
+m5 eleqtrd m4 m5f :: |- ( $D4$ -> $CAB$ e. 2o )
+n1 simpr :: |- ( $D5$ -> i e. [[EV $RAB$ $Y4$]] )
+n2a adantr k9 :: |- ( $D5$ -> [[EV $RAB$ $Y4$]] = $CAB$ )
+n2 eleqtrd n1 n2a :: |- ( $D5$ -> i e. $CAB$ )
+n3a adantr m5 :: |- ( $D5$ -> $CAB$ e. 2o )
+n3b lprfin :: |- ( ( $CAB$ e. 2o /\ i e. $CAB$ ) -> (/) e. $CAB$ )
+n3 syl2anc n3a n2 n3b :: |- ( $D5$ -> (/) e. $CAB$ )
+n4a lw2oel :: |- ( ( $CAB$ e. 2o /\ i e. $CAB$ ) -> i e. LW )
+n4 syl2anc n3a n2 n4a :: |- ( $D5$ -> i e. LW )
+n5a adantr k4 :: |- ( $D5$ -> $Y4$ e. LW )
+n5b lwop :: |- ( ( $Y4$ e. LW /\ i e. LW ) -> $Y5$ e. LW )
+n5 syl2anc n5a n4 n5b :: |- ( $D5$ -> $Y5$ e. LW )
+n6a opex :: |- [[V3]] e. _V
+n6b levwk n6a :: |- ( ( $Y4$ e. LW /\ i e. LW ) -> [[EV [[V4]] $Y5$]] = [[EV [[V3]] $Y4$]] )
+n6c syl2anc n5a n4 n6b :: |- ( $D5$ -> [[EV [[V4]] $Y5$]] = [[EV [[V3]] $Y4$]] )
+n6d adantr k5 :: |- ( $D5$ -> [[EV [[V3]] $Y4$]] = s )
+n6 eqtrd n6c n6d :: |- ( $D5$ -> [[EV [[V4]] $Y5$]] = s )
+n7a levwk k5a :: |- ( ( $Y4$ e. LW /\ i e. LW ) -> [[EV [[V3]] $Y5$]] = [[EV [[V2]] $Y4$]] )
+n7b syl2anc n5a n4 n7a :: |- ( $D5$ -> [[EV [[V3]] $Y5$]] = [[EV [[V2]] $Y4$]] )
+n7c adantr k6 :: |- ( $D5$ -> [[EV [[V2]] $Y4$]] = c )
+n7 eqtrd n7b n7c :: |- ( $D5$ -> [[EV [[V3]] $Y5$]] = c )
+n8a levwk f8a :: |- ( ( $Y4$ e. LW /\ i e. LW ) -> [[EV [[V2]] $Y5$]] = [[EV [[V1]] $Y4$]] )
+n8b syl2anc n5a n4 n8a :: |- ( $D5$ -> [[EV [[V2]] $Y5$]] = [[EV [[V1]] $Y4$]] )
+n8c adantr k7 :: |- ( $D5$ -> [[EV [[V1]] $Y4$]] = a )
+n8 eqtrd n8b n8c :: |- ( $D5$ -> [[EV [[V2]] $Y5$]] = a )
+n9a levwk e5a :: |- ( ( $Y4$ e. LW /\ i e. LW ) -> [[EV [[V1]] $Y5$]] = [[EV [[Q]] $Y4$]] )
+n9b syl2anc n5a n4 n9a :: |- ( $D5$ -> [[EV [[V1]] $Y5$]] = [[EV [[Q]] $Y4$]] )
+n9c adantr k8 :: |- ( $D5$ -> [[EV [[Q]] $Y4$]] = b )
+n9 eqtrd n9b n9c :: |- ( $D5$ -> [[EV [[V1]] $Y5$]] = b )
+o1a opex :: |- [[V4]] e. _V
+o1b levqmk o1a n6a k5a :: |- ( $Y5$ e. LW -> [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = ( [[EV [[V4]] $Y5$]] LQm <. [[EV [[V3]] $Y5$]] , [[EV [[V2]] $Y5$]] >. ) )
+o1c syl n5 o1b :: |- ( $D5$ -> [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = ( [[EV [[V4]] $Y5$]] LQm <. [[EV [[V3]] $Y5$]] , [[EV [[V2]] $Y5$]] >. ) )
+o1d opeq12d n7 n8 :: |- ( $D5$ -> <. [[EV [[V3]] $Y5$]] , [[EV [[V2]] $Y5$]] >. = <. c , a >. )
+o1e oveq12d n6 o1d :: |- ( $D5$ -> ( [[EV [[V4]] $Y5$]] LQm <. [[EV [[V3]] $Y5$]] , [[EV [[V2]] $Y5$]] >. ) = ( s LQm <. c , a >. ) )
+o1 eqtrd o1c o1e :: |- ( $D5$ -> [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = ( s LQm <. c , a >. ) )
+o2b levqmk o1a n6a f8a :: |- ( $Y5$ e. LW -> [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] = ( [[EV [[V4]] $Y5$]] LQm <. [[EV [[V3]] $Y5$]] , [[EV [[V1]] $Y5$]] >. ) )
+o2c syl n5 o2b :: |- ( $D5$ -> [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] = ( [[EV [[V4]] $Y5$]] LQm <. [[EV [[V3]] $Y5$]] , [[EV [[V1]] $Y5$]] >. ) )
+o2d opeq12d n7 n9 :: |- ( $D5$ -> <. [[EV [[V3]] $Y5$]] , [[EV [[V1]] $Y5$]] >. = <. c , b >. )
+o2e oveq12d n6 o2d :: |- ( $D5$ -> ( [[EV [[V4]] $Y5$]] LQm <. [[EV [[V3]] $Y5$]] , [[EV [[V1]] $Y5$]] >. ) = ( s LQm <. c , b >. ) )
+o2 eqtrd o2c o2e :: |- ( $D5$ -> [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] = ( s LQm <. c , b >. ) )
+o3a vex :: |- s e. _V
+o3b vex :: |- c e. _V
+o3c vex :: |- a e. _V
+o3d vex :: |- b e. _V
+o3e lqmsound o3a o3b o3c o3d :: |- ( ( a e. s /\ b e. s /\ (/) e. $CAB$ ) -> ( s LQm <. c , a >. ) = ( s LQm <. c , b >. ) )
+o3f adantr m1h :: |- ( $D5$ -> a e. s )
+o3g adantr k2 :: |- ( $D5$ -> b e. s )
+o3 syl3anc o3f o3g n3 o3e :: |- ( $D5$ -> ( s LQm <. c , a >. ) = ( s LQm <. c , b >. ) )
+o4 3eqtr4d o3 o1 o2 :: |- ( $D5$ -> [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] )
+o5a opex :: |- [[QMK [[V4]] [[V3]] [[V2]]]] e. _V
+o5b opex :: |- [[QMK [[V4]] [[V3]] [[V1]]]] e. _V
+o5c leveq o5a o5b :: |- ( $Y5$ e. LW -> [[EV $M5$ $Y5$]] = if ( [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] , 1o , (/) ) )
+o5d syl n5 o5c :: |- ( $D5$ -> [[EV $M5$ $Y5$]] = if ( [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] , 1o , (/) ) )
+o5e iftrue :: |- ( [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] -> if ( [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] , 1o , (/) ) = 1o )
+o5f syl o4 o5e :: |- ( $D5$ -> if ( [[EV [[QMK [[V4]] [[V3]] [[V2]]]] $Y5$]] = [[EV [[QMK [[V4]] [[V3]] [[V1]]]] $Y5$]] , 1o , (/) ) = 1o )
+o5 eqtrd o5d o5f :: |- ( $D5$ -> [[EV $M5$ $Y5$]] = 1o )
+o6a 0lt1o :: |- (/) e. 1o
+o6b a1i o6a :: |- ( $D5$ -> (/) e. 1o )
+o6 eleqtrrd o6b o5 :: |- ( $D5$ -> (/) e. [[EV $M5$ $Y5$]] )
+w1 ralrimiva o6 :: |- ( $D4$ -> A. i e. [[EV $RAB$ $Y4$]] (/) e. [[EV $M5$ $Y5$]] )
+w2a opex :: |- $RAB$ e. _V
+w2b opex :: |- $M5$ e. _V
+w2c lpiprf w2a w2b :: |- ( ( $Y4$ e. LW /\ A. i e. [[EV $RAB$ $Y4$]] (/) e. [[EV $M5$ $Y5$]] ) -> (/) e. [[EV $M4$ $Y4$]] )
+w2 syl2anc k4 w1 w2c :: |- ( $D4$ -> (/) e. [[EV $M4$ $Y4$]] )
+w3 ralrimiva w2 :: |- ( $D3$ -> A. b e. [[EV [[V2]] $Y3$]] (/) e. [[EV $M4$ $Y4$]] )
+w4a opex :: |- $M4$ e. _V
+w4c lpiprf k5a w4a :: |- ( ( $Y3$ e. LW /\ A. b e. [[EV [[V2]] $Y3$]] (/) e. [[EV $M4$ $Y4$]] ) -> (/) e. [[EV $M3$ $Y3$]] )
+w4 syl2anc h4 w3 w4c :: |- ( $D3$ -> (/) e. [[EV $M3$ $Y3$]] )
+w5 ralrimiva w4 :: |- ( $D2$ -> A. a e. [[EV [[V1]] $Y2$]] (/) e. [[EV $M3$ $Y3$]] )
+w6a opex :: |- $M3$ e. _V
+w6c lpiprf f8a w6a :: |- ( ( $Y2$ e. LW /\ A. a e. [[EV [[V1]] $Y2$]] (/) e. [[EV $M3$ $Y3$]] ) -> (/) e. [[EV $M2$ $Y2$]] )
+w6 syl2anc g3 w5 w6c :: |- ( $D2$ -> (/) e. [[EV $M2$ $Y2$]] )
+w7 ralrimiva w6 :: |- ( $D1$ -> A. c e. [[EV $RTQ$ $Y1$]] (/) e. [[EV $M2$ $Y2$]] )
+w8a opex :: |- $RTQ$ e. _V
+w8b opex :: |- $M2$ e. _V
+w8c lpiprf w8a w8b :: |- ( ( $Y1$ e. LW /\ A. c e. [[EV $RTQ$ $Y1$]] (/) e. [[EV $M2$ $Y2$]] ) -> (/) e. [[EV $M1$ $Y1$]] )
+w8 syl2anc d6 w7 w8c :: |- ( $D1$ -> (/) e. [[EV $M1$ $Y1$]] )
+w9 ralrimiva w8 :: |- ( $D0$ -> A. s e. [[EV [[SORT K]] R]] (/) e. [[EV $M1$ $Y1$]] )
+w10a opex :: |- [[SORT K]] e. _V
+w10b opex :: |- $M1$ e. _V
+w10c lpiprf w10a w10b :: |- ( ( R e. LW /\ A. s e. [[EV [[SORT K]] R]] (/) e. [[EV $M1$ $Y1$]] ) -> (/) e. [[EV $TQS$ R]] )
+w10d simpl :: |- ( $D0$ -> R e. LW )
+w10 syl2anc w10d w9 w10c :: |- ( $D0$ -> (/) e. [[EV $TQS$ R]] )
+@end
+
+@set NQ [[NE [[Q]]]]
+@set CB [[PI $NQ$ [[V1]]]]
+@set TCH [[PI [[SORT K]] $CB$]]
+@set NS if ( s = (/) , (/) , 1o )
+@set CHS PiL s e. ( LSort ` K ) PiL h e. $NS$ s
+@set E1 ( $D0$ /\ s e. ( LSort ` K ) )
+@set E1H ( $E1$ /\ h e. [[EV $NQ$ $Y1$]] )
+@thm lchinh
+@desc The type of ` Classical.choice ` at universe level ` K ` is inhabited in the model, by an element of the ambient universe.
+@hyp lchinh.1 |- K e. _V
+1 simpll :: |- ( $E1$ -> R e. LW )
+2 simplr :: |- ( $E1$ -> K e. _om )
+3 simpr :: |- ( $E1$ -> s e. ( LSort ` K ) )
+4a lsortlw :: |- ( ( K e. _om /\ s e. ( LSort ` K ) ) -> s e. LW )
+4 syl2anc 2 3 4a :: |- ( $E1$ -> s e. LW )
+5a lwop :: |- ( ( R e. LW /\ s e. LW ) -> $Y1$ e. LW )
+5 syl2anc 1 4 5a :: |- ( $E1$ -> $Y1$ e. LW )
+6a levv0 :: |- ( ( R e. LW /\ s e. LW ) -> [[EV [[Q]] $Y1$]] = s )
+6 syl2anc 1 4 6a :: |- ( $E1$ -> [[EV [[Q]] $Y1$]] = s )
+7a opex :: |- [[Q]] e. _V
+7b levne 7a :: |- ( $Y1$ e. LW -> [[EV $NQ$ $Y1$]] = if ( [[EV [[Q]] $Y1$]] = (/) , (/) , 1o ) )
+7c syl 5 7b :: |- ( $E1$ -> [[EV $NQ$ $Y1$]] = if ( [[EV [[Q]] $Y1$]] = (/) , (/) , 1o ) )
+7d eqeq1d 6 :: |- ( $E1$ -> ( [[EV [[Q]] $Y1$]] = (/) <-> s = (/) ) )
+7e ifbid 7d :: |- ( $E1$ -> if ( [[EV [[Q]] $Y1$]] = (/) , (/) , 1o ) = $NS$ )
+7 eqtrd 7c 7e :: |- ( $E1$ -> [[EV $NQ$ $Y1$]] = $NS$ )
+8a simpr :: |- ( $E1H$ -> h e. [[EV $NQ$ $Y1$]] )
+8b adantr 7 :: |- ( $E1H$ -> [[EV $NQ$ $Y1$]] = $NS$ )
+8 eleqtrd 8a 8b :: |- ( $E1H$ -> h e. $NS$ )
+9a lnonempty :: |- $NS$ e. 2o
+9b lw2oel :: |- ( ( $NS$ e. 2o /\ h e. $NS$ ) -> h e. LW )
+9 sylancr 9a 8 9b :: |- ( $E1H$ -> h e. LW )
+10a levwk 7a :: |- ( ( $Y1$ e. LW /\ h e. LW ) -> [[EV [[V1]] <. $Y1$ , h >.]] = [[EV [[Q]] $Y1$]] )
+10b adantr 5 :: |- ( $E1H$ -> $Y1$ e. LW )
+10c syl2anc 10b 9 10a :: |- ( $E1H$ -> [[EV [[V1]] <. $Y1$ , h >.]] = [[EV [[Q]] $Y1$]] )
+10d adantr 6 :: |- ( $E1H$ -> [[EV [[Q]] $Y1$]] = s )
+10 eqtrd 10c 10d :: |- ( $E1H$ -> [[EV [[V1]] <. $Y1$ , h >.]] = s )
+11 ralrimiva 10 :: |- ( $E1$ -> A. h e. [[EV $NQ$ $Y1$]] [[EV [[V1]] <. $Y1$ , h >.]] = s )
+12a pileq2 :: |- ( A. h e. [[EV $NQ$ $Y1$]] [[EV [[V1]] <. $Y1$ , h >.]] = s -> PiL h e. [[EV $NQ$ $Y1$]] [[EV [[V1]] <. $Y1$ , h >.]] = PiL h e. [[EV $NQ$ $Y1$]] s )
+12b syl 11 12a :: |- ( $E1$ -> PiL h e. [[EV $NQ$ $Y1$]] [[EV [[V1]] <. $Y1$ , h >.]] = PiL h e. [[EV $NQ$ $Y1$]] s )
+12c eqidd :: |- ( $E1$ -> s = s )
+12d pileq12d 7 12c :: |- ( $E1$ -> PiL h e. [[EV $NQ$ $Y1$]] s = PiL h e. $NS$ s )
+12e opex :: |- $NQ$ e. _V
+12f opex :: |- [[V1]] e. _V
+12g levpi 12e 12f :: |- ( $Y1$ e. LW -> [[EV $CB$ $Y1$]] = PiL h e. [[EV $NQ$ $Y1$]] [[EV [[V1]] <. $Y1$ , h >.]] )
+12h syl 5 12g :: |- ( $E1$ -> [[EV $CB$ $Y1$]] = PiL h e. [[EV $NQ$ $Y1$]] [[EV [[V1]] <. $Y1$ , h >.]] )
+12 3eqtrd 12h 12b 12d :: |- ( $E1$ -> [[EV $CB$ $Y1$]] = PiL h e. $NS$ s )
+13 ralrimiva 12 :: |- ( $D0$ -> A. s e. ( LSort ` K ) [[EV $CB$ $Y1$]] = PiL h e. $NS$ s )
+14a pileq2 :: |- ( A. s e. ( LSort ` K ) [[EV $CB$ $Y1$]] = PiL h e. $NS$ s -> PiL s e. ( LSort ` K ) [[EV $CB$ $Y1$]] = $CHS$ )
+14 syl 13 14a :: |- ( $D0$ -> PiL s e. ( LSort ` K ) [[EV $CB$ $Y1$]] = $CHS$ )
+15a simpl :: |- ( $D0$ -> R e. LW )
+15b levsort lchinh.1 :: |- ( R e. LW -> [[EV [[SORT K]] R]] = ( LSort ` K ) )
+15c syl 15a 15b :: |- ( $D0$ -> [[EV [[SORT K]] R]] = ( LSort ` K ) )
+15d eqidd :: |- ( $D0$ -> [[EV $CB$ $Y1$]] = [[EV $CB$ $Y1$]] )
+15e pileq12d 15c 15d :: |- ( $D0$ -> PiL s e. [[EV [[SORT K]] R]] [[EV $CB$ $Y1$]] = PiL s e. ( LSort ` K ) [[EV $CB$ $Y1$]] )
+15f opex :: |- [[SORT K]] e. _V
+15g opex :: |- $CB$ e. _V
+15h levpi 15f 15g :: |- ( R e. LW -> [[EV $TCH$ R]] = PiL s e. [[EV [[SORT K]] R]] [[EV $CB$ $Y1$]] )
+15i syl 15a 15h :: |- ( $D0$ -> [[EV $TCH$ R]] = PiL s e. [[EV [[SORT K]] R]] [[EV $CB$ $Y1$]] )
+15 3eqtrd 15i 15e 14 :: |- ( $D0$ -> [[EV $TCH$ R]] = $CHS$ )
+16a fvex :: |- ( LSort ` K ) e. _V
+16b lchoice :: |- ( ( LSort ` K ) e. _V -> $CHS$ =/= (/) )
+16 ax-mp 16a 16b :: |- $CHS$ =/= (/)
+17a simpr :: |- ( $D0$ -> K e. _om )
+17b lwsort :: |- ( K e. _om -> ( LSort ` K ) e. LW )
+17c syl 17a 17b :: |- ( $D0$ -> ( LSort ` K ) e. LW )
+17d lsortlw :: |- ( ( K e. _om /\ s e. ( LSort ` K ) ) -> s e. LW )
+17e lnonempty :: |- $NS$ e. 2o
+17f lw2om :: |- ( $NS$ e. 2o -> $NS$ e. LW )
+17g ax-mp 17e 17f :: |- $NS$ e. LW
+17i ralrimivw 4 :: |- ( $E1$ -> A. h e. $NS$ s e. LW )
+17j lpilw :: |- ( ( $NS$ e. LW /\ A. h e. $NS$ s e. LW ) -> PiL h e. $NS$ s e. LW )
+17k mpan 17g 17j :: |- ( A. h e. $NS$ s e. LW -> PiL h e. $NS$ s e. LW )
+17l syl 17i 17k :: |- ( $E1$ -> PiL h e. $NS$ s e. LW )
+17m ralrimiva 17l :: |- ( $D0$ -> A. s e. ( LSort ` K ) PiL h e. $NS$ s e. LW )
+17n lpilw :: |- ( ( ( LSort ` K ) e. LW /\ A. s e. ( LSort ` K ) PiL h e. $NS$ s e. LW ) -> $CHS$ e. LW )
+17 syl2anc 17c 17m 17n :: |- ( $D0$ -> $CHS$ e. LW )
+18a n0 :: |- ( $CHS$ =/= (/) <-> E. c c e. $CHS$ )
+18 mpbi 16 18a :: |- E. c c e. $CHS$
+19a lwtr :: |- Tr LW
+19b trel :: |- ( Tr LW -> ( ( c e. $CHS$ /\ $CHS$ e. LW ) -> c e. LW ) )
+19c ax-mp 19a 19b :: |- ( ( c e. $CHS$ /\ $CHS$ e. LW ) -> c e. LW )
+19d ancoms 19c :: |- ( ( $CHS$ e. LW /\ c e. $CHS$ ) -> c e. LW )
+19e sylan 17 19d :: |- ( ( $D0$ /\ c e. $CHS$ ) -> c e. LW )
+19f eleq2d 15 :: |- ( $D0$ -> ( c e. [[EV $TCH$ R]] <-> c e. $CHS$ ) )
+19g biimpar 19f :: |- ( ( $D0$ /\ c e. $CHS$ ) -> c e. [[EV $TCH$ R]] )
+19h jca 19g 19e :: |- ( ( $D0$ /\ c e. $CHS$ ) -> ( c e. [[EV $TCH$ R]] /\ c e. LW ) )
+19 ex 19h :: |- ( $D0$ -> ( c e. $CHS$ -> ( c e. [[EV $TCH$ R]] /\ c e. LW ) ) )
+20 eximdv 19 :: |- ( $D0$ -> ( E. c c e. $CHS$ -> E. c ( c e. [[EV $TCH$ R]] /\ c e. LW ) ) )
+21 mpi 18 20 :: |- ( $D0$ -> E. c ( c e. [[EV $TCH$ R]] /\ c e. LW ) )
+@end
+
+@thm lwpisort
+@desc A product over a sort, with a closed body in the ambient universe, lies in it.
+@hyp lwpisort.1 |- X e. LW
+1 !lw :: |- 7 e. LW
+2 lwop :: |- ( ( 7 e. LW /\ K e. LW ) -> <. 7 , K >. e. LW )
+3 mpan 1 2 :: |- ( K e. LW -> <. 7 , K >. e. LW )
+4 lwop :: |- ( ( <. 7 , K >. e. LW /\ X e. LW ) -> <. <. 7 , K >. , X >. e. LW )
+5 mpan2 lwpisort.1 4 :: |- ( <. 7 , K >. e. LW -> <. <. 7 , K >. , X >. e. LW )
+6 syl 3 5 :: |- ( K e. LW -> <. <. 7 , K >. , X >. e. LW )
+7 !lw :: |- 8 e. LW
+8 lwop :: |- ( ( 8 e. LW /\ <. <. 7 , K >. , X >. e. LW ) -> [[PI [[SORT K]] X]] e. LW )
+9 mpan 7 8 :: |- ( <. <. 7 , K >. , X >. e. LW -> [[PI [[SORT K]] X]] e. LW )
+10 syl 6 9 :: |- ( K e. LW -> [[PI [[SORT K]] X]] e. LW )
+@end
+
+@thm lwcons
+@desc Context extension stays in the ambient universe.
+1 !lw :: |- 1 e. LW
+2 lwop :: |- ( ( G e. LW /\ T e. LW ) -> <. G , T >. e. LW )
+3 lwop :: |- ( ( 1 e. LW /\ <. G , T >. e. LW ) -> [[CONS G T]] e. LW )
+4 mpan 1 3 :: |- ( <. G , T >. e. LW -> [[CONS G T]] e. LW )
+5 syl 2 4 :: |- ( ( G e. LW /\ T e. LW ) -> [[CONS G T]] e. LW )
+@end
+
+@set TQSk [[PI [[SORT k]] $M1$]]
+@set TCHk [[PI [[SORT k]] $CB$]]
+@set CL ( [[CONS g $TPE$]] e. s /\ [[CONS g $TQSk$]] e. s /\ [[CONS g $TCHk$]] e. s )
+@set FB ( [[EPS]] e. s /\ A. g e. s A. k e. _om $CL$ )
+@set FAMA { s | $FB$ }
+
+$c LAx $.
+$( Extend class notation with the axiom contexts. $)
+claxctx $a class LAx $.
+${
+  $d s g k $.
+  $( The axiom contexts: every finite sequence of instances of ` propext ` ,
+     ` Quot.sound ` and ` Classical.choice ` , at any universe levels. $)
+  df-lax $a |- LAx = |^| $FAMA$ $.
+$}
+
+@set SS { w e. LW | [[CE w]] =/= (/) }
+@set Z ( g e. $SS$ /\ k e. _om )
+@set ZV ( $Z$ /\ v e. [[CE g]] )
+@set SL ( [[CONS g $TPE$]] e. $SS$ /\ [[CONS g $TQSk$]] e. $SS$ /\ [[CONS g $TCHk$]] e. $SS$ )
+@thm laxne
+@desc Every axiom context has an environment in the model.
+1 lwex :: |- LW e. _V
+2 rabex 1 :: |- $SS$ e. _V
+3 !lw :: |- [[EPS]] e. LW
+4 lce0 :: |- (/) e. [[CE [[EPS]]]]
+5a ne0i :: |- ( (/) e. [[CE [[EPS]]]] -> [[CE [[EPS]]]] =/= (/) )
+5 ax-mp 4 5a :: |- [[CE [[EPS]]]] =/= (/)
+6 !cong :: |- ( w = [[EPS]] -> ( [[CE w]] =/= (/) <-> [[CE [[EPS]]]] =/= (/) ) )
+7 elrab 6 :: |- ( [[EPS]] e. $SS$ <-> ( [[EPS]] e. LW /\ [[CE [[EPS]]]] =/= (/) ) )
+8 mpbir2an 3 5 7 :: |- [[EPS]] e. $SS$
+9 !cong :: |- ( w = g -> ( [[CE w]] =/= (/) <-> [[CE g]] =/= (/) ) )
+10 elrab 9 :: |- ( g e. $SS$ <-> ( g e. LW /\ [[CE g]] =/= (/) ) )
+11 simpl :: |- ( $Z$ -> g e. $SS$ )
+12 sylib 11 10 :: |- ( $Z$ -> ( g e. LW /\ [[CE g]] =/= (/) ) )
+13 simpld 12 :: |- ( $Z$ -> g e. LW )
+14 simprd 12 :: |- ( $Z$ -> [[CE g]] =/= (/) )
+15 simpr :: |- ( $Z$ -> k e. _om )
+16a lwcc :: |- ( CC e. LW /\ _om e. LW )
+16b simpri 16a :: |- _om e. LW
+16c lwtr :: |- Tr LW
+16d trel :: |- ( Tr LW -> ( ( k e. _om /\ _om e. LW ) -> k e. LW ) )
+16e ax-mp 16c 16d :: |- ( ( k e. _om /\ _om e. LW ) -> k e. LW )
+16f mpan2 16b 16e :: |- ( k e. _om -> k e. LW )
+16 syl 15 16f :: |- ( $Z$ -> k e. LW )
+17 !lw :: |- $TPE$ e. LW
+18a !lw :: |- $M1$ e. LW
+18b lwpisort 18a :: |- ( k e. LW -> $TQSk$ e. LW )
+18 syl 16 18b :: |- ( $Z$ -> $TQSk$ e. LW )
+19a !lw :: |- $CB$ e. LW
+19b lwpisort 19a :: |- ( k e. LW -> $TCHk$ e. LW )
+19 syl 16 19b :: |- ( $Z$ -> $TCHk$ e. LW )
+20a lwcons :: |- ( ( g e. LW /\ $TPE$ e. LW ) -> [[CONS g $TPE$]] e. LW )
+20 mpan2 17 20a :: |- ( g e. LW -> [[CONS g $TPE$]] e. LW )
+21 syl 13 20 :: |- ( $Z$ -> [[CONS g $TPE$]] e. LW )
+22a lwcons :: |- ( ( g e. LW /\ $TQSk$ e. LW ) -> [[CONS g $TQSk$]] e. LW )
+22 syl2anc 13 18 22a :: |- ( $Z$ -> [[CONS g $TQSk$]] e. LW )
+23a lwcons :: |- ( ( g e. LW /\ $TCHk$ e. LW ) -> [[CONS g $TCHk$]] e. LW )
+23 syl2anc 13 19 23a :: |- ( $Z$ -> [[CONS g $TCHk$]] e. LW )
+24 simpr :: |- ( $ZV$ -> v e. [[CE g]] )
+25a elinel2 :: |- ( v e. [[CE g]] -> v e. LW )
+25 syl 24 25a :: |- ( $ZV$ -> v e. LW )
+26a vex :: |- g e. _V
+26b opex :: |- $TPE$ e. _V
+26c lceisw 26a 26b :: |- ( ( v e. [[CE g]] /\ (/) e. [[EV $TPE$ v]] /\ (/) e. LW ) -> <. v , (/) >. e. [[CE [[CONS g $TPE$]]]] )
+26d lpeinh :: |- ( v e. LW -> (/) e. [[EV $TPE$ v]] )
+26e syl 25 26d :: |- ( $ZV$ -> (/) e. [[EV $TPE$ v]] )
+26f lw0 :: |- (/) e. LW
+26g a1i 26f :: |- ( $ZV$ -> (/) e. LW )
+26h syl3anc 24 26e 26g 26c :: |- ( $ZV$ -> <. v , (/) >. e. [[CE [[CONS g $TPE$]]]] )
+26i ne0i :: |- ( <. v , (/) >. e. [[CE [[CONS g $TPE$]]]] -> [[CE [[CONS g $TPE$]]]] =/= (/) )
+26 syl 26h 26i :: |- ( $ZV$ -> [[CE [[CONS g $TPE$]]]] =/= (/) )
+27a opex :: |- $TQSk$ e. _V
+27b lceisw 26a 27a :: |- ( ( v e. [[CE g]] /\ (/) e. [[EV $TQSk$ v]] /\ (/) e. LW ) -> <. v , (/) >. e. [[CE [[CONS g $TQSk$]]]] )
+27c vex :: |- k e. _V
+27d lqsinh 27c :: |- ( ( v e. LW /\ k e. _om ) -> (/) e. [[EV $TQSk$ v]] )
+27e adantr 15 :: |- ( $ZV$ -> k e. _om )
+27f syl2anc 25 27e 27d :: |- ( $ZV$ -> (/) e. [[EV $TQSk$ v]] )
+27g syl3anc 24 27f 26g 27b :: |- ( $ZV$ -> <. v , (/) >. e. [[CE [[CONS g $TQSk$]]]] )
+27h ne0i :: |- ( <. v , (/) >. e. [[CE [[CONS g $TQSk$]]]] -> [[CE [[CONS g $TQSk$]]]] =/= (/) )
+27 syl 27g 27h :: |- ( $ZV$ -> [[CE [[CONS g $TQSk$]]]] =/= (/) )
+28a opex :: |- $TCHk$ e. _V
+28b lceisw 26a 28a :: |- ( ( v e. [[CE g]] /\ c e. [[EV $TCHk$ v]] /\ c e. LW ) -> <. v , c >. e. [[CE [[CONS g $TCHk$]]]] )
+28c ne0i :: |- ( <. v , c >. e. [[CE [[CONS g $TCHk$]]]] -> [[CE [[CONS g $TCHk$]]]] =/= (/) )
+28d syl 28b 28c :: |- ( ( v e. [[CE g]] /\ c e. [[EV $TCHk$ v]] /\ c e. LW ) -> [[CE [[CONS g $TCHk$]]]] =/= (/) )
+28e 3expb 28d :: |- ( ( v e. [[CE g]] /\ ( c e. [[EV $TCHk$ v]] /\ c e. LW ) ) -> [[CE [[CONS g $TCHk$]]]] =/= (/) )
+28f ex 28e :: |- ( v e. [[CE g]] -> ( ( c e. [[EV $TCHk$ v]] /\ c e. LW ) -> [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+28g exlimdv 28f :: |- ( v e. [[CE g]] -> ( E. c ( c e. [[EV $TCHk$ v]] /\ c e. LW ) -> [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+28h lchinh 27c :: |- ( ( v e. LW /\ k e. _om ) -> E. c ( c e. [[EV $TCHk$ v]] /\ c e. LW ) )
+28i syl2anc 25 27e 28h :: |- ( $ZV$ -> E. c ( c e. [[EV $TCHk$ v]] /\ c e. LW ) )
+28j syl 24 28g :: |- ( $ZV$ -> ( E. c ( c e. [[EV $TCHk$ v]] /\ c e. LW ) -> [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+28 mpd 28i 28j :: |- ( $ZV$ -> [[CE [[CONS g $TCHk$]]]] =/= (/) )
+29a 3jca 26 27 28 :: |- ( $ZV$ -> ( [[CE [[CONS g $TPE$]]]] =/= (/) /\ [[CE [[CONS g $TQSk$]]]] =/= (/) /\ [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+29b ex 29a :: |- ( $Z$ -> ( v e. [[CE g]] -> ( [[CE [[CONS g $TPE$]]]] =/= (/) /\ [[CE [[CONS g $TQSk$]]]] =/= (/) /\ [[CE [[CONS g $TCHk$]]]] =/= (/) ) ) )
+29c exlimdv 29b :: |- ( $Z$ -> ( E. v v e. [[CE g]] -> ( [[CE [[CONS g $TPE$]]]] =/= (/) /\ [[CE [[CONS g $TQSk$]]]] =/= (/) /\ [[CE [[CONS g $TCHk$]]]] =/= (/) ) ) )
+29d n0 :: |- ( [[CE g]] =/= (/) <-> E. v v e. [[CE g]] )
+29e sylib 14 29d :: |- ( $Z$ -> E. v v e. [[CE g]] )
+29 mpd 29e 29c :: |- ( $Z$ -> ( [[CE [[CONS g $TPE$]]]] =/= (/) /\ [[CE [[CONS g $TQSk$]]]] =/= (/) /\ [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+30a !cong :: |- ( w = [[CONS g $TPE$]] -> ( [[CE w]] =/= (/) <-> [[CE [[CONS g $TPE$]]]] =/= (/) ) )
+30b elrab 30a :: |- ( [[CONS g $TPE$]] e. $SS$ <-> ( [[CONS g $TPE$]] e. LW /\ [[CE [[CONS g $TPE$]]]] =/= (/) ) )
+30c simp1d 29 :: |- ( $Z$ -> [[CE [[CONS g $TPE$]]]] =/= (/) )
+30 sylanbrc 21 30c 30b :: |- ( $Z$ -> [[CONS g $TPE$]] e. $SS$ )
+31a !cong :: |- ( w = [[CONS g $TQSk$]] -> ( [[CE w]] =/= (/) <-> [[CE [[CONS g $TQSk$]]]] =/= (/) ) )
+31b elrab 31a :: |- ( [[CONS g $TQSk$]] e. $SS$ <-> ( [[CONS g $TQSk$]] e. LW /\ [[CE [[CONS g $TQSk$]]]] =/= (/) ) )
+31c simp2d 29 :: |- ( $Z$ -> [[CE [[CONS g $TQSk$]]]] =/= (/) )
+31 sylanbrc 22 31c 31b :: |- ( $Z$ -> [[CONS g $TQSk$]] e. $SS$ )
+32a !cong :: |- ( w = [[CONS g $TCHk$]] -> ( [[CE w]] =/= (/) <-> [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+32b elrab 32a :: |- ( [[CONS g $TCHk$]] e. $SS$ <-> ( [[CONS g $TCHk$]] e. LW /\ [[CE [[CONS g $TCHk$]]]] =/= (/) ) )
+32c simp3d 29 :: |- ( $Z$ -> [[CE [[CONS g $TCHk$]]]] =/= (/) )
+32 sylanbrc 23 32c 32b :: |- ( $Z$ -> [[CONS g $TCHk$]] e. $SS$ )
+33 3jca 30 31 32 :: |- ( $Z$ -> $SL$ )
+34 rgen2 33 :: |- A. g e. $SS$ A. k e. _om $SL$
+35 pm3.2i 8 34 :: |- ( [[EPS]] e. $SS$ /\ A. g e. $SS$ A. k e. _om $SL$ )
+36 !cong :: |- ( s = $SS$ -> ( $FB$ <-> ( [[EPS]] e. $SS$ /\ A. g e. $SS$ A. k e. _om $SL$ ) ) )
+37 elab 2 36 :: |- ( $SS$ e. $FAMA$ <-> ( [[EPS]] e. $SS$ /\ A. g e. $SS$ A. k e. _om $SL$ ) )
+38 mpbir 35 37 :: |- $SS$ e. $FAMA$
+39a intss1 :: |- ( $SS$ e. $FAMA$ -> |^| $FAMA$ C_ $SS$ )
+39 ax-mp 38 39a :: |- |^| $FAMA$ C_ $SS$
+40 df-lax :: |- LAx = |^| $FAMA$
+41 eqsstri 40 39 :: |- LAx C_ $SS$
+42 sseli 41 :: |- ( G e. LAx -> G e. $SS$ )
+43 !cong :: |- ( w = G -> ( [[CE w]] =/= (/) <-> [[CE G]] =/= (/) ) )
+44 elrab 43 :: |- ( G e. $SS$ <-> ( G e. LW /\ [[CE G]] =/= (/) ) )
+45 simprbi 44 :: |- ( G e. $SS$ -> [[CE G]] =/= (/) )
+46 syl 42 45 :: |- ( G e. LAx -> [[CE G]] =/= (/) )
+@end
+
+@thm laxeps
+@desc The empty context is an axiom context.
+1 opex :: |- [[EPS]] e. _V
+2 elintab 1 :: |- ( [[EPS]] e. |^| $FAMA$ <-> A. s ( $FB$ -> [[EPS]] e. s ) )
+3 simpl :: |- ( $FB$ -> [[EPS]] e. s )
+4 ax-gen 3 :: |- A. s ( $FB$ -> [[EPS]] e. s )
+5 mpbir 4 2 :: |- [[EPS]] e. |^| $FAMA$
+6 df-lax :: |- LAx = |^| $FAMA$
+7 eleqtrri 5 6 :: |- [[EPS]] e. LAx
+@end
+
+@set W ( ( g e. LAx /\ k e. _om ) /\ $FB$ )
+@thm laxcl
+@desc The axiom contexts are closed under adding an instance of an axiom.
+1 simpr :: |- ( $W$ -> $FB$ )
+2 simprd 1 :: |- ( $W$ -> A. g e. s A. k e. _om $CL$ )
+3 rsp2 :: |- ( A. g e. s A. k e. _om $CL$ -> ( ( g e. s /\ k e. _om ) -> $CL$ ) )
+4 syl 2 3 :: |- ( $W$ -> ( ( g e. s /\ k e. _om ) -> $CL$ ) )
+5a abid :: |- ( s e. $FAMA$ <-> $FB$ )
+5b sylibr 1 5a :: |- ( $W$ -> s e. $FAMA$ )
+5c intss1 :: |- ( s e. $FAMA$ -> |^| $FAMA$ C_ s )
+5d syl 5b 5c :: |- ( $W$ -> |^| $FAMA$ C_ s )
+5e df-lax :: |- LAx = |^| $FAMA$
+5f eqsstrid 5e 5d :: |- ( $W$ -> LAx C_ s )
+5g simpll :: |- ( $W$ -> g e. LAx )
+5 sseldd 5f 5g :: |- ( $W$ -> g e. s )
+6 simplr :: |- ( $W$ -> k e. _om )
+7 mp2and 5 6 4 :: |- ( $W$ -> $CL$ )
+8a simp1d 7 :: |- ( $W$ -> [[CONS g $TPE$]] e. s )
+8b ex 8a :: |- ( ( g e. LAx /\ k e. _om ) -> ( $FB$ -> [[CONS g $TPE$]] e. s ) )
+8c alrimiv 8b :: |- ( ( g e. LAx /\ k e. _om ) -> A. s ( $FB$ -> [[CONS g $TPE$]] e. s ) )
+8d opex :: |- [[CONS g $TPE$]] e. _V
+8e elintab 8d :: |- ( [[CONS g $TPE$]] e. |^| $FAMA$ <-> A. s ( $FB$ -> [[CONS g $TPE$]] e. s ) )
+8f sylibr 8c 8e :: |- ( ( g e. LAx /\ k e. _om ) -> [[CONS g $TPE$]] e. |^| $FAMA$ )
+8 eleqtrrdi 8f 5e :: |- ( ( g e. LAx /\ k e. _om ) -> [[CONS g $TPE$]] e. LAx )
+9a simp2d 7 :: |- ( $W$ -> [[CONS g $TQSk$]] e. s )
+9b ex 9a :: |- ( ( g e. LAx /\ k e. _om ) -> ( $FB$ -> [[CONS g $TQSk$]] e. s ) )
+9c alrimiv 9b :: |- ( ( g e. LAx /\ k e. _om ) -> A. s ( $FB$ -> [[CONS g $TQSk$]] e. s ) )
+9d opex :: |- [[CONS g $TQSk$]] e. _V
+9e elintab 9d :: |- ( [[CONS g $TQSk$]] e. |^| $FAMA$ <-> A. s ( $FB$ -> [[CONS g $TQSk$]] e. s ) )
+9f sylibr 9c 9e :: |- ( ( g e. LAx /\ k e. _om ) -> [[CONS g $TQSk$]] e. |^| $FAMA$ )
+9 eleqtrrdi 9f 5e :: |- ( ( g e. LAx /\ k e. _om ) -> [[CONS g $TQSk$]] e. LAx )
+10a simp3d 7 :: |- ( $W$ -> [[CONS g $TCHk$]] e. s )
+10b ex 10a :: |- ( ( g e. LAx /\ k e. _om ) -> ( $FB$ -> [[CONS g $TCHk$]] e. s ) )
+10c alrimiv 10b :: |- ( ( g e. LAx /\ k e. _om ) -> A. s ( $FB$ -> [[CONS g $TCHk$]] e. s ) )
+10d opex :: |- [[CONS g $TCHk$]] e. _V
+10e elintab 10d :: |- ( [[CONS g $TCHk$]] e. |^| $FAMA$ <-> A. s ( $FB$ -> [[CONS g $TCHk$]] e. s ) )
+10f sylibr 10c 10e :: |- ( ( g e. LAx /\ k e. _om ) -> [[CONS g $TCHk$]] e. |^| $FAMA$ )
+10 eleqtrrdi 10f 5e :: |- ( ( g e. LAx /\ k e. _om ) -> [[CONS g $TCHk$]] e. LAx )
+11 3jca 8 9 10 :: |- ( ( g e. LAx /\ k e. _om ) -> ( [[CONS g $TPE$]] e. LAx /\ [[CONS g $TQSk$]] e. LAx /\ [[CONS g $TCHk$]] e. LAx ) )
+@end
+
+@set CLG ( [[CONS G $TPE$]] e. LAx /\ [[CONS G $TQSk$]] e. LAx /\ [[CONS G $TCHk$]] e. LAx )
+@set CLg ( [[CONS g $TPE$]] e. LAx /\ [[CONS g $TQSk$]] e. LAx /\ [[CONS g $TCHk$]] e. LAx )
+@thm laxclg
+@desc The axiom contexts are closed under adding an instance of an axiom (class form).
+1 laxcl :: |- ( ( g e. LAx /\ k e. _om ) -> $CLg$ )
+2 ex 1 :: |- ( g e. LAx -> ( k e. _om -> $CLg$ ) )
+3 !cong :: |- ( g = G -> ( ( k e. _om -> $CLg$ ) <-> ( k e. _om -> $CLG$ ) ) )
+4 vtoclga 3 2 :: |- ( G e. LAx -> ( k e. _om -> $CLG$ ) )
+5 imp 4 :: |- ( ( G e. LAx /\ k e. _om ) -> $CLG$ )
+@end
+
+@thm lconsax
+@desc Consistency with Lean's axioms: in any context made of instances of ` propext ` , ` Quot.sound ` and ` Classical.choice ` , no term is derivably a proof of (forall A : Prop, A).
+1 vex :: |- g e. _V
+2 lconsisg 1 :: |- ( [[CE g]] =/= (/) -> -. [[JTY g e [[FALSE]]]] e. LDer )
+3 laxne :: |- ( g e. LAx -> [[CE g]] =/= (/) )
+4 syl 3 2 :: |- ( g e. LAx -> -. [[JTY g e [[FALSE]]]] e. LDer )
+@end
+
+@set G3 [[CONS [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] $TCHk$]]
+@thm lconsax3
+@desc Main theorem with the axioms.  For every universe level ` k ` , in the context that assumes ` propext ` , ` Quot.sound ` at level ` k ` and ` Classical.choice ` at level ` k ` , no term is derivably a proof of (forall A : Prop, A).
+1 laxeps :: |- [[EPS]] e. LAx
+2 laxclg :: |- ( ( [[EPS]] e. LAx /\ k e. _om ) -> ( [[CONS [[EPS]] $TPE$]] e. LAx /\ [[CONS [[EPS]] $TQSk$]] e. LAx /\ [[CONS [[EPS]] $TCHk$]] e. LAx ) )
+3 mpan 1 2 :: |- ( k e. _om -> ( [[CONS [[EPS]] $TPE$]] e. LAx /\ [[CONS [[EPS]] $TQSk$]] e. LAx /\ [[CONS [[EPS]] $TCHk$]] e. LAx ) )
+4 simp1d 3 :: |- ( k e. _om -> [[CONS [[EPS]] $TPE$]] e. LAx )
+5 laxclg :: |- ( ( [[CONS [[EPS]] $TPE$]] e. LAx /\ k e. _om ) -> ( [[CONS [[CONS [[EPS]] $TPE$]] $TPE$]] e. LAx /\ [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] e. LAx /\ [[CONS [[CONS [[EPS]] $TPE$]] $TCHk$]] e. LAx ) )
+6 mpancom 4 5 :: |- ( k e. _om -> ( [[CONS [[CONS [[EPS]] $TPE$]] $TPE$]] e. LAx /\ [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] e. LAx /\ [[CONS [[CONS [[EPS]] $TPE$]] $TCHk$]] e. LAx ) )
+7 simp2d 6 :: |- ( k e. _om -> [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] e. LAx )
+8 laxclg :: |- ( ( [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] e. LAx /\ k e. _om ) -> ( [[CONS [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] $TPE$]] e. LAx /\ [[CONS [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] $TQSk$]] e. LAx /\ $G3$ e. LAx ) )
+9 mpancom 7 8 :: |- ( k e. _om -> ( [[CONS [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] $TPE$]] e. LAx /\ [[CONS [[CONS [[CONS [[EPS]] $TPE$]] $TQSk$]] $TQSk$]] e. LAx /\ $G3$ e. LAx ) )
+10 simp3d 9 :: |- ( k e. _om -> $G3$ e. LAx )
+11 laxne :: |- ( $G3$ e. LAx -> [[CE $G3$]] =/= (/) )
+12 syl 10 11 :: |- ( k e. _om -> [[CE $G3$]] =/= (/) )
+13 opex :: |- $G3$ e. _V
+14 lconsisg 13 :: |- ( [[CE $G3$]] =/= (/) -> -. [[JTY $G3$ e [[FALSE]]]] e. LDer )
+15 syl 12 14 :: |- ( k e. _om -> -. [[JTY $G3$ e [[FALSE]]]] e. LDer )
+@end

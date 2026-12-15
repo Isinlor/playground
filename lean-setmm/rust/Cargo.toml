@@ -1,0 +1,16 @@
+[package]
+name = "mmrs"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.77"
+
+[dependencies]
+hashbrown = "0.15"
+memchr = "2.8.4"
+rustc-hash = "2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

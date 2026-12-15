@@ -1,0 +1,480 @@
+$(
+  lean.mm : a set-theoretic model of the Lean 4 kernel theory, formalized in
+  Metamath against set.mm (ZFC plus the Tarski-Grothendieck axiom).
+
+  Built against set.mm commit 806509385370b29fe8b1723804777ac21b1ce194
+  (github.com/metamath/set.mm), included below by file inclusion.
+  Verify with either independent checker:
+      metamath-knife --verify lean.mm
+      metamath "read lean.mm" "verify proof *" exit
+
+  Layer 1, the model.  Sorts, universes, dependent products, lambda,
+  application, Prop, Eq, Nonempty, quotients, W-types, PSigma, PSum, ULift,
+  False, Acc and Iff are interpreted in
+  sets; the typing rules, beta and eta, proof irrelevance, the Quot and W
+  computation rules and the axioms propext, Quot.sound and Classical.choice
+  are proved to hold.  Prop is 2o and Type n is the n-th Grothendieck
+  universe above _om , so Type 0 is uncountable and contains the W-types
+  over its members.
+
+  Layer 2, the deep embedding and soundness.  Terms of a dependent type
+  theory with explicit substitutions (de Bruijn style: ` Q ` is the last
+  variable, ` P ` weakening) are sets built from numeric tags.  ` LI ` maps
+  every term to its meaning, by well-founded recursion on rank.  There are
+  four judgment forms (context, substitution, typing, definitional
+  equality), and ` LV ` is the class of judgments valid in the model.  The
+  system has 124 inference rules.
+    Core (32): context formation; identity, weakening, composition and
+    extension of substitutions; variable, substitution, sort
+    ( Sort n : Sort ( n + 1 ) ), dependent product with the impredicative
+    imax rule, abstraction, application and conversion; reflexivity,
+    symmetry, transitivity and conversion of definitional equality; beta,
+    eta and definitional proof irrelevance; congruence for products,
+    abstraction, application and substitution; and the computation rules
+    of explicit substitution.
+    Eq, Nonempty, Quot (12): formation, Eq.refl, cast along Eq with its
+    iota rule, Nonempty.intro and elimination into Prop, Quot formation,
+    Quot.mk, Quot.lift with its iota rule (the respect proof is checked
+    but erased from the term), and Quot.ind.  Motives of the eliminators do
+    not depend on the major premise.
+    Substitution into the new formers (25, counting those below), and
+    congruence for every former of the extension that is not a proof (24).
+    W-types (4): formation ( W a b : Sort ( max 1 m n ) for a : Sort m and
+    b : a -> Sort n ), the constructor, the recursor with a dependent
+    motive c : W a b -> Sort k and its computation rule.  In the model
+    an element of a W-type is coded as a set of tagged entries, so a
+    W-type lies in the same universe as its arguments; the recursor is
+    defined by well-founded recursion on the immediate-subtree relation.
+    False, PSigma, PSum, ULift (16): formation, constructors, recursors with
+    dependent motives into any sort, and their computation rules.  PSigma
+    and PSum live in Sort ( max 1 m n ); ULift is the identity on sets,
+    since the model's universes are cumulative; False is (/).
+    Acc (4): formation Acc a r x : Prop, Acc.intro, the recursor with a
+    motive depending on the element and the accessibility proof, and its
+    computation rule.  In the model Acc a r x is inhabited exactly when x
+    lies in the accessible part of r, and the recursor is defined by
+    well-founded recursion on the accessible part.  The recursor term
+    omits the major premise, and the computation rule fires for any proof
+    that the predecessors are accessible.
+    Iff (4): formation, Iff.intro, the recursor into any sort and its
+    computation rule.  Iff a b is 1o when a = b, which for propositions is
+    equivalent to having maps both ways.
+    Dependent eliminators (3): Eq.rec with a motive depending on the
+    endpoint and the proof, with its computation rule, and Nonempty.rec
+    with a motive depending on the proof.
+  ` LDer ` is the least set of judgments closed under the rules.
+    ldersound    every derivable judgment is valid ( LDer C_ LV )
+    lconsisg     no derivable proof of (forall A : Prop, A) in any context
+                 that has an environment in the model
+    lconsistent  (forall A : Prop, A) is derivably a proposition in the
+                 empty context, and no term is derivably a proof of it
+
+  Layer 3, the three axioms.  The types of propext, Quot.sound.{k} and
+  Classical.choice.{k} are written as terms TPE, TQS(k), TCH(k), and an
+  axiom is used by assuming it as a context variable.  ` LAx ` is the
+  class of all contexts made of finitely many such assumptions, in any
+  order and at any levels k e. _om.  Each axiom type is inhabited in the
+  model, so every context in ` LAx ` has an environment.
+    lconsax      for every g e. LAx, no term is derivably a proof of
+                 (forall A : Prop, A) in context g
+    lconsax3     the same for the context propext, Quot.sound.{k},
+                 Classical.choice.{k}, for every level k
+  Layer 4, Lean4Lean's judgment (labels k*, in progress).  The typing
+  judgment of Lean4Lean (github.com/digama0/lean4lean, Theory/), with
+  universe level variables: levels and their evaluation ( ` KEv ` ),
+  instantiation of level parameters ( ` KInL ` ), pure de Bruijn
+  expressions ( ` KEx ` ) with liftN, inst and instL ( ` KLift ` , ` KInst ` ,
+  ` KInsL ` ), the interpretation ` KI ` at a valuation of level
+  parameters, bound variables and constants, with the substitution lemmas
+  kilift, kiinst and kiinsl; contexts, the 13 rules of VEnv.IsDefEq and
+  the 2 of Lookup ( ` KDer ` , for an environment E), models of an environment
+  ( ` KMod ` ) and
+    ksound       every derivable judgment holds in every model of E
+    kcons        in an environment with a model, no closed term has type
+                 forall p : Prop, p
+    kconsistent  the same for the empty environment
+    kenvcons     the same for every environment reachable by definitions
+                 and opaque declarations ( ` KEnv ` )
+    kenvacons    the same for every environment reachable by definitions
+                 and opaque declarations from a scoped part of the prelude
+                 ` KPrl ` : Eq, Iff, Nonempty (constructors, recursors,
+                 computation rules), Quot (Lean4Lean's quot declarations),
+                 propext, Quot.sound, Classical.choice
+    kenvbcons    the same for every environment built from the prelude by
+                 Lean4Lean's declaration rules alone (fresh name, value
+                 of the type in the empty context); closedness and scope
+                 of declarations follow from typing ( kderclo ), and these
+                 environments are among those of kenvacons ( kenvbss )
+  The prelude's types and recursor rules agree with an export of Lean
+  4.36.0 (checked by lexp.py in the source distribution).
+    KRt , KRh    the recursor type and rules of an inductive declaration
+                 without recursive fields (Step 4a, in progress; checked
+                 against Lean's own recursors by k12tpl.py)
+    kcutyp       semantics of telescopes for the model of such a
+                 declaration: the iterated lambda over the first ` N `
+                 binders lies in their product ( KCu , KXt ); with
+                 kcuapp, krcapp (iterated application KAw ), kxtcmp,
+                 kiba, kipl, kcutu, kattu
+    kity         arguments typed by the domains of the head's type,
+                 instantiated by the earlier arguments ( KTy ), give a
+                 valuation reached through its binders ( KXt )
+    kvityp       the model's type former ( KVi ) lies in the value of
+                 its type
+    kvctyp       the model's constructors ( KVc ) lie in the values of
+                 their types
+    kvrtyp       the model's recursor ( KVr ) lies in the value of the
+                 recursor type
+    KRl , KRy    the left side and the type of the iota rules (both sides
+                 of every rule are typed on Lean's declarations by
+                 k17tpl.py)
+    kiota        each iota rule holds in the model at the tail ` R0 ` :
+                 its two sides have equal values, in the value of its
+                 type (under semantic hypotheses on the declaration,
+                 still to be discharged)
+  General inductive types are not yet connected to layer 4.
+  Not covered: general inductive types and recursors (Eq, Nonempty, Quot
+  and the fixed types of Carneiro's reduction, W, PSigma, PSum, ULift,
+  False and Acc, and Iff are built-in formers of layer 2), universe
+  polymorphism in layers 2-3 (levels are concrete natural numbers), let,
+  literals and constant unfolding.  The match between these rule systems
+  and the Lean 4 kernel is by inspection, not by proof.  The roadmap is in
+  TODO.md of the source distribution.
+$)
+$(
+#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#
+  A set-theoretic model of the Lean 4 kernel theory, in set.mm (ZFC + TG)
+#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#*#
+
+  The model follows Miquel and Werner's proof-irrelevant model of the
+  Calculus of Constructions (the "trace" encoding of functions) and
+  Carneiro's set-theoretic model of Lean.  Sort 0 (Prop) is interpreted by
+  2o = { (/) , 1o }, Sort (n+1) by a Grothendieck universe.  A Lean lambda
+  is interpreted as the trace U_ x e. A ( { x } X. B ) of the function
+  x |-> B, application as the image ( F " { X } ).  With this encoding every
+  proof is (/), Prop is impredicative, and proof irrelevance holds, without
+  any case split on sorts.
+$)
+
+$c LamL PiL $.
+
+$( Extend class notation with the model's lambda. $)
+clam $a class LamL x e. A B $.
+
+$( Extend class notation with the model's dependent product. $)
+cpil $a class PiL x e. A B $.
+
+${
+  $d x y $.
+  $( Define the model's lambda as the trace of the function ` x |-> B ` . $)
+  df-laml $a |- LamL x e. A B = U_ x e. A ( { x } X. B ) $.
+$}
+
+${
+  $d f x $.  $d f A $.  $d f B $.  $d f y $.  $d x y $.  $d y A $.
+  $d y B $.
+  $( Define the model's dependent product: the traces of all elements of the
+     set-theoretic product. $)
+  df-pil $a |- PiL x e. A B = { y | E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) } $.
+$}
+
+@thm lamlbeta
+@desc Beta rule of the model: applying a model lambda to an argument in its domain yields the body at that argument.
+@hyp lamlbeta.1 |- ( x = X -> B = C )
+@dv x A
+@dv x C
+@dv x X
+1 df-laml :: |- LamL x e. A B = U_ x e. A ( { x } X. B )
+2 imaeq1i 1 :: |- ( LamL x e. A B " { X } ) = ( U_ x e. A ( { x } X. B ) " { X } )
+3 elex :: |- ( X e. A -> X e. _V )
+4 vex :: |- y e. _V
+5 elimasng :: |- ( ( X e. _V /\ y e. _V ) -> ( y e. ( U_ x e. A ( { x } X. B ) " { X } ) <-> <. X , y >. e. U_ x e. A ( { x } X. B ) ) )
+6 mpan2 4 5 :: |- ( X e. _V -> ( y e. ( U_ x e. A ( { x } X. B ) " { X } ) <-> <. X , y >. e. U_ x e. A ( { x } X. B ) ) )
+7 syl 3 6 :: |- ( X e. A -> ( y e. ( U_ x e. A ( { x } X. B ) " { X } ) <-> <. X , y >. e. U_ x e. A ( { x } X. B ) ) )
+8 eliun :: |- ( <. X , y >. e. U_ x e. A ( { x } X. B ) <-> E. x e. A <. X , y >. e. ( { x } X. B ) )
+9 opelxp :: |- ( <. X , y >. e. ( { x } X. B ) <-> ( X e. { x } /\ y e. B ) )
+10 vex :: |- x e. _V
+11 elsn2 10 :: |- ( X e. { x } <-> X = x )
+12 eqcom :: |- ( X = x <-> x = X )
+13 bitri 11 12 :: |- ( X e. { x } <-> x = X )
+14 anbi1i 13 :: |- ( ( X e. { x } /\ y e. B ) <-> ( x = X /\ y e. B ) )
+15 bitri 9 14 :: |- ( <. X , y >. e. ( { x } X. B ) <-> ( x = X /\ y e. B ) )
+16 rexbii 15 :: |- ( E. x e. A <. X , y >. e. ( { x } X. B ) <-> E. x e. A ( x = X /\ y e. B ) )
+18 eleq2d lamlbeta.1 :: |- ( x = X -> ( y e. B <-> y e. C ) )
+19 ceqsrexbv 18 :: |- ( E. x e. A ( x = X /\ y e. B ) <-> ( X e. A /\ y e. C ) )
+20 3bitri 8 16 19 :: |- ( <. X , y >. e. U_ x e. A ( { x } X. B ) <-> ( X e. A /\ y e. C ) )
+21 ibar :: |- ( X e. A -> ( y e. C <-> ( X e. A /\ y e. C ) ) )
+22 bitrdi 7 20 :: |- ( X e. A -> ( y e. ( U_ x e. A ( { x } X. B ) " { X } ) <-> ( X e. A /\ y e. C ) ) )
+23 bitr4d 22 21 :: |- ( X e. A -> ( y e. ( U_ x e. A ( { x } X. B ) " { X } ) <-> y e. C ) )
+24 eqrdv 23 :: |- ( X e. A -> ( U_ x e. A ( { x } X. B ) " { X } ) = C )
+25 eqtrid 2 24 :: |- ( X e. A -> ( LamL x e. A B " { X } ) = C )
+@end
+
+@thm el2oss1o
+@desc The elements of Prop (2o) are exactly the subsets of 1o.
+1 df2o3 :: |- 2o = { (/) , 1o }
+2 eleq2i 1 :: |- ( A e. 2o <-> A e. { (/) , 1o } )
+3 0ex :: |- (/) e. _V
+4 1oex :: |- 1o e. _V
+5 elpr2 3 4 :: |- ( A e. { (/) , 1o } <-> ( A = (/) \/ A = 1o ) )
+6 df1o2 :: |- 1o = { (/) }
+7 sseq2i 6 :: |- ( A C_ 1o <-> A C_ { (/) } )
+8 sssn :: |- ( A C_ { (/) } <-> ( A = (/) \/ A = { (/) } ) )
+9 eqeq2i 6 :: |- ( A = 1o <-> A = { (/) } )
+10 orbi2i 9 :: |- ( ( A = (/) \/ A = 1o ) <-> ( A = (/) \/ A = { (/) } ) )
+11 bitr4i 8 10 :: |- ( A C_ { (/) } <-> ( A = (/) \/ A = 1o ) )
+12 bitri 7 11 :: |- ( A C_ 1o <-> ( A = (/) \/ A = 1o ) )
+13 bitri 2 5 :: |- ( A e. 2o <-> ( A = (/) \/ A = 1o ) )
+14 bitr4i 13 12 :: |- ( A e. 2o <-> A C_ 1o )
+@end
+
+@thm lpirr
+@desc Proof irrelevance in the model: any two elements of a proposition are equal.
+1 el2oss1o :: |- ( P e. 2o <-> P C_ 1o )
+2 biimpi 1 :: |- ( P e. 2o -> P C_ 1o )
+3 ssel :: |- ( P C_ 1o -> ( A e. P -> A e. 1o ) )
+4 syl 2 3 :: |- ( P e. 2o -> ( A e. P -> A e. 1o ) )
+5 el1o :: |- ( A e. 1o <-> A = (/) )
+6 biimpi 5 :: |- ( A e. 1o -> A = (/) )
+7 syl6 4 6 :: |- ( P e. 2o -> ( A e. P -> A = (/) ) )
+8 imp 7 :: |- ( ( P e. 2o /\ A e. P ) -> A = (/) )
+9 3adant3 8 :: |- ( ( P e. 2o /\ A e. P /\ B e. P ) -> A = (/) )
+10 ssel :: |- ( P C_ 1o -> ( B e. P -> B e. 1o ) )
+11 syl 2 10 :: |- ( P e. 2o -> ( B e. P -> B e. 1o ) )
+12 el1o :: |- ( B e. 1o <-> B = (/) )
+13 biimpi 12 :: |- ( B e. 1o -> B = (/) )
+14 syl6 11 13 :: |- ( P e. 2o -> ( B e. P -> B = (/) ) )
+15 imp 14 :: |- ( ( P e. 2o /\ B e. P ) -> B = (/) )
+16 3adant2 15 :: |- ( ( P e. 2o /\ A e. P /\ B e. P ) -> B = (/) )
+17 eqtr4d 9 16 :: |- ( ( P e. 2o /\ A e. P /\ B e. P ) -> A = B )
+@end
+
+@thm laml0
+@desc A model lambda whose body is a proof is itself the proof (/) .
+1 df-laml :: |- LamL x e. A (/) = U_ x e. A ( { x } X. (/) )
+2 xp0 :: |- ( { x } X. (/) ) = (/)
+3 a1i 2 :: |- ( x e. A -> ( { x } X. (/) ) = (/) )
+4 iuneq2i 3 :: |- U_ x e. A ( { x } X. (/) ) = U_ x e. A (/)
+5 iun0 :: |- U_ x e. A (/) = (/)
+6 3eqtri 1 4 5 :: |- LamL x e. A (/) = (/)
+@end
+
+@thm lamleq
+@desc A model lambda depends only on the values of its body on the domain.
+1 xpeq2 :: |- ( B = C -> ( { x } X. B ) = ( { x } X. C ) )
+2 ralimi 1 :: |- ( A. x e. A B = C -> A. x e. A ( { x } X. B ) = ( { x } X. C ) )
+3 iuneq2 :: |- ( A. x e. A ( { x } X. B ) = ( { x } X. C ) -> U_ x e. A ( { x } X. B ) = U_ x e. A ( { x } X. C ) )
+4 syl 2 3 :: |- ( A. x e. A B = C -> U_ x e. A ( { x } X. B ) = U_ x e. A ( { x } X. C ) )
+5 df-laml :: |- LamL x e. A B = U_ x e. A ( { x } X. B )
+6 df-laml :: |- LamL x e. A C = U_ x e. A ( { x } X. C )
+7 3eqtr4g 4 5 6 :: |- ( A. x e. A B = C -> LamL x e. A B = LamL x e. A C )
+@end
+
+@thm lamlex
+@desc A model lambda over a set is a set.
+1 snex :: |- { x } e. _V
+2 xpexg :: |- ( ( { x } e. _V /\ B e. W ) -> ( { x } X. B ) e. _V )
+3 mpan 1 2 :: |- ( B e. W -> ( { x } X. B ) e. _V )
+4 ralimi 3 :: |- ( A. x e. A B e. W -> A. x e. A ( { x } X. B ) e. _V )
+5 iunexg :: |- ( ( A e. V /\ A. x e. A ( { x } X. B ) e. _V ) -> U_ x e. A ( { x } X. B ) e. _V )
+6 sylan2 4 5 :: |- ( ( A e. V /\ A. x e. A B e. W ) -> U_ x e. A ( { x } X. B ) e. _V )
+7 df-laml :: |- LamL x e. A B = U_ x e. A ( { x } X. B )
+8 eleq1i 7 :: |- ( LamL x e. A B e. _V <-> U_ x e. A ( { x } X. B ) e. _V )
+9 sylibr 6 8 :: |- ( ( A e. V /\ A. x e. A B e. W ) -> LamL x e. A B e. _V )
+@end
+
+@thm lamlcbvfv
+@desc Change of bound variable for a model lambda whose body is a function value.
+1 sneq :: |- ( x = y -> { x } = { y } )
+2 fveq2 :: |- ( x = y -> ( F ` x ) = ( F ` y ) )
+3 xpeq12d 1 2 :: |- ( x = y -> ( { x } X. ( F ` x ) ) = ( { y } X. ( F ` y ) ) )
+4 cbviunv 3 :: |- U_ x e. A ( { x } X. ( F ` x ) ) = U_ y e. A ( { y } X. ( F ` y ) )
+5 df-laml :: |- LamL x e. A ( F ` x ) = U_ x e. A ( { x } X. ( F ` x ) )
+6 df-laml :: |- LamL y e. A ( F ` y ) = U_ y e. A ( { y } X. ( F ` y ) )
+7 3eqtr4i 4 5 6 :: |- LamL x e. A ( F ` x ) = LamL y e. A ( F ` y )
+@end
+
+@thm elpil
+@desc Membership in a model dependent product.
+1 df-pil :: |- PiL x e. A B = { y | E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) }
+2 eleq2i 1 :: |- ( F e. PiL x e. A B <-> F e. { y | E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) } )
+3 eqeq1 :: |- ( y = F -> ( y = LamL x e. A ( f ` x ) <-> F = LamL x e. A ( f ` x ) ) )
+4 rexbidv 3 :: |- ( y = F -> ( E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) <-> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) ) )
+5 elabg 4 :: |- ( F e. V -> ( F e. { y | E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) } <-> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) ) )
+6 bitrid 2 5 :: |- ( F e. V -> ( F e. PiL x e. A B <-> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) ) )
+@end
+
+@thm elpili
+@desc An element of a model dependent product is the trace of an element of the set-theoretic product.
+1 elex :: |- ( F e. PiL x e. A B -> F e. _V )
+2 elpil :: |- ( F e. _V -> ( F e. PiL x e. A B <-> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) ) )
+3 syl 1 2 :: |- ( F e. PiL x e. A B -> ( F e. PiL x e. A B <-> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) ) )
+4 ibi 3 :: |- ( F e. PiL x e. A B -> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) )
+@end
+
+@thm pilapp
+@desc Application rule of the model: applying an element of a dependent product to an argument in the domain lands in the corresponding fiber.
+@hyp pilapp.1 |- ( x = X -> B = C )
+@dv x C
+@dv x X
+@dv x A
+1 elpili :: |- ( F e. PiL x e. A B -> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) )
+5 fveq2 :: |- ( x = X -> ( f ` x ) = ( f ` X ) )
+6 lamlbeta 5 :: |- ( X e. A -> ( LamL x e. A ( f ` x ) " { X } ) = ( f ` X ) )
+7 fvixp pilapp.1 :: |- ( ( f e. X_ x e. A B /\ X e. A ) -> ( f ` X ) e. C )
+8 ancoms 7 :: |- ( ( X e. A /\ f e. X_ x e. A B ) -> ( f ` X ) e. C )
+9 adantr 6 :: |- ( ( X e. A /\ f e. X_ x e. A B ) -> ( LamL x e. A ( f ` x ) " { X } ) = ( f ` X ) )
+10 eqeltrd 9 8 :: |- ( ( X e. A /\ f e. X_ x e. A B ) -> ( LamL x e. A ( f ` x ) " { X } ) e. C )
+11 imaeq1 :: |- ( F = LamL x e. A ( f ` x ) -> ( F " { X } ) = ( LamL x e. A ( f ` x ) " { X } ) )
+12 eleq1d 11 :: |- ( F = LamL x e. A ( f ` x ) -> ( ( F " { X } ) e. C <-> ( LamL x e. A ( f ` x ) " { X } ) e. C ) )
+13 syl5ibrcom 10 12 :: |- ( ( X e. A /\ f e. X_ x e. A B ) -> ( F = LamL x e. A ( f ` x ) -> ( F " { X } ) e. C ) )
+14 rexlimdva 13 :: |- ( X e. A -> ( E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) -> ( F " { X } ) e. C ) )
+15 syl5 1 14 :: |- ( X e. A -> ( F e. PiL x e. A B -> ( F " { X } ) e. C ) )
+16 impcom 15 :: |- ( ( F e. PiL x e. A B /\ X e. A ) -> ( F " { X } ) e. C )
+@end
+
+@thm lamlpi
+@desc Abstraction rule of the model: a lambda whose body lies in the fibers is an element of the dependent product.
+1 mptelixpg :: |- ( A e. V -> ( ( x e. A |-> C ) e. X_ x e. A B <-> A. x e. A C e. B ) )
+2 biimpar 1 :: |- ( ( A e. V /\ A. x e. A C e. B ) -> ( x e. A |-> C ) e. X_ x e. A B )
+3 eqid :: |- ( x e. A |-> C ) = ( x e. A |-> C )
+4 fvmpt2 3 :: |- ( ( x e. A /\ C e. B ) -> ( ( x e. A |-> C ) ` x ) = C )
+5 ex 4 :: |- ( x e. A -> ( C e. B -> ( ( x e. A |-> C ) ` x ) = C ) )
+6 ralimia 5 :: |- ( A. x e. A C e. B -> A. x e. A ( ( x e. A |-> C ) ` x ) = C )
+7 lamleq :: |- ( A. x e. A ( ( x e. A |-> C ) ` x ) = C -> LamL x e. A ( ( x e. A |-> C ) ` x ) = LamL x e. A C )
+8 syl 6 7 :: |- ( A. x e. A C e. B -> LamL x e. A ( ( x e. A |-> C ) ` x ) = LamL x e. A C )
+9 eqcomd 8 :: |- ( A. x e. A C e. B -> LamL x e. A C = LamL x e. A ( ( x e. A |-> C ) ` x ) )
+10 adantl 9 :: |- ( ( A e. V /\ A. x e. A C e. B ) -> LamL x e. A C = LamL x e. A ( ( x e. A |-> C ) ` x ) )
+11 fveq1 :: |- ( f = ( x e. A |-> C ) -> ( f ` x ) = ( ( x e. A |-> C ) ` x ) )
+12 a1d 11 :: |- ( f = ( x e. A |-> C ) -> ( x e. A -> ( f ` x ) = ( ( x e. A |-> C ) ` x ) ) )
+13 nfcv :: |- F/_ x f
+14 nfmpt1 :: |- F/_ x ( x e. A |-> C )
+15 nfeq 13 14 :: |- F/ x f = ( x e. A |-> C )
+16 ralrimi 15 12 :: |- ( f = ( x e. A |-> C ) -> A. x e. A ( f ` x ) = ( ( x e. A |-> C ) ` x ) )
+17 lamleq :: |- ( A. x e. A ( f ` x ) = ( ( x e. A |-> C ) ` x ) -> LamL x e. A ( f ` x ) = LamL x e. A ( ( x e. A |-> C ) ` x ) )
+18 syl 16 17 :: |- ( f = ( x e. A |-> C ) -> LamL x e. A ( f ` x ) = LamL x e. A ( ( x e. A |-> C ) ` x ) )
+19 eqeq2d 18 :: |- ( f = ( x e. A |-> C ) -> ( LamL x e. A C = LamL x e. A ( f ` x ) <-> LamL x e. A C = LamL x e. A ( ( x e. A |-> C ) ` x ) ) )
+20 rspcev 19 :: |- ( ( ( x e. A |-> C ) e. X_ x e. A B /\ LamL x e. A C = LamL x e. A ( ( x e. A |-> C ) ` x ) ) -> E. f e. X_ x e. A B LamL x e. A C = LamL x e. A ( f ` x ) )
+21 syl2anc 2 10 20 :: |- ( ( A e. V /\ A. x e. A C e. B ) -> E. f e. X_ x e. A B LamL x e. A C = LamL x e. A ( f ` x ) )
+22 lamlex :: |- ( ( A e. V /\ A. x e. A C e. B ) -> LamL x e. A C e. _V )
+23 elpil :: |- ( LamL x e. A C e. _V -> ( LamL x e. A C e. PiL x e. A B <-> E. f e. X_ x e. A B LamL x e. A C = LamL x e. A ( f ` x ) ) )
+24 syl 22 23 :: |- ( ( A e. V /\ A. x e. A C e. B ) -> ( LamL x e. A C e. PiL x e. A B <-> E. f e. X_ x e. A B LamL x e. A C = LamL x e. A ( f ` x ) ) )
+25 mpbird 21 24 :: |- ( ( A e. V /\ A. x e. A C e. B ) -> LamL x e. A C e. PiL x e. A B )
+@end
+
+@thm pileta
+@desc Eta rule of the model: every element of a dependent product is the lambda of its own applications.
+@dv x y
+1 elpili :: |- ( F e. PiL x e. A B -> E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) )
+2 imaeq1 :: |- ( F = LamL x e. A ( f ` x ) -> ( F " { y } ) = ( LamL x e. A ( f ` x ) " { y } ) )
+3 fveq2 :: |- ( x = y -> ( f ` x ) = ( f ` y ) )
+4 lamlbeta 3 :: |- ( y e. A -> ( LamL x e. A ( f ` x ) " { y } ) = ( f ` y ) )
+5 adantr 2 :: |- ( ( F = LamL x e. A ( f ` x ) /\ y e. A ) -> ( F " { y } ) = ( LamL x e. A ( f ` x ) " { y } ) )
+6 adantl 4 :: |- ( ( F = LamL x e. A ( f ` x ) /\ y e. A ) -> ( LamL x e. A ( f ` x ) " { y } ) = ( f ` y ) )
+7 eqtrd 5 6 :: |- ( ( F = LamL x e. A ( f ` x ) /\ y e. A ) -> ( F " { y } ) = ( f ` y ) )
+8 ralrimiva 7 :: |- ( F = LamL x e. A ( f ` x ) -> A. y e. A ( F " { y } ) = ( f ` y ) )
+9 lamleq :: |- ( A. y e. A ( F " { y } ) = ( f ` y ) -> LamL y e. A ( F " { y } ) = LamL y e. A ( f ` y ) )
+10 syl 8 9 :: |- ( F = LamL x e. A ( f ` x ) -> LamL y e. A ( F " { y } ) = LamL y e. A ( f ` y ) )
+11 lamlcbvfv :: |- LamL x e. A ( f ` x ) = LamL y e. A ( f ` y )
+12 eqtr4di 10 11 :: |- ( F = LamL x e. A ( f ` x ) -> LamL y e. A ( F " { y } ) = LamL x e. A ( f ` x ) )
+13 id :: |- ( F = LamL x e. A ( f ` x ) -> F = LamL x e. A ( f ` x ) )
+14 eqtr4d 12 13 :: |- ( F = LamL x e. A ( f ` x ) -> LamL y e. A ( F " { y } ) = F )
+15 rexlimivw 14 :: |- ( E. f e. X_ x e. A B F = LamL x e. A ( f ` x ) -> LamL y e. A ( F " { y } ) = F )
+16 syl 1 15 :: |- ( F e. PiL x e. A B -> LamL y e. A ( F " { y } ) = F )
+@end
+
+@thm pilprop
+@desc Impredicativity of Prop in the model: a dependent product whose fibers are propositions is a proposition, whatever the size of its domain.
+1 vex :: |- y e. _V
+2 elpil :: |- ( y e. _V -> ( y e. PiL x e. A B <-> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) ) )
+3 ax-mp 1 2 :: |- ( y e. PiL x e. A B <-> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) )
+4 elixp2 :: |- ( f e. X_ x e. A B <-> ( f e. _V /\ f Fn A /\ A. x e. A ( f ` x ) e. B ) )
+5 simp3bi 4 :: |- ( f e. X_ x e. A B -> A. x e. A ( f ` x ) e. B )
+6 r19.21bi 5 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) e. B )
+7 el2oss1o :: |- ( B e. 2o <-> B C_ 1o )
+8 biimpi 7 :: |- ( B e. 2o -> B C_ 1o )
+9 ssel :: |- ( B C_ 1o -> ( ( f ` x ) e. B -> ( f ` x ) e. 1o ) )
+10 syl 8 9 :: |- ( B e. 2o -> ( ( f ` x ) e. B -> ( f ` x ) e. 1o ) )
+11 el1o :: |- ( ( f ` x ) e. 1o <-> ( f ` x ) = (/) )
+12 biimpi 11 :: |- ( ( f ` x ) e. 1o -> ( f ` x ) = (/) )
+13 syl6 10 12 :: |- ( B e. 2o -> ( ( f ` x ) e. B -> ( f ` x ) = (/) ) )
+14 imp 13 :: |- ( ( B e. 2o /\ ( f ` x ) e. B ) -> ( f ` x ) = (/) )
+15 rsp :: |- ( A. x e. A B e. 2o -> ( x e. A -> B e. 2o ) )
+16 adantr 15 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> ( x e. A -> B e. 2o ) )
+17 imp 16 :: |- ( ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) /\ x e. A ) -> B e. 2o )
+18 adantll 6 :: |- ( ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) /\ x e. A ) -> ( f ` x ) e. B )
+19 syl2anc 17 18 14 :: |- ( ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) /\ x e. A ) -> ( f ` x ) = (/) )
+20 nfra1 :: |- F/ x A. x e. A B e. 2o
+21 nfcv :: |- F/_ x f
+22 nfixp1 :: |- F/_ x X_ x e. A B
+23 nfel 21 22 :: |- F/ x f e. X_ x e. A B
+24 nfan 20 23 :: |- F/ x ( A. x e. A B e. 2o /\ f e. X_ x e. A B )
+25 ex 19 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> ( x e. A -> ( f ` x ) = (/) ) )
+26 ralrimi 24 25 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> A. x e. A ( f ` x ) = (/) )
+27 lamleq :: |- ( A. x e. A ( f ` x ) = (/) -> LamL x e. A ( f ` x ) = LamL x e. A (/) )
+28 laml0 :: |- LamL x e. A (/) = (/)
+29 eqtrdi 27 28 :: |- ( A. x e. A ( f ` x ) = (/) -> LamL x e. A ( f ` x ) = (/) )
+30 syl 26 29 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> LamL x e. A ( f ` x ) = (/) )
+31 eqeq2 :: |- ( LamL x e. A ( f ` x ) = (/) -> ( y = LamL x e. A ( f ` x ) <-> y = (/) ) )
+32 syl 30 31 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> ( y = LamL x e. A ( f ` x ) <-> y = (/) ) )
+33 el1o :: |- ( y e. 1o <-> y = (/) )
+34 bitr4di 32 33 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> ( y = LamL x e. A ( f ` x ) <-> y e. 1o ) )
+35 biimpd 34 :: |- ( ( A. x e. A B e. 2o /\ f e. X_ x e. A B ) -> ( y = LamL x e. A ( f ` x ) -> y e. 1o ) )
+36 rexlimdva 35 :: |- ( A. x e. A B e. 2o -> ( E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) -> y e. 1o ) )
+37 biimtrid 3 36 :: |- ( A. x e. A B e. 2o -> ( y e. PiL x e. A B -> y e. 1o ) )
+38 ssrdv 37 :: |- ( A. x e. A B e. 2o -> PiL x e. A B C_ 1o )
+39 el2oss1o :: |- ( PiL x e. A B e. 2o <-> PiL x e. A B C_ 1o )
+40 sylibr 38 39 :: |- ( A. x e. A B e. 2o -> PiL x e. A B e. 2o )
+@end
+
+@thm piluniv
+@desc Universe closure of the model's dependent product.
+1 vex :: |- y e. _V
+2 elpil :: |- ( y e. _V -> ( y e. PiL x e. A B <-> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) ) )
+3 ax-mp 1 2 :: |- ( y e. PiL x e. A B <-> E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) )
+4 elixp2 :: |- ( f e. X_ x e. A B <-> ( f e. _V /\ f Fn A /\ A. x e. A ( f ` x ) e. B ) )
+5 simp3bi 4 :: |- ( f e. X_ x e. A B -> A. x e. A ( f ` x ) e. B )
+6 r19.21bi 5 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) e. B )
+7 ssiun2 :: |- ( x e. A -> B C_ U_ x e. A B )
+8 adantl 7 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> B C_ U_ x e. A B )
+9 sseldd 8 6 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) e. U_ x e. A B )
+10 elssuni :: |- ( ( f ` x ) e. U_ x e. A B -> ( f ` x ) C_ U. U_ x e. A B )
+11 syl 9 10 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( f ` x ) C_ U. U_ x e. A B )
+12 snssi :: |- ( x e. A -> { x } C_ A )
+13 adantl 12 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> { x } C_ A )
+14 xpss12 :: |- ( ( { x } C_ A /\ ( f ` x ) C_ U. U_ x e. A B ) -> ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+15 syl2anc 13 11 14 :: |- ( ( f e. X_ x e. A B /\ x e. A ) -> ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+16 nfcv :: |- F/_ x f
+17 nfixp1 :: |- F/_ x X_ x e. A B
+18 nfel 16 17 :: |- F/ x f e. X_ x e. A B
+19 ex 15 :: |- ( f e. X_ x e. A B -> ( x e. A -> ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) ) )
+20 ralrimi 18 19 :: |- ( f e. X_ x e. A B -> A. x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+21 nfcv :: |- F/_ x A
+22 nfiu1 :: |- F/_ x U_ x e. A B
+23 nfuni 22 :: |- F/_ x U. U_ x e. A B
+24 nfxp 21 23 :: |- F/_ x ( A X. U. U_ x e. A B )
+25 iunssf 24 :: |- ( U_ x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) <-> A. x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+26 sylibr 20 25 :: |- ( f e. X_ x e. A B -> U_ x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+27 df-laml :: |- LamL x e. A ( f ` x ) = U_ x e. A ( { x } X. ( f ` x ) )
+28 sseq1i 27 :: |- ( LamL x e. A ( f ` x ) C_ ( A X. U. U_ x e. A B ) <-> U_ x e. A ( { x } X. ( f ` x ) ) C_ ( A X. U. U_ x e. A B ) )
+29 sylibr 26 28 :: |- ( f e. X_ x e. A B -> LamL x e. A ( f ` x ) C_ ( A X. U. U_ x e. A B ) )
+30 sseq1 :: |- ( y = LamL x e. A ( f ` x ) -> ( y C_ ( A X. U. U_ x e. A B ) <-> LamL x e. A ( f ` x ) C_ ( A X. U. U_ x e. A B ) ) )
+31 syl5ibrcom 29 30 :: |- ( f e. X_ x e. A B -> ( y = LamL x e. A ( f ` x ) -> y C_ ( A X. U. U_ x e. A B ) ) )
+32 imp 31 :: |- ( ( f e. X_ x e. A B /\ y = LamL x e. A ( f ` x ) ) -> y C_ ( A X. U. U_ x e. A B ) )
+33 rexlimiva 32 :: |- ( E. f e. X_ x e. A B y = LamL x e. A ( f ` x ) -> y C_ ( A X. U. U_ x e. A B ) )
+34 sylbi 3 33 :: |- ( y e. PiL x e. A B -> y C_ ( A X. U. U_ x e. A B ) )
+35 velpw :: |- ( y e. ~P ( A X. U. U_ x e. A B ) <-> y C_ ( A X. U. U_ x e. A B ) )
+36 sylibr 34 35 :: |- ( y e. PiL x e. A B -> y e. ~P ( A X. U. U_ x e. A B ) )
+37 ssriv 36 :: |- PiL x e. A B C_ ~P ( A X. U. U_ x e. A B )
+38 simp1 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> U e. Univ )
+39 simp2 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> A e. U )
+40 gruiun :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> U_ x e. A B e. U )
+41 gruuni :: |- ( ( U e. Univ /\ U_ x e. A B e. U ) -> U. U_ x e. A B e. U )
+42 syl2anc 38 40 41 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> U. U_ x e. A B e. U )
+43 gruxp :: |- ( ( U e. Univ /\ A e. U /\ U. U_ x e. A B e. U ) -> ( A X. U. U_ x e. A B ) e. U )
+44 syl3anc 38 39 42 43 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> ( A X. U. U_ x e. A B ) e. U )
+45 grupw :: |- ( ( U e. Univ /\ ( A X. U. U_ x e. A B ) e. U ) -> ~P ( A X. U. U_ x e. A B ) e. U )
+46 syl2anc 38 44 45 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> ~P ( A X. U. U_ x e. A B ) e. U )
+47 a1i 37 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> PiL x e. A B C_ ~P ( A X. U. U_ x e. A B ) )
+48 gruss :: |- ( ( U e. Univ /\ ~P ( A X. U. U_ x e. A B ) e. U /\ PiL x e. A B C_ ~P ( A X. U. U_ x e. A B ) ) -> PiL x e. A B e. U )
+49 syl3anc 38 46 47 48 :: |- ( ( U e. Univ /\ A e. U /\ A. x e. A B e. U ) -> PiL x e. A B e. U )
+@end

@@ -1,0 +1,211 @@
+
+$( Semantic cores of the dependent eliminators of ` Eq ` and ` Nonempty ` . $)
+
+@set Wm [[EV m r]]
+@set Wt [[EV t r]]
+@set Wu [[EV u r]]
+@set Wh [[EV h r]]
+@set Wc [[EV c r]]
+@set PM [[VTY g ,, m ,, [[APP [[APP c t]] [[RFL t]]]] ,, z]]
+@set PEH [[VTY g ,, h ,, [[EQ t u]] ,, z]]
+@set HD ( ( $PM$ /\ $PEH$ ) /\ r e. [[CE g]] )
+@set EQV if ( $Wt$ = $Wu$ , 1o , (/) )
+@set CT0 ( ( $Wc$ " { $Wt$ } ) " { (/) } )
+
+@thm lsemeqdrec
+@desc Semantic core of the dependent eliminator of ` Eq ` .
+1 simpr :: |- ( $HD$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HD$ -> r e. LW )
+3a simpll :: |- ( $HD$ -> $PM$ )
+3b simplr :: |- ( $HD$ -> $PEH$ )
+4a lvtyat :: |- ( ( $PM$ /\ r e. [[CE g]] ) -> $Wm$ e. [[EV [[APP [[APP c t]] [[RFL t]]]] r]] )
+4b syl2anc 3a 1 4a :: |- ( $HD$ -> $Wm$ e. [[EV [[APP [[APP c t]] [[RFL t]]]] r]] )
+4c opex :: |- [[APP c t]] e. _V
+4d opex :: |- [[RFL t]] e. _V
+4e levapp 4c 4d :: |- ( r e. LW -> [[EV [[APP [[APP c t]] [[RFL t]]]] r]] = ( [[EV [[APP c t]] r]] " { [[EV [[RFL t]] r]] } ) )
+4f syl 2 4e :: |- ( $HD$ -> [[EV [[APP [[APP c t]] [[RFL t]]]] r]] = ( [[EV [[APP c t]] r]] " { [[EV [[RFL t]] r]] } ) )
+4g vex :: |- c e. _V
+4h vex :: |- t e. _V
+4i levapp 4g 4h :: |- ( r e. LW -> [[EV [[APP c t]] r]] = ( $Wc$ " { $Wt$ } ) )
+4j syl 2 4i :: |- ( $HD$ -> [[EV [[APP c t]] r]] = ( $Wc$ " { $Wt$ } ) )
+4k levrfl 4h :: |- ( r e. LW -> [[EV [[RFL t]] r]] = (/) )
+4l syl 2 4k :: |- ( $HD$ -> [[EV [[RFL t]] r]] = (/) )
+4m sneqd 4l :: |- ( $HD$ -> { [[EV [[RFL t]] r]] } = { (/) } )
+4n imaeq12d 4j 4m :: |- ( $HD$ -> ( [[EV [[APP c t]] r]] " { [[EV [[RFL t]] r]] } ) = $CT0$ )
+4o eqtrd 4f 4n :: |- ( $HD$ -> [[EV [[APP [[APP c t]] [[RFL t]]]] r]] = $CT0$ )
+4 eleqtrd 4b 4o :: |- ( $HD$ -> $Wm$ e. $CT0$ )
+5a lvtyat :: |- ( ( $PEH$ /\ r e. [[CE g]] ) -> $Wh$ e. [[EV [[EQ t u]] r]] )
+5b syl2anc 3b 1 5a :: |- ( $HD$ -> $Wh$ e. [[EV [[EQ t u]] r]] )
+5c vex :: |- u e. _V
+5d leveq 4h 5c :: |- ( r e. LW -> [[EV [[EQ t u]] r]] = $EQV$ )
+5e syl 2 5d :: |- ( $HD$ -> [[EV [[EQ t u]] r]] = $EQV$ )
+5 eleqtrd 5b 5e :: |- ( $HD$ -> $Wh$ e. $EQV$ )
+6a ne0i :: |- ( $Wh$ e. $EQV$ -> $EQV$ =/= (/) )
+6b iffalse :: |- ( -. $Wt$ = $Wu$ -> $EQV$ = (/) )
+6c necon1ai 6b :: |- ( $EQV$ =/= (/) -> $Wt$ = $Wu$ )
+6d syl 5 6a :: |- ( $HD$ -> $EQV$ =/= (/) )
+6 syl 6d 6c :: |- ( $HD$ -> $Wt$ = $Wu$ )
+7a iftrue :: |- ( $Wt$ = $Wu$ -> $EQV$ = 1o )
+7b syl 6 7a :: |- ( $HD$ -> $EQV$ = 1o )
+7c eleqtrd 5 7b :: |- ( $HD$ -> $Wh$ e. 1o )
+7d el1o :: |- ( $Wh$ e. 1o <-> $Wh$ = (/) )
+7 sylib 7c 7d :: |- ( $HD$ -> $Wh$ = (/) )
+8a vex :: |- m e. _V
+8b vex :: |- h e. _V
+8c levcast 8a 8b :: |- ( r e. LW -> [[EV [[CAST m h]] r]] = $Wm$ )
+8 syl 2 8c :: |- ( $HD$ -> [[EV [[CAST m h]] r]] = $Wm$ )
+9a opex :: |- [[APP c u]] e. _V
+9b levapp 9a 8b :: |- ( r e. LW -> [[EV [[APP [[APP c u]] h]] r]] = ( [[EV [[APP c u]] r]] " { $Wh$ } ) )
+9c syl 2 9b :: |- ( $HD$ -> [[EV [[APP [[APP c u]] h]] r]] = ( [[EV [[APP c u]] r]] " { $Wh$ } ) )
+9d levapp 4g 5c :: |- ( r e. LW -> [[EV [[APP c u]] r]] = ( $Wc$ " { $Wu$ } ) )
+9e syl 2 9d :: |- ( $HD$ -> [[EV [[APP c u]] r]] = ( $Wc$ " { $Wu$ } ) )
+9f eqcomd 6 :: |- ( $HD$ -> $Wu$ = $Wt$ )
+9g sneqd 9f :: |- ( $HD$ -> { $Wu$ } = { $Wt$ } )
+9h imaeq2d 9g :: |- ( $HD$ -> ( $Wc$ " { $Wu$ } ) = ( $Wc$ " { $Wt$ } ) )
+9i eqtrd 9e 9h :: |- ( $HD$ -> [[EV [[APP c u]] r]] = ( $Wc$ " { $Wt$ } ) )
+9j sneqd 7 :: |- ( $HD$ -> { $Wh$ } = { (/) } )
+9k imaeq12d 9i 9j :: |- ( $HD$ -> ( [[EV [[APP c u]] r]] " { $Wh$ } ) = $CT0$ )
+9 eqtrd 9c 9k :: |- ( $HD$ -> [[EV [[APP [[APP c u]] h]] r]] = $CT0$ )
+10 3eltr4d 4 8 9 :: |- ( $HD$ -> [[EV [[CAST m h]] r]] e. [[EV [[APP [[APP c u]] h]] r]] )
+11 ralrimiva 10 :: |- $CS_eqdrec$
+@end
+
+@set HQ ( $PM$ /\ r e. [[CE g]] )
+
+@thm lsemeqdiota
+@desc Semantic core of the computation rule of the dependent eliminator of ` Eq ` .
+1 simpr :: |- ( $HQ$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HQ$ -> r e. LW )
+3a vex :: |- m e. _V
+3b opex :: |- [[RFL t]] e. _V
+3c levcast 3a 3b :: |- ( r e. LW -> [[EV [[CAST m [[RFL t]]]] r]] = $Wm$ )
+3 syl 2 3c :: |- ( $HQ$ -> [[EV [[CAST m [[RFL t]]]] r]] = $Wm$ )
+4a lvtyat :: |- ( ( $PM$ /\ r e. [[CE g]] ) -> $Wm$ e. [[EV [[APP [[APP c t]] [[RFL t]]]] r]] )
+4 lvtyat :: |- ( $HQ$ -> $Wm$ e. [[EV [[APP [[APP c t]] [[RFL t]]]] r]] )
+5 eqeltrd 3 4 :: |- ( $HQ$ -> [[EV [[CAST m [[RFL t]]]] r]] e. [[EV [[APP [[APP c t]] [[RFL t]]]] r]] )
+6 jca 3 5 :: |- ( $HQ$ -> ( [[EV [[CAST m [[RFL t]]]] r]] = $Wm$ /\ [[EV [[CAST m [[RFL t]]]] r]] e. [[EV [[APP [[APP c t]] [[RFL t]]]] r]] ) )
+7 ralrimiva 6 :: |- $CS_eqdiota$
+@end
+
+@set Wa [[EV a r]]
+@set Wf [[EV f r]]
+@set NA [[VTY g ,, a ,, [[SORT n]] ,, z]]
+@set NC [[VTY g ,, c ,, [[PI [[NE a]] [[SORT (/)]]]] ,, z]]
+@set NF [[VTY g ,, f ,, [[PI a [[APP [[WK1 c]] [[NEI [[Q]]]]]]]] ,, z]]
+@set NH [[VTY g ,, h ,, [[NE a]] ,, z]]
+@set HN ( ( n e. _om /\ ( ( $NA$ /\ $NC$ /\ $NF$ ) /\ $NH$ ) ) /\ r e. [[CE g]] )
+@set NEV if ( $Wa$ = (/) , (/) , 1o )
+@set C0 ( $Wc$ " { (/) } )
+@set FPI PiL x e. $Wa$ ( $Wc$ " { [[EV [[NEI [[Q]]]] <. r , x >.]] } )
+@set PIS PiL t e. [[EV [[NE a]] r]] [[EV [[SORT (/)]] <. r , t >.]]
+
+@thm lsemnedrec
+@desc Semantic core of the dependent eliminator of ` Nonempty ` .
+1 simpr :: |- ( $HN$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HN$ -> r e. LW )
+3a simpll :: |- ( $HN$ -> n e. _om )
+3b simplr :: |- ( $HN$ -> ( ( $NA$ /\ $NC$ /\ $NF$ ) /\ $NH$ ) )
+3c simpld 3b :: |- ( $HN$ -> ( $NA$ /\ $NC$ /\ $NF$ ) )
+3d simp1d 3c :: |- ( $HN$ -> $NA$ )
+3e simp2d 3c :: |- ( $HN$ -> $NC$ )
+3f simp3d 3c :: |- ( $HN$ -> $NF$ )
+3g simprd 3b :: |- ( $HN$ -> $NH$ )
+4a vex :: |- n e. _V
+4b lvtysort 4a :: |- ( ( $NA$ /\ r e. [[CE g]] ) -> $Wa$ e. ( LSort ` n ) )
+4c syl2anc 3d 1 4b :: |- ( $HN$ -> $Wa$ e. ( LSort ` n ) )
+4d lsortlw :: |- ( ( n e. _om /\ $Wa$ e. ( LSort ` n ) ) -> $Wa$ e. LW )
+4 syl2anc 3a 4c 4d :: |- ( $HN$ -> $Wa$ e. LW )
+5a lvtyat :: |- ( ( $NH$ /\ r e. [[CE g]] ) -> $Wh$ e. [[EV [[NE a]] r]] )
+5b syl2anc 3g 1 5a :: |- ( $HN$ -> $Wh$ e. [[EV [[NE a]] r]] )
+5c vex :: |- a e. _V
+5d levne 5c :: |- ( r e. LW -> [[EV [[NE a]] r]] = $NEV$ )
+5e syl 2 5d :: |- ( $HN$ -> [[EV [[NE a]] r]] = $NEV$ )
+5 eleqtrd 5b 5e :: |- ( $HN$ -> $Wh$ e. $NEV$ )
+6a ne0i :: |- ( $Wh$ e. $NEV$ -> $NEV$ =/= (/) )
+6b syl 5 6a :: |- ( $HN$ -> $NEV$ =/= (/) )
+6c iftrue :: |- ( $Wa$ = (/) -> $NEV$ = (/) )
+6d necon3ai 6c :: |- ( $NEV$ =/= (/) -> -. $Wa$ = (/) )
+6 syl 6b 6d :: |- ( $HN$ -> -. $Wa$ = (/) )
+7a iffalse :: |- ( -. $Wa$ = (/) -> $NEV$ = 1o )
+7b syl 6 7a :: |- ( $HN$ -> $NEV$ = 1o )
+7c eleqtrd 5 7b :: |- ( $HN$ -> $Wh$ e. 1o )
+7d el1o :: |- ( $Wh$ e. 1o <-> $Wh$ = (/) )
+7 sylib 7c 7d :: |- ( $HN$ -> $Wh$ = (/) )
+8a lvtyat :: |- ( ( $NC$ /\ r e. [[CE g]] ) -> $Wc$ e. [[EV [[PI [[NE a]] [[SORT (/)]]]] r]] )
+8b syl2anc 3e 1 8a :: |- ( $HN$ -> $Wc$ e. [[EV [[PI [[NE a]] [[SORT (/)]]]] r]] )
+8c opex :: |- [[NE a]] e. _V
+8d opex :: |- [[SORT (/)]] e. _V
+8e levpi 8c 8d :: |- ( r e. LW -> [[EV [[PI [[NE a]] [[SORT (/)]]]] r]] = $PIS$ )
+8f syl 2 8e :: |- ( $HN$ -> [[EV [[PI [[NE a]] [[SORT (/)]]]] r]] = $PIS$ )
+8g eleqtrd 8b 8f :: |- ( $HN$ -> $Wc$ e. $PIS$ )
+8h !cong :: |- ( t = $Wh$ -> [[EV [[SORT (/)]] <. r , t >.]] = [[EV [[SORT (/)]] <. r , $Wh$ >.]] )
+8i pilapp 8h :: |- ( ( $Wc$ e. $PIS$ /\ $Wh$ e. [[EV [[NE a]] r]] ) -> ( $Wc$ " { $Wh$ } ) e. [[EV [[SORT (/)]] <. r , $Wh$ >.]] )
+8j syl2anc 8g 5b 8i :: |- ( $HN$ -> ( $Wc$ " { $Wh$ } ) e. [[EV [[SORT (/)]] <. r , $Wh$ >.]] )
+8k 0ex :: |- (/) e. _V
+8l lwop :: |- ( ( r e. LW /\ $Wh$ e. LW ) -> <. r , $Wh$ >. e. LW )
+8m 0lt1o :: |- (/) e. 1o
+8n 1oel2o :: |- 1o e. 2o
+8o l2olw :: |- ( 1o e. 2o -> 1o e. LW )
+8p ax-mp 8n 8o :: |- 1o e. LW
+8q lwel :: |- ( ( 1o e. LW /\ $Wh$ e. 1o ) -> $Wh$ e. LW )
+8r mpan 8p 8q :: |- ( $Wh$ e. 1o -> $Wh$ e. LW )
+8s syl 7c 8r :: |- ( $HN$ -> $Wh$ e. LW )
+8t syl2anc 2 8s 8l :: |- ( $HN$ -> <. r , $Wh$ >. e. LW )
+8u levsort 8k :: |- ( <. r , $Wh$ >. e. LW -> [[EV [[SORT (/)]] <. r , $Wh$ >.]] = ( LSort ` (/) ) )
+8v syl 8t 8u :: |- ( $HN$ -> [[EV [[SORT (/)]] <. r , $Wh$ >.]] = ( LSort ` (/) ) )
+8w lsort0 :: |- ( LSort ` (/) ) = 2o
+8x eqtrdi 8v 8w :: |- ( $HN$ -> [[EV [[SORT (/)]] <. r , $Wh$ >.]] = 2o )
+8y eleqtrd 8j 8x :: |- ( $HN$ -> ( $Wc$ " { $Wh$ } ) e. 2o )
+8z sneqd 7 :: |- ( $HN$ -> { $Wh$ } = { (/) } )
+8w1 imaeq2d 8z :: |- ( $HN$ -> ( $Wc$ " { $Wh$ } ) = $C0$ )
+8 eqeltrrd 8w1 8y :: |- ( $HN$ -> $C0$ e. 2o )
+9a lvtyat :: |- ( ( $NF$ /\ r e. [[CE g]] ) -> $Wf$ e. [[EV [[PI a [[APP [[WK1 c]] [[NEI [[Q]]]]]]]] r]] )
+9b syl2anc 3f 1 9a :: |- ( $HN$ -> $Wf$ e. [[EV [[PI a [[APP [[WK1 c]] [[NEI [[Q]]]]]]]] r]] )
+9c vex :: |- c e. _V
+9d opex :: |- [[NEI [[Q]]]] e. _V
+9e levpiapp1 5c 9c 9d :: |- ( ( r e. LW /\ $Wa$ e. LW ) -> [[EV [[PI a [[APP [[WK1 c]] [[NEI [[Q]]]]]]]] r]] = $FPI$ )
+9f syl2anc 2 4 9e :: |- ( $HN$ -> [[EV [[PI a [[APP [[WK1 c]] [[NEI [[Q]]]]]]]] r]] = $FPI$ )
+9 eleqtrd 9b 9f :: |- ( $HN$ -> $Wf$ e. $FPI$ )
+10a !cong :: |- ( x = w -> ( $Wc$ " { [[EV [[NEI [[Q]]]] <. r , x >.]] } ) = ( $Wc$ " { [[EV [[NEI [[Q]]]] <. r , w >.]] } ) )
+10b pilapp 10a :: |- ( ( $Wf$ e. $FPI$ /\ w e. $Wa$ ) -> ( $Wf$ " { w } ) e. ( $Wc$ " { [[EV [[NEI [[Q]]]] <. r , w >.]] } ) )
+10c sylan 9 10b :: |- ( ( $HN$ /\ w e. $Wa$ ) -> ( $Wf$ " { w } ) e. ( $Wc$ " { [[EV [[NEI [[Q]]]] <. r , w >.]] } ) )
+10d lwel :: |- ( ( $Wa$ e. LW /\ w e. $Wa$ ) -> w e. LW )
+10e sylan 4 10d :: |- ( ( $HN$ /\ w e. $Wa$ ) -> w e. LW )
+10f adantr 2 :: |- ( ( $HN$ /\ w e. $Wa$ ) -> r e. LW )
+10g lwop :: |- ( ( r e. LW /\ w e. LW ) -> <. r , w >. e. LW )
+10h syl2anc 10f 10e 10g :: |- ( ( $HN$ /\ w e. $Wa$ ) -> <. r , w >. e. LW )
+10i opex :: |- [[Q]] e. _V
+10j levnei 10i :: |- ( <. r , w >. e. LW -> [[EV [[NEI [[Q]]]] <. r , w >.]] = (/) )
+10k syl 10h 10j :: |- ( ( $HN$ /\ w e. $Wa$ ) -> [[EV [[NEI [[Q]]]] <. r , w >.]] = (/) )
+10l sneqd 10k :: |- ( ( $HN$ /\ w e. $Wa$ ) -> { [[EV [[NEI [[Q]]]] <. r , w >.]] } = { (/) } )
+10m imaeq2d 10l :: |- ( ( $HN$ /\ w e. $Wa$ ) -> ( $Wc$ " { [[EV [[NEI [[Q]]]] <. r , w >.]] } ) = $C0$ )
+10n eleqtrd 10c 10m :: |- ( ( $HN$ /\ w e. $Wa$ ) -> ( $Wf$ " { w } ) e. $C0$ )
+10o ne0i :: |- ( ( $Wf$ " { w } ) e. $C0$ -> $C0$ =/= (/) )
+10p syl 10n 10o :: |- ( ( $HN$ /\ w e. $Wa$ ) -> $C0$ =/= (/) )
+10q ex 10p :: |- ( $HN$ -> ( w e. $Wa$ -> $C0$ =/= (/) ) )
+10r exlimdv 10q :: |- ( $HN$ -> ( E. w w e. $Wa$ -> $C0$ =/= (/) ) )
+10s n0 :: |- ( $Wa$ =/= (/) <-> E. w w e. $Wa$ )
+10t df-ne :: |- ( $Wa$ =/= (/) <-> -. $Wa$ = (/) )
+10u sylibr 6 10t :: |- ( $HN$ -> $Wa$ =/= (/) )
+10v sylib 10u 10s :: |- ( $HN$ -> E. w w e. $Wa$ )
+10 mpd 10v 10r :: |- ( $HN$ -> $C0$ =/= (/) )
+11a el2o :: |- ( $C0$ e. 2o <-> ( $C0$ = (/) \/ $C0$ = 1o ) )
+11b sylib 8 11a :: |- ( $HN$ -> ( $C0$ = (/) \/ $C0$ = 1o ) )
+11c ord 11b :: |- ( $HN$ -> ( -. $C0$ = (/) -> $C0$ = 1o ) )
+11d neneqd 10 :: |- ( $HN$ -> -. $C0$ = (/) )
+11e mpd 11d 11c :: |- ( $HN$ -> $C0$ = 1o )
+11f a1i 8m :: |- ( $HN$ -> (/) e. 1o )
+11 eleqtrrd 11f 11e :: |- ( $HN$ -> (/) e. $C0$ )
+12a vex :: |- f e. _V
+12b vex :: |- h e. _V
+12c levnerec 12a 12b :: |- ( r e. LW -> [[EV [[NEREC f h]] r]] = (/) )
+12 syl 2 12c :: |- ( $HN$ -> [[EV [[NEREC f h]] r]] = (/) )
+13a levapp 9c 12b :: |- ( r e. LW -> [[EV [[APP c h]] r]] = ( $Wc$ " { $Wh$ } ) )
+13b syl 2 13a :: |- ( $HN$ -> [[EV [[APP c h]] r]] = ( $Wc$ " { $Wh$ } ) )
+13 eqtrd 13b 8w1 :: |- ( $HN$ -> [[EV [[APP c h]] r]] = $C0$ )
+14 3eltr4d 11 12 13 :: |- ( $HN$ -> [[EV [[NEREC f h]] r]] e. [[EV [[APP c h]] r]] )
+15 ralrimiva 14 :: |- $CS_nedrec$
+@end

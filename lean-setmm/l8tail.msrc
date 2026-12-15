@@ -1,0 +1,69 @@
+@set BS ( s C_ LW /\ A. x e. LRules ( ( ( 1st ` x ) C_ s /\ ( 2nd ` x ) e. LW ) -> ( 2nd ` x ) e. s ) )
+@set FAM { s | $BS$ }
+@set CL ( ( ( 1st ` x ) C_ ( LV i^i LW ) /\ ( 2nd ` x ) e. LW ) -> ( 2nd ` x ) e. ( LV i^i LW ) )
+
+@thm ldersound
+@desc Soundness: every derivable judgment is valid in the model.
+1 inss1 :: |- ( LV i^i LW ) C_ LV
+2 sstr :: |- ( ( ( 1st ` x ) C_ ( LV i^i LW ) /\ ( LV i^i LW ) C_ LV ) -> ( 1st ` x ) C_ LV )
+3 mpan2 1 2 :: |- ( ( 1st ` x ) C_ ( LV i^i LW ) -> ( 1st ` x ) C_ LV )
+4 lrisound :: |- ( x e. LRules -> ( ( 1st ` x ) C_ LV -> ( 2nd ` x ) e. LV ) )
+5 syl5 3 4 :: |- ( x e. LRules -> ( ( 1st ` x ) C_ ( LV i^i LW ) -> ( 2nd ` x ) e. LV ) )
+6 imp 5 :: |- ( ( x e. LRules /\ ( 1st ` x ) C_ ( LV i^i LW ) ) -> ( 2nd ` x ) e. LV )
+7 adantrr 6 :: |- ( ( x e. LRules /\ ( ( 1st ` x ) C_ ( LV i^i LW ) /\ ( 2nd ` x ) e. LW ) ) -> ( 2nd ` x ) e. LV )
+8 simprr :: |- ( ( x e. LRules /\ ( ( 1st ` x ) C_ ( LV i^i LW ) /\ ( 2nd ` x ) e. LW ) ) -> ( 2nd ` x ) e. LW )
+9 elin :: |- ( ( 2nd ` x ) e. ( LV i^i LW ) <-> ( ( 2nd ` x ) e. LV /\ ( 2nd ` x ) e. LW ) )
+10 sylanbrc 7 8 9 :: |- ( ( x e. LRules /\ ( ( 1st ` x ) C_ ( LV i^i LW ) /\ ( 2nd ` x ) e. LW ) ) -> ( 2nd ` x ) e. ( LV i^i LW ) )
+11 ex 10 :: |- ( x e. LRules -> $CL$ )
+12 rgen 11 :: |- A. x e. LRules $CL$
+13 inss2 :: |- ( LV i^i LW ) C_ LW
+14 pm3.2i 13 12 :: |- ( ( LV i^i LW ) C_ LW /\ A. x e. LRules $CL$ )
+15 lwex :: |- LW e. _V
+16 inex2 15 :: |- ( LV i^i LW ) e. _V
+17 !cong :: |- ( s = ( LV i^i LW ) -> ( $BS$ <-> ( ( LV i^i LW ) C_ LW /\ A. x e. LRules $CL$ ) ) )
+18 elab 16 17 :: |- ( ( LV i^i LW ) e. $FAM$ <-> ( ( LV i^i LW ) C_ LW /\ A. x e. LRules $CL$ ) )
+19 mpbir 14 18 :: |- ( LV i^i LW ) e. $FAM$
+20a intss1 :: |- ( ( LV i^i LW ) e. $FAM$ -> |^| $FAM$ C_ ( LV i^i LW ) )
+20 ax-mp 19 20a :: |- |^| $FAM$ C_ ( LV i^i LW )
+21 df-lder :: |- LDer = |^| $FAM$
+22 eqsstri 21 20 :: |- LDer C_ ( LV i^i LW )
+23 sstri 22 1 :: |- LDer C_ LV
+@end
+
+@thm lderi
+@desc Closure of the derivable judgments under a rule instance.
+@hyp lderi.1 |- P e. _V
+@hyp lderi.2 |- C e. _V
+@set HY ( <. P , C >. e. LRules /\ P C_ LDer /\ C e. LW )
+@set K ( $HY$ /\ $BS$ )
+1 simpr :: |- ( $K$ -> $BS$ )
+2 simprd 1 :: |- ( $K$ -> A. x e. LRules ( ( ( 1st ` x ) C_ s /\ ( 2nd ` x ) e. LW ) -> ( 2nd ` x ) e. s ) )
+3 !cong :: |- ( x = <. P , C >. -> ( ( ( ( 1st ` x ) C_ s /\ ( 2nd ` x ) e. LW ) -> ( 2nd ` x ) e. s ) <-> ( ( ( 1st ` <. P , C >. ) C_ s /\ ( 2nd ` <. P , C >. ) e. LW ) -> ( 2nd ` <. P , C >. ) e. s ) ) )
+4 rspcv 3 :: |- ( <. P , C >. e. LRules -> ( A. x e. LRules ( ( ( 1st ` x ) C_ s /\ ( 2nd ` x ) e. LW ) -> ( 2nd ` x ) e. s ) -> ( ( ( 1st ` <. P , C >. ) C_ s /\ ( 2nd ` <. P , C >. ) e. LW ) -> ( 2nd ` <. P , C >. ) e. s ) ) )
+5 simpl :: |- ( $K$ -> $HY$ )
+6 simp1d 5 :: |- ( $K$ -> <. P , C >. e. LRules )
+7 sylc 6 2 4 :: |- ( $K$ -> ( ( ( 1st ` <. P , C >. ) C_ s /\ ( 2nd ` <. P , C >. ) e. LW ) -> ( 2nd ` <. P , C >. ) e. s ) )
+8 op1st lderi.1 lderi.2 :: |- ( 1st ` <. P , C >. ) = P
+9 op2nd lderi.1 lderi.2 :: |- ( 2nd ` <. P , C >. ) = C
+10a abid :: |- ( s e. $FAM$ <-> $BS$ )
+10b sylibr 1 10a :: |- ( $K$ -> s e. $FAM$ )
+10c intss1 :: |- ( s e. $FAM$ -> |^| $FAM$ C_ s )
+10d syl 10b 10c :: |- ( $K$ -> |^| $FAM$ C_ s )
+10e df-lder :: |- LDer = |^| $FAM$
+10f sseq1i 10e :: |- ( LDer C_ s <-> |^| $FAM$ C_ s )
+10g sylibr 10d 10f :: |- ( $K$ -> LDer C_ s )
+10h simp2d 5 :: |- ( $K$ -> P C_ LDer )
+10i sstrd 10h 10g :: |- ( $K$ -> P C_ s )
+10 eqsstrid 8 10i :: |- ( $K$ -> ( 1st ` <. P , C >. ) C_ s )
+11 simp3d 5 :: |- ( $K$ -> C e. LW )
+12 eqeltrid 9 11 :: |- ( $K$ -> ( 2nd ` <. P , C >. ) e. LW )
+13a jca 10 12 :: |- ( $K$ -> ( ( 1st ` <. P , C >. ) C_ s /\ ( 2nd ` <. P , C >. ) e. LW ) )
+13 mpd 13a 7 :: |- ( $K$ -> ( 2nd ` <. P , C >. ) e. s )
+14 eqeltrrid 9 13 :: |- ( $K$ -> C e. s )
+15 ex 14 :: |- ( $HY$ -> ( $BS$ -> C e. s ) )
+16 alrimiv 15 :: |- ( $HY$ -> A. s ( $BS$ -> C e. s ) )
+17 elintab lderi.2 :: |- ( C e. |^| $FAM$ <-> A. s ( $BS$ -> C e. s ) )
+18 sylibr 16 17 :: |- ( $HY$ -> C e. |^| $FAM$ )
+19 df-lder :: |- LDer = |^| $FAM$
+20 eleqtrrdi 18 19 :: |- ( $HY$ -> C e. LDer )
+@end

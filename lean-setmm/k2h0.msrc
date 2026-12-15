@@ -1,0 +1,334 @@
+$( Lean4Lean layer, stage B: expressions (Lean4Lean's ` VExpr ` ).  bvar i is
+   <. (/) , i >. , sort l is <. 1o , l >. , const c us is
+   <. 2o , <. c , us >. >. , app f a is <. 3o , <. f , a >. >. , lam A b is
+   <. 4o , <. A , b >. >. and forallE A b is <. 5o , <. A , b >. >. .  Names
+   are natural numbers; a list of levels is a function from ` _om ` . $)
+
+@set OM ( KLv ` _om )
+@set OMM ( ( KLv ` _om ) ^m _om )
+
+@thm kumaplw
+@desc A function from ` _om ` into ` LW ` lies in ` LW ` .
+1 elmapi :: |- ( U e. ( LW ^m _om ) -> U : _om --> LW )
+2 lwuniv :: |- LW e. Univ
+3a lwom :: |- _om e. LW
+3 lwom :: |- _om e. LW
+4 gruf :: |- ( ( LW e. Univ /\ _om e. LW /\ U : _om --> LW ) -> U e. LW )
+5 mp3an12 2 3 4 :: |- ( U : _om --> LW -> U e. LW )
+6 syl 1 5 :: |- ( U e. ( LW ^m _om ) -> U e. LW )
+@end
+
+@thm kulvmap
+@desc Lists of well-formed levels are functions into ` LW ` .
+1 kuompw :: |- _om e. ~P _om
+2a lwex :: |- LW e. _V
+2b kulvss :: |- ( _om e. ~P _om -> $OM$ C_ LW )
+2c ax-mp 1 2b :: |- $OM$ C_ LW
+2d mapss :: |- ( ( LW e. _V /\ $OM$ C_ LW ) -> ( $OM$ ^m _om ) C_ ( LW ^m _om ) )
+2 mp2an 2a 2c 2d :: |- $OMM$ C_ ( LW ^m _om )
+@end
+
+@thm kulvmaplw
+@desc A list of well-formed levels lies in ` LW ` .
+1 kulvmap :: |- $OMM$ C_ ( LW ^m _om )
+2 sseli 1 :: |- ( U e. $OMM$ -> U e. ( LW ^m _om ) )
+3 kumaplw :: |- ( U e. ( LW ^m _om ) -> U e. LW )
+4 syl 2 3 :: |- ( U e. $OMM$ -> U e. LW )
+@end
+
+@set CLx ( ( A. i e. _om <. (/) , i >. e. x /\ A. l e. $OM$ <. 1o , l >. e. x ) /\ A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. x /\ A. a e. x A. b e. x ( <. 3o , <. a , b >. >. e. x /\ <. 4o , <. a , b >. >. e. x /\ <. 5o , <. a , b >. >. e. x ) )
+@set CLW ( ( A. i e. _om <. (/) , i >. e. LW /\ A. l e. $OM$ <. 1o , l >. e. LW ) /\ A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. LW /\ A. a e. LW A. b e. LW ( <. 3o , <. a , b >. >. e. LW /\ <. 4o , <. a , b >. >. e. LW /\ <. 5o , <. a , b >. >. e. LW ) )
+@set CLS ( ( A. i e. _om <. (/) , i >. e. S /\ A. l e. $OM$ <. 1o , l >. e. S ) /\ A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. S /\ A. a e. S A. b e. S ( <. 3o , <. a , b >. >. e. S /\ <. 4o , <. a , b >. >. e. S /\ <. 5o , <. a , b >. >. e. S ) )
+@set RX { x e. ~P LW | $CLx$ }
+
+$c KEx $.
+$( Extend class notation with the class of expressions. $)
+ckex $a class KEx $.
+${
+  $d x i l c u a b $.
+  $( Define the expressions: the least subset of ` LW ` closed under the
+     constructors, with levels in ` ( KLv `` _om ) ` . $)
+  df-kex $a |- KEx = |^| { x e. ~P LW | ( ( A. i e. _om <. (/) , i >. e. x /\ A. l e. ( KLv ` _om ) <. 1o , l >. e. x ) /\ A. c e. _om A. u e. ( ( KLv ` _om ) ^m _om ) <. 2o , <. c , u >. >. e. x /\ A. a e. x A. b e. x ( <. 3o , <. a , b >. >. e. x /\ <. 4o , <. a , b >. >. e. x /\ <. 5o , <. a , b >. >. e. x ) ) } $.
+$}
+
+@thm kutaglw
+@desc The syntax tags lie in ` LW ` .
+1 0elon :: |- (/) e. On
+1a lw0 :: |- (/) e. LW
+2a 1onn :: |- 1o e. _om
+2b kuomlw :: |- ( 1o e. _om -> 1o e. LW )
+2 ax-mp 2a 2b :: |- 1o e. LW
+3a 2onn :: |- 2o e. _om
+3b kuomlw :: |- ( 2o e. _om -> 2o e. LW )
+3 ax-mp 3a 3b :: |- 2o e. LW
+4a 3onn :: |- 3o e. _om
+4b kuomlw :: |- ( 3o e. _om -> 3o e. LW )
+4 ax-mp 4a 4b :: |- 3o e. LW
+5a 4onn :: |- 4o e. _om
+5b kuomlw :: |- ( 4o e. _om -> 4o e. LW )
+5 ax-mp 5a 5b :: |- 4o e. LW
+6a 5onn :: |- 5o e. _om
+6b kuomlw :: |- ( 5o e. _om -> 5o e. LW )
+6 ax-mp 6a 6b :: |- 5o e. LW
+7 3pm3.2i 4 5 6 :: |- ( 3o e. LW /\ 4o e. LW /\ 5o e. LW )
+8 3pm3.2i 1a 2 3 :: |- ( (/) e. LW /\ 1o e. LW /\ 2o e. LW )
+9 pm3.2i 8 7 :: |- ( ( (/) e. LW /\ 1o e. LW /\ 2o e. LW ) /\ ( 3o e. LW /\ 4o e. LW /\ 5o e. LW ) )
+@end
+
+@thm kexlw
+@desc ` LW ` is closed under the expression constructors.
+t kutaglw :: |- ( ( (/) e. LW /\ 1o e. LW /\ 2o e. LW ) /\ ( 3o e. LW /\ 4o e. LW /\ 5o e. LW ) )
+ta simpli t :: |- ( (/) e. LW /\ 1o e. LW /\ 2o e. LW )
+tb simpri t :: |- ( 3o e. LW /\ 4o e. LW /\ 5o e. LW )
+t0 simp1i ta :: |- (/) e. LW
+t1 simp2i ta :: |- 1o e. LW
+t2 simp3i ta :: |- 2o e. LW
+t3 simp1i tb :: |- 3o e. LW
+t4 simp2i tb :: |- 4o e. LW
+t5 simp3i tb :: |- 5o e. LW
+1a kuomlw :: |- ( i e. _om -> i e. LW )
+1b lwop :: |- ( ( (/) e. LW /\ i e. LW ) -> <. (/) , i >. e. LW )
+1c mpan t0 1b :: |- ( i e. LW -> <. (/) , i >. e. LW )
+1d syl 1a 1c :: |- ( i e. _om -> <. (/) , i >. e. LW )
+1 rgen 1d :: |- A. i e. _om <. (/) , i >. e. LW
+2a kuompw :: |- _om e. ~P _om
+2b kulvss :: |- ( _om e. ~P _om -> $OM$ C_ LW )
+2c ax-mp 2a 2b :: |- $OM$ C_ LW
+2d sseli 2c :: |- ( l e. $OM$ -> l e. LW )
+2e lwop :: |- ( ( 1o e. LW /\ l e. LW ) -> <. 1o , l >. e. LW )
+2f mpan t1 2e :: |- ( l e. LW -> <. 1o , l >. e. LW )
+2g syl 2d 2f :: |- ( l e. $OM$ -> <. 1o , l >. e. LW )
+2 rgen 2g :: |- A. l e. $OM$ <. 1o , l >. e. LW
+3a kuomlw :: |- ( c e. _om -> c e. LW )
+3b kulvmaplw :: |- ( u e. $OMM$ -> u e. LW )
+3c lwop :: |- ( ( c e. LW /\ u e. LW ) -> <. c , u >. e. LW )
+3d syl2an 3a 3b 3c :: |- ( ( c e. _om /\ u e. $OMM$ ) -> <. c , u >. e. LW )
+3e lwop :: |- ( ( 2o e. LW /\ <. c , u >. e. LW ) -> <. 2o , <. c , u >. >. e. LW )
+3f mpan t2 3e :: |- ( <. c , u >. e. LW -> <. 2o , <. c , u >. >. e. LW )
+3g syl 3d 3f :: |- ( ( c e. _om /\ u e. $OMM$ ) -> <. 2o , <. c , u >. >. e. LW )
+3 rgen2 3g :: |- A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. LW
+4a lwop :: |- ( ( a e. LW /\ b e. LW ) -> <. a , b >. e. LW )
+4b lwop :: |- ( ( 3o e. LW /\ <. a , b >. e. LW ) -> <. 3o , <. a , b >. >. e. LW )
+4c mpan t3 4b :: |- ( <. a , b >. e. LW -> <. 3o , <. a , b >. >. e. LW )
+4d lwop :: |- ( ( 4o e. LW /\ <. a , b >. e. LW ) -> <. 4o , <. a , b >. >. e. LW )
+4e mpan t4 4d :: |- ( <. a , b >. e. LW -> <. 4o , <. a , b >. >. e. LW )
+4f lwop :: |- ( ( 5o e. LW /\ <. a , b >. e. LW ) -> <. 5o , <. a , b >. >. e. LW )
+4g mpan t5 4f :: |- ( <. a , b >. e. LW -> <. 5o , <. a , b >. >. e. LW )
+4h 3jca 4c 4e 4g :: |- ( <. a , b >. e. LW -> ( <. 3o , <. a , b >. >. e. LW /\ <. 4o , <. a , b >. >. e. LW /\ <. 5o , <. a , b >. >. e. LW ) )
+4i syl 4a 4h :: |- ( ( a e. LW /\ b e. LW ) -> ( <. 3o , <. a , b >. >. e. LW /\ <. 4o , <. a , b >. >. e. LW /\ <. 5o , <. a , b >. >. e. LW ) )
+4 rgen2 4i :: |- A. a e. LW A. b e. LW ( <. 3o , <. a , b >. >. e. LW /\ <. 4o , <. a , b >. >. e. LW /\ <. 5o , <. a , b >. >. e. LW )
+5 pm3.2i 1 2 :: |- ( A. i e. _om <. (/) , i >. e. LW /\ A. l e. $OM$ <. 1o , l >. e. LW )
+6 3pm3.2i 5 3 4 :: |- $CLW$
+@end
+
+@thm kexss
+@desc Expressions lie in ` LW ` .
+1 df-kex :: |- KEx = |^| $RX$
+2 !cong :: |- ( x = LW -> ( $CLx$ <-> $CLW$ ) )
+3 intminss 2 :: |- ( ( LW e. ~P LW /\ $CLW$ ) -> |^| $RX$ C_ LW )
+4a lwex :: |- LW e. _V
+4 pwid 4a :: |- LW e. ~P LW
+5 kexlw :: |- $CLW$
+6 mp2an 4 5 3 :: |- |^| $RX$ C_ LW
+7 eqsstri 1 6 :: |- KEx C_ LW
+@end
+
+@thm kexel
+@desc Membership in the class of expressions.
+1 df-kex :: |- KEx = |^| $RX$
+2 eleq2i 1 :: |- ( A e. KEx <-> A e. |^| $RX$ )
+3 elintrabg :: |- ( A e. V -> ( A e. |^| $RX$ <-> A. x e. ~P LW ( $CLx$ -> A e. x ) ) )
+4 bitrid 2 3 :: |- ( A e. V -> ( A e. KEx <-> A. x e. ~P LW ( $CLx$ -> A e. x ) ) )
+@end
+
+@thm kexind
+@desc Induction on expressions.
+1 df-kex :: |- KEx = |^| $RX$
+2a !cong :: |- ( x = S -> ( $CLx$ <-> $CLS$ ) )
+2 intminss 2a :: |- ( ( S e. ~P LW /\ $CLS$ ) -> |^| $RX$ C_ S )
+3a kexss :: |- KEx C_ LW
+3b sstr :: |- ( ( S C_ KEx /\ KEx C_ LW ) -> S C_ LW )
+3c mpan2 3a 3b :: |- ( S C_ KEx -> S C_ LW )
+3e lwex :: |- LW e. _V
+3f elpw2 3e :: |- ( S e. ~P LW <-> S C_ LW )
+3 sylibr 3c 3f :: |- ( S C_ KEx -> S e. ~P LW )
+4 sylan 3 2 :: |- ( ( S C_ KEx /\ $CLS$ ) -> |^| $RX$ C_ S )
+5 eqsstrid 1 4 :: |- ( ( S C_ KEx /\ $CLS$ ) -> KEx C_ S )
+@end
+
+@set KX ( x e. ~P LW /\ $CLx$ )
+
+@thm kexbv
+@desc A bound variable is an expression.
+1a simprr :: |- ( ( I e. _om /\ $KX$ ) -> $CLx$ )
+1b simp1d 1a :: |- ( ( I e. _om /\ $KX$ ) -> ( A. i e. _om <. (/) , i >. e. x /\ A. l e. $OM$ <. 1o , l >. e. x ) )
+1 simpld 1b :: |- ( ( I e. _om /\ $KX$ ) -> A. i e. _om <. (/) , i >. e. x )
+2 simpl :: |- ( ( I e. _om /\ $KX$ ) -> I e. _om )
+3a !cong :: |- ( i = I -> ( <. (/) , i >. e. x <-> <. (/) , I >. e. x ) )
+3 rspcv 3a :: |- ( I e. _om -> ( A. i e. _om <. (/) , i >. e. x -> <. (/) , I >. e. x ) )
+4 sylc 2 1 3 :: |- ( ( I e. _om /\ $KX$ ) -> <. (/) , I >. e. x )
+5 expr 4 :: |- ( ( I e. _om /\ x e. ~P LW ) -> ( $CLx$ -> <. (/) , I >. e. x ) )
+6 ralrimiva 5 :: |- ( I e. _om -> A. x e. ~P LW ( $CLx$ -> <. (/) , I >. e. x ) )
+7a opex :: |- <. (/) , I >. e. _V
+7 kexel :: |- ( <. (/) , I >. e. _V -> ( <. (/) , I >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. (/) , I >. e. x ) ) )
+8 ax-mp 7a 7 :: |- ( <. (/) , I >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. (/) , I >. e. x ) )
+9 sylibr 6 8 :: |- ( I e. _om -> <. (/) , I >. e. KEx )
+@end
+
+@thm kexso
+@desc A sort is an expression.
+1a simprr :: |- ( ( L e. $OM$ /\ $KX$ ) -> $CLx$ )
+1b simp1d 1a :: |- ( ( L e. $OM$ /\ $KX$ ) -> ( A. i e. _om <. (/) , i >. e. x /\ A. l e. $OM$ <. 1o , l >. e. x ) )
+1 simprd 1b :: |- ( ( L e. $OM$ /\ $KX$ ) -> A. l e. $OM$ <. 1o , l >. e. x )
+2 simpl :: |- ( ( L e. $OM$ /\ $KX$ ) -> L e. $OM$ )
+3a !cong :: |- ( l = L -> ( <. 1o , l >. e. x <-> <. 1o , L >. e. x ) )
+3 rspcv 3a :: |- ( L e. $OM$ -> ( A. l e. $OM$ <. 1o , l >. e. x -> <. 1o , L >. e. x ) )
+4 sylc 2 1 3 :: |- ( ( L e. $OM$ /\ $KX$ ) -> <. 1o , L >. e. x )
+5 expr 4 :: |- ( ( L e. $OM$ /\ x e. ~P LW ) -> ( $CLx$ -> <. 1o , L >. e. x ) )
+6 ralrimiva 5 :: |- ( L e. $OM$ -> A. x e. ~P LW ( $CLx$ -> <. 1o , L >. e. x ) )
+7a opex :: |- <. 1o , L >. e. _V
+7 kexel :: |- ( <. 1o , L >. e. _V -> ( <. 1o , L >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 1o , L >. e. x ) ) )
+8 ax-mp 7a 7 :: |- ( <. 1o , L >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 1o , L >. e. x ) )
+9 sylibr 6 8 :: |- ( L e. $OM$ -> <. 1o , L >. e. KEx )
+@end
+
+@set HC ( C e. _om /\ U e. $OMM$ )
+
+@thm kexco
+@desc A constant applied to a list of levels is an expression.
+1a simprr :: |- ( ( $HC$ /\ $KX$ ) -> $CLx$ )
+1 simp2d 1a :: |- ( ( $HC$ /\ $KX$ ) -> A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. x )
+2 simpl :: |- ( ( $HC$ /\ $KX$ ) -> $HC$ )
+3a !cong :: |- ( c = C -> ( <. 2o , <. c , u >. >. e. x <-> <. 2o , <. C , u >. >. e. x ) )
+3b !cong :: |- ( u = U -> ( <. 2o , <. C , u >. >. e. x <-> <. 2o , <. C , U >. >. e. x ) )
+3 rspc2v 3a 3b :: |- ( $HC$ -> ( A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. x -> <. 2o , <. C , U >. >. e. x ) )
+4 sylc 2 1 3 :: |- ( ( $HC$ /\ $KX$ ) -> <. 2o , <. C , U >. >. e. x )
+5 expr 4 :: |- ( ( $HC$ /\ x e. ~P LW ) -> ( $CLx$ -> <. 2o , <. C , U >. >. e. x ) )
+6 ralrimiva 5 :: |- ( $HC$ -> A. x e. ~P LW ( $CLx$ -> <. 2o , <. C , U >. >. e. x ) )
+7a opex :: |- <. 2o , <. C , U >. >. e. _V
+7 kexel :: |- ( <. 2o , <. C , U >. >. e. _V -> ( <. 2o , <. C , U >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 2o , <. C , U >. >. e. x ) ) )
+8 ax-mp 7a 7 :: |- ( <. 2o , <. C , U >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 2o , <. C , U >. >. e. x ) )
+9 sylibr 6 8 :: |- ( $HC$ -> <. 2o , <. C , U >. >. e. KEx )
+@end
+
+@set HB ( A e. KEx /\ B e. KEx )
+@set KB ( ( $HB$ /\ x e. ~P LW ) /\ $CLx$ )
+@set TAB ( <. 3o , <. A , B >. >. e. x /\ <. 4o , <. A , B >. >. e. x /\ <. 5o , <. A , B >. >. e. x )
+
+@thm kexbin
+@desc Applications, abstractions and dependent function types of expressions are expressions.
+1 elex :: |- ( A e. KEx -> A e. _V )
+2 kexel :: |- ( A e. _V -> ( A e. KEx <-> A. x e. ~P LW ( $CLx$ -> A e. x ) ) )
+3 syl 1 2 :: |- ( A e. KEx -> ( A e. KEx <-> A. x e. ~P LW ( $CLx$ -> A e. x ) ) )
+4 ibi 3 :: |- ( A e. KEx -> A. x e. ~P LW ( $CLx$ -> A e. x ) )
+5 adantr 4 :: |- ( $HB$ -> A. x e. ~P LW ( $CLx$ -> A e. x ) )
+6 elex :: |- ( B e. KEx -> B e. _V )
+7 kexel :: |- ( B e. _V -> ( B e. KEx <-> A. x e. ~P LW ( $CLx$ -> B e. x ) ) )
+8 syl 6 7 :: |- ( B e. KEx -> ( B e. KEx <-> A. x e. ~P LW ( $CLx$ -> B e. x ) ) )
+9 ibi 8 :: |- ( B e. KEx -> A. x e. ~P LW ( $CLx$ -> B e. x ) )
+10 adantl 9 :: |- ( $HB$ -> A. x e. ~P LW ( $CLx$ -> B e. x ) )
+11a rsp :: |- ( A. x e. ~P LW ( $CLx$ -> A e. x ) -> ( x e. ~P LW -> ( $CLx$ -> A e. x ) ) )
+11b syl 5 11a :: |- ( $HB$ -> ( x e. ~P LW -> ( $CLx$ -> A e. x ) ) )
+11 imp31 11b :: |- ( $KB$ -> A e. x )
+12a rsp :: |- ( A. x e. ~P LW ( $CLx$ -> B e. x ) -> ( x e. ~P LW -> ( $CLx$ -> B e. x ) ) )
+12b syl 10 12a :: |- ( $HB$ -> ( x e. ~P LW -> ( $CLx$ -> B e. x ) ) )
+12 imp31 12b :: |- ( $KB$ -> B e. x )
+13a simpr :: |- ( $KB$ -> $CLx$ )
+13 simp3d 13a :: |- ( $KB$ -> A. a e. x A. b e. x ( <. 3o , <. a , b >. >. e. x /\ <. 4o , <. a , b >. >. e. x /\ <. 5o , <. a , b >. >. e. x ) )
+14a !cong :: |- ( a = A -> ( ( <. 3o , <. a , b >. >. e. x /\ <. 4o , <. a , b >. >. e. x /\ <. 5o , <. a , b >. >. e. x ) <-> ( <. 3o , <. A , b >. >. e. x /\ <. 4o , <. A , b >. >. e. x /\ <. 5o , <. A , b >. >. e. x ) ) )
+14b !cong :: |- ( b = B -> ( ( <. 3o , <. A , b >. >. e. x /\ <. 4o , <. A , b >. >. e. x /\ <. 5o , <. A , b >. >. e. x ) <-> $TAB$ ) )
+14 rspc2v 14a 14b :: |- ( ( A e. x /\ B e. x ) -> ( A. a e. x A. b e. x ( <. 3o , <. a , b >. >. e. x /\ <. 4o , <. a , b >. >. e. x /\ <. 5o , <. a , b >. >. e. x ) -> $TAB$ ) )
+15a jca 11 12 :: |- ( $KB$ -> ( A e. x /\ B e. x ) )
+15 sylc 15a 13 14 :: |- ( $KB$ -> $TAB$ )
+16a simp1d 15 :: |- ( $KB$ -> <. 3o , <. A , B >. >. e. x )
+16b ex 16a :: |- ( ( $HB$ /\ x e. ~P LW ) -> ( $CLx$ -> <. 3o , <. A , B >. >. e. x ) )
+16c ralrimiva 16b :: |- ( $HB$ -> A. x e. ~P LW ( $CLx$ -> <. 3o , <. A , B >. >. e. x ) )
+16d opex :: |- <. 3o , <. A , B >. >. e. _V
+16e kexel :: |- ( <. 3o , <. A , B >. >. e. _V -> ( <. 3o , <. A , B >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 3o , <. A , B >. >. e. x ) ) )
+16f ax-mp 16d 16e :: |- ( <. 3o , <. A , B >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 3o , <. A , B >. >. e. x ) )
+16 sylibr 16c 16f :: |- ( $HB$ -> <. 3o , <. A , B >. >. e. KEx )
+17a simp2d 15 :: |- ( $KB$ -> <. 4o , <. A , B >. >. e. x )
+17b ex 17a :: |- ( ( $HB$ /\ x e. ~P LW ) -> ( $CLx$ -> <. 4o , <. A , B >. >. e. x ) )
+17c ralrimiva 17b :: |- ( $HB$ -> A. x e. ~P LW ( $CLx$ -> <. 4o , <. A , B >. >. e. x ) )
+17d opex :: |- <. 4o , <. A , B >. >. e. _V
+17e kexel :: |- ( <. 4o , <. A , B >. >. e. _V -> ( <. 4o , <. A , B >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 4o , <. A , B >. >. e. x ) ) )
+17f ax-mp 17d 17e :: |- ( <. 4o , <. A , B >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 4o , <. A , B >. >. e. x ) )
+17 sylibr 17c 17f :: |- ( $HB$ -> <. 4o , <. A , B >. >. e. KEx )
+18a simp3d 15 :: |- ( $KB$ -> <. 5o , <. A , B >. >. e. x )
+18b ex 18a :: |- ( ( $HB$ /\ x e. ~P LW ) -> ( $CLx$ -> <. 5o , <. A , B >. >. e. x ) )
+18c ralrimiva 18b :: |- ( $HB$ -> A. x e. ~P LW ( $CLx$ -> <. 5o , <. A , B >. >. e. x ) )
+18d opex :: |- <. 5o , <. A , B >. >. e. _V
+18e kexel :: |- ( <. 5o , <. A , B >. >. e. _V -> ( <. 5o , <. A , B >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 5o , <. A , B >. >. e. x ) ) )
+18f ax-mp 18d 18e :: |- ( <. 5o , <. A , B >. >. e. KEx <-> A. x e. ~P LW ( $CLx$ -> <. 5o , <. A , B >. >. e. x ) )
+18 sylibr 18c 18f :: |- ( $HB$ -> <. 5o , <. A , B >. >. e. KEx )
+19 3jca 16 17 18 :: |- ( $HB$ -> ( <. 3o , <. A , B >. >. e. KEx /\ <. 4o , <. A , B >. >. e. KEx /\ <. 5o , <. A , B >. >. e. KEx ) )
+@end
+
+@set SI { w e. KEx | ph }
+@set CLI ( ( A. i e. _om <. (/) , i >. e. $SI$ /\ A. l e. $OM$ <. 1o , l >. e. $SI$ ) /\ A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. $SI$ /\ A. a e. $SI$ A. b e. $SI$ ( <. 3o , <. a , b >. >. e. $SI$ /\ <. 4o , <. a , b >. >. e. $SI$ /\ <. 5o , <. a , b >. >. e. $SI$ ) )
+@set HSI ( ka /\ ( a e. $SI$ /\ b e. $SI$ ) )
+
+@thm kexi
+@desc Induction on expressions, in deduction form with implicit substitution.
+@hyp kexi.1 |- ( w = <. (/) , i >. -> ( ph <-> ps ) )
+@hyp kexi.2 |- ( w = <. 1o , l >. -> ( ph <-> ch ) )
+@hyp kexi.3 |- ( w = <. 2o , <. c , u >. >. -> ( ph <-> th ) )
+@hyp kexi.4 |- ( w = a -> ( ph <-> ta ) )
+@hyp kexi.5 |- ( w = b -> ( ph <-> et ) )
+@hyp kexi.6 |- ( w = <. 3o , <. a , b >. >. -> ( ph <-> ze ) )
+@hyp kexi.7 |- ( w = <. 4o , <. a , b >. >. -> ( ph <-> si ) )
+@hyp kexi.8 |- ( w = <. 5o , <. a , b >. >. -> ( ph <-> rh ) )
+@hyp kexi.9 |- ( w = A -> ( ph <-> mu ) )
+@hyp kexi.10 |- ( ( ka /\ i e. _om ) -> ps )
+@hyp kexi.11 |- ( ( ka /\ l e. ( KLv ` _om ) ) -> ch )
+@hyp kexi.12 |- ( ( ka /\ ( c e. _om /\ u e. ( ( KLv ` _om ) ^m _om ) ) ) -> th )
+@hyp kexi.13 |- ( ( ka /\ ( ( a e. KEx /\ ta ) /\ ( b e. KEx /\ et ) ) ) -> ( ze /\ si /\ rh ) )
+b1 elrab kexi.1 :: |- ( <. (/) , i >. e. $SI$ <-> ( <. (/) , i >. e. KEx /\ ps ) )
+b2 kexbv :: |- ( i e. _om -> <. (/) , i >. e. KEx )
+b3 adantl b2 :: |- ( ( ka /\ i e. _om ) -> <. (/) , i >. e. KEx )
+b4 sylanbrc b3 kexi.10 b1 :: |- ( ( ka /\ i e. _om ) -> <. (/) , i >. e. $SI$ )
+b5 ralrimiva b4 :: |- ( ka -> A. i e. _om <. (/) , i >. e. $SI$ )
+s1 elrab kexi.2 :: |- ( <. 1o , l >. e. $SI$ <-> ( <. 1o , l >. e. KEx /\ ch ) )
+s2 kexso :: |- ( l e. $OM$ -> <. 1o , l >. e. KEx )
+s3 adantl s2 :: |- ( ( ka /\ l e. $OM$ ) -> <. 1o , l >. e. KEx )
+s4 sylanbrc s3 kexi.11 s1 :: |- ( ( ka /\ l e. $OM$ ) -> <. 1o , l >. e. $SI$ )
+s5 ralrimiva s4 :: |- ( ka -> A. l e. $OM$ <. 1o , l >. e. $SI$ )
+c1 elrab kexi.3 :: |- ( <. 2o , <. c , u >. >. e. $SI$ <-> ( <. 2o , <. c , u >. >. e. KEx /\ th ) )
+c2 kexco :: |- ( ( c e. _om /\ u e. $OMM$ ) -> <. 2o , <. c , u >. >. e. KEx )
+c3 adantl c2 :: |- ( ( ka /\ ( c e. _om /\ u e. $OMM$ ) ) -> <. 2o , <. c , u >. >. e. KEx )
+c4 sylanbrc c3 kexi.12 c1 :: |- ( ( ka /\ ( c e. _om /\ u e. $OMM$ ) ) -> <. 2o , <. c , u >. >. e. $SI$ )
+c5 ralrimivva c4 :: |- ( ka -> A. c e. _om A. u e. $OMM$ <. 2o , <. c , u >. >. e. $SI$ )
+d1 elrab kexi.4 :: |- ( a e. $SI$ <-> ( a e. KEx /\ ta ) )
+d2 elrab kexi.5 :: |- ( b e. $SI$ <-> ( b e. KEx /\ et ) )
+d3 anbi12i d1 d2 :: |- ( ( a e. $SI$ /\ b e. $SI$ ) <-> ( ( a e. KEx /\ ta ) /\ ( b e. KEx /\ et ) ) )
+d4 sylan2b d3 kexi.13 :: |- ( $HSI$ -> ( ze /\ si /\ rh ) )
+d5 simplbi d1 :: |- ( a e. $SI$ -> a e. KEx )
+d6 simplbi d2 :: |- ( b e. $SI$ -> b e. KEx )
+d7 kexbin :: |- ( ( a e. KEx /\ b e. KEx ) -> ( <. 3o , <. a , b >. >. e. KEx /\ <. 4o , <. a , b >. >. e. KEx /\ <. 5o , <. a , b >. >. e. KEx ) )
+d8 syl2an d5 d6 d7 :: |- ( ( a e. $SI$ /\ b e. $SI$ ) -> ( <. 3o , <. a , b >. >. e. KEx /\ <. 4o , <. a , b >. >. e. KEx /\ <. 5o , <. a , b >. >. e. KEx ) )
+d9 adantl d8 :: |- ( $HSI$ -> ( <. 3o , <. a , b >. >. e. KEx /\ <. 4o , <. a , b >. >. e. KEx /\ <. 5o , <. a , b >. >. e. KEx ) )
+e1 elrab kexi.6 :: |- ( <. 3o , <. a , b >. >. e. $SI$ <-> ( <. 3o , <. a , b >. >. e. KEx /\ ze ) )
+e2 simp1d d9 :: |- ( $HSI$ -> <. 3o , <. a , b >. >. e. KEx )
+e3 simp1d d4 :: |- ( $HSI$ -> ze )
+e4 sylanbrc e2 e3 e1 :: |- ( $HSI$ -> <. 3o , <. a , b >. >. e. $SI$ )
+g1 elrab kexi.7 :: |- ( <. 4o , <. a , b >. >. e. $SI$ <-> ( <. 4o , <. a , b >. >. e. KEx /\ si ) )
+g2 simp2d d9 :: |- ( $HSI$ -> <. 4o , <. a , b >. >. e. KEx )
+g3 simp2d d4 :: |- ( $HSI$ -> si )
+g4 sylanbrc g2 g3 g1 :: |- ( $HSI$ -> <. 4o , <. a , b >. >. e. $SI$ )
+h1 elrab kexi.8 :: |- ( <. 5o , <. a , b >. >. e. $SI$ <-> ( <. 5o , <. a , b >. >. e. KEx /\ rh ) )
+h2 simp3d d9 :: |- ( $HSI$ -> <. 5o , <. a , b >. >. e. KEx )
+h3 simp3d d4 :: |- ( $HSI$ -> rh )
+h4 sylanbrc h2 h3 h1 :: |- ( $HSI$ -> <. 5o , <. a , b >. >. e. $SI$ )
+j1 3jca e4 g4 h4 :: |- ( $HSI$ -> ( <. 3o , <. a , b >. >. e. $SI$ /\ <. 4o , <. a , b >. >. e. $SI$ /\ <. 5o , <. a , b >. >. e. $SI$ ) )
+j2 ralrimivva j1 :: |- ( ka -> A. a e. $SI$ A. b e. $SI$ ( <. 3o , <. a , b >. >. e. $SI$ /\ <. 4o , <. a , b >. >. e. $SI$ /\ <. 5o , <. a , b >. >. e. $SI$ ) )
+k1 jca b5 s5 :: |- ( ka -> ( A. i e. _om <. (/) , i >. e. $SI$ /\ A. l e. $OM$ <. 1o , l >. e. $SI$ ) )
+k2 3jca k1 c5 j2 :: |- ( ka -> $CLI$ )
+f1 ssrab2 :: |- $SI$ C_ KEx
+f2 kexind :: |- ( ( $SI$ C_ KEx /\ $CLI$ ) -> KEx C_ $SI$ )
+f3 mpan f1 f2 :: |- ( $CLI$ -> KEx C_ $SI$ )
+f4 syl k2 f3 :: |- ( ka -> KEx C_ $SI$ )
+f5 sselda f4 :: |- ( ( ka /\ A e. KEx ) -> A e. $SI$ )
+f6 elrab kexi.9 :: |- ( A e. $SI$ <-> ( A e. KEx /\ mu ) )
+f7 simprbi f6 :: |- ( A e. $SI$ -> mu )
+f8 syl f5 f7 :: |- ( ( ka /\ A e. KEx ) -> mu )
+@end

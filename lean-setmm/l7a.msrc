@@ -1,0 +1,374 @@
+
+$( Semantic cores of the ` Acc ` rules. $)
+
+@set QF2 PiL y e. A PiL z e. A 2o
+@set AVO if ( o e. ( A LAc F ) , 1o , (/) )
+@set AVU if ( u e. ( A LAc F ) , 1o , (/) )
+@set QM2 PiL o e. A PiL q e. $AVO$ ( LSort ` K )
+@set HE ( ( R e. LW /\ A e. LW /\ K e. _om ) /\ F e. $QF2$ /\ M e. $QM2$ )
+@set HEU ( ( $HE$ /\ u e. A ) /\ v e. A )
+@set HEV ( ( $HE$ /\ u e. A ) /\ v e. $AVU$ )
+
+@thm lacenv
+@desc The conditions on the relation and the motive under which the minor premise type of the ` Acc ` recursor is evaluated.
+1 simp11 :: |- ( $HE$ -> R e. LW )
+2 simp12 :: |- ( $HE$ -> A e. LW )
+3a lrel2o :: |- ( ( F e. $QF2$ /\ u e. A /\ v e. A ) -> ( ( F " { u } ) " { v } ) e. 2o )
+3b simp2 :: |- ( $HE$ -> F e. $QF2$ )
+3c ad2antrr 3b :: |- ( $HEU$ -> F e. $QF2$ )
+3d simplr :: |- ( $HEU$ -> u e. A )
+3e simpr :: |- ( $HEU$ -> v e. A )
+3f syl3anc 3c 3d 3e 3a :: |- ( $HEU$ -> ( ( F " { u } ) " { v } ) e. 2o )
+3g ralrimiva 3f :: |- ( ( $HE$ /\ u e. A ) -> A. v e. A ( ( F " { u } ) " { v } ) e. 2o )
+3 ralrimiva 3g :: |- ( $HE$ -> A. u e. A A. v e. A ( ( F " { u } ) " { v } ) e. 2o )
+4a !cong :: |- ( o = u -> PiL q e. $AVO$ ( LSort ` K ) = PiL q e. $AVU$ ( LSort ` K ) )
+4b pilapp 4a :: |- ( ( M e. $QM2$ /\ u e. A ) -> ( M " { u } ) e. PiL q e. $AVU$ ( LSort ` K ) )
+4c eqidd :: |- ( q = v -> ( LSort ` K ) = ( LSort ` K ) )
+4d pilapp 4c :: |- ( ( ( M " { u } ) e. PiL q e. $AVU$ ( LSort ` K ) /\ v e. $AVU$ ) -> ( ( M " { u } ) " { v } ) e. ( LSort ` K ) )
+4e simp3 :: |- ( $HE$ -> M e. $QM2$ )
+4f ad2antrr 4e :: |- ( $HEV$ -> M e. $QM2$ )
+4g simplr :: |- ( $HEV$ -> u e. A )
+4h syl2anc 4f 4g 4b :: |- ( $HEV$ -> ( M " { u } ) e. PiL q e. $AVU$ ( LSort ` K ) )
+4i simpr :: |- ( $HEV$ -> v e. $AVU$ )
+4j syl2anc 4h 4i 4d :: |- ( $HEV$ -> ( ( M " { u } ) " { v } ) e. ( LSort ` K ) )
+4k simp13 :: |- ( $HE$ -> K e. _om )
+4l ad2antrr 4k :: |- ( $HEV$ -> K e. _om )
+4m lsortlw :: |- ( ( K e. _om /\ ( ( M " { u } ) " { v } ) e. ( LSort ` K ) ) -> ( ( M " { u } ) " { v } ) e. LW )
+4n syl2anc 4l 4j 4m :: |- ( $HEV$ -> ( ( M " { u } ) " { v } ) e. LW )
+4o ralrimiva 4n :: |- ( ( $HE$ /\ u e. A ) -> A. v e. $AVU$ ( ( M " { u } ) " { v } ) e. LW )
+4 ralrimiva 4o :: |- ( $HE$ -> A. u e. A A. v e. $AVU$ ( ( M " { u } ) " { v } ) e. LW )
+5 jca 2 3 :: |- ( $HE$ -> ( A e. LW /\ A. u e. A A. v e. A ( ( F " { u } ) " { v } ) e. 2o ) )
+6 3jca 1 5 4 :: |- ( $HE$ -> ( R e. LW /\ ( A e. LW /\ A. u e. A A. v e. A ( ( F " { u } ) " { v } ) e. 2o ) /\ A. u e. A A. v e. $AVU$ ( ( M " { u } ) " { v } ) e. LW ) )
+@end
+
+@set Va [[EV a r]]
+@set Vf [[EV f r]]
+@set Vx [[EV l r]]
+@set Vc [[EV c r]]
+@set Vh [[EV h r]]
+@set Vt [[EV t r]]
+@set Ve [[EV e r]]
+@set QA [[VTY g ,, a ,, [[SORT m]] ,, z]]
+@set QF [[VTY g ,, f ,, [[RT a]] ,, z]]
+@set QX [[VTY g ,, l ,, a ,, z]]
+@set QC [[VTY g ,, c ,, [[AMOT a f k]] ,, z]]
+@set QH [[VTY g ,, h ,, [[AMIN a f c]] ,, z]]
+@set QT [[VTY g ,, t ,, [[ACC a f l]] ,, z]]
+@set QE [[VTY g ,, e ,, [[AHT a f l]] ,, z]]
+@set QHI [[VTY g ,, h ,, [[AHT a f l]] ,, z]]
+@set ACV ( $Va$ LAc $Vf$ )
+@set AVX if ( $Vx$ e. $ACV$ , 1o , (/) )
+@set RTV PiL y e. $Va$ PiL z e. $Va$ 2o
+@set VXI ( ( $Vf$ " { i } ) " { $Vx$ } )
+@set HTVX PiL i e. $Va$ PiL j e. ( ( $Vf$ " { i } ) " { $Vx$ } ) if ( i e. $ACV$ , 1o , (/) )
+@set LRV ( $Va$ LAr <. $Vf$ , $Vh$ >. )
+
+@thm lsemaccform
+@desc Semantic core of the formation of ` Acc ` .
+1 elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2a vex :: |- a e. _V
+2b vex :: |- f e. _V
+2c vex :: |- l e. _V
+2d levacc 2a 2b 2c :: |- ( r e. LW -> [[EV [[ACC a f l]] r]] = $AVX$ )
+2 syl 1 2d :: |- ( r e. [[CE g]] -> [[EV [[ACC a f l]] r]] = $AVX$ )
+3a 1oel2o :: |- 1o e. 2o
+3b 0el2o :: |- (/) e. 2o
+3c ifcl :: |- ( ( 1o e. 2o /\ (/) e. 2o ) -> $AVX$ e. 2o )
+3d mp2an 3a 3b 3c :: |- $AVX$ e. 2o
+3 a1i 3d :: |- ( r e. [[CE g]] -> $AVX$ e. 2o )
+4a 0ex :: |- (/) e. _V
+4b levsort 4a :: |- ( r e. LW -> [[EV [[SORT (/)]] r]] = ( LSort ` (/) ) )
+4c syl 1 4b :: |- ( r e. [[CE g]] -> [[EV [[SORT (/)]] r]] = ( LSort ` (/) ) )
+4d lsort0 :: |- ( LSort ` (/) ) = 2o
+4 eqtrdi 4c 4d :: |- ( r e. [[CE g]] -> [[EV [[SORT (/)]] r]] = 2o )
+5 3eltr4d 3 2 4 :: |- ( r e. [[CE g]] -> [[EV [[ACC a f l]] r]] e. [[EV [[SORT (/)]] r]] )
+6 rgen 5 :: |- $CS_accform$
+@end
+
+@set HI ( ( m e. _om /\ ( ( $QA$ /\ $QF$ /\ $QX$ ) /\ $QHI$ ) ) /\ r e. [[CE g]] )
+
+@thm lsemaccintro
+@desc Semantic core of the constructor of ` Acc ` .
+1 simpr :: |- ( $HI$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HI$ -> r e. LW )
+3a simpll :: |- ( $HI$ -> m e. _om )
+3b simplr :: |- ( $HI$ -> ( ( $QA$ /\ $QF$ /\ $QX$ ) /\ $QHI$ ) )
+3c simpld 3b :: |- ( $HI$ -> ( $QA$ /\ $QF$ /\ $QX$ ) )
+3d simp1d 3c :: |- ( $HI$ -> $QA$ )
+3e simp2d 3c :: |- ( $HI$ -> $QF$ )
+3f simp3d 3c :: |- ( $HI$ -> $QX$ )
+3g simprd 3b :: |- ( $HI$ -> $QHI$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $QA$ /\ r e. [[CE g]] ) -> $Va$ e. ( LSort ` m ) )
+4c syl2anc 3d 1 4b :: |- ( $HI$ -> $Va$ e. ( LSort ` m ) )
+4d lsortlw :: |- ( ( m e. _om /\ $Va$ e. ( LSort ` m ) ) -> $Va$ e. LW )
+4 syl2anc 3a 4c 4d :: |- ( $HI$ -> $Va$ e. LW )
+5a lvtyat :: |- ( ( $QF$ /\ r e. [[CE g]] ) -> $Vf$ e. [[EV [[RT a]] r]] )
+5b syl2anc 3e 1 5a :: |- ( $HI$ -> $Vf$ e. [[EV [[RT a]] r]] )
+5c vex :: |- a e. _V
+5d levrt 5c :: |- ( ( r e. LW /\ $Va$ e. LW ) -> [[EV [[RT a]] r]] = $RTV$ )
+5e syl2anc 2 4 5d :: |- ( $HI$ -> [[EV [[RT a]] r]] = $RTV$ )
+5 eleqtrd 5b 5e :: |- ( $HI$ -> $Vf$ e. $RTV$ )
+6a lvtyat :: |- ( ( $QX$ /\ r e. [[CE g]] ) -> $Vx$ e. $Va$ )
+6 syl2anc 3f 1 6a :: |- ( $HI$ -> $Vx$ e. $Va$ )
+7a lrel2o :: |- ( ( $Vf$ e. $RTV$ /\ i e. $Va$ /\ $Vx$ e. $Va$ ) -> $VXI$ e. 2o )
+7b adantr 5 :: |- ( ( $HI$ /\ i e. $Va$ ) -> $Vf$ e. $RTV$ )
+7c simpr :: |- ( ( $HI$ /\ i e. $Va$ ) -> i e. $Va$ )
+7d adantr 6 :: |- ( ( $HI$ /\ i e. $Va$ ) -> $Vx$ e. $Va$ )
+7e syl3anc 7b 7c 7d 7a :: |- ( ( $HI$ /\ i e. $Va$ ) -> $VXI$ e. 2o )
+7f l2olw :: |- ( $VXI$ e. 2o -> $VXI$ e. LW )
+7g syl 7e 7f :: |- ( ( $HI$ /\ i e. $Va$ ) -> $VXI$ e. LW )
+7h ralrimiva 7g :: |- ( $HI$ -> A. i e. $Va$ $VXI$ e. LW )
+7i vex :: |- f e. _V
+7j vex :: |- l e. _V
+7k eqidd :: |- ( $HI$ -> $Va$ = $Va$ )
+7l eqidd :: |- ( $HI$ -> $Vf$ = $Vf$ )
+7m eqidd :: |- ( $HI$ -> $Vx$ = $Vx$ )
+7n levaht 5c 7i 7j 2 7k 4 7l 7m 7h :: |- ( $HI$ -> [[EV [[AHT a f l]] r]] = $HTVX$ )
+7o lvtyat :: |- ( ( $QHI$ /\ r e. [[CE g]] ) -> $Vh$ e. [[EV [[AHT a f l]] r]] )
+7p syl2anc 3g 1 7o :: |- ( $HI$ -> $Vh$ e. [[EV [[AHT a f l]] r]] )
+7 eleqtrd 7p 7n :: |- ( $HI$ -> $Vh$ e. $HTVX$ )
+8a fvex :: |- $Va$ e. _V
+8b fvex :: |- $Vf$ e. _V
+8c lacpi 8a 8b :: |- ( ( $Vx$ e. $Va$ /\ $Vh$ e. $HTVX$ ) -> $Vx$ e. $ACV$ )
+8 syl2anc 6 7 8c :: |- ( $HI$ -> $Vx$ e. $ACV$ )
+9a levacc 5c 7i 7j :: |- ( r e. LW -> [[EV [[ACC a f l]] r]] = $AVX$ )
+9b syl 2 9a :: |- ( $HI$ -> [[EV [[ACC a f l]] r]] = $AVX$ )
+9c iftrue :: |- ( $Vx$ e. $ACV$ -> $AVX$ = 1o )
+9d syl 8 9c :: |- ( $HI$ -> $AVX$ = 1o )
+9 eqtrd 9b 9d :: |- ( $HI$ -> [[EV [[ACC a f l]] r]] = 1o )
+10a vex :: |- h e. _V
+10b levaintro 7j 10a :: |- ( r e. LW -> [[EV [[AINTRO l h]] r]] = (/) )
+10 syl 2 10b :: |- ( $HI$ -> [[EV [[AINTRO l h]] r]] = (/) )
+11a 0lt1o :: |- (/) e. 1o
+11 a1i 11a :: |- ( $HI$ -> (/) e. 1o )
+12 3eltr4d 11 10 9 :: |- ( $HI$ -> [[EV [[AINTRO l h]] r]] e. [[EV [[ACC a f l]] r]] )
+13 ralrimiva 12 :: |- $CS_accintro$
+@end
+
+@set MOTV PiL o e. $Va$ PiL q e. if ( o e. $ACV$ , 1o , (/) ) ( LSort ` k )
+@set HTVO PiL i e. $Va$ PiL j e. ( ( $Vf$ " { i } ) " { o } ) if ( i e. $ACV$ , 1o , (/) )
+@set IHVO PiL y e. $Va$ PiL p e. ( ( $Vf$ " { y } ) " { o } ) ( ( $Vc$ " { y } ) " { ( ( q " { y } ) " { p } ) } )
+@set FTYV PiL o e. $Va$ PiL q e. $HTVO$ PiL w e. $IHVO$ ( ( $Vc$ " { o } ) " { (/) } )
+@set E6V ( r e. LW /\ ( $Va$ e. LW /\ A. u e. $Va$ A. v e. $Va$ ( ( $Vf$ " { u } ) " { v } ) e. 2o ) /\ A. u e. $Va$ A. v e. if ( u e. $ACV$ , 1o , (/) ) ( ( $Vc$ " { u } ) " { v } ) e. LW )
+@set HR ( ( ( m e. _om /\ k e. _om ) /\ ( ( $QA$ /\ $QF$ /\ $QC$ ) /\ ( $QH$ /\ $QX$ /\ $QT$ ) ) ) /\ r e. [[CE g]] )
+@set CX0 ( ( $Vc$ " { $Vx$ } ) " { (/) } )
+
+@thm lsemaccrec
+@desc Semantic core of the recursor of ` Acc ` .
+1 simpr :: |- ( $HR$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HR$ -> r e. LW )
+3a simplll :: |- ( $HR$ -> m e. _om )
+3k simpllr :: |- ( $HR$ -> k e. _om )
+3b simplr :: |- ( $HR$ -> ( ( $QA$ /\ $QF$ /\ $QC$ ) /\ ( $QH$ /\ $QX$ /\ $QT$ ) ) )
+3c simpld 3b :: |- ( $HR$ -> ( $QA$ /\ $QF$ /\ $QC$ ) )
+3d simp1d 3c :: |- ( $HR$ -> $QA$ )
+3e simp2d 3c :: |- ( $HR$ -> $QF$ )
+3f simp3d 3c :: |- ( $HR$ -> $QC$ )
+3g simprd 3b :: |- ( $HR$ -> ( $QH$ /\ $QX$ /\ $QT$ ) )
+3h simp1d 3g :: |- ( $HR$ -> $QH$ )
+3i simp2d 3g :: |- ( $HR$ -> $QX$ )
+3j simp3d 3g :: |- ( $HR$ -> $QT$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $QA$ /\ r e. [[CE g]] ) -> $Va$ e. ( LSort ` m ) )
+4c syl2anc 3d 1 4b :: |- ( $HR$ -> $Va$ e. ( LSort ` m ) )
+4d lsortlw :: |- ( ( m e. _om /\ $Va$ e. ( LSort ` m ) ) -> $Va$ e. LW )
+4 syl2anc 3a 4c 4d :: |- ( $HR$ -> $Va$ e. LW )
+5a lvtyat :: |- ( ( $QF$ /\ r e. [[CE g]] ) -> $Vf$ e. [[EV [[RT a]] r]] )
+5b syl2anc 3e 1 5a :: |- ( $HR$ -> $Vf$ e. [[EV [[RT a]] r]] )
+5c vex :: |- a e. _V
+5d levrt 5c :: |- ( ( r e. LW /\ $Va$ e. LW ) -> [[EV [[RT a]] r]] = $RTV$ )
+5e syl2anc 2 4 5d :: |- ( $HR$ -> [[EV [[RT a]] r]] = $RTV$ )
+5 eleqtrd 5b 5e :: |- ( $HR$ -> $Vf$ e. $RTV$ )
+6a lvtyat :: |- ( ( $QX$ /\ r e. [[CE g]] ) -> $Vx$ e. $Va$ )
+6 syl2anc 3i 1 6a :: |- ( $HR$ -> $Vx$ e. $Va$ )
+7a lvtyat :: |- ( ( $QC$ /\ r e. [[CE g]] ) -> $Vc$ e. [[EV [[AMOT a f k]] r]] )
+7b syl2anc 3f 1 7a :: |- ( $HR$ -> $Vc$ e. [[EV [[AMOT a f k]] r]] )
+7c vex :: |- f e. _V
+7d vex :: |- k e. _V
+7e levamot 5c 7c 7d :: |- ( ( r e. LW /\ $Va$ e. LW ) -> [[EV [[AMOT a f k]] r]] = $MOTV$ )
+7f syl2anc 2 4 7e :: |- ( $HR$ -> [[EV [[AMOT a f k]] r]] = $MOTV$ )
+7 eleqtrd 7b 7f :: |- ( $HR$ -> $Vc$ e. $MOTV$ )
+8a 3jca 2 4 3k :: |- ( $HR$ -> ( r e. LW /\ $Va$ e. LW /\ k e. _om ) )
+8b 3jca 8a 5 7 :: |- ( $HR$ -> ( ( r e. LW /\ $Va$ e. LW /\ k e. _om ) /\ $Vf$ e. $RTV$ /\ $Vc$ e. $MOTV$ ) )
+8c lacenv :: |- ( ( ( r e. LW /\ $Va$ e. LW /\ k e. _om ) /\ $Vf$ e. $RTV$ /\ $Vc$ e. $MOTV$ ) -> $E6V$ )
+8d syl 8b 8c :: |- ( $HR$ -> $E6V$ )
+8e vex :: |- c e. _V
+8f levamin 5c 7c 8e :: |- ( $E6V$ -> [[EV [[AMIN a f c]] r]] = $FTYV$ )
+8g syl 8d 8f :: |- ( $HR$ -> [[EV [[AMIN a f c]] r]] = $FTYV$ )
+8h lvtyat :: |- ( ( $QH$ /\ r e. [[CE g]] ) -> $Vh$ e. [[EV [[AMIN a f c]] r]] )
+8i syl2anc 3h 1 8h :: |- ( $HR$ -> $Vh$ e. [[EV [[AMIN a f c]] r]] )
+8 eleqtrd 8i 8g :: |- ( $HR$ -> $Vh$ e. $FTYV$ )
+9a lvtyat :: |- ( ( $QT$ /\ r e. [[CE g]] ) -> $Vt$ e. [[EV [[ACC a f l]] r]] )
+9b syl2anc 3j 1 9a :: |- ( $HR$ -> $Vt$ e. [[EV [[ACC a f l]] r]] )
+9c vex :: |- l e. _V
+9d levacc 5c 7c 9c :: |- ( r e. LW -> [[EV [[ACC a f l]] r]] = $AVX$ )
+9e syl 2 9d :: |- ( $HR$ -> [[EV [[ACC a f l]] r]] = $AVX$ )
+9f eleqtrd 9b 9e :: |- ( $HR$ -> $Vt$ e. $AVX$ )
+9g ne0i :: |- ( $Vt$ e. $AVX$ -> $AVX$ =/= (/) )
+9h iffalse :: |- ( -. $Vx$ e. $ACV$ -> $AVX$ = (/) )
+9i necon1ai 9h :: |- ( $AVX$ =/= (/) -> $Vx$ e. $ACV$ )
+9j syl 9f 9g :: |- ( $HR$ -> $AVX$ =/= (/) )
+9 syl 9j 9i :: |- ( $HR$ -> $Vx$ e. $ACV$ )
+10a iftrue :: |- ( $Vx$ e. $ACV$ -> $AVX$ = 1o )
+10b syl 9 10a :: |- ( $HR$ -> $AVX$ = 1o )
+10c eleqtrd 9f 10b :: |- ( $HR$ -> $Vt$ e. 1o )
+10d el1o :: |- ( $Vt$ e. 1o <-> $Vt$ = (/) )
+10 sylib 10c 10d :: |- ( $HR$ -> $Vt$ = (/) )
+11a fvex :: |- $Va$ e. _V
+11b fvex :: |- $Vf$ e. _V
+11c fvex :: |- $Vh$ e. _V
+11d larcl 11a 11b 11c :: |- ( ( $Vh$ e. $FTYV$ /\ $Vx$ e. $ACV$ ) -> ( $LRV$ ` $Vx$ ) e. $CX0$ )
+11 syl2anc 8 9 11d :: |- ( $HR$ -> ( $LRV$ ` $Vx$ ) e. $CX0$ )
+12a vex :: |- h e. _V
+12b levarec 5c 7c 12a 9c :: |- ( r e. LW -> [[EV [[AREC a f h l]] r]] = ( $LRV$ ` $Vx$ ) )
+12 syl 2 12b :: |- ( $HR$ -> [[EV [[AREC a f h l]] r]] = ( $LRV$ ` $Vx$ ) )
+13a opex :: |- [[APP c l]] e. _V
+13b vex :: |- t e. _V
+13c levapp 13a 13b :: |- ( r e. LW -> [[EV [[APP [[APP c l]] t]] r]] = ( [[EV [[APP c l]] r]] " { $Vt$ } ) )
+13d syl 2 13c :: |- ( $HR$ -> [[EV [[APP [[APP c l]] t]] r]] = ( [[EV [[APP c l]] r]] " { $Vt$ } ) )
+13e levapp 8e 9c :: |- ( r e. LW -> [[EV [[APP c l]] r]] = ( $Vc$ " { $Vx$ } ) )
+13f syl 2 13e :: |- ( $HR$ -> [[EV [[APP c l]] r]] = ( $Vc$ " { $Vx$ } ) )
+13g sneqd 10 :: |- ( $HR$ -> { $Vt$ } = { (/) } )
+13h imaeq12d 13f 13g :: |- ( $HR$ -> ( [[EV [[APP c l]] r]] " { $Vt$ } ) = $CX0$ )
+13 eqtrd 13d 13h :: |- ( $HR$ -> [[EV [[APP [[APP c l]] t]] r]] = $CX0$ )
+14 3eltr4d 11 12 13 :: |- ( $HR$ -> [[EV [[AREC a f h l]] r]] e. [[EV [[APP [[APP c l]] t]] r]] )
+15 ralrimiva 14 :: |- $CS_accrec$
+@end
+
+@set LAMT [[LAM a [[LAM [[APP [[APP [[WK1 f]] [[Q]]]] [[WK1 l]]]] [[AREC [[WK2 a]] [[WK2 f]] [[WK2 h]] [[V1]]]]]]]]
+@set RHS [[APP [[APP [[APP h l]] e]] $LAMT$]]
+@set GLV LamL y e. $Va$ LamL p e. ( ( $Vf$ " { y } ) " { $Vx$ } ) ( $LRV$ ` y )
+@set HQI ( ( ( m e. _om /\ k e. _om ) /\ ( ( $QA$ /\ $QF$ /\ $QC$ ) /\ ( $QH$ /\ $QX$ /\ $QE$ ) ) ) /\ r e. [[CE g]] )
+@set VXY ( ( $Vf$ " { y } ) " { $Vx$ } )
+@set AVI if ( i e. $ACV$ , 1o , (/) )
+
+@thm lsemacciota
+@desc Semantic core of the computation rule of the ` Acc ` recursor.
+1 simpr :: |- ( $HQI$ -> r e. [[CE g]] )
+2a elinel2 :: |- ( r e. [[CE g]] -> r e. LW )
+2 syl 1 2a :: |- ( $HQI$ -> r e. LW )
+3a simplll :: |- ( $HQI$ -> m e. _om )
+3k simpllr :: |- ( $HQI$ -> k e. _om )
+3b simplr :: |- ( $HQI$ -> ( ( $QA$ /\ $QF$ /\ $QC$ ) /\ ( $QH$ /\ $QX$ /\ $QE$ ) ) )
+3c simpld 3b :: |- ( $HQI$ -> ( $QA$ /\ $QF$ /\ $QC$ ) )
+3d simp1d 3c :: |- ( $HQI$ -> $QA$ )
+3e simp2d 3c :: |- ( $HQI$ -> $QF$ )
+3f simp3d 3c :: |- ( $HQI$ -> $QC$ )
+3g simprd 3b :: |- ( $HQI$ -> ( $QH$ /\ $QX$ /\ $QE$ ) )
+3h simp1d 3g :: |- ( $HQI$ -> $QH$ )
+3i simp2d 3g :: |- ( $HQI$ -> $QX$ )
+3j simp3d 3g :: |- ( $HQI$ -> $QE$ )
+4a vex :: |- m e. _V
+4b lvtysort 4a :: |- ( ( $QA$ /\ r e. [[CE g]] ) -> $Va$ e. ( LSort ` m ) )
+4c syl2anc 3d 1 4b :: |- ( $HQI$ -> $Va$ e. ( LSort ` m ) )
+4d lsortlw :: |- ( ( m e. _om /\ $Va$ e. ( LSort ` m ) ) -> $Va$ e. LW )
+4 syl2anc 3a 4c 4d :: |- ( $HQI$ -> $Va$ e. LW )
+5a lvtyat :: |- ( ( $QF$ /\ r e. [[CE g]] ) -> $Vf$ e. [[EV [[RT a]] r]] )
+5b syl2anc 3e 1 5a :: |- ( $HQI$ -> $Vf$ e. [[EV [[RT a]] r]] )
+5c vex :: |- a e. _V
+5d levrt 5c :: |- ( ( r e. LW /\ $Va$ e. LW ) -> [[EV [[RT a]] r]] = $RTV$ )
+5e syl2anc 2 4 5d :: |- ( $HQI$ -> [[EV [[RT a]] r]] = $RTV$ )
+5 eleqtrd 5b 5e :: |- ( $HQI$ -> $Vf$ e. $RTV$ )
+6a lvtyat :: |- ( ( $QX$ /\ r e. [[CE g]] ) -> $Vx$ e. $Va$ )
+6 syl2anc 3i 1 6a :: |- ( $HQI$ -> $Vx$ e. $Va$ )
+7a lvtyat :: |- ( ( $QC$ /\ r e. [[CE g]] ) -> $Vc$ e. [[EV [[AMOT a f k]] r]] )
+7b syl2anc 3f 1 7a :: |- ( $HQI$ -> $Vc$ e. [[EV [[AMOT a f k]] r]] )
+7c vex :: |- f e. _V
+7d vex :: |- k e. _V
+7e levamot 5c 7c 7d :: |- ( ( r e. LW /\ $Va$ e. LW ) -> [[EV [[AMOT a f k]] r]] = $MOTV$ )
+7f syl2anc 2 4 7e :: |- ( $HQI$ -> [[EV [[AMOT a f k]] r]] = $MOTV$ )
+7 eleqtrd 7b 7f :: |- ( $HQI$ -> $Vc$ e. $MOTV$ )
+8a 3jca 2 4 3k :: |- ( $HQI$ -> ( r e. LW /\ $Va$ e. LW /\ k e. _om ) )
+8b 3jca 8a 5 7 :: |- ( $HQI$ -> ( ( r e. LW /\ $Va$ e. LW /\ k e. _om ) /\ $Vf$ e. $RTV$ /\ $Vc$ e. $MOTV$ ) )
+8c lacenv :: |- ( ( ( r e. LW /\ $Va$ e. LW /\ k e. _om ) /\ $Vf$ e. $RTV$ /\ $Vc$ e. $MOTV$ ) -> $E6V$ )
+8d syl 8b 8c :: |- ( $HQI$ -> $E6V$ )
+8e vex :: |- c e. _V
+8f levamin 5c 7c 8e :: |- ( $E6V$ -> [[EV [[AMIN a f c]] r]] = $FTYV$ )
+8g syl 8d 8f :: |- ( $HQI$ -> [[EV [[AMIN a f c]] r]] = $FTYV$ )
+8h lvtyat :: |- ( ( $QH$ /\ r e. [[CE g]] ) -> $Vh$ e. [[EV [[AMIN a f c]] r]] )
+8i syl2anc 3h 1 8h :: |- ( $HQI$ -> $Vh$ e. [[EV [[AMIN a f c]] r]] )
+8 eleqtrd 8i 8g :: |- ( $HQI$ -> $Vh$ e. $FTYV$ )
+9a lrel2o :: |- ( ( $Vf$ e. $RTV$ /\ i e. $Va$ /\ $Vx$ e. $Va$ ) -> $VXI$ e. 2o )
+9b adantr 5 :: |- ( ( $HQI$ /\ i e. $Va$ ) -> $Vf$ e. $RTV$ )
+9c simpr :: |- ( ( $HQI$ /\ i e. $Va$ ) -> i e. $Va$ )
+9d adantr 6 :: |- ( ( $HQI$ /\ i e. $Va$ ) -> $Vx$ e. $Va$ )
+9e syl3anc 9b 9c 9d 9a :: |- ( ( $HQI$ /\ i e. $Va$ ) -> $VXI$ e. 2o )
+9f l2olw :: |- ( $VXI$ e. 2o -> $VXI$ e. LW )
+9g syl 9e 9f :: |- ( ( $HQI$ /\ i e. $Va$ ) -> $VXI$ e. LW )
+9h ralrimiva 9g :: |- ( $HQI$ -> A. i e. $Va$ $VXI$ e. LW )
+9i vex :: |- l e. _V
+9j eqidd :: |- ( $HQI$ -> $Va$ = $Va$ )
+9k eqidd :: |- ( $HQI$ -> $Vf$ = $Vf$ )
+9l eqidd :: |- ( $HQI$ -> $Vx$ = $Vx$ )
+9m levaht 5c 7c 9i 2 9j 4 9k 9l 9h :: |- ( $HQI$ -> [[EV [[AHT a f l]] r]] = $HTVX$ )
+9n lvtyat :: |- ( ( $QE$ /\ r e. [[CE g]] ) -> $Ve$ e. [[EV [[AHT a f l]] r]] )
+9o syl2anc 3j 1 9n :: |- ( $HQI$ -> $Ve$ e. [[EV [[AHT a f l]] r]] )
+9p eleqtrd 9o 9m :: |- ( $HQI$ -> $Ve$ e. $HTVX$ )
+9q fvex :: |- $Va$ e. _V
+9r fvex :: |- $Vf$ e. _V
+9s lacpi 9q 9r :: |- ( ( $Vx$ e. $Va$ /\ $Ve$ e. $HTVX$ ) -> $Vx$ e. $ACV$ )
+9 syl2anc 6 9p 9s :: |- ( $HQI$ -> $Vx$ e. $ACV$ )
+10a 1oel2o :: |- 1o e. 2o
+10b 0el2o :: |- (/) e. 2o
+10c ifcl :: |- ( ( 1o e. 2o /\ (/) e. 2o ) -> $AVI$ e. 2o )
+10d mp2an 10a 10b 10c :: |- $AVI$ e. 2o
+10e rgenw 10d :: |- A. j e. $VXI$ $AVI$ e. 2o
+10f pilprop :: |- ( A. j e. $VXI$ $AVI$ e. 2o -> PiL j e. $VXI$ $AVI$ e. 2o )
+10g ax-mp 10e 10f :: |- PiL j e. $VXI$ $AVI$ e. 2o
+10h rgenw 10g :: |- A. i e. $Va$ PiL j e. $VXI$ $AVI$ e. 2o
+10i pilprop :: |- ( A. i e. $Va$ PiL j e. $VXI$ $AVI$ e. 2o -> $HTVX$ e. 2o )
+10j ax-mp 10h 10i :: |- $HTVX$ e. 2o
+10k el2oss1o :: |- ( $HTVX$ e. 2o <-> $HTVX$ C_ 1o )
+10l mpbi 10j 10k :: |- $HTVX$ C_ 1o
+10m sselid 10l 9p :: |- ( $HQI$ -> $Ve$ e. 1o )
+10n el1o :: |- ( $Ve$ e. 1o <-> $Ve$ = (/) )
+10 sylib 10m 10n :: |- ( $HQI$ -> $Ve$ = (/) )
+11a fvex :: |- $Vh$ e. _V
+11b larcl 9q 9r 11a :: |- ( ( $Vh$ e. $FTYV$ /\ $Vx$ e. $ACV$ ) -> ( $LRV$ ` $Vx$ ) e. $CX0$ )
+11 syl2anc 8 9 11b :: |- ( $HQI$ -> ( $LRV$ ` $Vx$ ) e. $CX0$ )
+12a vex :: |- h e. _V
+12b levarec 5c 7c 12a 9i :: |- ( r e. LW -> [[EV [[AREC a f h l]] r]] = ( $LRV$ ` $Vx$ ) )
+12 syl 2 12b :: |- ( $HQI$ -> [[EV [[AREC a f h l]] r]] = ( $LRV$ ` $Vx$ ) )
+13a lareq 9q 9r 11a :: |- ( $Vx$ e. $ACV$ -> ( $LRV$ ` $Vx$ ) = ( ( ( $Vh$ " { $Vx$ } ) " { (/) } ) " { $GLV$ } ) )
+13 syl 9 13a :: |- ( $HQI$ -> ( $LRV$ ` $Vx$ ) = ( ( ( $Vh$ " { $Vx$ } ) " { (/) } ) " { $GLV$ } ) )
+14a opex :: |- [[APP [[APP h l]] e]] e. _V
+14b opex :: |- $LAMT$ e. _V
+14c levapp 14a 14b :: |- ( r e. LW -> [[EV $RHS$ r]] = ( [[EV [[APP [[APP h l]] e]] r]] " { [[EV $LAMT$ r]] } ) )
+14d syl 2 14c :: |- ( $HQI$ -> [[EV $RHS$ r]] = ( [[EV [[APP [[APP h l]] e]] r]] " { [[EV $LAMT$ r]] } ) )
+14e opex :: |- [[APP h l]] e. _V
+14f vex :: |- e e. _V
+14g levapp 14e 14f :: |- ( r e. LW -> [[EV [[APP [[APP h l]] e]] r]] = ( [[EV [[APP h l]] r]] " { $Ve$ } ) )
+14h syl 2 14g :: |- ( $HQI$ -> [[EV [[APP [[APP h l]] e]] r]] = ( [[EV [[APP h l]] r]] " { $Ve$ } ) )
+14i levapp 12a 9i :: |- ( r e. LW -> [[EV [[APP h l]] r]] = ( $Vh$ " { $Vx$ } ) )
+14j syl 2 14i :: |- ( $HQI$ -> [[EV [[APP h l]] r]] = ( $Vh$ " { $Vx$ } ) )
+14k sneqd 10 :: |- ( $HQI$ -> { $Ve$ } = { (/) } )
+14l imaeq12d 14j 14k :: |- ( $HQI$ -> ( [[EV [[APP h l]] r]] " { $Ve$ } ) = ( ( $Vh$ " { $Vx$ } ) " { (/) } ) )
+14m eqtrd 14h 14l :: |- ( $HQI$ -> [[EV [[APP [[APP h l]] e]] r]] = ( ( $Vh$ " { $Vx$ } ) " { (/) } ) )
+14n eqidd :: |- ( $HQI$ -> $Vh$ = $Vh$ )
+14o !cong :: |- ( i = y -> ( $VXI$ e. LW <-> $VXY$ e. LW ) )
+14p cbvralvw 14o :: |- ( A. i e. $Va$ $VXI$ e. LW <-> A. y e. $Va$ $VXY$ e. LW )
+14v sylib 9h 14p :: |- ( $HQI$ -> A. y e. $Va$ $VXY$ e. LW )
+14w levalam 5c 7c 12a 9i 2 9j 4 9k 9l 14n 14v :: |- ( $HQI$ -> [[EV $LAMT$ r]] = $GLV$ )
+14x sneqd 14w :: |- ( $HQI$ -> { [[EV $LAMT$ r]] } = { $GLV$ } )
+14y imaeq12d 14m 14x :: |- ( $HQI$ -> ( [[EV [[APP [[APP h l]] e]] r]] " { [[EV $LAMT$ r]] } ) = ( ( ( $Vh$ " { $Vx$ } ) " { (/) } ) " { $GLV$ } ) )
+14 eqtrd 14d 14y :: |- ( $HQI$ -> [[EV $RHS$ r]] = ( ( ( $Vh$ " { $Vx$ } ) " { (/) } ) " { $GLV$ } ) )
+15a eqtr4d 13 14 :: |- ( $HQI$ -> ( $LRV$ ` $Vx$ ) = [[EV $RHS$ r]] )
+15 eqtrd 12 15a :: |- ( $HQI$ -> [[EV [[AREC a f h l]] r]] = [[EV $RHS$ r]] )
+16a opex :: |- [[APP c l]] e. _V
+16b opex :: |- [[AINTRO l e]] e. _V
+16c levapp 16a 16b :: |- ( r e. LW -> [[EV [[APP [[APP c l]] [[AINTRO l e]]]] r]] = ( [[EV [[APP c l]] r]] " { [[EV [[AINTRO l e]] r]] } ) )
+16d syl 2 16c :: |- ( $HQI$ -> [[EV [[APP [[APP c l]] [[AINTRO l e]]]] r]] = ( [[EV [[APP c l]] r]] " { [[EV [[AINTRO l e]] r]] } ) )
+16e levapp 8e 9i :: |- ( r e. LW -> [[EV [[APP c l]] r]] = ( $Vc$ " { $Vx$ } ) )
+16f syl 2 16e :: |- ( $HQI$ -> [[EV [[APP c l]] r]] = ( $Vc$ " { $Vx$ } ) )
+16g levaintro 9i 14f :: |- ( r e. LW -> [[EV [[AINTRO l e]] r]] = (/) )
+16h syl 2 16g :: |- ( $HQI$ -> [[EV [[AINTRO l e]] r]] = (/) )
+16i sneqd 16h :: |- ( $HQI$ -> { [[EV [[AINTRO l e]] r]] } = { (/) } )
+16j imaeq12d 16f 16i :: |- ( $HQI$ -> ( [[EV [[APP c l]] r]] " { [[EV [[AINTRO l e]] r]] } ) = $CX0$ )
+16 eqtrd 16d 16j :: |- ( $HQI$ -> [[EV [[APP [[APP c l]] [[AINTRO l e]]]] r]] = $CX0$ )
+17 3eltr4d 11 12 16 :: |- ( $HQI$ -> [[EV [[AREC a f h l]] r]] e. [[EV [[APP [[APP c l]] [[AINTRO l e]]]] r]] )
+18 jca 15 17 :: |- ( $HQI$ -> ( [[EV [[AREC a f h l]] r]] = [[EV $RHS$ r]] /\ [[EV [[AREC a f h l]] r]] e. [[EV [[APP [[APP c l]] [[AINTRO l e]]]] r]] ) )
+19 ralrimiva 18 :: |- $CS_acciota$
+@end

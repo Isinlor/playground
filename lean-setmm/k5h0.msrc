@@ -1,0 +1,64 @@
+$( Models of an environment.  ` T KMod E ` : T assigns to each constant name
+   a function from level assignments to ` LW ` , every constant entry
+   ` <. n , <. j , y >. >. ` of ` ( 1st `` E ) ` has its value in the value of
+   its type y , and every definitional equality ` <. j , <. v , <. d , y >. >. >. `
+   of ` ( 2nd `` E ) ` holds, at every valuation. $)
+
+@set D1 ( _om ^m _om )
+@set D2 ( LW ^m _om )
+@set D3 ( ( LW ^m ( _om ^m _om ) ) ^m _om )
+@set VT <. s , <. f , t >. >.
+@set MOD ( t e. $D3$ /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. $D1$ A. f e. $D2$ ( ( t ` n ) ` s ) e. ( ( KI ` y ) ` $VT$ ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. $D1$ A. f e. $D2$ ( ( ( KI ` v ) ` $VT$ ) = ( ( KI ` d ) ` $VT$ ) /\ ( ( KI ` v ) ` $VT$ ) e. ( ( KI ` y ) ` $VT$ ) ) ) )
+@set VTT <. s , <. f , T >. >.
+@set MODT ( T e. $D3$ /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` E ) -> A. s e. $D1$ A. f e. $D2$ ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` $VTT$ ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` E ) -> A. s e. $D1$ A. f e. $D2$ ( ( ( KI ` v ) ` $VTT$ ) = ( ( KI ` d ) ` $VTT$ ) /\ ( ( KI ` v ) ` $VTT$ ) e. ( ( KI ` y ) ` $VTT$ ) ) ) )
+
+$c KMod $.
+$( Extend class notation with the model relation. $)
+ckmod $a class KMod $.
+${
+  $d t e n j y s f v d $.
+  $( Define the models of an environment. $)
+  df-kmod $a |- KMod = { <. t , e >. | $MOD$ } $.
+$}
+
+@thm kmodrel
+@desc The model relation is a relation.
+1 df-kmod :: |- KMod = { <. t , e >. | $MOD$ }
+2 relopabi 1 :: |- Rel KMod
+@end
+
+@thm kmodbr
+@desc Unfolding the model relation.
+1 kmodrel :: |- Rel KMod
+2 brrelex12 :: |- ( ( Rel KMod /\ T KMod E ) -> ( T e. _V /\ E e. _V ) )
+3 mpan 1 2 :: |- ( T KMod E -> ( T e. _V /\ E e. _V ) )
+4a !cong :: |- ( t = T -> ( $MOD$ <-> ( T e. $D3$ /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. $D1$ A. f e. $D2$ ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` $VTT$ ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. $D1$ A. f e. $D2$ ( ( ( KI ` v ) ` $VTT$ ) = ( ( KI ` d ) ` $VTT$ ) /\ ( ( KI ` v ) ` $VTT$ ) e. ( ( KI ` y ) ` $VTT$ ) ) ) ) ) )
+4b !cong :: |- ( e = E -> ( ( T e. $D3$ /\ A. n e. _om A. j e. _om A. y e. KEx ( <. n , <. j , y >. >. e. ( 1st ` e ) -> A. s e. $D1$ A. f e. $D2$ ( ( T ` n ) ` s ) e. ( ( KI ` y ) ` $VTT$ ) ) /\ A. j e. _om A. v e. KEx A. d e. KEx A. y e. KEx ( <. j , <. v , <. d , y >. >. >. e. ( 2nd ` e ) -> A. s e. $D1$ A. f e. $D2$ ( ( ( KI ` v ) ` $VTT$ ) = ( ( KI ` d ) ` $VTT$ ) /\ ( ( KI ` v ) ` $VTT$ ) e. ( ( KI ` y ) ` $VTT$ ) ) ) ) <-> $MODT$ ) )
+4c df-kmod :: |- KMod = { <. t , e >. | $MOD$ }
+4 brabg 4a 4b 4c :: |- ( ( T e. _V /\ E e. _V ) -> ( T KMod E <-> $MODT$ ) )
+5 syl 3 4 :: |- ( T KMod E -> ( T KMod E <-> $MODT$ ) )
+6 ibi 5 :: |- ( T KMod E -> $MODT$ )
+@end
+
+@thm kmodd3
+@desc A model assigns values to all names.
+1 kmodbr :: |- ( T KMod E -> $MODT$ )
+2 simp1d 1 :: |- ( T KMod E -> T e. $D3$ )
+@end
+
+@set PB ( ( y = z -> B = C ) )
+
+@thm kupilcbv
+@desc Change of bound variable for ` PiL ` .
+@hyp kupilcbv.1 |- ( y = z -> B = C )
+1 df-pil :: |- PiL y e. A B = { w | E. h e. X_ y e. A B w = LamL y e. A ( h ` y ) }
+2 df-pil :: |- PiL z e. A C = { w | E. h e. X_ z e. A C w = LamL z e. A ( h ` z ) }
+3 cbvixpv kupilcbv.1 :: |- X_ y e. A B = X_ z e. A C
+4 lamlcbvfv :: |- LamL y e. A ( h ` y ) = LamL z e. A ( h ` z )
+5 eqeq2i 4 :: |- ( w = LamL y e. A ( h ` y ) <-> w = LamL z e. A ( h ` z ) )
+6 rexbii 5 :: |- ( E. h e. X_ y e. A B w = LamL y e. A ( h ` y ) <-> E. h e. X_ y e. A B w = LamL z e. A ( h ` z ) )
+7 rexeqi 3 :: |- ( E. h e. X_ y e. A B w = LamL z e. A ( h ` z ) <-> E. h e. X_ z e. A C w = LamL z e. A ( h ` z ) )
+8 bitri 6 7 :: |- ( E. h e. X_ y e. A B w = LamL y e. A ( h ` y ) <-> E. h e. X_ z e. A C w = LamL z e. A ( h ` z ) )
+9 abbii 8 :: |- { w | E. h e. X_ y e. A B w = LamL y e. A ( h ` y ) } = { w | E. h e. X_ z e. A C w = LamL z e. A ( h ` z ) }
+10 3eqtr4i 9 1 2 :: |- PiL y e. A B = PiL z e. A C
+@end
