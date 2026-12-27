@@ -1,14 +1,24 @@
-import { tribeHasBuilding, tribeOf } from '../../core/actor.ts'
-import type { Player } from '../../core/schema.ts'
-import type { Executor } from '../../db/client.ts'
+/**
+ * Publiczne API walki dla innych modułów (wędrówki, zadań, portalu, zdarzeń). Opis i przykłady
+ * są w rozdziale „Walka” w `docs/ARCHITECTURE.md`.
+ */
 
-const GOLD_PER_HP = 3
-const RESURRECTION_PER_LEVEL = 75
-
-/** Cena wizyty u uzdrowiciela: leczenie albo wskrzeszenie. Klanowy felczer obniża ją o połowę. */
-export async function healingCost(tx: Executor, player: Player): Promise<number> {
-  if (player.hp <= 0) return RESURRECTION_PER_LEVEL * player.level
-  const cost = Math.max((player.maxHp - player.hp) * GOLD_PER_HP, 0)
-  const tribeId = await tribeOf(tx, player.id)
-  return tribeId !== null && (await tribeHasBuilding(tx, tribeId, 'feldsher')) ? Math.ceil(cost / 2) : cost
-}
+export { type DuelResult, duel } from './duel.ts'
+export { type FightRules, type MonsterSpec, staffDice } from './engine.ts'
+export { drinkPotion, healingCost, pricePerHp, resurrect } from './healing.ts'
+export { findMonster, type MonsterFilter, monsterSpec, type PickOptions, pickMonsters } from './monsters.ts'
+export {
+  escapeBeforeFight,
+  type FightResult,
+  type Outcome,
+  type QuickFightOptions,
+  quickFight,
+} from './quick-fight.ts'
+export {
+  type FightEnd,
+  type FightEndHandler,
+  isBusyFighting,
+  onFightEnd,
+  startTurnFight,
+  type TurnFightOptions,
+} from './turn-fight.ts'

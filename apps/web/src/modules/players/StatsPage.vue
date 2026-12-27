@@ -104,7 +104,7 @@ const information = computed(() => {
     {
       key: 'valars',
       label: 'Valary (niewymienione / aktualna era / wszystkie ery)',
-      value: [data.valars.balance, data.valars.era, data.valars.total].map(formatNumber).join('/'),
+      value: [data.valars.balance, data.valars.era, data.valars.ever].map(formatNumber).join('/'),
     },
   ]
 })

@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, type Executor, type Tx } from '../db/client.ts'
 import { env } from '../env.ts'
-import { Actor, lockPlayer } from './actor.ts'
+import { Actor, lockPlayer, lockPlayers } from './actor.ts'
 import { recordCall } from './coverage.ts'
 import { GameError } from './errors.ts'
 import { permissionsOf } from './permissions.ts'
@@ -14,9 +14,6 @@ import { type Player, players } from './schema.ts'
 import { playerFromRequest } from './session.ts'
 import { getSettings } from './settings.ts'
 import { getEncounter } from './world.ts'
-
-// Domyślne komunikaty walidacji trafiają do gracza, więc muszą być po polsku.
-z.config(z.locales.pl())
 
 /** Deklaratywne warunki, które muszą być spełnione, by wykonać akcję lub otworzyć stronę. */
 export interface ProcedureMeta {
@@ -32,6 +29,11 @@ export interface ProcedureMeta {
   during?: string | readonly string[]
   /** Dostępne zanim gracz dokończy tworzenie postaci. */
   incomplete?: boolean
+  /**
+   * Akcja wymierzona w innego gracza: nazwa pola wejścia z jego numerem. Obaj są wtedy blokowani
+   * od razu i w stałej kolejności, więc dwie takie akcje naraz nie mogą się zakleszczyć.
+   */
+  locks?: string
 }
 
 export async function createContext({ req, res }: CreateFastifyContextOptions) {
@@ -171,10 +173,12 @@ export const page = tracked.use(async ({ ctx, meta, type, next }) => {
  * Akcja (mutation) zalogowanego gracza: jedna transakcja, wiersz gracza zablokowany.
  * Każda akcja zwraca `ActionResult`, a jej `message` klient pokazuje jako komunikat.
  */
-export const action = tracked.use(async ({ ctx, meta, type, next }) => {
+export const action = tracked.use(async ({ ctx, meta, type, next, getRawInput }) => {
   const { id } = requirePlayer(ctx)
+  const target = meta?.locks ? ((await getRawInput()) as Record<string, unknown> | null)?.[meta.locks] : null
   return withRngScope(`player:${id}`, () =>
     inTransaction(async (tx) => {
+      if (typeof target === 'number' && Number.isSafeInteger(target)) await lockPlayers(tx, [id, target])
       const [row] = await tx.select().from(players).where(eq(players.id, id)).for('update')
       if (!row) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Musisz się zalogować.' })
       const actor = new Actor(tx, row)

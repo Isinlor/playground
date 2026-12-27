@@ -17,7 +17,7 @@ import { useAction, useGameQuery } from '@/lib/query'
 import { api, type Outputs } from '@/lib/trpc'
 import { ActionButton, GamePage, PageSection, PlayerAvatar, PlayerLink, RichText, StatList } from '@/ui'
 import { classLabel, locationLabel, NONE, rankPointsLabel } from './labels'
-import { attackAtArena, profileActions } from './slots'
+import { profileActions } from './slots'
 import VerificationForm from './VerificationForm.vue'
 
 type Profile = Outputs['players']['profile']
@@ -78,7 +78,7 @@ const details = computed(() => {
     {
       key: 'valars',
       label: 'Valary (aktualna era / wszystkie ery)',
-      value: `${formatNumber(data.valars.era)}/${formatNumber(data.valars.total)}`,
+      value: `${formatNumber(data.valars.era)}/${formatNumber(data.valars.ever)}`,
     },
   ]
 })
@@ -114,15 +114,6 @@ const details = computed(() => {
               <template v-else>{{ contact.value }}</template>
             </li>
           </ul>
-        </PageSection>
-        <PageSection v-if="!data.isMe" title="Opcje">
-          <ul class="plain">
-            <li v-if="data.canAttack && attackAtArena">
-              <RouterLink :to="PLACES.arena.path">Atak</RouterLink>
-            </li>
-            <li><RouterLink :to="`/wiadomosci/nowa?do=${id}`">Napisz wiadomość</RouterLink></li>
-          </ul>
-          <component :is="actions" v-for="(actions, path) in profileActions" :key="path" :profile="data" />
         </PageSection>
       </div>
       <div>
@@ -161,6 +152,10 @@ const details = computed(() => {
         </StatList>
       </div>
     </div>
+    <PageSection v-if="!data.isMe" title="Opcje">
+      <p><RouterLink :to="`/wiadomosci/nowa?do=${id}`">Napisz wiadomość</RouterLink></p>
+      <component :is="actions" v-for="(actions, path) in profileActions" :key="`${path}-${id}`" :profile="data" />
+    </PageSection>
     <PageSection v-if="data.verification.canDecide" title="Weryfikacja postaci">
       <p v-if="data.verification.requested">Ta postać czeka na weryfikację fabularną.</p>
       <VerificationForm

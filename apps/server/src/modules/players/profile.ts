@@ -1,4 +1,4 @@
-import { rules } from '@orodlin/shared'
+import { isTown, rules } from '@orodlin/shared'
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { equippedItems } from '../../core/bonuses.ts'
@@ -19,7 +19,7 @@ import type { Executor } from '../../db/client.ts'
 import { profileSections } from '../account/schema.ts'
 import { maritalStatus } from '../chapel/service.ts'
 import { publicClass } from '../character/service.ts'
-import { premiumPointsOf } from '../crafting/service.ts'
+import { valarsOf } from '../pages/service.ts'
 import { achievementCount } from './achievements.ts'
 import { describeOutfit } from './outfit.ts'
 import { rankPoints } from './rank-points.ts'
@@ -69,9 +69,10 @@ export const deathsOf = (player: Player) => ({
     : null,
 })
 
-/** Atakować można kogoś z tej samej okolicy, gdy żadnej ze stron nie chroni immunitet. */
+/** Atakować można kogoś w tym samym mieście, gdy żadnej ze stron nie chroni immunitet. */
 const canAttack = (me: Player, player: Player) =>
   me.id !== player.id &&
+  isTown(me.location) &&
   me.location === player.location &&
   !me.immune &&
   !player.immune &&
@@ -87,7 +88,7 @@ export const profileRouter = router({
       const { id, gender } = player!
       const adventurer = await isAdventurer(db, id)
       const request = await pendingVerification(db, id)
-      const valars = await premiumPointsOf(db, id)
+      const valars = await valarsOf(db, id)
       const [visits] = await db.select().from(profileVisits).where(eq(profileVisits.playerId, id))
       return {
         ref: await playerRef(db, id),
@@ -127,7 +128,7 @@ export const profileRouter = router({
         losses: player!.losses,
         ...deathsOf(player!),
         reputation: await reputationOf(db, id),
-        valars: { era: valars.era, total: valars.total },
+        valars: { era: valars.era, ever: valars.ever },
         isMe: me.id === id,
         canAttack: canAttack(me, player!),
         sections: await db
@@ -171,7 +172,7 @@ export const profileRouter = router({
 
   /** Mistrz Gry uznaje postać za fabularną albo cofa jej ten tytuł. */
   decideVerification: action
-    .meta({ can: 'characterAccept', during: '*' })
+    .meta({ can: 'characterAccept', during: '*', locks: 'id' })
     .input(z.object({ id: rules.id, accept: z.boolean(), comment: z.string().trim().max(MAX_COMMENT) }))
     .mutation(async ({ ctx, input: { id, ...decision } }) => {
       await decideVerification(ctx.actor, id, decision)

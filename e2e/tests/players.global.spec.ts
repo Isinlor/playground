@@ -1,16 +1,17 @@
 import { eq } from 'drizzle-orm'
+import { HERO } from '../support/combat.ts'
 import { expect, test } from '../support/fixtures.ts'
 
 const { bumpStatistic } = await import('@orodlin/server/core/statistics')
 const { addReputation } = await import('@orodlin/server/modules/players/service')
-const { awardPremiumPoints } = await import('@orodlin/server/modules/crafting/service')
+const { addValars } = await import('@orodlin/server/modules/pages/service')
 
 test('reset przyznaje osiągnięcia raz i zawiadamia o nich', async ({ game }) => {
   const { brokenEngagements, logEntries, playerAchievements } = game.schema
   const hero = await game.play({ gender: 'female', strength: 1600, willpower: 2599.9, level: 60 })
   await addReputation(game.db, hero.id, 20, 'pomoc')
   await addReputation(game.db, hero.id, 5, 'pomoc')
-  await awardPremiumPoints(game.db, hero.id, 260)
+  await addValars(game.db, hero.id, 260)
   await bumpStatistic(game.db, hero.id, 'astralMonstersKilled', 15)
   await bumpStatistic(game.db, hero.id, 'astralComponentsCreated', 9)
   await game.db.insert(brokenEngagements).values({ playerId: hero.id, count: 1 })
@@ -62,4 +63,18 @@ test('statystyki pokazują, jak zdarzenie w okolicy zmienia siłę czarów', asy
     await expect(skill(label)).toHaveText(power)
   }
   await game.db.delete(worldEvents)
+})
+
+test('atak prosto z profilu pokazuje przebieg walki', async ({ game }) => {
+  await game.setSetting('truceUntil', null)
+  const hero = await game.play({ ...HERO, age: 3, exp: 0, level: 75 })
+  const victim = await game.play({ age: 3, hp: 5, maxHp: 5, class: 'artisan', level: 75 })
+  await hero.goto(`/gracz/${victim.id}`)
+  // Cios pięścią, który kończy walkę, a potem łup: doświadczenie, mapa i cecha, którą traci pokonany.
+  await hero.roll(50, 1, 1, 1, 4, 5, 20, 0)
+  await hero.act('Atak', `Zaatakowałeś ${victim.name} i zwyciężyłeś!`)
+  await expect(hero.section('Przebieg walki')).toContainText(`${hero.name} atakuje ${victim.name}`)
+  expect((await victim.row()).hp).toBe(0)
+  await hero.act('Atak', 'jest teraz bez życia')
+  await expect(hero.page.getByLabel('Dane mieszkańca').getByText(hero.name)).toBeVisible()
 })

@@ -208,6 +208,7 @@ textarea.input {
   .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   tbody tr:hover {
     background: var(--surface);

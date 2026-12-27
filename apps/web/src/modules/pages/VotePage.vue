@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { formatNumber } from '@orodlin/shared'
+import { formatNumber, PLACES } from '@orodlin/shared'
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useAction, useGameQuery } from '@/lib/query'
 import { DataTable, GamePage, PageSection, PlayerLink, RadioField } from '@/ui'
 
@@ -18,7 +19,7 @@ function castVote(kind: Parameters<typeof vote.run>[0]['kind'], url: string) {
 <template>
   <GamePage v-slot="{ data }" title="Głosuj na nas!" :query="votes">
     <ul>
-      <li>Za każde zagłosowanie na poniższe toplisty otrzymasz jednego Valara. Zebrane Valary wymienisz na korzyści w Markecie Valarów.</li>
+      <li>Za każde zagłosowanie na poniższe toplisty otrzymasz jednego Valara. Zebrane Valary wymienisz na korzyści w <RouterLink :to="PLACES.premium.path">Markecie Valarów</RouterLink>.</li>
       <li>Na każdą z poniższych toplist można głosować tylko raz dziennie.</li>
       <li>Po kliknięciu otworzy się nowa karta, w której musisz oddać głos i poczekać, aż załaduje się strona toplisty.</li>
       <li>Niewymienione Valary przepadają wraz z końcem ery, ale liczba wszystkich zebranych zostaje zapisana po wsze czasy.</li>

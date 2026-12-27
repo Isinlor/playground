@@ -36,7 +36,7 @@
     ]
   },
   {
-    "section": "general", "name": "Promocja gry", "metric": "premiumPoints",
+    "section": "general", "name": "Promocja gry", "metric": "valars",
     "hint": "Zdobądź w tej erze podaną liczbę Valarów za promowanie gry",
     "levels": [
       {"key": "valars_1", "goal": 250, "title": "Promocja gry I"},

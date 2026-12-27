@@ -7,7 +7,7 @@ import { playerStatistics, players } from '../../core/schema.ts'
 import { content } from '../../core/seed.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import { brokenEngagements } from '../chapel/schema.ts'
-import { premiumPoints } from '../crafting/schema.ts'
+import { valars } from '../pages/schema.ts'
 import { playerAchievements, reputationEntries } from './schema.ts'
 
 export const SECTIONS = {
@@ -21,11 +21,7 @@ export const SECTIONS = {
 const COLUMNS = ['age', 'level', 'logins', 'wins', ...STATS, ...SKILLS] as const
 const STATISTICS = ['astralMonstersKilled', 'astralComponentsCreated'] as const
 type Metric =
-  | (typeof COLUMNS)[number]
-  | (typeof STATISTICS)[number]
-  | 'reputation'
-  | 'premiumPoints'
-  | 'brokenEngagements'
+  (typeof COLUMNS)[number] | (typeof STATISTICS)[number] | 'reputation' | 'valars' | 'brokenEngagements'
 
 interface Level {
   key: string
@@ -63,9 +59,7 @@ const METRICS = {
   reputation: own(
     sql`select sum(${reputationEntries.points}) from ${reputationEntries} where ${reputationEntries.playerId} = ${players.id}`,
   ),
-  premiumPoints: own(
-    sql`select ${premiumPoints.era} from ${premiumPoints} where ${premiumPoints.playerId} = ${players.id}`,
-  ),
+  valars: own(sql`select ${valars.era} from ${valars} where ${valars.playerId} = ${players.id}`),
   brokenEngagements: own(
     sql`select ${brokenEngagements.count} from ${brokenEngagements} where ${brokenEngagements.playerId} = ${players.id}`,
   ),

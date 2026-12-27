@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import {
   applyExperience,
   expForNextLevel,
@@ -73,3 +74,17 @@ it('opisuje premie przedmiotu', () => {
 })
 
 it('zapisuje liczby rzymskie', () => expect(toRoman(1994)).toBe('MCMXCIV'))
+
+describe('komunikaty walidacji', () => {
+  const messageOf = (schema: z.ZodType, value: unknown) => schema.safeParse(value).error?.issues[0]?.message
+  it.each([
+    [z.enum(['a', 'b']), null, 'Wypełnij to pole.'],
+    [z.enum(['a', 'b']), 'c', 'Wybierz jedną z dostępnych możliwości.'],
+    [z.string().min(3), 'ab', 'Wpisz co najmniej 3 znaki.'],
+    [z.number().positive(), 0, 'Podaj liczbę większą niż 0.'],
+    [z.number().max(5000), 5001, 'Największa dozwolona wartość to 5 000.'],
+    [z.string().min(3, 'Własny komunikat'), 'ab', 'Własny komunikat'],
+  ])('%#', (schema, value, message) =>
+    expect(messageOf(schema, value)?.replace(/\u00a0|\u202f/g, ' ')).toBe(message),
+  )
+})

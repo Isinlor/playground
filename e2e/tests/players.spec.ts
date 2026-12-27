@@ -5,7 +5,7 @@ const { addReputation, dropVerification, listVerifications, takeVerification } =
   '@orodlin/server/modules/players/service'
 )
 const { deleteCharacter } = await import('@orodlin/server/modules/account/service')
-const { awardPremiumPoints } = await import('@orodlin/server/modules/crafting/service')
+const { addValars } = await import('@orodlin/server/modules/pages/service')
 
 const GAME_MASTER = 13
 const ADVENTURER = 3
@@ -71,7 +71,7 @@ test('profil pokazuje dane, ekwipunek i zakładki innego gracza', async ({ game 
     .values([{ playerId: other.id, title: 'Historia', content: 'Urodziła się [b]w lesie[/b].', position: 1 }])
   const tribe = await foundTribe(game, other.id)
   await addReputation(game.db, other.id, 12, 'pomoc')
-  await awardPremiumPoints(game.db, other.id, 5)
+  await addValars(game.db, other.id, 5)
 
   await hero.goto(`/gracz/${other.id}`)
   const main = hero.page.getByRole('main')
@@ -152,10 +152,10 @@ test('licznik odwiedzin rośnie tylko od cudzych wizyt', async ({ game }) => {
   expect(await visitsOf(game, other.id)).toBe(2)
 })
 
-test('atak jest możliwy w tej samej okolicy i bez immunitetu', async ({ game }) => {
+test('atak jest możliwy tylko w tym samym mieście i bez immunitetu', async ({ game }) => {
   const [hero, other] = [await game.play(), await game.createPlayer()]
   const { players } = game.schema
-  const attack = hero.section('Opcje').getByRole('link', { name: 'Atak', exact: true })
+  const attack = hero.section('Opcje').getByRole('button', { name: 'Atak', exact: true })
   const expectAttack = async (possible: boolean) => {
     await hero.goto(`/gracz/${other.id}`)
     await expect(hero.section('Opcje').getByRole('link', { name: 'Napisz wiadomość' })).toBeVisible()
@@ -171,6 +171,9 @@ test('atak jest możliwy w tej samej okolicy i bez immunitetu', async ({ game })
       .where(eq(players.id, other.id))
   }
   await hero.set({ immune: true })
+  await expectAttack(false)
+  await hero.set({ immune: false, location: 'forest' })
+  await game.db.update(players).set({ location: 'forest' }).where(eq(players.id, other.id))
   await expectAttack(false)
 })
 

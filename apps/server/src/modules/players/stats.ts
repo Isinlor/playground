@@ -5,7 +5,7 @@ import { page, router } from '../../core/trpc.ts'
 import { activeEvent } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { publicClass } from '../character/service.ts'
-import { premiumPointsOf } from '../crafting/service.ts'
+import { valarsOf } from '../pages/service.ts'
 import { blessingGenitive } from '../temple/rules.ts'
 import { deathsOf, membershipOf } from './profile.ts'
 import { rankPoints } from './rank-points.ts'
@@ -39,7 +39,7 @@ export const statsRouter = router({
       role: await mainRole(db, me.id, me.gender),
       tribe: await membershipOf(db, me.id),
       reputation: await reputationOf(db, me.id),
-      valars: await premiumPointsOf(db, me.id),
+      valars: await valarsOf(db, me.id),
     }
   }),
 })

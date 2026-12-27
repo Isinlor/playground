@@ -22,7 +22,7 @@ export async function valarsOf(tx: Executor, playerId: number) {
   const [row] = await tx.select().from(valars).where(eq(valars.playerId, playerId))
   return { balance: row?.balance ?? 0, era: row?.era ?? 0, ever: row?.ever ?? 0 }
 }
-export async function addValars(tx: Tx, playerId: number, amount: number): Promise<void> {
+export async function addValars(tx: Executor, playerId: number, amount: number): Promise<void> {
   await tx
     .insert(valars)
     .values({ playerId, balance: amount, era: amount, ever: amount })
@@ -42,5 +42,5 @@ export async function spendValars(tx: Tx, playerId: number, amount: number): Pro
     .set({ balance: sql`${valars.balance} - ${amount}` })
     .where(and(eq(valars.playerId, playerId), gte(valars.balance, amount)))
     .returning()
-  if (!paid.length) fail('Nie masz tylu Valarów.')
+  if (!paid.length) fail('Nie masz wystarczająco dużo Valarów, aby to zrobić!')
 }
