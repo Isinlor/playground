@@ -25,5 +25,5 @@ export function nextReset(): Date {
   const next = [MAIN_RESET, SMALL_RESETS].map(
     (c) => new Cron(c, { timezone: env.TZ_GAME, paused: true }).nextRun()!,
   )
-  return Math.min(next[0]!, next[1]!)
+  return new Date(Math.min(...next.map((date) => date.getTime())))
 }
