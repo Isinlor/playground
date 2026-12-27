@@ -149,13 +149,14 @@ export class Game {
       name,
       passwordHash: await sharedHash(),
     })
-    for (const [resource, amount] of Object.entries(resources)) {
-      await giveResource(
-        db,
-        player.id,
-        resource as Resource,
-        amount - (await resourcesOf(db, player.id))[resource as Resource],
-      )
+    for (const [resource, amount] of Object.entries(resources) as [Resource, number][]) {
+      await db
+        .insert(schema.playerResources)
+        .values({ playerId: player.id, resource, amount })
+        .onConflictDoUpdate({
+          target: [schema.playerResources.playerId, schema.playerResources.resource],
+          set: { amount },
+        })
     }
     for (const role of roles) await grantRole(db, player.id, role, true)
     return player
