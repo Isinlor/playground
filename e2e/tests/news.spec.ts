@@ -195,7 +195,8 @@ test.describe('komentarze', () => {
       .returning()
     const master = await game.play({ roles: [13] })
     await master.goto(`/plotki/${story.id}`)
-    await expect(master.page.getByText('Martwa dusza')).toBeVisible()
+    await expect(master.page.getByRole('button', { name: 'Skasuj' })).toBeVisible()
+    await expect(master.section('Komentarze')).toContainText('Martwa dusza')
     // Zanim mistrz zdąży kliknąć, plotka przestaje być fabularna.
     await game.db.update(gossip).set({ fable: false }).where(eq(gossip.id, story.id))
     await master.act('Skasuj', 'Nie masz prawa usuwać komentarzy', { confirm: true })
