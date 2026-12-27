@@ -184,6 +184,10 @@ textarea.input {
 .table-wrap {
   overflow-x: auto;
   margin-bottom: 1rem;
+
+  .actions + & {
+    margin-top: 0.75rem;
+  }
 }
 .table {
   width: 100%;
@@ -353,6 +357,11 @@ textarea.input {
   white-space: nowrap;
 }
 
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .muted {
   color: var(--muted);
 }

@@ -49,7 +49,7 @@ const panels = computed(() =>
     <ul>
       <li><RouterLink to="/wiadomosci">Wiadomości</RouterLink> <span v-if="me.unreadMail" class="badge" data-testid="unread-mail">{{ me.unreadMail }}</span></li>
       <li><RouterLink to="/dziennik">Dziennik</RouterLink> <span v-if="me.unreadLog" class="badge" data-testid="unread-log">{{ me.unreadLog }}</span></li>
-      <li v-for="place in character" :key="place"><RouterLink :to="PLACES[place].path">{{ PLACES[place].label }}</RouterLink></li>
+      <li v-for="place in character" :key="place"><RouterLink :to="PLACES[place].path">{{ PLACES[place].label }}</RouterLink><template v-if="place === 'achievements'"> ({{ me.achievements.done }}/{{ me.achievements.all }})</template></li>
       <li v-if="me.class === 'rogue'"><RouterLink to="/przebranie">Zmień przebranie</RouterLink></li>
       <li v-if="me.healingCost"><RouterLink to="/uzdrowiciel">Uzdrowiciel</RouterLink> ({{ formatNumber(me.healingCost) }} zł)</li>
       <li><RouterLink to="/odpoczynek">Odpoczynek</RouterLink></li>

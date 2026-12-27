@@ -1,22 +1,19 @@
 import { expForNextLevel, isTown } from '@orodlin/shared'
-import { and, asc, count, desc, eq, gt, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { resourcesOf } from '../../core/actor.ts'
 import { equippedItems, maxManaOf } from '../../core/bonuses.ts'
 import { playerTopic, subscribe } from '../../core/bus.ts'
 import { permissionsOf } from '../../core/permissions.ts'
-import { playerRef, playerRefs } from '../../core/player-ref.ts'
+import { playerRef } from '../../core/player-ref.ts'
 import {
   DEFAULT_PREFERENCES,
   jailSentences,
   logEntries,
-  playerRoles,
   players,
-  roles,
   tribeMembers,
   tribes,
 } from '../../core/schema.ts'
-import { onlineSince } from '../../core/session.ts'
 import { getSettings, setSetting } from '../../core/settings.ts'
 import { action, done, page, publicPage, router } from '../../core/trpc.ts'
 import { unvisitedKinds } from '../../core/visits.ts'
@@ -27,10 +24,8 @@ import { chatRoomCounts } from '../chat/service.ts'
 import { latestAnnouncements } from '../city/service.ts'
 import { healingCost } from '../combat/service.ts'
 import { unreadMailCount } from '../mail/service.ts'
-import { achievementCount } from '../players/service.ts'
+import { achievementCount, isOnline, onlinePlayers } from '../players/service.ts'
 import { questTeasers } from '../quests/service.ts'
-
-const isOnline = () => gt(players.lastSeenAt, onlineSince())
 
 async function worldInfo(tx: Executor) {
   const settings = await getSettings(tx, 'era', 'day', 'onlineRecord', 'playersEver')
@@ -109,38 +104,10 @@ export const shellRouter = router({
   }),
 
   /** Prawa kolumna: kto jest teraz w krainie. */
-  online: page.meta({ incomplete: true }).query(async ({ ctx }) => {
-    const rows = await ctx.db
-      .select({
-        id: players.id,
-        gender: players.gender,
-        lastPage: players.lastPage,
-        location: players.location,
-        roleSort: roles.sort,
-        maleIcon: roles.maleIcon,
-        femaleIcon: roles.femaleIcon,
-        maleName: roles.maleName,
-        femaleName: roles.femaleName,
-      })
-      .from(players)
-      .leftJoin(playerRoles, and(eq(playerRoles.playerId, players.id), eq(playerRoles.isMain, true)))
-      .leftJoin(roles, eq(roles.id, playerRoles.roleId))
-      .where(isOnline())
-      .orderBy(asc(roles.sort), asc(players.id))
-      .limit(200)
-    const refs = await playerRefs(
-      ctx.db,
-      rows.map((r) => r.id),
-    )
-    return {
-      players: rows.map((r) => ({
-        ...refs.get(r.id)!,
-        icon: r.gender === 'female' ? r.femaleIcon : r.maleIcon,
-        role: r.gender === 'female' ? r.femaleName : r.maleName,
-      })),
-      rooms: await chatRoomCounts(ctx.db),
-    }
-  }),
+  online: page.meta({ incomplete: true }).query(async ({ ctx }) => ({
+    players: await onlinePlayers(ctx.db, { order: 'role', limit: 200 }),
+    rooms: await chatRoomCounts(ctx.db),
+  })),
 
   /** Pasek ogłoszeń nad treścią strony. */
   announcements: page.meta({ incomplete: true }).query(({ ctx }) => latestAnnouncements(ctx.db)),
