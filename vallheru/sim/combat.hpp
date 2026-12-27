@@ -170,9 +170,8 @@ inline ArenaEstimate arenaEstimate(const Fighter& p, const Monster& m, int r, in
         double hh = h + (1 - h) * 0;
         double eff = D > 0 ? D : 0;
         eff = eff * (1 - cr) + m.hp * cr;
-        if (eff * 120 < r * m.hp) continue;
-        int K = std::max(1, int(std::ceil(r * m.hp / eff - 1e-9)));
-        if (K > 124) continue;
+        // too weak to finish in 24 rounds: the fight is still fought, and usually lost
+        int K = eff * 120 < r * m.hp ? 124 : std::max(1, int(std::ceil(r * m.hp / eff - 1e-9)));
         for (int j = 0; j <= K; j++) pr[j] = lam[j] = 0;
         pr[0] = 1;
         double won = 0, wonAlive = 0, atk = 0, casts = 0, taken = 0, dodged = 0;
@@ -224,7 +223,13 @@ inline ArenaEstimate arenaEstimate(const Fighter& p, const Monster& m, int r, in
             if (atk >= maxAtk) break;
         }
         out.win += wq * wonAlive;
-        out.dead += wq * std::max(0.0, won - wonAlive + (1 - won) * (lam[0] > 1 ? 1 : lam[0]));
+        double lost = won - wonAlive;  // killed before the last blow, or still fighting and dead by now
+        for (int j = 0; j < K; j++) if (pr[j] > 1e-9) {
+            double s = 0;
+            for (int z = 0; z < 4; z++) s += poissonBelow(lam[j], std::min(hmax[z], 40));
+            lost += pr[j] * (1 - s / 4);
+        }
+        out.dead += wq * std::max(0.0, lost);
         out.casts += wq * casts;
         out.hits += wq * casts * (1 - fz) * (wonAlive * .5 + .5);
         out.dodges += wq * dodged;

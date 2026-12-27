@@ -26,8 +26,10 @@ helper_agility = 0.559   # share of helper training that goes to agility
 reserve = 0.1384   # thieves skip guild jobs paying less than this share of the best job
 poor = 0   # with less gold than this (millions) thieves accept proportionally smaller jobs
 bail_fund = 199.7   # gold (thousands) kept back from training so that a caught thief can be bailed out
+bail_ready = 300   # agility+intelligence+thievery at which the thief needs the whole bail fund (less before)
 house_until = 64.21   # house value (percent of max energy restored per day) to build with top priority
 second_house = 0   # day to start a house for the second helper (90 = never)
+own_house = 90   # day to start a house for the first helper (90 = lodges with the main character)
 switch_day = 60 10.18   # day a craftsman helper resets the account and becomes a thief (60 = never)
 spar_speed = 1.786   # helpers keep their speed above this multiple of the main character's
 min_wage = 46.92   # a craftsman takes jobs paying at least this much gold per energy

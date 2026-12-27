@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <iostream>
 #include <mutex>
 #include <thread>
 
@@ -36,6 +37,8 @@ static Options options(const Args& a) {
     Options o;
     o.maxDays = int(a.num("max-days", o.maxDays));
     o.spar = !a.has("no-spar"); o.jobs = !a.has("no-jobs"); o.house = !a.has("no-house"); o.goalLevel = int(a.num("goal-level", 0)); o.stochastic = a.has("roll");
+    std::string city = a.str("city", "R");  // living in one city saves the caravans and costs 0.2 days of worse prey
+    o.city = city == "any" ? 0 : city[0];
     return o;
 }
 static void overrides(Strategy& s, const Args& a) {
@@ -216,6 +219,52 @@ static void printLog(const SimResult& r, const Strategy& s, int every) {
     }
 }
 
+// Decision service for engine/play.py: one line "key=value ..." with the state of the real game in, one line of
+// JSON with the plan's decisions for that state out. The rules are the ones the simulator itself uses.
+static void advise(const Strategy& s, Options o) {
+    std::string line;
+    while (std::getline(std::cin, line)) {
+        std::map<std::string, double> v;
+        std::stringstream ss(line);
+        std::string item;
+        while (ss >> item) { size_t eq = item.find('='); if (eq != std::string::npos) v[item.substr(0, eq)] = atof(item.c_str() + eq + 1); }
+        auto get = [&](const char* k, double d) { auto it = v.find(k); return it == v.end() ? d : it->second; };
+        o.city = char(get("city", 0));
+        World w(DATA, s, o, 1);
+        w.level = int(get("level", 1)); w.xp = get("xp", 0); w.magic = get("magic", .01); w.miss = get("miss", .01);
+        const char* names[NSTAT] = {"agi", "str", "int", "wis", "spd", "con"};
+        for (int i = 0; i < NSTAT; i++) w.base[i] = get(names[i], 3);
+        w.maxE = get("max_energy", 70); w.maxHp = get("max_hp", 15); w.spent = get("spent", 0); w.gold = get("gold", 0); w.today_ = int(get("day", 0));
+        auto owned = [&](double lv, auto& table) { int k = -1; for (int i = 0; i < int(table.size()); i++) if (table[i].level <= lv) k = i; return k; };
+        w.spell = owned(get("spell", 0), DATA.spells); w.guard = owned(get("guard", 0), DATA.spells); w.staff = owned(get("staff", 0), DATA.staffs);
+        double tw[5] = {w.knot(w.o_ta), w.knot(w.o_td), w.phase(w.o_ts), w.phase(w.o_tc), w.knot(w.o_tw)};
+        double aw[5] = {w.phase(w.o_apA), w.phase(w.o_apD), w.phase(w.o_apS), w.phase(w.o_apC), w.phase(w.o_apW)};
+        printf("{\"fight\": %g, \"train\": [%g, %g, %g, %g, %g], \"ap\": [%g, %g, %g, %g, %g]", w.knot(w.o_f), tw[0], tw[1], tw[2], tw[3], tw[4], aw[0], aw[1], aw[2], aw[3], aw[4]);
+        double block = get("block", 0), mana = get("mana", w.base[INT] + w.base[WIS]);
+        if (block > 0) {
+            World::Prey p = w.choose(mana);
+            if (p.m >= 0 && p.gold < 0 && -p.gold * block / p.energy > w.gold) { w.mustEarn = true; p = w.choose(mana); }
+            if (p.m >= 0) printf(", \"prey\": {\"id\": %d, \"level\": %d, \"city\": \"%c\", \"number\": %d, \"spell\": %d, \"energy\": %g, \"mana\": %g, \"gold\": %g, \"xp\": %g, \"win\": %g, \"score\": %g}", DATA.monsters[p.m].id,
+                                 DATA.monsters[p.m].level, DATA.monsters[p.m].city, p.r, p.f.spell, p.energy, p.mana, p.gold, p.xp, p.win, w.score(p));
+            if (int H = int(get("victim", 0)); H > 0) {  // the score of beating a craftsman of level H
+                World::Prey d; d.m = 0; d.r = 0; d.energy = 1; d.win = 1; d.xp = 7.5 * H; d.gold = -50 * H; d.skill = .01;
+                printf(", \"duel\": %g", w.score(d));
+            }
+        }
+        if (get("maps", 0) >= 20) {
+            const char* pray[] = {"agility", "inteli", "wisdom"}; int k = 0; double best = -1;
+            const int stat[] = {AGI, INT, WIS};
+            for (int i = 0; i < 3; i++) {
+                Fighter f = w.fighter(); f.stat[stat[i]] += 6 * w.level; f.mana = mana;
+                double c = guardianChance(f);
+                if (c > best) { best = c; k = i; }
+            }
+            printf(", \"guardian\": %g, \"pray\": \"%s\"", best, pray[k]);
+        }
+        printf("}\n"); fflush(stdout);
+    }
+}
+
 int main(int argc, char** argv) try {
     Args a(argc, argv);
     std::string cmd = a.pos.empty() ? "help" : a.pos[0];
@@ -315,6 +364,8 @@ int main(int argc, char** argv) try {
         printf("%.3f\n", World::sparGain(a.num("speed", 9), a.num("cond", 75), a.num("main-speed", 3), a.num("main-cond", 100)));
     } else if (cmd == "price") {  // mean price of meteorite after so many daily resets
         printf("%.1f\n", World::meteorPrice(int(a.num("day", 5))));
+    } else if (cmd == "advise") {
+        advise(s, o);
     } else if (cmd == "bench") {
         auto t0 = std::chrono::steady_clock::now(); int n = int(a.num("n", 2000));
         std::atomic<long> days{0};
@@ -329,9 +380,10 @@ int main(int argc, char** argv) try {
              "  verify   FILE [--seeds 400]                        roll every fight instead of using averages\n"
              "  arena    --level 50 --agi 900 --int 700 ...         arena odds against every monster\n"
              "  guardian --level 100 --agi 5100 --int 2300 ...      odds against the Guardian\n"
+             "  advise   FILE                                      decisions for engine/play.py, state on stdin\n"
              "  bench    [FILE]                                     speed test\n"
              "common: --race hobbit --class mage --helpers thief,craftsman --set \"fight=0.5;helper_target=800\"\n"
-             "        --no-spar --no-jobs --no-house --max-days 150 --threads 4");
+             "        --no-spar --no-jobs --no-house --max-days 150 --city R (A = Altara, R = Ardulith, any) --threads 4");
     }
     return 0;
 } catch (const std::exception& e) {
