@@ -23,12 +23,15 @@ const days = z
   .max(365)
 const ruler = action.meta({ can: 'adminStuff' })
 
-const latest = async (tx: Executor, limit: number) =>
-  withCommentCounts(
-    tx,
-    'poll',
-    await pollResults(tx, await tx.select().from(polls).orderBy(desc(polls.id)).limit(limit)),
-  )
+const latest = async (tx: Executor, limit: number, id?: number) => {
+  const rows = await tx
+    .select()
+    .from(polls)
+    .where(id === undefined ? undefined : eq(polls.id, id))
+    .orderBy(desc(polls.id))
+    .limit(limit)
+  return withCommentCounts(tx, 'poll', await pollResults(tx, rows))
+}
 const ownVote = async (tx: Executor, pollId: number, playerId: number) => {
   const [vote] = await tx
     .select({ optionId: pollVotes.optionId })
@@ -57,6 +60,11 @@ export const pollsRouter = router({
   }),
 
   recent: page.query(({ ctx }) => latest(ctx.db, LATEST)),
+
+  show: page.input(z.object({ id: rules.id })).query(async ({ ctx, input }) => {
+    const [poll] = await latest(ctx.db, 1, input.id)
+    return must(poll, 'Nie ma takiej ankiety!')
+  }),
 
   vote: action
     .input(z.object({ optionId: z.number({ error: 'Zaznacz odpowiedź' }).int() }))

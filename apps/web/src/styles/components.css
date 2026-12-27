@@ -336,6 +336,15 @@ textarea.input {
   }
 }
 
+/** Kafelki jeden pod drugim. */
+.stack {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
 .muted {
   color: var(--muted);
 }

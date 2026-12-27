@@ -2,11 +2,13 @@ import { rules } from '@orodlin/shared'
 import { and, asc, desc, eq, gt, lt } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail, must } from '../../core/errors.ts'
+import { playersWith } from '../../core/permissions.ts'
 import { playerRef, playerRefs } from '../../core/player-ref.ts'
 import { playerRoles, players, roles, tribeMembers, tribes } from '../../core/schema.ts'
 import { action, done, page, publicPage, router } from '../../core/trpc.ts'
 import { markVisited, unvisitedKinds } from '../../core/visits.ts'
 import type { Executor, Tx } from '../../db/client.ts'
+import { env } from '../../env.ts'
 import { publicClass } from '../character/service.ts'
 import { orodlinCode } from '../court/service.ts'
 import { donators, famousHeroes, famousTribes, TEAM_ROLES, teamMembers, valars } from './schema.ts'
@@ -59,6 +61,12 @@ export const pagesRouter = router({
 
   // --- strony publiczne ------------------------------------------------------------
   rules: publicPage.query(({ ctx }) => orodlinCode(ctx.db)),
+
+  /** Do kogo pisać: adres opiekunów gry i postacie władców. */
+  contact: publicPage.query(async ({ ctx }) => ({
+    email: env.CONTACT_EMAIL ?? null,
+    rulers: [...(await playerRefs(ctx.db, await playersWith(ctx.db, 'adminStuff'))).values()],
+  })),
 
   /** Wizytówka gracza widoczna bez logowania. */
   profile: publicPage.input(byId).query(async ({ ctx, input }) => {

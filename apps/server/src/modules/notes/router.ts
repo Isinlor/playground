@@ -43,6 +43,6 @@ export const notesRouter = router({
   remove: action.input(z.object({ id: rules.id })).mutation(async ({ ctx, input }) => {
     const [note] = await ctx.tx.delete(notes).where(ownNote(ctx.actor.id, input.id)).returning()
     must(note, 'Nie ma takiego wpisu!')
-    return done('Skasowałeś wpis.')
+    return done(`${ctx.actor.gendered('Skasowałeś', 'Skasowałaś')} wpis.`)
   }),
 })
