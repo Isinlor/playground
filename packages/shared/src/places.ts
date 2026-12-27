@@ -102,6 +102,8 @@ export const PLACES = {
   encyclopedia: { path: '/encyklopedia', label: 'Encyklopedia' }, // encyclopedia
   changes: { path: '/zmiany', label: 'Ostatnie zmiany' }, // changes
   vote: { path: '/glosuj', label: 'Głosuj na nas!' }, // vote
+  premium: { path: '/premium', label: 'Market Valarów' }, // premiummarket
+  donations: { path: '/dotacje', label: 'Dotuj nas' }, // donate
 } as const satisfies Record<string, { path: `/${string}`; label: string }>
 export type PlaceKey = keyof typeof PLACES
 

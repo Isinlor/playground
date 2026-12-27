@@ -68,6 +68,13 @@ export const sawmillRouter = router({
         energy: energyPerItem(sawmill, plan),
       })),
       woods: { pine: resources.pine, hazel: resources.hazel, yew: resources.yew, elm: resources.elm },
+      /** Z jakiego drewna powstają strzały i poszczególne odmiany łuków. */
+      arrows: ARROW_WOODS,
+      bows: BOW_WOODS.map((wood) => ({
+        wood,
+        suffix: WOOD_TRAITS[wood].suffix,
+        woods: WOOD_TRAITS[wood].woods,
+      })),
       energy: me.energy,
       work: describeWork(await findWork(db, me.id, 'sawmill'), workName(sawmill)),
     }

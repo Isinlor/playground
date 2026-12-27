@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
     <p>
       <RouterLink to="/regulamin">Regulamin</RouterLink> · <RouterLink to="/zespol">Zespół</RouterLink> ·
       <RouterLink to="/wymagania">Wymagania</RouterLink> · <RouterLink to="/kontakt">Kontakt</RouterLink> ·
+      <RouterLink to="/dotacje">Dotuj nas</RouterLink> ·
       <a href="/rss.xml">RSS</a>
     </p>
     <p>
