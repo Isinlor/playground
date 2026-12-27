@@ -103,16 +103,3 @@ export const lumberLicences = pgTable(
   },
   (t) => [check('lumber_licences_level_check', sql`${t.level} between 1 and 4`)],
 )
-
-/** Valary: punkty za promowanie gry. */
-export const premiumPoints = pgTable(
-  'premium_points',
-  {
-    playerId: playerRef().primaryKey(),
-    /** Do wymiany / zebrane w tej erze / zebrane we wszystkich erach. */
-    balance: integer('balance').notNull().default(0),
-    era: integer('era').notNull().default(0),
-    total: integer('total').notNull().default(0),
-  },
-  (t) => [check('premium_points_balance_check', sql`${t.balance} >= 0`)],
-)

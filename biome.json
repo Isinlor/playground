@@ -27,9 +27,6 @@
         "useImportType": "error",
         "noDescendingSpecificity": "off"
       },
-      "complexity": {
-        "useMathMinMax": "off"
-      },
       "correctness": {
         "noUnusedImports": "error",
         "noUnusedVariables": "error"
