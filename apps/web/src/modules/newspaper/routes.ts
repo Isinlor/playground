@@ -25,7 +25,11 @@ export const routes: GameRoute[] = [
     component: () => import('./ArchivePage.vue'),
     meta: { title: 'Archiwum Głosu Orodlinu' },
   },
-  { path: '/gazeta/poczta', component: () => import('./MailboxPage.vue'), meta: { title: 'Skrzynka pocztowa' } },
+  {
+    path: '/gazeta/poczta',
+    component: () => import('./MailboxPage.vue'),
+    meta: { title: 'Skrzynka pocztowa' },
+  },
   {
     path: '/gazeta/redakcja',
     component: () => import('./EditorialPage.vue'),

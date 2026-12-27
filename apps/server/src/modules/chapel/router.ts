@@ -279,7 +279,7 @@ export const chapelRouter = router({
         room: z.enum(CHAPEL_ROOMS),
         body: rules.text(1000, 'Wiadomość'),
         /** Szept do wybranej osoby. */
-        recipientId: rules.id.nullable(),
+        recipientId: z.number().int().positive('Wskaż, komu szepczesz').nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

@@ -5,7 +5,7 @@ import { type FieldProps, useField } from './form'
 const props = withDefaults(
   defineProps<
     FieldProps & {
-      type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'date'
+      type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'date' | 'datetime-local'
       maxlength?: number
       autocomplete?: string
       placeholder?: string
