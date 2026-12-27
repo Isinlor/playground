@@ -228,7 +228,7 @@ export async function addAstralPlan(
     })
 }
 
-/** Zwraca false, gdy właściciel nie ma tylu kompletnych planów. */
+/** Zużywa komplety planów. Zwraca false, gdy właściciel nie ma ich tylu. */
 export async function takeAstralPlan(
   tx: Executor,
   owner: Owner,

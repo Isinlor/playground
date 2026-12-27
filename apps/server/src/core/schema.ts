@@ -196,6 +196,17 @@ export const sessions = pgTable(
   (t) => [index('sessions_player_idx').on(t.playerId)],
 )
 
+/** Liczniki dokonań gracza (np. wykonane komponenty astralne), z których wynikają osiągnięcia. */
+export const playerStatistics = pgTable(
+  'player_statistics',
+  {
+    playerId: playerRef().notNull(),
+    key: text('key').notNull(),
+    value: integer('value').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.key] })],
+)
+
 /** Surowce gracza: jeden wiersz na (gracz, surowiec). */
 export const playerResources = pgTable(
   'player_resources',

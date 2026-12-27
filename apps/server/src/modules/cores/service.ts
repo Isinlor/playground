@@ -1,79 +1,95 @@
-import { and, asc, desc, eq, ne, sql } from 'drizzle-orm'
-import type { Executor } from '../../db/client.ts'
-import { playerCores } from './schema.ts'
+import { escapeBBCode } from '@orodlin/shared'
+import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
+import { fail, must } from '../../core/errors.ts'
+import type { Executor, Tx } from '../../db/client.ts'
+import { ASSASSINATION_LOSS, type NewCore, wildCore } from './formulas.ts'
+import { coreSpecies, cores } from './schema.ts'
 
-const SPECIES_NAMES = [
-  'Łasica',
-  'Sokół',
-  'Zmutowany żądlak',
-  'Jeleń',
-  'Dzik',
-  'Pustynny wąż',
-  'Wielki orzeł',
-  'Wilk',
-  'Wielki skorpion',
-  'Bizon',
-  'Olbrzymi jaszczur',
-  'Niedźwiedź',
-  'Tygrys',
-  'Nosorożec',
-  'Olifant',
-  'Harpia',
-  'Pegaz',
-  'Minotaur',
-  'Centaur',
-  'Jednorożec',
-  'Gorgona',
-  'Gryf',
-  'Astralny Wojownik',
-  'Feniks',
-  'Mantikora',
-  'Behemot',
-  'Hydra',
-  'Zielony smok',
-  'Czerwony smok',
-  'Czarny smok',
-] as const
-/** Nazwa gatunku chowańca (numery od 1). */
-export const speciesName = (speciesId: number): string => SPECIES_NAMES[speciesId - 1] ?? 'Chowaniec'
-
-export interface OutpostCore {
-  id: number
-  speciesId: number
-  name: string
-  attack: number
-  defence: number
-  speed: number
-  onSale: boolean
+/** Chowaniec razem z danymi swojego gatunku. */
+const columns = {
+  ...getTableColumns(cores),
+  species: coreSpecies.name,
+  arena: coreSpecies.arena,
+  tier: coreSpecies.tier,
+  maturity: coreSpecies.maturity,
+  talents: coreSpecies.talents,
 }
-/** Chowańce gracza, których nie ma jeszcze w strażnicy. */
-export async function coresForOutpost(tx: Executor, playerId: number): Promise<OutpostCore[]> {
-  const rows = await tx
-    .select()
-    .from(playerCores)
-    .where(and(eq(playerCores.ownerId, playerId), ne(playerCores.place, 'outpost')))
-    .orderBy(
-      asc(playerCores.speciesId),
-      desc(sql`${playerCores.attack} + ${playerCores.defence} + ${playerCores.speed}`),
-      asc(playerCores.id),
-    )
-  return rows.map(({ id, speciesId, name, attack, defence, speed, place }) => ({
-    id,
-    speciesId,
-    name,
-    attack,
-    defence,
-    speed,
-    onSale: place === 'market',
-  }))
+export const selectCores = (tx: Executor) =>
+  tx.select(columns).from(cores).innerJoin(coreSpecies, eq(coreSpecies.id, cores.speciesId)).$dynamic()
+export type Core = Awaited<ReturnType<typeof selectCores>>[number]
+
+/** „Burek (Wilk)” albo samo „Wilk”, gdy chowaniec nie ma imienia. */
+export const coreLabel = (core: Pick<Core, 'name' | 'species'>): string =>
+  core.name ? `${core.name} (${core.species})` : core.species
+/** Nazwa do dziennika i komunikatów. */
+export const coreTag = (core: Pick<Core, 'name' | 'species'>): string =>
+  `[b]${escapeBBCode(coreLabel(core))}[/b]`
+
+/** Blokuje chowańce w stałej kolejności, co zapobiega zakleszczeniom. */
+export async function lockCores(tx: Tx, ids: readonly number[]): Promise<Map<number, Core>> {
+  if (!ids.length) return new Map()
+  const rows = await selectCores(tx)
+    .where(inArray(cores.id, [...ids]))
+    .orderBy(asc(cores.id))
+    .for('update', { of: cores })
+  return new Map(rows.map((core) => [core.id, core]))
 }
 
-/** Przenosi chowańca między polaną a strażnicą. */
-export async function moveCore(tx: Executor, coreId: number, place: 'outpost' | 'glade'): Promise<void> {
-  await tx.update(playerCores).set({ place }).where(eq(playerCores.id, coreId))
+export async function addCore(tx: Tx, ownerId: number, core: NewCore): Promise<void> {
+  await tx.insert(cores).values({ ownerId, ...core })
 }
 
-/** Chowaniec zginął. */
-export async function removeCore(tx: Executor, coreId: number): Promise<void> {
-  await tx.delete(playerCores).where(eq(playerCores.id, coreId))
+/** Daje graczowi dzikiego chowańca podanego gatunku; zwraca nazwę gatunku. */
+export async function giveWildCore(tx: Tx, ownerId: number, speciesId: number): Promise<string> {
+  const [species] = await tx.select().from(coreSpecies).where(eq(coreSpecies.id, speciesId))
+  await addCore(tx, ownerId, wildCore(must(species, 'Nie ma takiego gatunku chowańca.')))
+  return species!.name
+}
+
+const reduced = (
+  column: (typeof cores)[keyof typeof cores & ('attack' | 'defence' | 'speed' | 'maxHp')],
+  by: number,
+) => sql`round((${column} * ${1 - by}::float8)::numeric, 3)::float8`
+
+/** Choroba lub uraz: zmniejsza atak, obronę i szybkość o podaną część (0.05 = 5%). */
+export async function weakenCore(tx: Tx, coreId: number, by: number): Promise<void> {
+  await tx
+    .update(cores)
+    .set({
+      attack: reduced(cores.attack, by),
+      defence: reduced(cores.defence, by),
+      speed: reduced(cores.speed, by),
+    })
+    .where(eq(cores.id, coreId))
+}
+
+/** Skrytobójstwo: chowaniec ginie, traci 2,5% wszystkich cech i znika z rynku, ale zostaje na arenie. */
+export async function killCore(tx: Tx, core: Pick<Core, 'id' | 'status'>): Promise<void> {
+  await weakenCore(tx, core.id, ASSASSINATION_LOSS)
+  await tx
+    .update(cores)
+    .set({
+      hp: 0,
+      maxHp: reduced(cores.maxHp, ASSASSINATION_LOSS),
+      ...(core.status === 'market' ? { status: 'idle', price: null } : {}),
+    })
+    .where(eq(cores.id, core.id))
+}
+
+/** Przenosi chowańca właściciela do strażnicy, skąd nie może walczyć, trenować ani zmienić właściciela. */
+export async function stationCore(tx: Tx, ownerId: number, coreId: number): Promise<Core> {
+  const core = (await lockCores(tx, [coreId])).get(coreId)
+  if (core?.ownerId !== ownerId) fail('To nie Twój chowaniec!')
+  if (core.status === 'outpost') fail('Ten chowaniec znajduje się aktualnie w Strażnicy!')
+  if (core.status === 'market') fail('Ten chowaniec jest wystawiony na sprzedaż.')
+  await tx.update(cores).set({ status: 'outpost' }).where(eq(cores.id, coreId))
+  return core
+}
+/** Odsyła chowańca ze strażnicy z powrotem na polanę. */
+export async function recallCore(tx: Tx, coreId: number): Promise<void> {
+  await tx.update(cores).set({ status: 'idle' }).where(eq(cores.id, coreId))
+}
+/** Chowańce polegli w obronie strażnicy przepadają na zawsze. */
+export async function removeCores(tx: Tx, coreIds: readonly number[]): Promise<void> {
+  if (coreIds.length) await tx.delete(cores).where(inArray(cores.id, [...coreIds]))
 }

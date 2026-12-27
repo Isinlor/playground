@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm'
+import { coreRow, giveCore } from '../support/cores.ts'
 import { expect, test } from '../support/fixtures.ts'
-import { buildOutpost, giveCore, outpostOf } from '../support/outposts.ts'
+import { buildOutpost, outpostOf } from '../support/outposts.ts'
 import { journalOf } from '../support/tribes.ts'
 
 test('każdy reset daje Punkty Akcji i odpoczynek', async ({ game }) => {
@@ -32,8 +32,8 @@ test('żołd wypłacany raz dziennie', async ({ game }) => {
 test('pusta strażnica niszczeje, a bestie wracają na polanę', async ({ game }) => {
   const hero = await game.play()
   await buildOutpost(game, hero.id, { size: 2, gold: 1000, lairs: 1 })
-  const coreId = await giveCore(game, hero.id, { place: 'outpost' })
-  const { outpostBeasts, playerCores } = game.schema
+  const { id: coreId } = await giveCore(game, hero, { status: 'outpost' })
+  const { outpostBeasts } = game.schema
   await game.db
     .insert(outpostBeasts)
     .values({ playerId: hero.id, coreId, name: 'Wilk Burek', attack: 1, defence: 1, morale: 1 })
@@ -43,8 +43,7 @@ test('pusta strażnica niszczeje, a bestie wracają na polanę', async ({ game }
   await game.reset('main')
   expect(await outpostOf(game, hero.id)).toBeNull()
   expect(await journalOf(game, hero.id)).toContain('popadła w ruinę')
-  const [core] = await game.db.select().from(playerCores).where(eq(playerCores.id, coreId))
-  expect(core!.place).toBe('glade')
+  expect(await coreRow(game, coreId)).toMatchObject({ status: 'idle' })
   await hero.goto('/straznica')
   await expect(hero.page.getByRole('button', { name: 'Kupuję' })).toBeVisible()
 })

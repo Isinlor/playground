@@ -16,7 +16,7 @@ import { fail } from '../../core/errors.ts'
 import { addLog } from '../../core/log.ts'
 import { rng } from '../../core/rng.ts'
 import type { Tx } from '../../db/client.ts'
-import { removeCore } from '../cores/service.ts'
+import { removeCores } from '../cores/service.ts'
 import { isSameTribe } from '../tribes/service.ts'
 import { type Casualties, fightRound, type RoundResult } from './battle.ts'
 import { outpostBeasts, outpostVeterans } from './schema.ts'
@@ -30,7 +30,10 @@ async function bury(tx: Tx, { beasts, veterans }: Casualties): Promise<void> {
         beasts.map((beast) => beast.id),
       ),
     )
-    for (const beast of beasts) await removeCore(tx, beast.coreId)
+    await removeCores(
+      tx,
+      beasts.map((beast) => beast.coreId),
+    )
   }
   if (veterans.length) {
     await tx.delete(outpostVeterans).where(

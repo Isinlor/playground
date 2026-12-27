@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
+import { coresOf, giveCore } from '../support/cores.ts'
 import { expect, type Session, test } from '../support/fixtures.ts'
-import { buildOutpost, giveCore, outpostOf, updateOutpost } from '../support/outposts.ts'
+import { buildOutpost, outpostOf, updateOutpost } from '../support/outposts.ts'
 import { foundClan, journalOf } from '../support/tribes.ts'
 
 const alert = (session: Session) => session.page.getByRole('main').getByRole('alert')
@@ -326,13 +327,13 @@ test('bestie i weterani giną w bitwie', async ({ game }) => {
   const enemy = await game.createPlayer()
   await buildOutpost(game, hero.id, { size: 20, warriors: 10, lairs: 1, barracks: 1 })
   await buildOutpost(game, enemy.id, { size: 20, archers: 10, lairs: 1, barracks: 1 })
-  const { outpostBeasts, outpostVeterans, playerCores } = game.schema
+  const { cores, outpostBeasts, outpostVeterans } = game.schema
   const beast = { attack: 5, defence: 5, morale: 3, name: 'Wilk Burek' }
-  const mine = await giveCore(game, hero.id, { place: 'outpost' })
-  const theirs = await giveCore(game, enemy.id, { place: 'outpost' })
+  const mine = await giveCore(game, hero, { status: 'outpost' })
+  const theirs = await giveCore(game, enemy, { status: 'outpost' })
   await game.db.insert(outpostBeasts).values([
-    { playerId: hero.id, coreId: mine, ...beast },
-    { playerId: enemy.id, coreId: theirs, ...beast, name: 'Wilk Azor' },
+    { playerId: hero.id, coreId: mine.id, ...beast },
+    { playerId: enemy.id, coreId: theirs.id, ...beast, name: 'Wilk Azor' },
   ])
   await game.db.insert(outpostVeterans).values([
     { playerId: hero.id, name: 'Stary Zbyszko' },
@@ -346,8 +347,8 @@ test('bestie i weterani giną w bitwie', async ({ game }) => {
   const report = hero.section('Raport z bitwy')
   await expect(report).toContainText('bestie: Wilk Burek')
   await expect(report).toContainText('weterani: Bohun')
-  expect(await game.db.select().from(playerCores).where(eq(playerCores.id, mine))).toHaveLength(0)
-  expect(await game.db.select().from(playerCores).where(eq(playerCores.id, theirs))).toHaveLength(1)
+  expect(await game.db.select().from(cores).where(eq(cores.id, mine.id))).toHaveLength(0)
+  expect(await game.db.select().from(cores).where(eq(cores.id, theirs.id))).toHaveLength(1)
   expect(
     await game.db.select().from(outpostVeterans).where(eq(outpostVeterans.playerId, enemy.id)),
   ).toHaveLength(0)
@@ -359,22 +360,21 @@ test('bestie i weterani giną w bitwie', async ({ game }) => {
 test('legowiska: chowańce w służbie strażnicy', async ({ game }) => {
   const hero = await game.play()
   await buildOutpost(game, hero.id, { size: 20, gold: 799 })
-  await giveCore(game, hero.id)
-  await giveCore(game, hero.id, { name: 'Azor', place: 'market' })
-  const { playerCores } = game.schema
+  await giveCore(game, hero, { name: 'Burek', attack: 40, defence: 20, speed: 30 })
+  await giveCore(game, hero, { name: 'Azor', status: 'market', price: 100 })
   await hero.goto('/straznica/legowiska')
   await expect(hero.page.getByText('Nie posiadasz żadnych Bestii w strażnicy.')).toBeVisible()
-  const cores = hero.page.getByRole('table', { name: 'Chowańce na polanie' })
+  const glade = hero.page.getByRole('table', { name: 'Chowańce na polanie' })
   const add = (name: string, message: string) =>
-    hero.act('Dodaj', message, { within: cores.getByRole('row').filter({ hasText: name }) })
-  await expect(cores.getByRole('row').filter({ hasText: 'Burek' })).toContainText(/13\s*8\s*24\s*800/)
+    hero.act('Dodaj', message, { within: glade.getByRole('row').filter({ hasText: name }) })
+  await expect(glade.getByRole('row').filter({ hasText: 'Burek' })).toContainText(/13\s*8\s*24\s*800/)
   await add('Burek', 'Nie masz legowisk na kolejne bestie!')
   await updateOutpost(game, hero.id, { lairs: 2 })
-  await add('Azor', 'jest wystawiony na rynku!')
+  await add('Azor', 'Ten chowaniec jest wystawiony na sprzedaż.')
   await add('Burek', 'Nie masz dość pieniędzy!')
   await updateOutpost(game, hero.id, { gold: 1000 })
-  await add('Burek', 'Dodałeś bestię: Wilk Burek o sile 13 i obronie 8.')
-  await expect(cores.getByRole('row')).toHaveCount(2)
+  await add('Burek', 'Dodałeś bestię: Burek (Wilk) o sile 13 i obronie 8.')
+  await expect(glade.getByRole('row')).toHaveCount(2)
   expect(await outpostOf(game, hero.id)).toMatchObject({ gold: 200 })
   const beasts = hero.page.getByRole('table', { name: 'Bestie w strażnicy' })
   await hero.goto('/straznica/kwatera-glowna')
@@ -382,9 +382,8 @@ test('legowiska: chowańce w służbie strażnicy', async ({ game }) => {
 
   await hero.goto('/straznica/legowiska')
   await hero.act('Wyrzuć', 'wraca ze strażnicy na polanę.', { within: beasts, confirm: true })
-  const places = await game.db.select().from(playerCores).where(eq(playerCores.ownerId, hero.id))
-  expect(places.map((core) => core.place).sort()).toEqual(['glade', 'market'])
-  await expect(cores.getByRole('row')).toHaveCount(3)
+  expect((await coresOf(game, hero)).map((core) => core.status)).toEqual(['idle', 'market'])
+  await expect(glade.getByRole('row')).toHaveCount(3)
 })
 
 test('kwatery: werbunek i ekwipunek weteranów', async ({ game }) => {

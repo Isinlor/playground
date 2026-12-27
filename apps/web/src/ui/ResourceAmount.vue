@@ -8,7 +8,7 @@ defineProps<{ resource: Resource | 'gold'; amount: number }>()
   <span>
     <img
       class="icon"
-      :src="resource === 'gold' ? '/images/icons/gold.png' : `/images/icons/minerals/${resourceIcon(resource)}`"
+      :src="resource === 'gold' ? '/images/icons/gold.png' : `/images/icons/minerals/medium/${resourceIcon(resource)}`"
       :alt="resource === 'gold' ? 'złoto' : RESOURCE_LABELS[resource]"
       :title="resource === 'gold' ? 'złoto' : RESOURCE_LABELS[resource]"
     />

@@ -42,7 +42,8 @@ import { rng } from '../../core/rng.ts'
 import { items, tribeMembers, tribes } from '../../core/schema.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
 import type { Tx } from '../../db/client.ts'
-import { coresForOutpost, moveCore, speciesName } from '../cores/service.ts'
+import { cores } from '../cores/schema.ts'
+import { coreLabel, recallCore, selectCores, stationCore } from '../cores/service.ts'
 import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
 import { beastsOf, findOutpost, lockOutpost, requireOutpost, updateOutpost, veteransOf } from './service.ts'
 import { raid } from './war.ts'
@@ -390,10 +391,18 @@ export const outpostsRouter = router({
     lairs: ctx.outpost.lairs,
     gold: ctx.outpost.gold,
     beasts: await beastsOf(ctx.db, ctx.me.id),
-    cores: (await coresForOutpost(ctx.db, ctx.me.id)).map((core) => ({
+    cores: (
+      await selectCores(ctx.db)
+        .where(and(eq(cores.ownerId, ctx.me.id), ne(cores.status, 'outpost')))
+        .orderBy(
+          asc(cores.speciesId),
+          desc(sql`${cores.attack} + ${cores.defence} + ${cores.speed}`),
+          asc(cores.id),
+        )
+    ).map((core) => ({
       id: core.id,
-      name: `${speciesName(core.speciesId)} ${core.name}`.trim(),
-      onSale: core.onSale,
+      name: coreLabel(core),
+      onSale: core.status === 'market',
       price: beastPrice(core.speciesId),
       ...beastStats(core),
     })),
@@ -402,17 +411,12 @@ export const outpostsRouter = router({
   addBeast: liveAction.input(z.object({ coreId: rules.id })).mutation(async ({ ctx, input }) => {
     const { actor, tx, outpost } = ctx
     if ((await beastsOf(tx, actor.id)).length >= outpost.lairs) fail('Nie masz legowisk na kolejne bestie!')
-    const core = must(
-      (await coresForOutpost(tx, actor.id)).find(({ id }) => id === input.coreId),
-      'To nie twój chowaniec!',
-    )
-    if (core.onSale) fail('Nie możesz dodać do strażnicy tego chowańca, jest wystawiony na rynku!')
+    const core = await stationCore(tx, actor.id, input.coreId)
     const price = beastPrice(core.speciesId)
     if (price > outpost.gold) fail('Nie masz dość pieniędzy!')
     const stats = beastStats(core)
-    const name = `${speciesName(core.speciesId)} ${core.name}`.trim()
+    const name = coreLabel(core)
     await tx.insert(outpostBeasts).values({ playerId: actor.id, coreId: core.id, name, ...stats })
-    await moveCore(tx, core.id, 'outpost')
     await updateOutpost(tx, actor.id, { gold: outpost.gold - price })
     return done(
       `Dodałeś bestię: [b]${escapeBBCode(name)}[/b] o sile ${stats.attack} i obronie ${stats.defence}. Wydałeś na to ${price} sztuk złota. Bestia redukuje morale przeciwnika o ${stats.morale}.`,
@@ -426,7 +430,7 @@ export const outpostsRouter = router({
       .where(and(eq(outpostBeasts.id, input.beastId), eq(outpostBeasts.playerId, actor.id)))
       .returning()
     const { coreId, name } = must(beast, 'Nie masz takiej bestii w strażnicy.')
-    await moveCore(tx, coreId, 'glade')
+    await recallCore(tx, coreId)
     return done(`[b]${escapeBBCode(name)}[/b] wraca ze strażnicy na polanę.`)
   }),
 

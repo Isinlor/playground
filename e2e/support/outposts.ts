@@ -18,15 +18,3 @@ export async function updateOutpost(game: Game, playerId: number, fields: Partia
   const { outposts } = game.schema
   await game.db.update(outposts).set(fields).where(eq(outposts.playerId, playerId))
 }
-/** Chowaniec na polanie gracza. */
-export async function giveCore(
-  game: Game,
-  ownerId: number,
-  fields: Partial<typeof game.schema.playerCores.$inferInsert> = {},
-): Promise<number> {
-  const [core] = await game.db
-    .insert(game.schema.playerCores)
-    .values({ ownerId, speciesId: 8, name: 'Burek', attack: 40, defence: 20, speed: 30, ...fields })
-    .returning()
-  return core!.id
-}

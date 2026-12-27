@@ -2,7 +2,7 @@ import { type VeteranSlot, veteranPower } from '@orodlin/shared'
 import { asc, eq, inArray } from 'drizzle-orm'
 import { must } from '../../core/errors.ts'
 import type { Executor, Tx } from '../../db/client.ts'
-import { moveCore } from '../cores/service.ts'
+import { recallCore } from '../cores/service.ts'
 import type { Force } from './battle.ts'
 import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
 
@@ -69,6 +69,6 @@ export async function forceOf(tx: Executor, outpost: Outpost): Promise<Force> {
 
 /** Strażnica znika; chowańce wracają na polanę właściciela. */
 export async function removeOutpost(tx: Tx, playerId: number): Promise<void> {
-  for (const beast of await beastsOf(tx, playerId)) await moveCore(tx, beast.coreId, 'glade')
+  for (const beast of await beastsOf(tx, playerId)) await recallCore(tx, beast.coreId)
   await tx.delete(outposts).where(eq(outposts.playerId, playerId))
 }

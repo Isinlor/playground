@@ -39,6 +39,7 @@ export const PLACES = {
   apothecary: { path: '/apteka', label: 'Apteka' }, // msklep
   ringShop: { path: '/sklep-jubilera', label: 'Jubiler' }, // jewellershop
   market: { path: '/targowisko', label: 'Targowisko' }, // market
+  coreMarket: { path: '/targowisko/chowance', label: 'Rynek Chowańców' }, // cmarket
   // Pałac
   updates: { path: '/wiesci', label: 'Wieści' }, // updates
   library: { path: '/biblioteka', label: 'Biblioteka' }, // library
@@ -102,6 +103,8 @@ export const PLACES = {
   encyclopedia: { path: '/encyklopedia', label: 'Encyklopedia' }, // encyclopedia
   changes: { path: '/zmiany', label: 'Ostatnie zmiany' }, // changes
   vote: { path: '/glosuj', label: 'Głosuj na nas!' }, // vote
+  premium: { path: '/premium', label: 'Market Valarów' }, // premiummarket
+  donations: { path: '/dotacje', label: 'Dotuj nas' }, // donate
 } as const satisfies Record<string, { path: `/${string}`; label: string }>
 export type PlaceKey = keyof typeof PLACES
 

@@ -47,6 +47,7 @@ const placesFor = (unit: OutpostUnit, free: { troops: number; machines: number }
     </p>
     <p class="actions">
       <span>Skarbiec strażnicy: <ResourceAmount resource="gold" :amount="data.gold" /></span>
+      <span>Przy sobie:</span>
       <ResourceAmount
         v-for="(amount, resource) in data.resources"
         :key="resource"
