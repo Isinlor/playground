@@ -68,9 +68,11 @@ test('wyrąb wymaga licencji, energii i pobytu w lesie', async ({ game }) => {
   await hero.page.getByLabel('Na jakim rodzaju drewna').selectOption('hazel')
   await hero.page.getByRole('textbox', { name: 'Ile energii' }).fill('4')
   await hero.act('Rąb drewno', 'Nie masz tyle energii!')
+  await hero.goto('/wyrab')
+  await hero.page.getByLabel('Na jakim rodzaju drewna').selectOption('hazel')
+  await hero.page.getByRole('textbox', { name: 'Ile energii' }).fill('1')
   const { lumberLicences } = game.schema
   await game.db.update(lumberLicences).set({ level: 1 }).where(eq(lumberLicences.playerId, hero.id))
-  await hero.page.getByRole('textbox', { name: 'Ile energii' }).fill('1')
   await hero.act('Rąb drewno', 'Twoja licencja nie pozwala na wyrąb tego gatunku drzew.')
   await hero.set({ location: 'altara' })
   await hero.goto('/wyrab')
@@ -272,7 +274,7 @@ test('przytułek: nocleg wylogowuje, a śpiącego budzi dopiero logowanie', asyn
   await hero.act('Odpocznij', 'Nie masz takiej ilości pieniędzy!')
   await hero.set({ gold: 200 })
   await hero.page.getByRole('button', { name: 'Odpocznij' }).click()
-  await expect(hero.page.getByRole('link', { name: 'Zaloguj się' })).toBeVisible()
+  await expect(hero.page.getByRole('link', { name: 'Logowanie' })).toBeVisible()
   expect(await hero.row()).toMatchObject({ gold: 50, asleep: true, lastSeenAt: null })
   const { sessions } = game.schema
   expect(await game.db.select().from(sessions).where(eq(sessions.playerId, hero.id))).toHaveLength(0)

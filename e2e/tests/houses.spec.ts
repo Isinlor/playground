@@ -443,7 +443,7 @@ test('sen w sypialni wylogowuje i trwa do następnego logowania', async ({ game 
   await change(game, owner, { bedroom: true })
   await hero.goto('/domy/moj')
   await sleep.click()
-  await expect(hero.page.getByRole('link', { name: 'Zaloguj się' })).toBeVisible()
+  await expect(hero.page.getByRole('link', { name: 'Logowanie' })).toBeVisible()
   expect((await hero.row()).asleep).toBe(true)
   await hero.goto('/logowanie')
   await hero.page.getByLabel('E-mail').fill((await hero.row()).email)
