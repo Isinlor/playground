@@ -39,6 +39,7 @@ export const PLACES = {
   apothecary: { path: '/apteka', label: 'Apteka' }, // msklep
   ringShop: { path: '/sklep-jubilera', label: 'Jubiler' }, // jewellershop
   market: { path: '/targowisko', label: 'Targowisko' }, // market
+  coreMarket: { path: '/targowisko/chowance', label: 'Rynek Chowańców' }, // cmarket
   // Pałac
   updates: { path: '/wiesci', label: 'Wieści' }, // updates
   library: { path: '/biblioteka', label: 'Biblioteka' }, // library
