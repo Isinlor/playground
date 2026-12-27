@@ -45,9 +45,9 @@ test('zbroje, hełmy, nagolenniki i tarcze u płatnerza', async ({ game }) => {
 
 test('łuki i strzały u fleczera', async ({ game }) => {
   const hero = await game.play({ gold: 1000 })
-  await game.createPlayer({ name: 'Mistrz Celownik', shooting: 1_000_000 })
+  const master = await game.createPlayer({ shooting: Date.now() })
   await hero.goto('/fleczer')
-  await expect(hero.page.getByText(/to przecież Mistrz Celownik, najlepszy strzelec/)).toBeVisible()
+  await expect(hero.page.getByText(`to przecież ${master.name}, najlepszy strzelec`)).toBeVisible()
   await hero.act('Kup', 'Łuk ćwiczebny z leszczyny', { within: row(hero, /Łuk ćwiczebny/) })
   await hero.page.getByRole('button', { name: 'Strzały' }).click()
   const arrows = row(hero, /Strzały ćwiczebne/)
@@ -117,6 +117,8 @@ test('nieudana kradzież kończy się w lochach', async ({ game }) => {
   // Dwa resety za kradzież oraz siedem za niedawną ucieczkę.
   expect(sentence).toMatchObject({ duration: 9, bail: 11_000, canEscape: true })
   expect(sentence!.verdict).toContain('Agarakar')
+  await expect(hero.page).toHaveURL('/lochy')
+  await hero.goto('/ekwipunek')
   await expect(hero.page.getByTestId('unread-log')).toHaveText('1')
 })
 
@@ -159,15 +161,14 @@ test('apteka sprzedaje mikstury do wyczerpania zapasu', async ({ game }) => {
 
 test('jubiler ma ograniczony zapas pierścieni', async ({ game }) => {
   const hero = await game.play({ gold: 1000 })
+  const { ringStock } = game.schema
+  const enduranceRing = eq(ringStock.name, 'pierścień nowicjusza wytrzymałości')
+  await game.db.update(ringStock).set({ amount: 28 }).where(enduranceRing)
   await hero.goto('/sklep-jubilera')
   const ring = row(hero, /nowicjusza wytrzymałości/)
   await hero.act('Kup', 'Kupiłeś pierścień nowicjusza wytrzymałości za 500', { within: ring })
   await expect(ring).toContainText('27')
-  const { ringStock } = game.schema
-  await game.db
-    .update(ringStock)
-    .set({ amount: 0 })
-    .where(eq(ringStock.name, 'pierścień nowicjusza wytrzymałości'))
+  await game.db.update(ringStock).set({ amount: 0 }).where(enduranceRing)
   await hero.act('Kup', 'Niestety nie ma tego pierścienia na składzie', { within: ring })
   await hero.act('Kup', 'Kupiłeś', { within: row(hero, /nowicjusza szybkości/) })
   await hero.act('Kup', 'Nie masz tylu pieniędzy', { within: ring })
