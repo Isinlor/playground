@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm'
 import { expect, type Session, test } from '../support/fixtures.ts'
-import { foundClan, journalOf } from '../support/tribes.ts'
+import { foundClan, freezeQuery, journalOf } from '../support/tribes.ts'
 
 const messages = (session: Session) => session.page.getByRole('list', { name: 'Rozmowy' })
 async function say(session: Session, text: string) {
@@ -61,23 +61,20 @@ test('karczma: obsługa, wyrzucanie i sprzątanie', async ({ game }) => {
   await expect(bans.getByRole('row').nth(1)).toContainText(rowdy.name)
   await leader.act('Odblokuj', 'Gracz może znów wchodzić do karczmy.', { within: bans })
   expect(await journalOf(game, rowdy.id)).toContain('odblokował ci możliwość wchodzenia')
-  await rowdy.page.reload()
+  await freezeQuery(rowdy, 'tribes.tavern.room')
   await expect(rowdy.page.getByLabel('Wiadomość', { exact: true })).toBeVisible()
   const { tribeChatBans, tribeChatMessages } = game.schema
-  // Zatrzymane odpowiedzi serwera zostawiają na ekranie stan sprzed wyroku.
-  await rowdy.page.route(/tavern\.room/, () => {})
   await game.db
     .insert(tribeChatBans)
     .values({ tribeId: clan.id, playerId: rowdy.id, resetsLeft: 1, reason: 'Hałas' })
   await say(rowdy, 'Mam prawo mówić!')
   await expect(rowdy.flash).toContainText('zostałeś z niej wyrzucony na 1 reset.')
 
-  await leader.page.reload()
+  const unfreeze = await freezeQuery(leader, 'tribes.tavern.room')
   await expect(bans).toBeVisible()
-  await leader.page.route(/tavern\.room/, () => {})
   await game.db.delete(tribeChatBans).where(eq(tribeChatBans.playerId, rowdy.id))
   await leader.act('Odblokuj', 'Ten gracz może swobodnie wchodzić do karczmy.', { within: bans })
-  await leader.page.unroute(/tavern\.room/)
+  await unfreeze()
   await leader.page.reload()
 
   await leader.act('Posprzątaj karczmę', 'Karczma została posprzątana.', { confirm: true })
@@ -169,11 +166,13 @@ test('forum: moderowanie', async ({ game }) => {
   const reply = leader.page.getByRole('article', { name: 'Odpowiedź 1' })
   await expect(reply).toContainText('Zbędny wpis')
   await leader.act('Skasuj', 'Post wykasowany.', { within: reply, confirm: true })
+  const unfreeze = await freezeQuery(leader, 'tribes.forum.topic')
   await expect(reply).toContainText('Wpis po zmarłym')
   await game.db
     .delete(tribeReplies)
     .where(and(eq(tribeReplies.topicId, topic!.id), eq(tribeReplies.body, 'Wpis po zmarłym')))
   await leader.act('Skasuj', 'Nie ma takiego wpisu.', { within: reply, confirm: true })
+  await unfreeze()
   await leader.act('Skasuj temat', 'Temat wykasowany.', { confirm: true })
   await expect(leader.page).toHaveURL('/moj-klan/forum')
   expect(await topics()).toHaveLength(0)

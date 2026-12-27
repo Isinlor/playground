@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { expect, test, uniqueName } from '../support/fixtures.ts'
-import { foundClan, journalOf, membershipOf, uniqueTag } from '../support/tribes.ts'
+import { foundClan, freezeQuery, journalOf, membershipOf, uniqueTag } from '../support/tribes.ts'
 
 test('założenie klanu', async ({ game }) => {
   const hero = await game.play({ gold: 1_000_000_000 })
@@ -40,10 +40,11 @@ test('nazwa i tag klanu muszą być wolne, a założyciel bogaty', async ({ game
   await hero.act('Załóż klan', 'Ten tag jest już używany przez inny klan!')
   expect((await hero.row()).gold).toBe(1_000_000_000)
   // Podanie złożone w międzyczasie w innym oknie blokuje założenie klanu.
-  await game.db.insert(game.schema.tribeMembers).values({ playerId: hero.id, tribeId: clan.id })
+  await freezeQuery(hero, 'tribes.list')
+  await hero.page.getByLabel('Nazwa klanu').fill(uniqueName('Klan'))
   await hero.page.getByLabel('Tag klanowy').fill(uniqueTag())
+  await game.db.insert(game.schema.tribeMembers).values({ playerId: hero.id, tribeId: clan.id })
   await hero.act('Załóż klan', 'Najpierw wycofaj swoje podanie do klanu.')
-  await expect(hero.page.getByText('Najpierw wycofaj swoje podanie').first()).toBeVisible()
 })
 
 test('strona klanu, złożenie i wycofanie podania', async ({ game }) => {

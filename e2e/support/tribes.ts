@@ -5,6 +5,7 @@ import {
   type TribeBuildingType,
   type TribeGrants,
 } from '@orodlin/shared'
+import type { Route } from '@playwright/test'
 import { and, eq } from 'drizzle-orm'
 import { type Game, type PlayerSetup, type Session, uniqueName } from './fixtures.ts'
 
@@ -133,4 +134,26 @@ export async function choose(
       .getAttribute('value')
       .then((value) => value ?? ''),
   )
+}
+
+/**
+ * Odświeża stronę i od tej chwili podaje jej wciąż pierwszą odpowiedź na dane zapytanie
+ * (np. `tribes.tavern.room`), jak w karcie otwartej przed zmianą w grze. Zwraca funkcję, która to kończy.
+ */
+export async function freezeQuery(session: Session, procedure: string): Promise<() => Promise<void>> {
+  const indexIn = (url: URL) => url.pathname.split('/').at(-1)!.split(',').indexOf(procedure)
+  const matches = (url: URL) => indexIn(url) >= 0
+  let frozen: unknown
+  const answer = async (route: Route) => {
+    const response = await route.fetch()
+    const results = (await response.json()) as unknown[]
+    const index = indexIn(new URL(route.request().url()))
+    frozen ??= results[index]
+    results[index] = frozen
+    await route.fulfill({ response, json: results })
+  }
+  // Karta może się zamknąć albo odmrozić w trakcie pobierania; wtedy nie ma już komu odpowiadać.
+  await session.page.route(matches, (route) => answer(route).catch(() => {}))
+  await session.page.reload()
+  return () => session.page.unroute(matches)
 }
