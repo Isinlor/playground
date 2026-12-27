@@ -74,7 +74,7 @@ An earlier version of this plan (commit `a88b34d`) finished on day 140 and 142 w
 | Simulated games, every fight rolled | Average | 50% done by | 90% | 95% | 99% |
 |---|---|---|---|---|---|
 | Earlier plan, no escapes | 110.5 | 107.0 | 119.6 | 129.6 | 154.3 |
-| This plan | **106.1** | 105.3 | 109.1 | **111.7** | **118.5** |
+| This plan | **106.0** | 105.3 | 108.9 | **111.5** | **118.0** |
 
 The same test in the real game, with no guild job for the thief before day 50 (`play.py --dry-until 50`), two games each:
 
