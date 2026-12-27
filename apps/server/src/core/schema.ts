@@ -6,6 +6,7 @@ import type {
   AstralKind,
   Blessing,
   CharacterClass,
+  ContactKind,
   Deity,
   Gender,
   ItemPlace,
@@ -72,7 +73,6 @@ export const DEFAULT_PREFERENCES: PlayerPreferences = {
   tabs: ['stats', 'bank', 'riches', 'equipment', 'market', 'arena'],
   links: [],
 }
-export type ContactKind = 'gg' | 'jabber' | 'tlen' | 'skype'
 
 export const players = pgTable(
   'players',

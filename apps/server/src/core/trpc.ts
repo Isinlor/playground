@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, type Executor, type Tx } from '../db/client.ts'
 import { env } from '../env.ts'
-import { Actor } from './actor.ts'
+import { Actor, lockPlayer } from './actor.ts'
 import { recordCall } from './coverage.ts'
 import { GameError } from './errors.ts'
 import { permissionsOf } from './permissions.ts'
@@ -183,6 +183,24 @@ export const action = tracked.use(async ({ ctx, meta, type, next }) => {
     }),
   )
 })
+
+/**
+ * Akcja gracza poza tRPC (wgrywanie plików): te same warunki z `meta`, ta sama
+ * blokada wiersza i transakcja, co w `action`.
+ */
+export function performAction<T>(
+  playerId: number,
+  meta: ProcedureMeta,
+  run: (ctx: { actor: Actor; permissions: Set<Permission>; tx: Tx }) => Promise<T>,
+): Promise<T> {
+  return withRngScope(`player:${playerId}`, () =>
+    db.transaction(async (tx) => {
+      const actor = await lockPlayer(tx, playerId)
+      const permissions = await checkGates(tx, actor.row, meta, 'mutation')
+      return run({ actor, permissions, tx })
+    }),
+  )
+}
 
 export type Tone = 'success' | 'info' | 'danger'
 export interface ActionResult {

@@ -1,5 +1,5 @@
 import { verify } from '@node-rs/argon2'
-import { and, count, eq, gt, inArray, ne, or, sql } from 'drizzle-orm'
+import { and, count, eq, gt, ne, or, sql } from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { GameError } from '../../core/errors.ts'
 import { createPlayer, hashPassword, type NewPlayer } from '../../core/new-player.ts'
@@ -153,6 +153,20 @@ export async function checkPassword(
   return player
 }
 
+/** Zalogowany gracz potwierdza hasłem ważną zmianę (np. adresu e-mail). */
+export async function confirmPassword(
+  player: Player,
+  password: string,
+  request: FastifyRequest,
+  refusal: string,
+): Promise<void> {
+  await assertNotThrottled(request, player.email)
+  if (await verify(player.passwordHash, password).catch(() => false)) return
+  // Bez ID gracza: klucz obcy czekałby na wiersz, który blokuje trwająca akcja.
+  await recordAttempt(request, player.email, 'bad_credentials')
+  throw new GameError(refusal)
+}
+
 /** Częste literówki w domenach pocztowych. */
 const DOMAIN_TYPOS: Record<string, string> = {
   'ineria.pl': 'interia.pl',
@@ -177,7 +191,12 @@ export function suggestEmail(email: string): string | null {
   return fixed ? `${user}@${fixed}` : null
 }
 
+/** Imiona, które mogłyby udawać władze gry. */
+const RESERVED_NAMES = ['admin', 'staff', 'barnaba', 'karczmarz']
+
 export async function assertNameFree(tx: Executor, name: string, exceptId = 0): Promise<void> {
+  if (RESERVED_NAMES.includes(name.toLowerCase()))
+    throw new GameError('To imię jest zastrzeżone.', 'CONFLICT')
   const [row] = await tx
     .select({ id: players.id })
     .from(players)
@@ -212,17 +231,20 @@ export async function signUp(tx: Tx, data: NewPlayer, request: FastifyRequest): 
     .from(players)
     .where(or(eq(players.lastIp, request.ip), sql`split_part(lower(${players.email}), '@', 1) = ${mailbox}`))
     .limit(50)
-  const player = await createPlayer(tx, { ...data, lastIp: request.ip })
+  const [referrer] = data.referrerId
+    ? await tx.select({ id: players.id }).from(players).where(eq(players.id, data.referrerId))
+    : []
+  const player = await createPlayer(tx, { ...data, referrerId: referrer?.id ?? null, lastIp: request.ip })
   if (similar.length) {
     await tx
       .insert(signupAlerts)
       .values({ playerId: player.id, ip: request.ip, similarIds: similar.map((s) => s.id) })
   }
-  if (player.referrerId) {
+  if (referrer) {
     await tx
       .update(players)
       .set({ referrals: sql`${players.referrals} + 1` })
-      .where(inArray(players.id, [player.referrerId]))
+      .where(eq(players.id, referrer.id))
   }
   return player
 }

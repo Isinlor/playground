@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAction } from '@/lib/query'
 import type { Outputs } from '@/lib/trpc'
-import { ActionButton, GamePanel } from '@/ui'
+import { ActionButton, GamePanel, PlayerAvatar } from '@/ui'
 import QuickBank from './QuickBank.vue'
 
 const props = defineProps<{ me: NonNullable<Outputs['shell']['me']> }>()
@@ -45,7 +45,7 @@ const panels = computed(() =>
 
 <template>
   <GamePanel :title="me.name" class="side">
-    <img v-if="me.avatar" class="avatar" :src="me.avatar.startsWith('/') ? me.avatar : `/images/avatars/${me.avatar}`" alt="Awatar" />
+    <PlayerAvatar v-if="me.avatar" :avatar="me.avatar" />
     <ul>
       <li><RouterLink to="/wiadomosci">Wiadomości</RouterLink> <span v-if="me.unreadMail" class="badge" data-testid="unread-mail">{{ me.unreadMail }}</span></li>
       <li><RouterLink to="/dziennik">Dziennik</RouterLink> <span v-if="me.unreadLog" class="badge" data-testid="unread-log">{{ me.unreadLog }}</span></li>
