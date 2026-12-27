@@ -14,7 +14,11 @@ const value = (hero: Session, list: string, label: string) =>
   hero.page.getByLabel(list, { exact: true }).locator(`dt:text-is("${label}") + dd`)
 const detail = (hero: Session, label: string) => value(hero, 'Dane mieszkańca', label)
 const logsOf = (game: Game, playerId: number) =>
-  game.db.select().from(game.schema.logEntries).where(eq(game.schema.logEntries.playerId, playerId))
+  game.db
+    .select()
+    .from(game.schema.logEntries)
+    .where(eq(game.schema.logEntries.playerId, playerId))
+    .orderBy(game.schema.logEntries.id)
 const visitsOf = async (game: Game, playerId: number) => {
   const { profileVisits } = game.schema
   const [row] = await game.db.select().from(profileVisits).where(eq(profileVisits.playerId, playerId))
