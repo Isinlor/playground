@@ -1,5 +1,5 @@
 import { PLACES } from '@orodlin/shared'
-import { asc, eq, gt, sql, sum } from 'drizzle-orm'
+import { asc, desc, eq, gt, sql, sum } from 'drizzle-orm'
 import { playerRefs } from '../../core/player-ref.ts'
 import { playerRoles, players, roles } from '../../core/schema.ts'
 import { onlineSince } from '../../core/session.ts'
@@ -40,7 +40,18 @@ export const isOnline = () => gt(players.lastSeenAt, onlineSince())
 /** Gracze przemierzający teraz krainę, wraz z danymi do dymka. */
 export async function onlinePlayers(
   tx: Executor,
-  { order, limit, offset = 0 }: { order: 'role' | 'id'; limit: number; offset?: number },
+  {
+    order,
+    limit,
+    offset = 0,
+    including,
+  }: {
+    order: 'role' | 'id'
+    limit: number
+    offset?: number
+    /** Ten gracz mieści się na liście zawsze, nawet gdy obecnych jest więcej niż `limit`. */
+    including?: number
+  },
 ) {
   const reputation = tx
     .select({
@@ -68,9 +79,18 @@ export async function onlinePlayers(
     .leftJoin(roles, eq(roles.id, playerRoles.roleId))
     .leftJoin(reputation, eq(reputation.playerId, players.id))
     .where(isOnline())
-    .orderBy(...(order === 'role' ? [asc(roles.sort)] : []), asc(players.id))
+    .orderBy(
+      ...(including === undefined ? [] : [desc(eq(players.id, including))]),
+      ...(order === 'role' ? [asc(roles.sort)] : []),
+      asc(players.id),
+    )
     .limit(limit)
     .offset(offset)
+  if (including !== undefined) {
+    const sortOf = (row: (typeof rows)[number]) =>
+      order === 'role' ? (row.role?.sort ?? Number.MAX_SAFE_INTEGER) : 0
+    rows.sort((a, b) => sortOf(a) - sortOf(b) || a.id - b.id)
+  }
   const refs = await playerRefs(
     tx,
     rows.map((row) => row.id),

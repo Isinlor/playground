@@ -105,7 +105,7 @@ export const shellRouter = router({
 
   /** Prawa kolumna: kto jest teraz w krainie. */
   online: page.meta({ incomplete: true }).query(async ({ ctx }) => ({
-    players: await onlinePlayers(ctx.db, { order: 'role', limit: 200 }),
+    players: await onlinePlayers(ctx.db, { order: 'role', limit: 200, including: ctx.me.id }),
     rooms: await chatRoomCounts(ctx.db),
   })),
 

@@ -32,7 +32,7 @@ const timeOfDay = computed(() => {
     <p class="actions">
       <RouterLink :to="PLACES.online.path">Pełna lista</RouterLink>
       <button type="button" class="btn link" @click="described = !described">
-        {{ described ? 'Ukryj opisy' : 'Pokaż opisy' }}
+        {{ described ? 'Bez opisów' : 'Z opisami' }}
       </button>
     </p>
     <p v-if="online.data.value" class="muted">

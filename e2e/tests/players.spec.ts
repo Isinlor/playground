@@ -1,7 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { expect, type Game, PASSWORD, type Session, test, uniqueName } from '../support/fixtures.ts'
 
-const { addReputation, dropVerification, listVerifications, takeVerification } = await import(
+const { addReputation, dropVerification, listVerifications, onlinePlayers, takeVerification } = await import(
   '@orodlin/server/modules/players/service'
 )
 const { deleteCharacter } = await import('@orodlin/server/modules/account/service')
@@ -266,6 +266,11 @@ test('spis mieszkańców i lista obecnych dzielą się na strony po 30 osób', a
   await expect(residents).toHaveCount(1)
   await expect(residents).toContainText(prefix + suffixes.at(-1))
 
+  // Na skróconej liście w prawej kolumnie gracz zawsze widzi także siebie.
+  const shortened = await onlinePlayers(game.db, { order: 'role', limit: 5, including: hero.id })
+  expect(shortened).toHaveLength(5)
+  expect(shortened.map((player) => player.id)).toContain(hero.id)
+
   await hero.goto('/online')
   const online = hero.page.getByRole('table', { name: 'Przemierzający krainę' }).locator('tbody tr')
   await expect(online).toHaveCount(30)
@@ -431,7 +436,7 @@ test('lista obecnych: miejsce pobytu i opisy', async ({ game }) => {
 })
 
 test('dymek przy graczu w prawej kolumnie', async ({ game }) => {
-  const hero = await game.play({ race: 'gnome', hp: 0 })
+  const hero = await game.play({ race: 'gnome', hp: 0, description: 'Szuka guza' })
   await addReputation(game.db, hero.id, 31, 'dobre rady')
   await hero.goto('/statystyki')
   const panel = hero.section('W krainie')
@@ -442,6 +447,11 @@ test('dymek przy graczu w prawej kolumnie', async ({ game }) => {
   for (const text of ['Ranga: Mieszkaniec', 'Rasa: Gnom', 'Status: Martwy', 'Reputacja: 31']) {
     await expect(tooltip).toContainText(text)
   }
+  await panel.getByRole('button', { name: 'Z opisami' }).click()
+  await expect(panel.getByText('Szuka guza')).toBeVisible()
+  await panel.getByRole('button', { name: 'Bez opisów' }).click()
+  await expect(panel.getByText('Szuka guza')).toHaveCount(0)
+
   await hero.set({ preferences: { tooltips: false } })
   await hero.page.reload()
   await link.hover()
