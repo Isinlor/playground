@@ -1,0 +1,10 @@
+.git
+.github
+.claude
+**/node_modules
+**/dist
+**/dist-*
+**/uploads
+e2e/.results
+e2e/.report
+.env

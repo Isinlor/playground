@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: orodlin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-orodlin}
+      POSTGRES_DB: orodlin
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U orodlin']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  game:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://orodlin:${POSTGRES_PASSWORD:-orodlin}@db:5432/orodlin
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      SMTP_URL: ${SMTP_URL:-}
+    ports:
+      - '3000:3000'
+    volumes:
+      - uploads:/data/uploads
+
+volumes:
+  db:
+  uploads:
