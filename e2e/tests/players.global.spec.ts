@@ -6,13 +6,14 @@ const { addReputation } = await import('@orodlin/server/modules/players/service'
 const { awardPremiumPoints } = await import('@orodlin/server/modules/crafting/service')
 
 test('reset przyznaje osiągnięcia raz i zawiadamia o nich', async ({ game }) => {
-  const { logEntries, playerAchievements } = game.schema
+  const { brokenEngagements, logEntries, playerAchievements } = game.schema
   const hero = await game.play({ gender: 'female', strength: 1600, willpower: 2599.9, level: 60 })
   await addReputation(game.db, hero.id, 20, 'pomoc')
   await addReputation(game.db, hero.id, 5, 'pomoc')
   await awardPremiumPoints(game.db, hero.id, 260)
   await bumpStatistic(game.db, hero.id, 'astralMonstersKilled', 15)
   await bumpStatistic(game.db, hero.id, 'astralComponentsCreated', 9)
+  await game.db.insert(brokenEngagements).values({ playerId: hero.id, count: 1 })
   const bystander = await game.createPlayer()
 
   await game.reset('small')
@@ -23,6 +24,7 @@ test('reset przyznaje osiągnięcia raz i zawiadamia o nich', async ({ game }) =
       .sort()
   expect(await keysOf(hero.id)).toEqual([
     'astralmonsters_1',
+    'engagements_canceled_1',
     'level_1',
     'reputation_1',
     'strength_1',
@@ -31,7 +33,7 @@ test('reset przyznaje osiągnięcia raz i zawiadamia o nich', async ({ game }) =
   ])
   expect(await keysOf(bystander.id)).toEqual([])
   const logs = await game.db.select().from(logEntries).where(eq(logEntries.playerId, hero.id))
-  expect(logs.filter((entry) => entry.body.startsWith('Zdobyłaś osiągnięcie'))).toHaveLength(6)
+  expect(logs.filter((entry) => entry.body.startsWith('Zdobyłaś osiągnięcie'))).toHaveLength(7)
 
   await hero.goto('/dziennik')
   await expect(hero.page.getByText('Zdobyłaś osiągnięcie Bajceps.')).toBeVisible()

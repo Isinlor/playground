@@ -180,6 +180,9 @@ export const players = pgTable(
 export type Player = typeof players.$inferSelect
 export const playerRef = (name = 'player_id') =>
   integer(name).references(() => players.id, { onDelete: 'cascade' })
+/** Autor tekstu, który zostaje w grze także po usunięciu konta autora. */
+export const authorRef = (name = 'author_id') =>
+  integer(name).references(() => players.id, { onDelete: 'set null' })
 
 export const sessions = pgTable(
   'sessions',

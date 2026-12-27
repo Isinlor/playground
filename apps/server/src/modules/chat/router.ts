@@ -233,7 +233,7 @@ export const chatRouter = router({
       if (ban) fail(`Nie możesz tutaj pisać, ponieważ jesteś zbanowany jeszcze przez ${ban.resets} resetów.`)
       const talk = { actor, room: input.room, rules: roomRules }
       if (input.text.startsWith('!')) return done(await runCommand(talk, opened, input.text))
-      const text = ctx.permissions.has('omitCenshorship') ? input.text : await censor(tx, input.text)
+      const text = await censor(tx, input.text, ctx.permissions)
       await postMessage(tx, { room: input.room, senderId: actor.id, body: formatMessage(text) })
       if (roomRules.innkeeper) await answerAsInnkeeper(talk, text)
       return done('')

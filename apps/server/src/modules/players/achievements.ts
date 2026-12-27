@@ -6,6 +6,7 @@ import { playerRefs } from '../../core/player-ref.ts'
 import { playerStatistics, players } from '../../core/schema.ts'
 import { content } from '../../core/seed.ts'
 import type { Executor, Tx } from '../../db/client.ts'
+import { brokenEngagements } from '../chapel/schema.ts'
 import { premiumPoints } from '../crafting/schema.ts'
 import { playerAchievements, reputationEntries } from './schema.ts'
 
@@ -18,8 +19,13 @@ export const SECTIONS = {
 } as const
 
 const COLUMNS = ['age', 'level', 'logins', 'wins', ...STATS, ...SKILLS] as const
-const STATISTICS = ['astralMonstersKilled', 'astralComponentsCreated', 'engagementsCanceled'] as const
-type Metric = (typeof COLUMNS)[number] | (typeof STATISTICS)[number] | 'reputation' | 'premiumPoints'
+const STATISTICS = ['astralMonstersKilled', 'astralComponentsCreated'] as const
+type Metric =
+  | (typeof COLUMNS)[number]
+  | (typeof STATISTICS)[number]
+  | 'reputation'
+  | 'premiumPoints'
+  | 'brokenEngagements'
 
 interface Level {
   key: string
@@ -59,6 +65,9 @@ const METRICS = {
   ),
   premiumPoints: own(
     sql`select ${premiumPoints.era} from ${premiumPoints} where ${premiumPoints.playerId} = ${players.id}`,
+  ),
+  brokenEngagements: own(
+    sql`select ${brokenEngagements.count} from ${brokenEngagements} where ${brokenEngagements.playerId} = ${players.id}`,
   ),
 } as Record<Metric | Stat | Skill, SQL>
 

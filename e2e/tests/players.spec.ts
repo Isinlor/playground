@@ -4,6 +4,7 @@ import { expect, type Game, PASSWORD, type Session, test, uniqueName } from '../
 const { addReputation, dropVerification, listVerifications, takeVerification } = await import(
   '@orodlin/server/modules/players/service'
 )
+const { deleteCharacter } = await import('@orodlin/server/modules/account/service')
 const { awardPremiumPoints } = await import('@orodlin/server/modules/crafting/service')
 
 const GAME_MASTER = 13
@@ -113,6 +114,30 @@ test('profil pokazuje dane, ekwipunek i zakładki innego gracza', async ({ game 
   await expect(hero.page).toHaveURL(`/wiadomosci/nowa?do=${other.id}`)
   await hero.goto('/gracz/99999999')
   await expect(main.getByRole('alert')).toContainText('Nie ma takiego gracza.')
+})
+
+test('stan cywilny: od oświadczyn do wdowieństwa', async ({ game }) => {
+  const [hero, husband] = [await game.play({ gender: 'female' }), await game.createPlayer()]
+  const { marriages } = game.schema
+  const expectStatus = async (playerId: number, text: string) => {
+    await hero.goto(`/gracz/${playerId}`)
+    await expect(detail(hero, 'Stan cywilny')).toHaveText(text)
+  }
+  const change = (values: Partial<typeof marriages.$inferInsert>) =>
+    game.db.update(marriages).set(values).where(eq(marriages.partnerId, hero.id))
+  await game.db.insert(marriages).values({ proposerId: husband.id, partnerId: hero.id })
+  await expectStatus(hero.id, 'Panna')
+  await expectStatus(husband.id, 'Kawaler')
+  await change({ confirmedAt: new Date() })
+  await expectStatus(hero.id, `Zaręczona z ${husband.name}`)
+  await change({ marriedAt: new Date() })
+  await expectStatus(husband.id, `Żonaty z ${hero.name}`)
+  await detail(hero, 'Stan cywilny').getByRole('link', { name: hero.name }).click()
+  await expect(detail(hero, 'Stan cywilny')).toHaveText(`Zamężna z ${husband.name}`)
+
+  await game.db.transaction((tx) => deleteCharacter(tx, husband.id))
+  await expectStatus(hero.id, `Wdowa po ${husband.name}`)
+  await expect(detail(hero, 'Stan cywilny').getByRole('link')).toHaveCount(0)
 })
 
 test('licznik odwiedzin rośnie tylko od cudzych wizyt', async ({ game }) => {

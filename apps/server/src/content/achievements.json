@@ -252,7 +252,7 @@
     ]
   },
   {
-    "section": "other", "name": "Prima aprilis", "metric": "engagementsCanceled",
+    "section": "other", "name": "Prima aprilis", "metric": "brokenEngagements",
     "hint": "Zerwij zaręczyny",
     "levels": [
       {"key": "engagements_canceled_1", "goal": 1, "title": "Dopiero się rozkręcam..."}

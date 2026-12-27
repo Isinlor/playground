@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  type Blessing,
   CONTACT_KINDS,
   CONTACT_LABELS,
   DEITY_LABELS,
@@ -12,10 +11,8 @@ import {
   SKILL_LABELS,
   SKILLS,
   type Skill,
-  STAT_GENITIVE,
   STAT_LABELS,
   STATS,
-  type Stat,
 } from '@orodlin/shared'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -29,24 +26,6 @@ const stats = useGameQuery((api) => api.players.stats)
 const NEWCOMER_DAYS = 4
 const PRAYER_COST = 100
 const MAGIC_FACTOR = 2
-const GENITIVE: Record<Exclude<Blessing, Stat>, string> = {
-  hp: 'punktów życia',
-  attack: 'walki bronią',
-  shooting: 'strzelectwa',
-  dodge: 'uników',
-  magic: 'rzucania czarów',
-  smithing: 'kowalstwa',
-  fletching: 'stolarstwa',
-  jewelling: 'jubilerstwa',
-  alchemy: 'alchemii',
-  smelting: 'hutnictwa',
-  mining: 'górnictwa',
-  lumberjacking: 'drwalnictwa',
-  herbalism: 'zielarstwa',
-  breeding: 'hodowli',
-}
-const blessingTo = (blessing: Blessing) => ({ ...STAT_GENITIVE, ...GENITIVE })[blessing]
-
 const optional = (shown: unknown, item: { key?: string; label: string; value: string | number }) =>
   shown ? [item] : []
 
@@ -77,7 +56,7 @@ const character = computed(() => {
     ...optional(data.antidoteIllani, { label: 'Anty illani', value: `${data.antidoteIllani}%` }),
     ...optional(data.resurrectionCharm, { label: 'Wskrzeszenie', value: data.resurrectionCharm }),
     ...(data.blessing
-      ? [{ label: `Błogosławieństwo do ${blessingTo(data.blessing)}`, value: `+${data.blessingValue}` }]
+      ? [{ label: `Błogosławieństwo do ${data.blessingName}`, value: `+${data.blessingValue}` }]
       : []),
     {
       key: 'fights',

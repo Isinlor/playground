@@ -1,0 +1,542 @@
+[
+ {
+  "topic": "Podstawowe informacje",
+  "intro": "",
+  "items": [
+   {
+    "question": "Co to jest Orodlin?",
+    "answer": "Orodlin jest tekstową grą MMORPG (z ang. Massively-Multiplayer Online Role Playing Game) opartą na silniku Vallheru. Aby w nią zagrać nie trzeba mieć wysokiej klasy komputera, a jedynie dostęp do internetu."
+   },
+   {
+    "question": "Jak mogę rozpocząć grę?",
+    "answer": "Wystarczy, że zarejestrujesz się podając swój pseudonim, adres email oraz hasło. Po wypełnieniu formularza na pocztę wysłany zostanie link aktywacyjny. Po jego uruchomieniu możesz rozpocząć grę."
+   },
+   {
+    "question": "Czy gra jest płatna?",
+    "answer": "Nie. Gra jest bezpłatna - w grze nie ma jakiejkolwiek możliwości wpłaty pieniędzy na zasadzie innej, niż dotacja, za którą otrzymuje się jedynie honorowe miejsce w Alei Zasłużonych."
+   },
+   {
+    "question": "Czy są jakieś ograniczenia nałożone na graczy?",
+    "answer": "Każdego gracza obowiązuje Kodeks Orodlinu - podstawowy akt prawny krainy. W przypadku jego nieprzestrzegania gracz może zostać wyrzucony z gry."
+   },
+   {
+    "question": "Na co początkujący gracz powinien przede wszystkim zwrócić uwagę?",
+    "answer": "Podstawową sprawą jest zapoznanie się z Kodeksem Orodlinu, którego treść jest dostępna na stronie głównej lub w Gmachu Sądu (wraz z innymi aktami prawnymi)."
+   },
+   {
+    "question": "Gdzie można dowiedzieć się czegoś na temat reguł gry?",
+    "answer": "Jest kilka miejsc gdzie można uzyskać informacje na temat gry. Jednym z takich miejsc jest właśnie FAQ, gdzie podane są najczęściej zadawane pytania. Wiedzę na temat gry można także znaleźć na forach gry: wewnętrznym i zewnętrznym (gdzie można także zapytać się samych graczy o potrzebne nam informacje). [b][u]Tylko w sprawach najwyższej konieczności można napisać pytanie do Władców czy Książąt[/u][/b] (pomyślcie jak wygląda ich skrzynka, kiedy 100 graczy napisze listy z prostymi pytaniami?)."
+   },
+   {
+    "question": "Czy gra się kiedyś kończy?",
+    "answer": "Gra jest podzielona na tzw. Ery. Każda Era to nowe rozdanie - wszyscy gracze rozpoczynają grę od początku (z wyzerowanymi statystykami, bogactwami itd.). Nowa Era rozpoczyna się w momencie, kiedy dwa warunki zostaną spełnione: zostanie pokonany Strażnik Skarbu oraz wybudowana Astralna Machina."
+   },
+   {
+    "question": "Ile mogę posiadać kont w grze?",
+    "answer": "Każdy gracz może posiadać tylko jedno konto. Jeżeli ktoś złamie ten przepis zostanie w hańbie wygnany na pustkowia (ban i kasacja postaci)."
+   },
+   {
+    "question": "Czym jest reset?",
+    "answer": "Reset jest początkiem nowej tury w grze. Resety odbywają się 11 razy w ciągu dnia, o godzinach: 8, 10, 12, 14, 16, 18, 20, 21, 22, 23, 24. Reset o godzinie 24 nazywany jest głównym resetem, natomiast pozostałe nazywamy zwykłymi resetami. Należy pamiętać że niektóre czynności w grze można wykonywać tylko raz na reset. Przykładem takich czynności może być:\n• odpoczywać w domu - raz na reset główny\n• atakować inny klan - raz na reset (dotyczy tylko przywódców klanów i graczy uprawnionych przez nich do kierowania atakami)\n• jedna strażnica może być zaatakowana tylko trzy razy na reset, niezależnie od tego, ilu graczy ją atakuje - jeśli podczas trwającego resetu strażnica została już zaatakowana trzy razy, to nikt nie może jej atakować do następnego resetu."
+   },
+   {
+    "question": "Co się dzieje podczas zwykłego resetu?",
+    "answer": "Zwykły reset oznacza następujące wydarzenia:\n• postacie graczy otrzymują dodatkową energię i regenerują punkty many\n• martwe postacie są wskrzeszane\n• każdy gracz posiadający strażnicę otrzymuje w niej dodatkowe punkty ataku\n• każdy gracz posiadający dom otrzymuje po 2 punkty budowlane dla każdego domu który posiada\n• wiek wszystkich ziół na farmie wzrasta o 1"
+   },
+   {
+    "question": "Co się dzieje podczas głównego resetu?",
+    "answer": "Oprócz czynności które mają miejsce podczas zwykłego resetu dodatkowo zostają również wykonane następujące czynności:\n• żołnierzom strażnicy płacony jest żołd, a poziom strażnic nie obsadzonych wojskiem spada o 1 (puste strażnice na 1 poziomie znikają)\n• zmieniają się ceny w Królewskim Składzie\n• zaczyna się nowy dzień w krainie (wzrasta wiek graczy)\n• czas przybycia geologa w kopalni spada o 1"
+   },
+   {
+    "question": "Mój znajomy gra z tego samego komputera co ja, a nie chce być posądzony o posiadanie 2 kont, co mogę zrobić?",
+    "answer": "Przede wszystkim musicie pamiętać aby współpraca między wami była uczciwa i sprawiedliwa. Żadne z kont nie może być uprzywilejowane np. w taki sposób że gracz A będzie przekazywał graczowi B całe swoje bogactwa nie otrzymując nic w zamian. Należy bezwzględnie poinformować o fakcie wspólnego używania komputera któregoś z władców krainy."
+   },
+   {
+    "question": "Czy mogę usunąć własne konto?",
+    "answer": "Nie możesz. Jedynie władcy mają możliwość skasowania konta. Jednak, jeśli chcesz jedynie zmienić strategię gry - możesz zresetować postać. Wszystkie statystyki, złoto, zasoby etc. zostają wyzerowane, a ciebie czeka wybranie rasy, klasy etc. czyli czynności podejmowane przy nowo zarejestrowanym koncie."
+   }
+  ]
+ },
+ {
+  "topic": "Problemy techniczne",
+  "intro": "",
+  "items": [
+   {
+    "question": "Nie mogę się zalogować do gry. Co się stało?",
+    "answer": "Upewnij się czy wpisywane podczas rejestracji hasło oraz email są poprawne. Jeśli nadal nie możesz się zalogować, napisz maila do Władców (adres znajdziesz na stronie [url=/kontakt]Kontakt[/url]) i staraj się dokładnie opisać zaobserwowane przez Ciebie problemy (np. czy nie pojawiają się jakieś komunikaty o błędach itd.)."
+   },
+   {
+    "question": "Znalazłem błąd w grze, gdzie mogę to zgłosić?",
+    "answer": "Napisz do Władców i staraj się dokładnie, z możliwie najdrobniejszymi szczegółami opisać pojawiający się błąd. Tym samym ułatwiasz znalezienie i poprawę ewentualnego błędu."
+   },
+   {
+    "question": "Dlaczego sesja zakończyła się wbrew mojej woli?",
+    "answer": "Najprawdopodobniej nie wchodziłeś do gry przez dłuższy czas i Twoja sesja wygasła. Wystarczy, że zalogujesz się ponownie."
+   },
+   {
+    "question": "Czy mogę odzyskać skasowane konto?",
+    "answer": "Tylko w nadzwyczajnych okolicznościach gracz może wnioskować do władców o przywrócenie konta."
+   },
+   {
+    "question": "Nie otrzymałem emaila rejestracyjnego, co się stało?",
+    "answer": "Przede wszystkim pamiętaj że musisz chwile odczekać zanim taki email do Ciebie dojdzie. Jeśli jednak mimo długiego czasu nadal go nie ma najpierw sprawdź swój folder na spam. Ponieważ email rejestracyjny jest wysyłany automatycznie może być zakwalifikowany jako spam i wylądować w specjalnym folderze lub koszu, w zależności od ustawień twojej poczty. Jeśli jednak i tak go nie ma spróbuj zarejestrować konto pod innym emailem, lub skontaktuj się z władzami krainy."
+   }
+  ]
+ },
+ {
+  "topic": "Karta postaci",
+  "intro": "",
+  "items": [
+   {
+    "question": "Gdzie mogę się dowiedzieć o charakterystyce mojej postaci?",
+    "answer": "Wszelkie informacje na temat postaci są wyświetlone w Statystykach w menu Nawigacja."
+   },
+   {
+    "question": "Czy w trakcie gry mogę zmienić swoją rasę i/lub profesję?",
+    "answer": "Niestety w trakcie gry możesz zmienić jedynie swoje wyznanie. Jednak jeśli chcesz zmienić swoją postać, musisz wykonać reset swojej postaci (wejdź w [u]opcje konta/reset postaci[/u]). Tylko pamiętaj: reset postaci spowoduje wyzerowanie wszystkich statystyk, posiadanych sprzętów, włości czy bogactw."
+   },
+   {
+    "question": "Co to jest immunitet?",
+    "answer": "Immunitet to krótko mówiąc [b]nietykalność[/b] gracza. Postać z Immunitetem nie może być zaatakowana przez innych mieszkańców, sama także nie może tego robić. Immunitet pozwala na walkę jedynie z potworami na Arenie Walk i tymi spotkanymi podczas podróży.\nJest to opcja, którą można wybrać dla swojej postaci w każdym momencie trwania ery (wejdź w [u]opcje konta/immunitet[/u]). W każdym momencie można też z niego zrezygnować, wiąże się to jednak ze zmniejszeniem się statystyk postaci (kara -25% do ich wartości)."
+   },
+   {
+    "question": "Czy wybór odpowiedniej rasy lub klasy rzutuje na przebieg gry?",
+    "answer": "Jak najbardziej. Każdej rasie odpowiada inny rozkład Astralnych Punktów - co wpływa na rozwijanie poszczególnych cech. Klasy natomiast determinują profesję jaką będziesz mógł wykonywać, np. tylko łotrzyki mają możliwość kradzieży, magowie używają magii, a rzemieślnicy mogą wyrabiać specjalne przedmioty."
+   },
+   {
+    "question": "Jaką korzyść dla gracza dają coraz wyższe cechy?",
+    "answer": "Cechy głównie wpływają na element walki i złodziejstwa:\n[u][b]siła[/b][/u] - wpływa na wartość zadawanych obrażeń w walce wręcz i walce łukiem.\n[u][b]wytrzymałość[/b][/u] - determinuje obronę na zadawane obrażenia oraz maksymalną wartość kondycji jaką gracz posiada podczas walki.\n[u][b]szybkość[/b][/u] - od niej zależy liczba zadawanych ciosów na rundę oraz zdolność do uniku i w przypadku łotrzyków na kradzież i skrytobójstwo.\n[u][b]zręczność[/b][/u] - determinuje rzut na trafienie ciosu oraz zdolność do uniku. Ma także wpływ na obrażenia zadawane bronia miotaną. W przypadku łotrzyków wpływa na kradzież i skrytobójstwo.\n[u][b]inteligencja[/b][/u] - w przypadku magów wpływa na wartość zadawanych obrażeń magicznych oraz w przypadku łotrzyka na kradzież i szpiegostwo\n[u][b]siła woli[/b][/u] - w przypadku magów determinuje magiczną obronę na zadawane przez przeciwnika obrażenia oraz szpiegostwo."
+   },
+   {
+    "question": "Co to są Astralne Punkty?",
+    "answer": "Są to punkty, które otrzymuje gracz kiedy awansuje na kolejny poziom. Każdy Astralny Punkt możemy przeznaczyć na rozwój jednej z cech. W zależności od tego jaką gracz posiada rasę i klasę, za każdy Astralny Punkt gracz dostaje inny przyrost poszczególnych cech."
+   },
+   {
+    "question": "Czy mogę na nowo rozdysponować moje punkty AP?",
+    "answer": "Tak, ale jedynie kiedy Twój wiek nie przekracza 3 dni. Po tym czasie ochronnym rozdysponowanie AP jest nieodwracalne."
+   },
+   {
+    "question": "Co to są Punkty Many, skąd się biorą i do czego służą?",
+    "answer": "Manę można interpretować jako zdolność do korzystania z magii, w tym rzucania czarów. Im więcej Punktów Many posiadasz, tym więcej i silniejsze czary możesz rzucać. Maksymalna liczba Punktów Many jaką możesz posiadać zależy od posiadanej inteligencji i siły woli."
+   },
+   {
+    "question": "Jak mogę pozyskać więcej Punktów Many?",
+    "answer": "Aby zwiększyć maksymalną liczbę PM Twoja postać musi rozwijać inteligencję lub siłę woli. Ponadto noszenie odpowiednich szat maga także zwiększa liczbę posiadanych PM. Natomiast do odzyskania PM służą między innymi mikstury many. Można także niewielkim kosztem energii zregenerować swoją manę."
+   },
+   {
+    "question": "Co to są umiejętności i do czego służą?",
+    "answer": "Umiejętności charakteryzują Twoją specjalizację w określonych profesjach. Wraz z wykonywaniem konkretnych czynności takich jak: walka, rzemieślnictwo, pozyskiwanie surowców itd. zwiększają się Twoje umiejętności. Im większa umiejętność, tym sprawniej i efektywnie wykonujesz daną czynność:\n[u][b]kowalstwo[/b][/u], [u][b]stolarstwo[/b][/u], [u][b]jubilerstwo[/b][/u], [u][b]alchemia[/b][/u] - odpowiedzialne za prawdopodobieństwo wykonania przedmiotu (im wyższa umiejętność tym można wykonać przedmioty o wyższych poziomach). Od tych umiejętności zależy także jakość (siła) przedmiotu.\n[u][b]górnictwo[/b][/u], [u][b]drwalnictwo[/b][/u], [u][b]zielarstwo[/b][/u] - im wyższa wartość tych umiejętności tym większe ilości surowców można pozyskiwać. W przypadku górnictwa dodatkowo, wartość tej umiejętności wpływa na ilość znalezionych kopalin przez geologa.\n[u][b]rzucanie czarów[/b][/u], [u][b]walka bronią[/b][/u], [u][b]strzelectwo[/b][/u] - są to umiejętności walki, mają one wpływ na rzut na trafienie przeciwnika podczas walki. Ponadto od umiejętności rzucania czarów zależą: zdolność do skutecznego opanowania czarów jak i bonus do umagiczniania przedmiotów.\n[u][b]uniki[/b][/u] - umiejętność ta zwiększa prawdopodobieństwo uniknięcia ciosu.\n[u][b]dowodzenie[/b][/u] - umiejętność sprawniejszego zarządzania strażnicą. W strażnicy każdy kolejny punkt dowodzenia możesz przeznaczyć na jeden z pięciu bonusów: atak, obrona, wpływy z danin, mniejsze straty w bitwie i koszty utrzymania.\n[u][b]hodowla[/b][/u] - zdolność do rozmnażania chowańców - im wyższa umiejętność tym potężniejsze chowańce możesz rozmnażać.\n[u][b]hutnictwo[/b][/u] - umiejętność wytapiania stopów, przetapiania sprzętu i wzmacniania ekwipunku - im wyższe hutnictwo tym gracz wykonuje lepsze stopy, przetapia sprzęt zużywając mniej energii i bonusy wzmacnianej broni są większe.\n[u][b]złodziejstwo[/b][/u] - umiejętność łotrzyka, dzięki której można okradać, graczy, rynek, klany czy sklepy.\n[u][b]wywiad[/b][/u] - umiejętność łotrzyka, dzięki której może on pozyskiwać informację na temat graczy, klanów czy chowańców."
+   },
+   {
+    "question": "Straciłem całą energię: co dalej?",
+    "answer": "Musisz poczekać do momentu następnego resetu, kiedy odzyskasz kolejną porcję energii."
+   },
+   {
+    "question": "Jak mogę zmienić rangę?",
+    "answer": "Gracz nie może samemu zmienić rangi. Tylko władcy nadają rangi, które świadczą o funkcji jaką piastuje gracz. Jedynymi rangami prestiżowymi są [u]Dama[/u] i [u]Rycerz[/u], które nadawane są graczom za wybitne zasługi dla gry."
+   },
+   {
+    "question": "Co to reputacja?",
+    "answer": "Reputację otrzymują gracze za wkład wniesiony w rozwój gry. O tym kto i za co otrzymał punkty reputacji wystarczy przejrzeć Aleję Zasłużonych."
+   },
+   {
+    "question": "Jak uzyskać rangę rycerza/damy/księcia/karczmarza itd?",
+    "answer": "Rangi nadawane są przez Wielką Radę Lordów, bądź przeprowadzane są konkursy na dane stanowisko. Informacje o konkursach (jeśli takowe będą właśnie organizowane), pojawiają się w wieściach Orodlinu. Prośby o rangę kończą się zazwyczaj otrzymaniem rangi żebraka. Rycerzem lub Damą mogą zostać gracze za wybitne zasługi dla Królestwa Orodlinu."
+   },
+   {
+    "question": "Co to są punkty rankingowe i do czego służą?",
+    "answer": "Punkty Rankingowe określają względną siłę gracza, liczba punktów rankingowych zależy od poziomu, statystyk i umiejętności gracza. Poza porównaniem graczy w jakiś sposób nie mają wpływu na rozgrywkę, z ich liczby nie otrzymuje się żadnych profitów."
+   }
+  ]
+ },
+ {
+  "topic": "Ekwipunek",
+  "intro": "",
+  "items": [
+   {
+    "question": "Gdzie mogę nabyć ekwipunek?",
+    "answer": "Zwykły ekwipunek można kupić w odpowiednich sklepach: Zbrojmistrza, Płatnerza i Łucznika. Ponadto wszelkiego rodzaju sprzęt wykonywany przez samych graczy można także kupić na rynku - zarówno sprzęt zwykły jak i specjalny. Do ekwipunku także zaliczamy mikstury i pierścienie, które podobnie jak ekwipunek można zakupić na rynku i w odpowiednich sklepach. Jednak u jubilera dostępne są tylko pierścienie nowicjusza, a w Aptece dostępne są jedynie najsłabsze mikstury many i życia. Magowie mogą także zakupić w wieży maga różdzki lub szaty."
+   },
+   {
+    "question": "Co oznaczają poszczególne liczby charakteryzujące ekwipunek?",
+    "answer": "Każdy element ekwipunku ma swoją siłę, wytrzymałość, czy w przypadku mikstur moc działania. W przypadku uzbrojenia możemy mieć dodatkowo przedmioty specjalne: [u][b]smocze[/b][/u] - z bonusem do siły w przypadku broni białej i strzał lub bonusem do obrony w przypadku hełmów, tarcz, nagolenników i zbroi; [u][b]krasnoludzkie[/b][/u] - z bonusem do wytrzymałości; [u][b]elfie[/b][/u] - z bonusem do zręczności w przypadku zbroi i nagolenników i bonusem do szybkości w przypadku łuków."
+   },
+   {
+    "question": "Czy ekwipunek się zużywa?",
+    "answer": "Tak. Broń biała, łuki i pancerze mają swoją wytrzymałość. Podczas walki sprzęt ulega systematycznie zepsuciu. Należy bacznie uważać, żeby przez nieuwagę nie stracić swojego cennego ekwipunku."
+   },
+   {
+    "question": "Czy można naprawić swoją broń i pancerz?",
+    "answer": "Oczywiście. W zakładce ekwipunek mamy do wyboru naprawienie konkretnej broni lub także wszystkie na raz. Cena naprawy przedmiotu nie zależy od stopnia uszkodzenia, ale od poziomu broni i surowca z jakiego jest wykonana (im lepszy surowiec tym wyższe koszty naprawy)."
+   },
+   {
+    "question": "Czy mogę gdzieś pozbyć się zbędnego ekwipunku?",
+    "answer": "Tak. Można przedmioty, zarówno uzbrojenie, jak i mikstury czy biżuterię sprzedać bezpośrednio w ekwipunku, jednak wtedy otrzymuje się stosunkowo niskie ceny. Jest także możliwość umieszczenia sprzętu na rynku."
+   }
+  ]
+ },
+ {
+  "topic": "Polana Chowańców",
+  "intro": "",
+  "items": [
+   {
+    "question": "Czym jest Polana Chowańców?",
+    "answer": "Polana chowańców jest miejscem, w którym możesz trenować, walczyć, hodować oraz prowadzić handel swoimi pupilami."
+   },
+   {
+    "question": "Co trzeba zrobić, aby mieć wstęp na Polanę Chowańców?",
+    "answer": "Wystarczy wykupić jednorazowo licencję za 500 sztuk złota."
+   },
+   {
+    "question": "Czym są areny?",
+    "answer": "Areny to miejsca, w których możesz wystawiać Twoje chowańce do walki. W królestwie Orodlinu są dwie niezależne areny chowańców: zwykła i magiczna."
+   },
+   {
+    "question": "Jak wystawić chowańca do walki?",
+    "answer": "Aby wystawić chowańca na arenę należy aktywować chowańca. Tylko pamiętaj każde aktywowanie i dezaktywowanie pupila na arenie kosztuje złoto i mithril w przypadku areny zwykłej oraz dodatkowo adamantyt i kryształ w przypadku areny magicznej. Zwyciężając na arenie otrzymujesz nagrodę w postaci złota adamantytu, kryształu i mithrilu. Aktywowany chowaniec może być w każdej chwili zaatakowany przez inne, także aktywowane na tej samej arenie."
+   },
+   {
+    "question": "Jak zdobyć własnego chowańca?",
+    "answer": "Chowańce możesz pozyskać na dwa możliwe sposoby: zakupić w sklepie chowańców lub samodzielnie znaleźć dzięki magicznemu ołtarzowi (każde poszukiwanie kosztuje 1 energii i w przypadku znalezienia chowańca musimy także zapłacić 30 adamantytu, 15 kryształu i 5 meteorytu za zwykłego chowańca, lub 50 adamantytu, 25 kryształu i 10 meteorytu jeśli zwierzę będzie magiczne)."
+   },
+   {
+    "question": "Czy mogę nazwać swojego chowańca?",
+    "answer": "Oczywiście, możesz to zrobić wchodząc w Polane chowańców -> Moje chowańce. A następnie wybierając chowańca któremu chcesz nadać imię. Imię można zmieniać dowolną ilość razy."
+   },
+   {
+    "question": "Czy mogę rozmnażać chowańce?",
+    "answer": "Tak można. Udane rozmnażanie zależy od odpowiednio wysokiej umiejętności [u]Hodowla[/u]. Im potężniejszy chowaniec tym większa jest wymagana umiejętność. Aby móc rozmnażać chowańce należy posiadać dorosłą parę oraz odpowiednie ilości mithrilu, adamantytu, kryształu i meteorytu (wymagane ilości surowców zależą od statystyk chowańca)."
+   },
+   {
+    "question": "Co się stanie gdy mój chowaniec umrze?",
+    "answer": "Martwego chowańca można wskrzesić płacąc za to złotem i minerałami (mithrilem, adamantytem i kryształem). Koszt jego wskrzeszenia jest proporcjonalny do jego statystyk – czyli im lepszy chowaniec tym droższe wskrzeszenie. Możesz też poczekać do głównego resetu, podczas którego poległe chowańce są automatycznie przywracane do życia, oraz wycofywane z aren."
+   }
+  ]
+ },
+ {
+  "topic": "Strażnice",
+  "intro": "",
+  "items": [
+   {
+    "question": "Moja strażnica zniknęła. Dlaczego?",
+    "answer": "Dlatego, że w Twojej strażnicy nie było żadnego wojska - w takim przypadku poziom każdego dnia maleje o 1. Kiedy poziom strażnicy spada do 0 automatycznie Twoja strażnica przepada."
+   },
+   {
+    "question": "Morale w strażnicy spada: co robić?",
+    "answer": "Po każdej przegranej walce morale Twojej armii spada o 2. Jeśli chcesz zwiększyć morale armii musisz zwyciężać. Każde zwycięstwo Twoich wojsk podnosi jego morale o 1.5.\n• Ile kosztuje rozbudowa strażnicy o jeden poziom?\n• złoto = 250 * rozmiar strażnicy + 500 sztuk\n• sosna = rozmiar_strażnicy sztuk\n• mithril = 10 sztuk"
+   },
+   {
+    "question": "W jaki sposób ilość żołnierzy znajdujących się w danym momencie w strażnicy wpływa na ilość otrzymywanych punktów ataku (PA)?",
+    "answer": "Zacznijmy od tego, że przyrost punktów akcji jest losowy. Jest to liczba z dwoma cyframi po przecinku. Wybierana jest z przedziału od 1 do wartości określonej przez liczbę wojska. Nie jest ważny przy tym poziom strażnicy."
+   },
+   {
+    "question": "Czy ilość posiadanego wojska ma wpływ na wysokość zbieranych podatków?",
+    "answer": "Tak - im wyższa łączna ilość żołnierzy i łuczników w strażnicy, tym wyższy zbiór podatków (machiny, barykady, bestie i weterani nie mają na to wpływu)."
+   },
+   {
+    "question": "Atakuje przeciwnika i mimo, że nie ma on żadnego wojska moja armia ponosi straty. Czy to błąd?",
+    "answer": "Nie, to nie jest błąd. Atakująca armia przy każdym ataku ponosi straty, nawet jeśli przeciwnik nie posiada armii."
+   },
+   {
+    "question": "Czy zmęczenie armii w strażnicy osłabia jej siłę?",
+    "answer": "Tak. To o ile słabsza zmniejsza się jej moc zależy nie tylko od zmęczenia ale też czynnika losowego. Maksymalna kara jaka może się trafić wynosi -72%."
+   },
+   {
+    "question": "Czy można usuwać jednostki, weteranów oraz bestie ze strażnicy?",
+    "answer": "Tak. Wszystkie te istoty można usunąć ze strażnicy. Są one wtedy bezpowrotnie tracone. Przy ich usuwaniu nie otrzymujemy zwrotu kosztów."
+   },
+   {
+    "question": "Czy istnieje jakieś ograniczenie w przyznawaniu punktów na premie dowódcy?",
+    "answer": "Tak. Jedynie bonus do ataku i obrony można podnosić w nieskończoność."
+   }
+  ]
+ },
+ {
+  "topic": "Walka",
+  "intro": "",
+  "items": [
+   {
+    "question": "Stworzyłem postać, to czemu nadal nie mogę atakować innych graczy?",
+    "answer": "Widocznie jesteś nowym graczem. Nowy gracz posiada okres ochronny 2 dni, w którym nie jest atakowany przez innych graczy, a także sam nie może atakować."
+   },
+   {
+    "question": "Jakie poniosę straty, gdy polegnę w walce?",
+    "answer": "Straty jakie gracz ponosi po przegranej walce z innym graczem wynoszą 0.01*poziom_gracza losowej cechy oraz 10% posiadanego złota w sakiewce."
+   },
+   {
+    "question": "Jak często mogę atakować innych graczy?",
+    "answer": "Dozwolony jest tylko jeden atak na reset zwykły. Jeśli gracz nie dostosuje się do tego przepisu będzie ukarany na mocy prawa obowiązującego w Królestwie Orodlinu."
+   },
+   {
+    "question": "W jaki sposób naliczane są uniki w walce?",
+    "answer": "Na podstawie zręczności i umiejętności ofensywnej oraz modyfikatorów za klasę wyliczany jest modyfikator trafienia atakującego. Natomiast na podstawie zręczności, szybkości i uników oraz modyfikatorów za klasę wyliczany jest modyfikator uniku atakowanego. Następnie na podstawie stosunku tych dwóch wartości wyliczana jest szansa na trafienie i następuje rzut na trafienie. Minimalna szansa na trafienie to 5%, a maksymalna to 97%."
+   },
+   {
+    "question": "Ile energii kosztuje walka?",
+    "answer": "Koszt energii za jedną walkę zależy od poziomu przeciwnika z jakim walczymy. Im potężniejszy przeciwnik, tym więcej energii potrzeba na walkę (wg. wzoru koszt energii= 1 + level_przeciwnika/5)"
+   },
+   {
+    "question": "Co to jest zmęczenie?",
+    "answer": "Zmęczenie jest miarą zdolności do wykonywania działań podczas walki. Wartość zmęczenia zależy od wytrzymałości."
+   },
+   {
+    "question": "Co wpływa na zmęczenie podczas walki?",
+    "answer": "Gdy gracz zadaje, unika i przyjmuje cios zużywa część ze swojego maksymalnego zmęczenia. Poszczególne wartości zużywanego zmęczenia zależą od poziomu ekwipunku jaki nosi przy sobie gracz. Wyjątek stanowią broni elfie, których używanie nie zużywa zmęczenia oraz magowie, którzy przyjmując cios nie tracą zmęczenia."
+   }
+  ]
+ },
+ {
+  "topic": "Bogactwa",
+  "intro": "",
+  "items": [
+   {
+    "question": "Jak mogę zdobyć złoto?",
+    "answer": "Złoto można zdobyć na wiele sposobów: walcząc na arenie z graczami i potworami, pozyskując minerały, zioła czy drewno a potem sprzedając na rynku lub w Królewskim Składzie, sprzątając miasto i wielu innych miejscach."
+   },
+   {
+    "question": "Ktoś mnie okradł!",
+    "answer": "To się zdarza, złodzieje czyhają wszędzie."
+   },
+   {
+    "question": "W jaki sposób można zdobyć surowce?",
+    "answer": "Różne surowce możemy znaleźć w różnych lokacjach, na przykład mithril, adamantium, kryształ, meteor są dostępne w górach. Wszelakie rodzaje drewna w lesie. Zioła możemy znaleźć w obu lokacjach, a także wychodować je na własnej farmie Meredith czy Agarakar. Węgiel, miedź, żelazo, cynk i cynę znajdujemy w kopalni w mieście Agarakar."
+   },
+   {
+    "question": "Od czego zależy ilość surowców znalezionych przez geologa?",
+    "answer": "Zależy ona od trzech rzeczy, od czasu na jaki wyślemy geologa na poszukiwania (im dłużej tym więcej znajdzie surowców), od naszej umiejętności górnictwa oraz od szczęścia."
+   }
+  ]
+ },
+ {
+  "topic": "Tawerna",
+  "intro": "",
+  "items": [
+   {
+    "question": "Czym jest literka „P” przy nickach osób?",
+    "answer": "Literka „P” służy do wysyłania prywatnych wiadomości w Tawernie. Po jej kliknięciu w oknie wysyłania wiadomości pojawi się komenda !w (id_osoby_do_której_chcemy_napisać), po której możemy wpisać prywatną wiadomość."
+   },
+   {
+    "question": "Czym różnią się pokoje w Tawernie?",
+    "answer": "Pokoje w karczmie zostały stworzone po to, aby gracze mogli zarówno swobodnie rozmawiać w jednym pokoju, nie przeszkadzając innym, którzy rozmawiają w drugim pokoju, odgrywając klimatycznie własne postacie."
+   }
+  ]
+ },
+ {
+  "topic": "Astralna Machina",
+  "intro": "",
+  "items": [
+   {
+    "question": "Czym jest Astralna Machina?",
+    "answer": "Jest to konstrukcja, którą można budować w klanie, a zakończenie jej składania jest jednym z warunków zakończenia ery. Wybudowanie MA jest prestiżowym osiągnięciem klanu, porównywalnym na równi z pokonaniem Strażnika w rywalizacji indywidualnej.\n• Co jest potrzebne do wybudowania Astralnej Machiny?\nAby złożyć całą Astralną Machinę klan musi posiadać gotowe komponenty astralne: trofea astralnych potworów, astralne mikstury, konstrukcje i biżuterię. Gdy posiada już wszystko członkowie klanu mogą poświęcać swoją energię na składanie MA (maksymalnie 1000 energii dziennie). Aby złożyć MA z gotowych komponentów potrzebne jest razem 20000 energii."
+   },
+   {
+    "question": "Co zrobić z zebranymi składnikami? Czy można je jakoś stracić?",
+    "answer": "Gotowe komponenty lub tylko kawałki astralne można sprzedawać na rynku, przekazywać innym graczom lub magazynować w banku czy klanie. Komponenty astralne mogą zostać skradzione zarówno pojedynczemu graczowi, z rynku czy tez klanu."
+   },
+   {
+    "question": "Czy mogę sprawdzić na jakim etapie budowy są inne klany?",
+    "answer": "W momencie kiedy klan zacznie przeznaczać energie na składanie MA wtedy w jego profilu pojawia się informacja o aktualnym stanie prac nad Machiną."
+   },
+   {
+    "question": "Jak często łotrzyk może próbować ukraść komponenty astralne?",
+    "answer": "Nieskończenie wiele razy."
+   },
+   {
+    "question": "Czy można się jakoś zabezpieczyć przed kradzieżą astralnych komponentów?",
+    "answer": "Tak. Zarówno pojedynczy gracz, jak i klan mogą wykupić odpowiednie skrytki, które znacznie redukują szansę na kradzież komponentu."
+   },
+   {
+    "question": "Czy jeśli raz skompletuję mapę potwora, to mogę go zaatakować kilka razy?",
+    "answer": "W momencie kiedy gracz skompletuje astralną mapę w Stajni uaktywnia się możliwość teleportacji do astralnego planu, aby tam stoczyć walkę z jedną z astralnych bestii. Niestety mapa astralna to jednorazowy czar teleportacyjny. Po zakończonej walce gracz powraca do miejsca z którego się przeniósł do astralnego planu."
+   },
+   {
+    "question": "Czy plany/przepisy/wzory mogę wykorzystywać parę razy?",
+    "answer": "Tak, można je wykorzystywać wielokrotnie, jednak należy pamiętać, iż jest niewielka szansa na ich zniszczenie."
+   },
+   {
+    "question": "Czy gotowy plan/przepis/wzór można przekazać innemu graczowi?",
+    "answer": "Nie. Raz złożony lub przekazany plan/wzór/przepis pozostaje już na trwałe w posiadaniu jednego gracza."
+   },
+   {
+    "question": "Czy ataki klanowe mają jakiś wpływ na budowanie MA?",
+    "answer": "Owszem. Gdy atakując klan zwycięża ma szansę pozyskać zarówno fragment astralny jak i gotowy komponent."
+   }
+  ]
+ },
+ {
+  "topic": "Strażnik Skarbu",
+  "intro": "",
+  "items": [
+   {
+    "question": "Kim jest Strażnik Skarbu?",
+    "answer": "Jest to jeden z najpotężniejszych potworów w Krainie Orodlinu. Ten kto jako pierwszy go pokona, ten zostaje bohaterem Królestwa."
+   },
+   {
+    "question": "Jak odnaleźć Strażnika Skarbu?",
+    "answer": "Aby mieć możliwość zmagania się ze Strażnikiem należy znależć 10 map. Wtedy pojawi się aktywny link do podróży do innego planu (astralnego), aby zmierzyc się ze Strażnikiem."
+   },
+   {
+    "question": "Gdzie można znaleźć części mapy prowadzącej do Strażnika?",
+    "answer": "Można je znaleźć w trakcie podrózy w kanałach Meredith, opuszczonym szybie Agarakar, górach i lesie. Ponadto podczas walk z innymi graczami można zdobyć mapę jako trofeum za wygrany pojedynek."
+   },
+   {
+    "question": "Jak silny jest Strażnik?",
+    "answer": "Tego nie wiedzą nawet najwięksi mędrcowie Królestwa."
+   },
+   {
+    "question": "Czy mogę rozdać/sprzedać swoje mapy?",
+    "answer": "Nie. Map prowadzących do Strażnika nie można ani sprzedać ani przekazać."
+   }
+  ]
+ },
+ {
+  "topic": "Klany",
+  "intro": "",
+  "items": [
+   {
+    "question": "Czym są klany?",
+    "answer": "Klany są to organizacje wewnątrz gry. Grupa graczy, którzy chcą wspólnie się bawić i nawzajem wspierać mogą założyć klan."
+   }
+  ]
+ },
+ {
+  "topic": "Domy",
+  "intro": "",
+  "items": [
+   {
+    "question": "Do czego potrzebny jest dom?",
+    "answer": "W domu gracz może się schować przed atakami innych graczy. Może także przechowywać dodatkowy ekwipunek w szafach. Jednak największy zysk z posiadania domu to odzyskiwanie energii. Raz na dzień gracz może odzyskać pewną ilość energii.\n• Jak jakie są zależności między rozmiarem, wartością, a nazwą domu?\n• standardowo po wybudowaniu: [b]rudera[/b]\n• Od rozmiaru 4 i wartości 6 - [b]wiejska chata[/b]\n• Od rozmiar 6 i wartości 21 - [b]kamienica[/b]\n• Od rozmiaru 11 i wartości 51 - [b]rezydencja[/b]\n• Od rozmiar 21 i wartości 100 - [b]pałac[/b]"
+   },
+   {
+    "question": "Kolega dodał mnie do swojego domu ale nie mogę tam wejść i odpoczywać (brakuje linka \"Twój dom\") co robić?",
+    "answer": "Sprawdź czy dom do którego zostałeś zaproszony znajduje się w mieście w którym aktualnie przebywasz."
+   },
+   {
+    "question": "Mój dobry kolega jest lokatorem w moim domu. Co się stanie, gdy zrobię reset postaci?",
+    "answer": "Dom zostanie własnością kolegi, będzie mógł Cię zaprosić do domu w charakterze lokatora."
+   }
+  ]
+ },
+ {
+  "topic": "Jubilerstwo",
+  "intro": "",
+  "items": [
+   {
+    "question": "Gdzie mogę wykonywać zawód jubilera?",
+    "answer": "Warsztat jubilerski znajduje się w Agarakar i tylko tam można wykonywać przedmioty jubilerskie."
+   },
+   {
+    "question": "Co mogę wytwarzać w warsztacie jubilera?",
+    "answer": "Jubiler może wytwarzać pierścienie z bonusem do jednej cechy. Pierścienie dzielą się na artefekty i relikty (bardzo trudne do wykonania ale posiadające ogromny bonus). Można również wykonywać zwykłe pierścienie potrzebne do tworzenia artefaktów i reliktów oraz Astralną Biżuterię."
+   },
+   {
+    "question": "Jakie surowce potrzebuję do wykonywania zawodu jubilera?",
+    "answer": "Do wykonywania zwykłych pierścieni wymagany jest tylko adamantium. Do wyrabiania artefaktów i reliktów niezbędne są: meteoryt, kryształ i adamantium. Natomiast do wykonywania Astralnej Biżuterii potrzebne są niezliczone ilości nie tylko wymienionych już surowców, ale także stopy metali oraz węgiel."
+   },
+   {
+    "question": "Co ma wypływ na bonus wykonywanych pierścieni?",
+    "answer": "Największy wpływ do bonusu wykonywanych pierścieni daje odpowiednio wysoki poziom umiejętności [b]jubilerstwo[/b]. Ponadto niewielki wpływ dają cechy posiadane przez jubilera oraz poziom postaci (wielkość danej cechy daje biżuterii dodatkowy bonus o tej samej cesze)."
+   }
+  ]
+ },
+ {
+  "topic": "Kowalstwo",
+  "intro": "",
+  "items": [
+   {
+    "question": "Jakie przedmioty mogę tworzyć za pomocą kowalstwa?",
+    "answer": "Kowal wykonuje większość broni białej: broń ręczną, tarcze, nagolenniki, zbroje oraz hełmy."
+   },
+   {
+    "question": "Gdzie mogę sprawdzić poziom swojego kowalstwa?",
+    "answer": "Poziom umiejętności kowalstwa możesz sprawdzić w statystykach postaci."
+   },
+   {
+    "question": "W jaki sposób mogę zwiększyć umiejętności kowalstwa?",
+    "answer": "Poprzez praktykę. Każda próba wykonania broni lub zbroi zwiększa twoją umiejętność."
+   },
+   {
+    "question": "Gdzie mogę wykonywać \"kowalskie\" przedmioty?",
+    "answer": "W lokacji kuźnia znajdującej się w Agrakar."
+   },
+   {
+    "question": "Czego potrzebuję do wykuwania przedmiotów?",
+    "answer": "Aby móc wykuć jakiś przedmiot musisz najpierw zakupić jego plan (do nabycia w kuźni). Kiedy już go zdobędziesz, będziesz potrzebował odpowiedniej ilości sztabek (liczbę wymaganych sztabek możesz zobaczyć w kuźni po naciśnięciu przycisku \"wykonuj ...\") a także energii. Nie musisz jednak tworzyć całego przedmiotu od razu. Jeśli przeznaczysz na jego stworzenie niedostatecznie dużo energii, będziesz mógł go dokończyć, kiedy tylko będziesz chciał (w tym czasie nie można wykuwać innych przedmiotów)."
+   },
+   {
+    "question": "Czy mogę wykuwać przedmioty, które wymagają większego poziomu, niż posiadam?",
+    "answer": "Tak. Poziom oznacza bowiem level, który trzeba mieć aby móc używać przedmiotu, a nie aby go wykuć."
+   },
+   {
+    "question": "Jak stworzyć przedmiot smoczy, elfi lub krasnoludzki?",
+    "answer": "Nie ma jakiejś konkretnej recepty. Na wykonanie takiego przedmiotu istnieje pewna procentowa szansa. Przedmioty smocze dają bonus do siły przedmiotu, elfie do zręczności (do szybkości w przypadku łuków), a krasnoludzkie do wytrzymałości przedmiotu."
+   },
+   {
+    "question": "Gdzie mogę sprzedać stworzony przez siebie ekwipunek?",
+    "answer": "Możesz to zrobić albo w ekwipunku (ilość złota, które się w ten sposób otrzymuje jest zależna wyłącznie od rodzaju przedmiotu, a nie jakości jego wykonania) albo na rynku. Wtedy to ty ustalasz cenę, ale musisz czekać aż ktoś zechce kupić twoje towary. Warto wcześniej rozeznać się w cenach na rynku."
+   },
+   {
+    "question": "Jak mogę pozyskać sztabki?",
+    "answer": "Możesz je zakupić od innego gracza (przez rynek), w królewskim składzie lub też samemu wytopić. To ostatnie możesz zrobić w hucie za energię, ale najpierw musisz posiadać odpowiedni poziom huty, odpowiednią ilość minerałów oraz umiejętność hutnictwa."
+   }
+  ]
+ },
+ {
+  "topic": "Lokaty",
+  "intro": "",
+  "items": [
+   {
+    "question": "Jak wielka jest szansa utraty części wkładu w przypadku lokat w Banku Krasnoludzkim?",
+    "answer": "Istnieje bardzo mała szansa (2.5%) na utratę 50% wkładu. Niewiele większa, acz nadal nieduża (7.5%) jest szansa, że wybierzemy tyle ile wpłaciliśmy. W pozostałych przypadkach krasnoludy wypłacają nam pieniądze razem z procentem."
+   }
+  ]
+ },
+ {
+  "topic": "Złodziejstwo",
+  "intro": "",
+  "items": [
+   {
+    "question": "Jak zmniejszyć ryzyko kradzieży?",
+    "answer": "Gracz może się zabezpieczyć przed kradzieżą w kilka sposobów, jednak żaden z nich nie jest w stanie w 100% wyeliminować ryzyka kradzieży czy włamania:\n• wykupić skrytki bankowe\n• schować przedmioty w szafie\n• trenować zręczność, szybkość lub inteligencję\n• przechowywać mienie na rynku"
+   }
+  ]
+ },
+ {
+  "topic": "Rady dla nowicjuszy",
+  "intro": "",
+  "items": [
+   {
+    "question": "Jak najlepiej i najszybciej można zarobić pieniądze?",
+    "answer": "Jednego sposobu nie ma, bo gdyby taki był to wszyscy byliby bogaczami.\nOpłaca się pojechać w góry i zwiedzać je szukając meteorytu, ale często będziemy ginąć z rąk potworów. Meteoryt potem można sprzedać na rynku/targu. Jeśli masz już trochę pieniędzy, to możesz je zainwestować w Agarakar w banku. Jednak pamiętaj- na lokacie można również stracić! Zadbana strażnica jest znakomitym źródłem pieniędzy, jednak rządzi się ona własnymi prawami, szczegóły tutaj. Możesz również stać się producentem, dzięki czemu nie będziesz musiał inwestować pieniędzy w surowce. Takimi producentami są górnicy, drwale, oraz zbieracze meteorytu(jeśli można ich nazwać producentami). Możesz również stać się złodziejem (kraść mogą jedynie przedstawiciele tejże klasy postaci), co mimo swej opłacalności jest ryzykiem. Jeśli kradzież się nie powiedzie- gra automatycznie może Cię wtrącić do lochów. Kontrolę nad złodziejami sprawuje sam silnik gry, nie musisz bać się sądów. Ale przede wszystkim- szukaj własnej drogi! o najlepszy sposób."
+   },
+   {
+    "question": "Jestem wojownikiem, więc na co musze bardziej zwracac uwage?",
+    "answer": "Jest wiele szkół prowadzenia postaci wojownika. Obecnie najwyższe poziomy mają gracze którzy podnoszą siłę i wytrzymałość. Wytrzymałość żeby przetrwać ciosy wroga i siłe żeby zabić go pierwszym trafieniem, gdy już się uda trafić. Inni wolą szybkość, zreczność i siłę: szyb - żeby zaatakowac, zręczność - żeby trafiać, siłę - żeby ciosy bolaly. Wojownikowi niepotrzebne są inteligencja i siła woli"
+   },
+   {
+    "question": "Co oznacza skrót AP?",
+    "answer": "AP - Astralne Punkty. Co poziom dostajesz kilka AP, które możesz przeznaczać w statystyki"
+   },
+   {
+    "question": "Będąc wojownikiem czy powinieniem zajmować się zielarstwem?czy może czymś innym?",
+    "answer": "Jako wojownik to przede wszystkim powinieneś walczyć i trenować. Mozesz zająć się zielarstwem, ale żeby bylo to oplacalne, to zazwyczaj trzeba poswięcac na to cala energię. Jak chcesz trochę dorabiać do wojownika, to lepiej jest byc drwalem lub górnikiem. Warto także rozwijąc swoją strażnicę."
+   },
+   {
+    "question": "Czy można zakładać wlasne firmy lub coś w tym rodzaju?",
+    "answer": "Tu wszystko zależy od graczy. Masz profil, w którym możesz przedstawiać swoją ofertę, z klientami rozmawiać na poczcie, dokonywać transakcji na rynku lub poprzez bezpośrednia wymianę w banku. Ogłaszać się na tablicy miejskiej. Wiele osób tak robi i można nazwać ich działalność biznesem."
+   },
+   {
+    "question": "Od którego lvl-u można zajmować się jakimiś funkcjami?(jeśli wogóle zależy od levelu)",
+    "answer": "Poziom postaci nie ma wpływu na funkcje w grze. Funkcje przydzielane są zgodnie z przepisami w Gmachu Sądu. Zazwyczaj funkcyjnych wybiera się w konkursach rekrutacyjnych. Konkursy takie przeprowadza się zazwyczaj, gdy potrzeba uzupełnić obecną kadrę. Jednak sę funkcje, gdzie można się dostać cały czas, jak np. radny RK (jesli wladcy widzą, że ktoś interesuje się rozwojem gry, zna się na niej i ma roztropne propozycje - zarówno od strony mechaniki i jak fabuly - to często proponują mu taką posadę)\nW wielu konkursach by zostać dopuszczonym trzeba mieć odpowiedni wiek w grze, który możesz sprawdzić klikając w swój nick i przeglądając swój profil, najkrótszą drogą do Twojego profilu jest link w postaci Twojego nicka, który znajduje się w lewym górnym rogu strony w ramce Statystyki."
+   },
+   {
+    "question": "Jak wpłacić kaucję?",
+    "answer": "Kaucję wpłacamy wchodząc do lokacji \"lochy\" i klikając na kwotę pieniężną widniejącą przy danych więźnia. Możliwość wpłaty kaucji ma tylko osoba druga - jednym słowem nie można wpłacać kaucji za siebie samego."
+   },
+   {
+    "question": "Jestem martwy, nie mam kasy, jak wskrzesić postać?",
+    "answer": "Jedynym rozwiązaniem jest czekać do kolejnego resetu, który wskrzesi postać automatycznie. Kiedy takowy nastąpi można sprawdzić w prawym, górnym rogu ekrany w części zatytułowanej \"Statystyki królestwa\"."
+   }
+  ]
+ }
+]

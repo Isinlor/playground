@@ -6,6 +6,7 @@ import { activeEvent } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { publicClass } from '../character/service.ts'
 import { premiumPointsOf } from '../crafting/service.ts'
+import { blessingGenitive } from '../temple/rules.ts'
 import { deathsOf, membershipOf } from './profile.ts'
 import { rankPoints } from './rank-points.ts'
 import { reputationOf } from './service.ts'
@@ -31,6 +32,7 @@ export const statsRouter = router({
       effective,
       maxMana: maxManaOf(me, equipped),
       disguise: me.class === 'rogue' ? await publicClass(db, me) : null,
+      blessingName: blessing && blessingGenitive(blessing),
       magicEvent: await magicEvent(db, me.location),
       rankPoints: rankPoints(me),
       ...deathsOf(me),

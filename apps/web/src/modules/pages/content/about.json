@@ -1,0 +1,34 @@
+{
+  "story": "[i]Budzisz się, próbujesz otworzyć zaciśnięte oczy - nie masz sił, nie możesz. Czujesz chłód, przeraźliwe zimno, niepewność, dziwny strach, w głowie pojawia się tylko krótka, przyziemna myśl - \"Gdzie ja jestem?\". Może to jeszcze sen, może jeszcze się nie obudziłeś? Nie wiesz…\n\nNagle - upadek! Rozpłaszczasz się na ziemi niczym żaba rzucona z wysokiego piętra. Zbierasz się, przecierasz twarz i widzisz schylającą się nad Tobą uśmiechniętą twarz.[/i]\n\n- Mamy jeszcze jednego… - [i]zawołał nieznajomy gnom[/i] -  …właśnie przyleciał!\n- Ale zaraz, zaraz… - [i]próbujesz wtrącić.[/i]\n- Wpierw może się ubierz - [i]przerwał nieznajomy, podając szaty. Zawstydzony pozwoliłeś mu kontynuować[/i] - Tak wiem, chcesz wiedzieć gdzie jesteś, więc już Ci tłumaczę. Znalazłeś się w krainie zwanej Orodlin, a dokładniej w lesie Krętych Ścieżek nieopodal Meredith.\n\n[i]Fakt, nie dało się ukryć: wokół Ciebie były jedynie drzewa.[/i] - Ale powiedz mi proszę, kim jestem? - [i]zapytałeś.[/i]\n\n- Nie mnie to sądzić, to zależy od tego kim byś chciał być. Masz jakiś pomysł? - [i]wyraźnie zaciekawiony, odpowiedział gnom.[/i]\n- W sumie to jeszcze nie wiem, a kim mogę zostać?\n- Przyjrzyj się sobie, jesteś wytworem własnej wyobraźni, możesz być kim zechcesz i możesz dotrzeć tam gdzie zechcesz. Istotne jest tak naprawdę tylko to, co chcesz w życiu osiągnąć. Na przykład możesz zostać wielkim kowalem i wykuwać wspaniałe bronie i pancerze. Możesz zostać dumnym jubilerem i tworzyć piękną biżuterię, a może chcesz zostać szlachetnym wojownikiem, potężnym magiem lub zręcznym złodziejaszkiem. Możesz też spróbować dokonać wiekopomnego czynu i pokonać wielkiego Strażnika Skarbu, uwalniając tym samym krainę od złego lub stworzyć klan i przypieczętować jego potęgę budując Astralną Machinę. Możliwości jest wiele, a co Ty wybierzesz?\n- Ja… ja… jeszcze nie wiem.\n\n[i]Gnom schylił się i zerwał żółty kwiatek[/i] - masz, przegryź to - [i]dodał, wpychając Ci to pod nos[/i] - To illani, zioło lecznicze, lepiej się poczujesz. Nie przejmuj się niezdecydowaniem, masz czas na wybór, zdecydujesz w trakcie podróży. A teraz widzisz te dwie drogi? Jedna prowadzi do naszej stolicy - Meredith, druga do górskiego miasta Agarakar. Wybierz jedną z nich.\nPamiętaj, możesz osiągnąć wszystko, o czym marzysz! Powodzenia!",
+  "about": [
+    {
+      "title": "Wstęp",
+      "body": [
+        "Początki Orodlinu datuje się na marzec 2007 roku. Wtedy kilkoro zapaleńców zniechęconych marazmem, w jakim znalazło się macierzyste Vallheru, rozpoczęło prace nad przyspieszeniem rozwoju tej gry. Jednak z biegiem czasu, kiedy prace nabierały tempa, Thindil - osoba, która rozwijała silnik Vallheru - porzucił pracę nad projektem. Od tego momentu możemy mówić o powstaniu gry Orodlin. Wraz z postępem prac do projektu dołączyli programiści i administratorzy z dwóch kolejnych gier - Wastelandu i Erythanei. Tym samym nowy projekt miał być połączeniem idei trzech gier i pod nową nazwą i wizerunkiem stanowić kontynuację prac nad silnikiem Vallheru. Z dniem 1 października, po upływie okresu próbnego, rozpoczęła się I era Królestwa Orodlinu."
+      ]
+    },
+    {
+      "title": "Opis gry",
+      "body": [
+        "Orodlin należy do tekstowych gier MMORPG. Jest oparty o silnik Vallheru, który z kolei był oparty na silniku Gamers Fusion. Jest to typowa gra via www, co oznacza, że można w nią grać posiadając jedynie dostęp do internetu i przeglądarkę. Królestwo Orodlinu to typowa kraina magii i miecza, osadzona w realiach epoki wczesnego średniowiecza. Gra posiada co prawda charakter liniowy – podstawowe dwa główne cele opisane są w dalszej części, ale gracz w ramach tej rywalizacji (która często nawet go nie dotyka) może dążyć do osiągnięcia osobistych sukcesów w handlu, rzemiośle, walce na arenie z innymi graczami, tworzyć i uczestniczyć w życiu klanu itp. Są to cele wyznaczane indywidualnie przez każdego gracza, w których ostatecznej realizacji może przeszkodzić jedynie nastanie nowej Ery."
+      ]
+    },
+    {
+      "title": "Cel gry",
+      "body": [
+        "Gra posiada dwa główne cele:",
+        [
+          "[b]indywidualny[/b] - gracze zajmujący się profesjami walki mogą rywalizować o miano Bohatera. Aby zostać okrzykniętym herosem krainy i być zapisanym po wsze czasy w Kronikach Królestwa, gracz musi pokonać Astralnego Strażnika - najsilniejszą bestię w Krainie. Nie jest to jednak proste – dokonać może tego jedynie wojownik lub mag należący do grona najpotężniejszych w Królestwie Orodlinu.",
+          "[b]zespołowy[/b] - klany mogą konkurować ze sobą w wyścigu, kto pierwszy wybuduje monumentalną budowlę - Astralną Machinę. Aby wykonać Astralny Pomnik, klany muszą wykazać się przedsiębiorczością, koordynacją, zaangażowaniem i często także sprytem. Przedsięwzięcie to wymaga współdziałania razem ze sobą wszystkich profesji rzemieślniczych, błyskotliwej taktyki, umiejętności handlowych i ekonomicznych. Tylko najpotężniejszy i najlepiej zarządzany klan będzie w stanie wybudować tak skomplikowane i kosztowne dzieło."
+        ],
+        "Z chwilą, gdy oba wymienione cele zostaną osiągnięte, nastąpi koniec tzw. Ery - czyli okresu, w którym toczyła się bieżąca rozgrywka. Następnie po okresie przejściowym rozpoczyna się nowa Era i rywalizacja rozpoczyna się od nowa. Takie rozwiązanie posiada kilka zalet:",
+        [
+          "przede wszystkim pozwala graczom wyznaczyć konkretne cele do osiągnięcia",
+          "nowi gracze, którzy zarejestrowali się do gry w nowej erze, mogą rozpocząć rywalizację ze starszymi, doświadczonymi graczami jak równy z równym",
+          "każda nowa era wnosi ze sobą wiele zmian - poprzez wprowadzenie poprawek, nowych lokacji czy projektów. Zmiany dotyczyć mogą zarówno mechaniki gry, designu, jak i optymalizacji silnika na poziomie implementacyjnym."
+        ],
+        "Oczywiście gracz wcale nie musi podporządkowywać swojej gry głównym wątkom rywalizacji. Praktycznie może robić wszystko to, na co pozwalają mu mechanika i zasady gry. Ba, nawet więcej, bo wielką popularnością cieszy się także fabularny aspekt rozgrywki - gracz odgrywa swoją postać między innymi w karczmie, sesjach RPG na forum, plotkach, bibliotece czy walkach fabularnych i na poczcie. Wreszcie gracz może w ogóle nie przejmować się jakąkolwiek rozgrywką, tylko po prostu świetnie się bawić rozmawiając w karczmie, dyskutując na forum i komentarzach, pisząc różnego rodzaju teksty czy poznawać nowych interesujących znajomych. Jednym słowem to, czym chce się zająć gracz i jak ma prowadzić swoją postać, będzie zależeć jedynie od niego."
+      ]
+    }
+  ]
+}

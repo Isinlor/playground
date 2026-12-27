@@ -121,8 +121,7 @@ export const appearanceRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const clean = (text: string) =>
-        ctx.permissions.has('omitCenshorship') ? Promise.resolve(text) : censor(ctx.tx, text)
+      const clean = (text: string) => censor(ctx.tx, text, ctx.permissions)
       const values = { title: await clean(input.title), content: await clean(input.content) }
       if (input.id !== null) {
         const { id } = await ownSection(ctx.actor, input.id)

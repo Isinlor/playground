@@ -23,6 +23,8 @@ const schema = z.object({
 
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default('Orodlin <noreply@localhost>'),
+  /** Adres opiekunów gry pokazywany na stronie „Kontakt”. */
+  CONTACT_EMAIL: z.email().optional(),
 
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),

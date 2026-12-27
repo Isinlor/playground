@@ -30,3 +30,15 @@ export async function playerRefs(
 export async function playerRef(tx: Executor, id: number): Promise<PlayerRef> {
   return (await playerRefs(tx, [id])).get(id) ?? DEAD_SOUL
 }
+
+/** Dołącza do wierszy autora; tekst po usuniętym koncie podpisuje „Martwa dusza”. */
+export async function withAuthors<T extends { authorId: number | null }>(
+  tx: Executor,
+  rows: readonly T[],
+): Promise<(T & { author: PlayerRef })[]> {
+  const refs = await playerRefs(
+    tx,
+    rows.map((row) => row.authorId),
+  )
+  return rows.map((row) => ({ ...row, author: refs.get(row.authorId ?? 0) ?? DEAD_SOUL }))
+}

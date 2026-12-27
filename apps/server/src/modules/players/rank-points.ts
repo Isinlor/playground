@@ -1,33 +1,35 @@
 import type { Skill, Stat } from '@orodlin/shared'
 import type { Player } from '../../core/schema.ts'
 
-/** O ile dzieli się sumę cech z danej grupy, zanim doda się ją do punktów rankingowych. */
-const DIVISORS: [number, (Stat | Skill)[]][] = [
-  [40, ['agility', 'strength', 'intelligence', 'willpower', 'speed', 'endurance', 'herbalism']],
-  [
-    4,
-    [
-      'smithing',
-      'fletching',
-      'jewelling',
-      'alchemy',
-      'attack',
-      'shooting',
-      'magic',
-      'breeding',
-      'robbery',
-      'smelting',
-    ],
-  ],
-  [6, ['dodge', 'lumberjacking']],
-  [8, ['leadership']],
-  [20, ['mining']],
-  [50, ['espionage']],
-]
+/** Ile punktów cechy lub umiejętności waży tyle co jeden poziom postaci. */
+export const RANK_WEIGHTS: Record<Stat | Skill, number> = {
+  agility: 40,
+  strength: 40,
+  intelligence: 40,
+  willpower: 40,
+  speed: 40,
+  endurance: 40,
+  herbalism: 40,
+  smithing: 4,
+  fletching: 4,
+  jewelling: 4,
+  alchemy: 4,
+  attack: 4,
+  shooting: 4,
+  magic: 4,
+  breeding: 4,
+  robbery: 4,
+  smelting: 4,
+  dodge: 6,
+  lumberjacking: 6,
+  leadership: 8,
+  mining: 20,
+  espionage: 50,
+}
 
 /** Punkty rankingowe: poziom oraz ważona suma cech i umiejętności. */
 export const rankPoints = (player: Pick<Player, Stat | Skill | 'level'>): number =>
-  DIVISORS.reduce(
-    (points, [divisor, keys]) => points + keys.reduce((sum, key) => sum + player[key], 0) / divisor,
+  Object.entries(RANK_WEIGHTS).reduce(
+    (points, [key, weight]) => points + player[key as Stat | Skill] / weight,
     player.level,
   )
