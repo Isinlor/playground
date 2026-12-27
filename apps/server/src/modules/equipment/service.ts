@@ -13,7 +13,7 @@ export { addArrows, QUIVER } from './arrows.ts'
 export const QUIVER_SIZE = 35
 const MAX_RINGS = 2
 /** Artefakty z portalu, których może używać tylko bohater. */
-const ARTEFACTS = ['miecz vallheru', 'zbroja światła', 'różdżka potęgi', 'szata pierwszych']
+const ARTEFACTS = ['miecz orodlinu', 'zbroja światła', 'różdżka potęgi', 'szata pierwszych']
 /** Przedrostek „Magiczny” albo „Zatruty” nie robi z artefaktu zwykłej broni. */
 const isArtefact = ({ name }: Item) => ARTEFACTS.some((artefact) => name.toLowerCase().endsWith(artefact))
 

@@ -4,18 +4,21 @@ import { ref, watch } from 'vue'
 import FieldShell from './FieldShell.vue'
 import { type FieldProps, useField } from './form'
 
-/** Liczba całkowita. Rozumie skróty graczy („10k”, „1,5m”); `max` dodaje przycisk „Wszystko”. */
-const props = defineProps<FieldProps & { max?: number }>()
+/**
+ * Liczba całkowita. Rozumie skróty graczy („10k”, „1,5m”); `max` dodaje przycisk „Wszystko”,
+ * a `step` pozwala na ułamki (np. 0.5 energii).
+ */
+const props = withDefaults(defineProps<FieldProps & { max?: number; step?: number }>(), { step: 1 })
 const model = defineModel<number | null>({ required: true })
 const { id, error, attrs } = useField(props)
 
 const text = ref(model.value?.toString() ?? '')
 watch(model, (value) => {
-  if (value !== parseAmount(text.value)) text.value = value?.toString() ?? ''
+  if (value !== parseAmount(text.value, props.step)) text.value = value?.toString() ?? ''
 })
 function update(value: string) {
   text.value = value
-  model.value = parseAmount(value)
+  model.value = parseAmount(value, props.step)
 }
 </script>
 
@@ -25,7 +28,7 @@ function update(value: string) {
       v-bind="attrs"
       class="input amount"
       type="text"
-      inputmode="numeric"
+      :inputmode="step < 1 ? 'decimal' : 'numeric'"
       autocomplete="off"
       :value="text"
       @input="update(($event.target as HTMLInputElement).value)"
