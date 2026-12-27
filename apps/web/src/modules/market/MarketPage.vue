@@ -85,47 +85,49 @@ const current = computed(() => {
     </PageSection>
     <PageSection title="Oferty">
       <p>Znalezione oferty: {{ formatNumber(data.total) }}</p>
-      <DataTable
-        v-model:sort="listing.sort"
-        remote
-        label="Oferty"
-        :columns="columns"
-        :rows="data.offers"
-        :row-key="(row) => row.id"
-        empty="Nie ma takich ofert."
-      >
-        <template v-for="column in props.columns" :key="column.key" #[column.key]="{ row, value }">
-          <slot :name="`cell-${column.key}`" :row="row">{{ typeof value === 'number' ? formatNumber(value) : value }}</slot>
-        </template>
-        <template #amount="{ row }">{{ formatNumber(row.amount) }}</template>
-        <template #price="{ row }">{{ formatNumber(row.price) }}</template>
-        <template #seller="{ row }">
-          <strong v-if="row.mine">Twoja oferta</strong>
-          <template v-else>
-            <PlayerLink :player="row.seller" /> (<RouterLink :to="sellerPath(row.seller.id)">inne oferty</RouterLink>)
+      <div class="offers">
+        <DataTable
+          v-model:sort="listing.sort"
+          remote
+          label="Oferty"
+          :columns="columns"
+          :rows="data.offers"
+          :row-key="(row) => row.id"
+          empty="Nie ma takich ofert."
+        >
+          <template v-for="column in props.columns" :key="column.key" #[column.key]="{ row, value }">
+            <slot :name="`cell-${column.key}`" :row="row">{{ typeof value === 'number' ? formatNumber(value) : value }}</slot>
           </template>
-        </template>
-        <template #actions="{ row }">
-          <div class="actions">
-            <template v-if="row.mine">
-              <ActionButton variant="quiet small" :action="withdraw" :input="{ offerId: row.id }">Wycofaj</ActionButton>
-              <button type="button" class="btn quiet small" @click="opened = { form: 'price', id: row.id }">Zmień cenę</button>
-            </template>
+          <template #amount="{ row }">{{ formatNumber(row.amount) }}</template>
+          <template #price="{ row }">{{ formatNumber(row.price) }}</template>
+          <template #seller="{ row }">
+            <strong v-if="row.mine">Twoja oferta</strong>
             <template v-else>
-              <button type="button" class="btn small" @click="opened = { form: 'buy', id: row.id }">Kup</button>
-              <ActionButton
-                v-if="row.theft"
-                variant="danger small"
-                :action="steal"
-                :input="{ offerId: row.id }"
-                :confirm="`Czy na pewno chcesz dokonać kradzieży? Szansa: ${row.theft.chance}. Zużyjesz energii: ${formatDecimal(row.theft.energy)}.`"
-              >
-                Ukradnij
-              </ActionButton>
+              <PlayerLink :player="row.seller" /> (<RouterLink :to="sellerPath(row.seller.id)">inne oferty</RouterLink>)
             </template>
-          </div>
-        </template>
-      </DataTable>
+          </template>
+          <template #actions="{ row }">
+            <div class="actions">
+              <template v-if="row.mine">
+                <ActionButton variant="quiet small" :action="withdraw" :input="{ offerId: row.id }">Wycofaj</ActionButton>
+                <button type="button" class="btn quiet small" @click="opened = { form: 'price', id: row.id }">Zmień cenę</button>
+              </template>
+              <template v-else>
+                <button type="button" class="btn small" @click="opened = { form: 'buy', id: row.id }">Kup</button>
+                <ActionButton
+                  v-if="row.theft"
+                  variant="danger small"
+                  :action="steal"
+                  :input="{ offerId: row.id }"
+                  :confirm="`Czy na pewno chcesz dokonać kradzieży? Szansa: ${row.theft.chance}. Zużyjesz energii: ${formatDecimal(row.theft.energy)}.`"
+                >
+                  Ukradnij
+                </ActionButton>
+              </template>
+            </div>
+          </template>
+        </DataTable>
+      </div>
       <PageNav :model-value="data.page" :pages="data.pages" label="Strony ofert" @update:model-value="listing.page = $event" />
       <template v-if="opened && current">
         <BuyForm v-if="opened.form === 'buy'" :key="`kup-${current.id}`" :market="market" :offer="current" @close="opened = null" />
@@ -144,3 +146,13 @@ const current = computed(() => {
     </PageSection>
   </GamePage>
 </template>
+
+<style scoped>
+/* Rynek przedmiotów ma dziesięć kolumn, więc komórki muszą być ciaśniejsze niż zwykle. */
+.offers :deep(:is(th, td)) {
+  padding-inline: 0.3rem;
+}
+.offers .btn {
+  white-space: nowrap;
+}
+</style>

@@ -36,11 +36,13 @@ const columns: Column<Offer>[] = [
     label: 'Wytrz.',
     numeric: true,
     sortable: true,
-    value: ({ type, durability, maxDurability }) =>
-      type === 'arrows' ? `${durability} szt.` : `${durability}/${maxDurability}`,
+    value: ({ type, durability, maxDurability }) => {
+      if (type === 'arrows') return `${durability} szt.`
+      return maxDurability ? `${durability}/${maxDurability}` : '–'
+    },
   },
   { key: 'speedBonus', label: 'Szyb.', numeric: true, sortable: true },
-  { key: 'agility', label: 'Zręcz.', numeric: true, sortable: true, value: (row) => -row.agilityPenalty },
+  { key: 'agility', label: 'Zręcz.', numeric: true, sortable: true, value: (row) => 0 - row.agilityPenalty },
 ]
 </script>
 
