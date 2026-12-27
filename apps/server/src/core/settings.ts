@@ -31,6 +31,8 @@ export const SETTING_DEFAULTS = {
   currentMarriage: null as number | null,
   slotJackpot: 5000,
   blackjackBank: 0,
+  /** Do tej chwili (ISO) po ostatnim resecie gracze nie mogą się atakować. */
+  truceUntil: null as string | null,
   /** Zmienia się raz dziennie; decyduje, które wydobycie w kanałach jest dostępne. */
   dailySeed: 1,
 }
