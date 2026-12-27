@@ -36,11 +36,14 @@ static const Param PARAMS[] = {
     {"helper_target", 2, 20, 2500, 500, "agility+intelligence each helper trains to before sparring"},
     {"helper_agility", 1, 0, 1, .6, "share of helper training that goes to agility"},
     {"reserve", 1, .01, .6, .15, "thieves skip guild jobs paying less than this share of the best job"},
+    {"poor", 1, 0, 60, 1, "with less gold than this (millions) thieves accept proportionally smaller jobs"},
+    {"bail_fund", 1, 0, 1000, 10, "gold (thousands) kept back from training so that a caught thief can be bailed out"},
     {"house_until", 1, 0, 75, 75, "house value (percent of max energy restored per day) to build with top priority"},
     {"second_house", 1, 0, 90, 25, "day to start a house for the second helper (90 = never)"},
     {"switch_day", 2, 0, 60, 10, "day a craftsman helper resets the account and becomes a thief (60 = never)"},
     {"spar_speed", 1, 1, 3.3, 1, "helpers keep their speed above this multiple of the main character's"},
     {"min_wage", 1, 0, 600, 50, "a craftsman takes jobs paying at least this much gold per energy"},
+    {"rich", 1, 0, 100, 100, "a craftsman stops working for gold while the team holds this many million"},
     {"craft_level", 2, 1, 40, 12, "a craftsman spends spare energy on rings (100 XP per energy) up to this level"},
     {"feed_until", 1, 1, 100, 25, "a craftsman loses duels to the main character (XP for the winner) until this level"},
     {"feed_gold", 1, 0, 1, .4, "share of the free gold that may pay for reviving the loser"},
@@ -110,7 +113,7 @@ struct Strategy {
 
 // ------------------------------------------------------------------ simulation
 struct DayLog {
-    double day; int level; double stat[NSTAT], magic, miss, gold, income, energy, fight, chance; int spell, staff; std::string prey; double S; double house;
+    double day; int level; double stat[NSTAT], magic, miss, gold, income, energy, fight, chance; int spell, guard, staff; std::string prey, helper[2]; double maps, house;
 };
 struct SimResult {
     double days = 1e9;        // expected day of the Guardian's death
@@ -119,6 +122,7 @@ struct SimResult {
     double perDay = 0;        // attempts per day
     std::vector<DayLog> log;
     Fighter at;               // the main character when the attempts start (blessed)
+    double debt = 0;  // gold spent that was not there (a check on the model, should be close to zero)
 };
 
 struct Options {
@@ -147,6 +151,7 @@ struct World {
     double chores = 35;                     // labyrinth energy for the mithril that buys the building plot
     double craft[2] = {.01, .01};           // jeweller skill
     int today_ = 0;
+    std::string diary[2];                   // what the helpers did today (only filled for the log)
     GuildMarket market;
     double house = 0;                       // shared by the main character and helper 0
     struct House { double value = 0, pts = 0; int stage = 0; } homes[2];
@@ -215,9 +220,9 @@ struct World {
         o_apC = Strategy::offset("ap_condition"), o_apW = Strategy::offset("ap_wisdom"), o_gv = Strategy::offset("gold_value"), o_sv = Strategy::offset("skill_value"),
         o_gb = Strategy::offset("gear_budget"), o_sa = Strategy::offset("spell_ahead"), o_ju = Strategy::offset("jobs_until"),
         o_hg = Strategy::offset("helper_gold"), o_ht = Strategy::offset("helper_target"), o_ha = Strategy::offset("helper_agility"),
-        o_rv = Strategy::offset("reserve"), o_hu = Strategy::offset("house_until"),
+        o_rv = Strategy::offset("reserve"), o_poor = Strategy::offset("poor"), o_bail = Strategy::offset("bail_fund"), o_hu = Strategy::offset("house_until"),
         o_sd = Strategy::offset("switch_day"), o_ss = Strategy::offset("spar_speed"), o_mw = Strategy::offset("min_wage"),
-        o_cl = Strategy::offset("craft_level"), o_fu = Strategy::offset("feed_until"), o_fg = Strategy::offset("feed_gold"),
+        o_cl = Strategy::offset("craft_level"), o_rich = Strategy::offset("rich"), o_fu = Strategy::offset("feed_until"), o_fg = Strategy::offset("feed_gold"),
         o_md = Strategy::offset("maps_day"), o_h2 = Strategy::offset("second_house");
 
     // ---- arena
@@ -275,6 +280,7 @@ struct World {
             for (int k = 0; k < nt; k++) if (double last = -1; top[k].ub > 0) for (int r : R) {
                 Prey p = evaluate(f, top[k].m, r, 2);
                 if (p.win < .05) { if (r > 1) break; continue; }
+                if (mustEarn && p.gold < 0) continue;
                 double extra = std::max(0.0, p.mana - manaFree * .2) / 10;
                 p.score = score(p) * p.energy / (p.energy + extra);
                 if (p.score > best.score) best = p;
@@ -286,6 +292,7 @@ struct World {
     }
     std::string preyName; double chanceNow = 0;
     Prey cached; int cachedLevel = 0;
+    bool mustEarn = false;  // too poor for prey that costs more in revivals than it pays
 
     void fightBlock(double energy) {
         if (energy <= 0) return;
@@ -293,6 +300,7 @@ struct World {
         for (int pass = 0; pass < 3 && energy > .5; pass++) {
             if (cached.m < 0 || cachedLevel != level) { cached = choose(mana); cachedLevel = level; }
             Prey p = cached;
+            if (p.m >= 0 && p.gold < 0 && -p.gold * energy / p.energy > gold) { mustEarn = true; p = choose(mana); mustEarn = false; }
             // a craftsman of a higher level is worth 5-10 XP per level and does not fight back
             int H = 0;
             for (int i = 0; i < 2; i++) if (job[i] == CRAFTSMAN && hLevel[i] > level) H = std::max(H, int(hLevel[i]));
@@ -335,7 +343,7 @@ struct World {
                         xp += e * ef;
                         double g = std::ceil(rng.roll(m.g1, m.g2) * p.r * span) * ef;
                         gold += g; incomeDay += g;
-                    } else if (r.dead) { gold -= 50 * level; xp -= 2 * std::ceil(xp / 100); if (xp < 0) xp = 0; }
+                    } else if (r.dead) { gold -= 50 * level; xp -= 2 * std::ceil(xp / 100); if (xp < 0) xp = 0; if (gold < 0) left = 0; }
                     magic += .01 * r.hits * ef; miss += .01 * ef * dodgeGain(r.dodges);
                 }
             }
@@ -343,7 +351,7 @@ struct World {
             energy -= cost; spent += cost;
             levelUps();
         }
-        if (gold < 0) gold = 0;
+        settle();
     }
 
     // ---- one day
@@ -374,7 +382,10 @@ struct World {
             }
         }
     }
-    double freeGold() const { return std::max(0.0, gold - reserved); }
+    // Spending is always checked against the purse, so this should stay near zero; `run` prints it.
+    double debt = 0;
+    void settle() { if (gold < 0) { debt -= gold; gold = 0; } }
+    double freeGold() const { return std::max(0.0, gold - reserved - (job[0] == THIEF || job[1] == THIEF ? 1000 * x[o_bail] : 0)); }
     double reserved = 0;  // gold set aside for the house
     // Expected number of 0.01 dodge points the main character gets from one sparring fight
     // (includes/battle.php: 25 exchanges, 89% dodged, helper strikes ceil(speed ratio) times each).
@@ -398,7 +409,7 @@ struct World {
         for (int b = 0; b < 6; b++) {
             double S[2] = {0, 0}, th[2] = {0, 0};
             for (int i = 0; i < 2; i++) if (job[i] == THIEF) S[i] = hAgi[i] + hInt[i] + thievery[i]; else market.bank[i] = -1;
-            if (S[0] + S[1] > 0) gold += market.reset(S, th, 2, 3, x[o_rv], rng);
+            if (S[0] + S[1] > 0) gold += market.reset(S, th, 2, 3, x[o_rv] * std::min(1.0, gold / (x[o_poor] * 1e6 + 1)), rng, gold);
             for (int i = 0; i < 2; i++) thievery[i] += th[i];
         }
         meteor = meteorPrice(day);
@@ -407,16 +418,24 @@ struct World {
             if (homes[i].stage == 2) e *= 1 + .95 * std::min(.75, homes[i].value / 100);
             if (i == 0) { double u = std::min(e, chores); chores -= u; e -= u; }
             int r = st.helperRace[i];
+            const double e0 = e;
+            double mark = e; std::string did;
+            auto note = [&](const char* what) {
+                if (opt.log && mark - e > .03 * e0) did += (did.empty() ? "" : ", ") + std::string(what) + " " + std::to_string(int(100 * (mark - e) / e0 + .5)) + "%";
+                mark = e;
+            };
             auto pay = [&](double g) { gold -= g; spentGold += g; };
             bool artisan = job[i] == CRAFTSMAN;
             if (artisan) {
                 // crafts.php: 7 job lists a day; every meteorite job (14% per list), then the other jobs
                 double L = hLevel[i], price = day == 0 ? 0 : meteor;
                 double mjob = 50.5 * price + 280 * L, ojob = 700 + 150 * L;
-                double nm = mjob / 28 >= x[o_mw] ? std::min(e / 28, .99) : 0; e -= 28 * nm;
-                double no = ojob / 15 >= x[o_mw] ? std::min(6.0, e / 15) : 0; e -= 15 * no;
+                double wage = gold >= x[o_rich] * 1e6 ? 1e9 : x[o_mw];
+                double nm = mjob / 28 >= wage ? std::min(e / 28, .99) : 0; e -= 28 * nm;
+                double no = ojob / 15 >= wage ? std::min(6.0, e / 15) : 0; e -= 15 * no;
                 gold += .89 * (nm * mjob + no * ojob);
                 hXp[i] += .89 * (nm * 480 + no * 250);
+                note("jobs");
                 if (L < x[o_cl + i] && day >= 1 && e > 0) {
                     // jeweller.php: 200 XP per ring level for 2 energy per ring level. The ore comes from the
                     // craftsman's own mining jobs: about a third extra energy and at most 85 ring energy a day.
@@ -424,6 +443,7 @@ struct World {
                     e -= 1.35 * u; pay(u * (.15 * meteor + 10));
                     hXp[i] += 100 * u * std::min(.95, (craft[i] + .01 * u) * .5);
                     craft[i] += .02 * u;
+                    note("rings");
                 }
                 while (hXp[i] >= xpNeeded(int(hLevel[i]))) { hXp[i] -= xpNeeded(int(hLevel[i])); hLevel[i]++; }
             } else if (hAgi[i] + hInt[i] < x[o_ht + i]) {
@@ -434,6 +454,7 @@ struct World {
                 e -= (a2 - hAgi[i]) / .06 * helperTrainEnergy(r, AGI) + (i2 - hInt[i]) / .06 * .3;
                 pay(trainGold(hAgi[i], a2, 1, AGI) + trainGold(hInt[i], i2, 1, INT));
                 hAgi[i] = a2; hInt[i] = i2;
+                note("training");
             }
             // Duels (battle.php): the loser's level x 5-10 XP and, once in 20 fights, a map go to the winner.
             // The helper attacks (1 energy), loses and is revived for 50 x level gold, six times a day for free.
@@ -454,9 +475,13 @@ struct World {
                 mapsHeld[i] += u / 64; e -= u;
             };
             if (holder && day >= x[o_md]) explore();
+            note("labyrinth");
             if (artisan && day >= 4 && level < x[o_fu]) duel(1e9);
+            note("losing duels");
             if (holder) explore();
+            note("labyrinth");
             if (day >= 4 && mapsHeld[i] > 0) duel((20 - maps) * 20 + 1);
+            note("losing duels");
             if (e > 0 && opt.spar && day >= 4) {
                 auto grow = [&](double& stat, double to, int which) {
                     if (stat >= to || e <= 0) return;
@@ -466,8 +491,11 @@ struct World {
                 };
                 grow(hSpd[i], base[SPD] * x[o_ss] * 1.01, SPD);
                 grow(hCond[i], 25 * std::ceil(x[o_ss] * 1.005), CON);
+                note("speed/condition");
                 if (e > 0) miss += .01 * sparGain(hSpd[i], hCond[i], base[SPD], base[CON]) * e;
+                if (e > 0) { e = 0; note("sparring"); }
             }
+            if (opt.log) diary[i] = std::string(artisan ? "craftsman L" + std::to_string(int(hLevel[i])) : "thief A" + std::to_string(int(hAgi[i])) + "+I" + std::to_string(int(hInt[i])) + "+T" + std::to_string(int(thievery[i]))) + ": " + did;
         }
         levelUps();
         incomeDay += gold - before + spentGold;
@@ -488,7 +516,7 @@ struct World {
             if (idx[i] == CON) maxHp += to - base[CON];
             base[idx[i]] = to;
         }
-        if (gold < 0) gold = 0;
+        settle();
         spent += energy * k; bank += energy * (1 - k);
     }
     double bank = 10;
@@ -554,7 +582,7 @@ struct World {
             for (int b = 0; b < 6; b++) fightBlock(arena / 6);
             if (preyName.empty()) bank += arena;
             levelUps();
-            if (opt.goalLevel && level >= opt.goalLevel) { res.days = day + 1 - xp / xpNeeded(level) * .5; res.startDay = day + 1; return res; }
+            if (opt.goalLevel && level >= opt.goalLevel) { res.days = day + 1 - xp / xpNeeded(level) * .5; res.startDay = day + 1; { res.debt = debt; return res; } }
             // Guardian
             Fighter g = blessed();
             double p = maps >= 19.99 && !opt.goalLevel ? guardianChance(g) : 0;
@@ -564,7 +592,9 @@ struct World {
                 l.day = day + 1; l.level = level; for (int i = 0; i < NSTAT; i++) l.stat[i] = base[i];
                 l.magic = magic; l.miss = miss; l.gold = gold; l.income = incomeDay; l.energy = today; l.fight = f; l.chance = p;
                 l.spell = spell >= 0 ? data.spells[spell].level : 0; l.staff = staff >= 0 ? data.staffs[staff].level : gear;
-                l.prey = preyName; l.S = (hAgi[0] + hInt[0] + thievery[0] + hAgi[1] + hInt[1] + thievery[1]) / 2; l.house = house;
+                l.guard = guard >= 0 ? data.spells[guard].level : 0;
+                l.prey = preyName; l.maps = maps; l.house = house;
+                for (int i = 0; i < 2; i++) l.helper[i] = diary[i];
                 res.log.push_back(l);
             }
             if (p > 1e-4) {
@@ -575,11 +605,11 @@ struct World {
             }
         }
         if (res.days > 1e8) {  // never strong enough: grade by how close the build came
-            if (opt.goalLevel) { res.days = opt.maxDays + 3 * (opt.goalLevel - level - std::min(1.0, xp / xpNeeded(level))); return res; }
+            if (opt.goalLevel) { res.days = opt.maxDays + 3 * (opt.goalLevel - level - std::min(1.0, xp / xpNeeded(level))); { res.debt = debt; return res; } }
             Fighter g = blessed();
             double lack = std::max(0.0, 20 - maps) * 20 + std::max(0.0, 96 - g.dodge(5000)) + std::max(0.0, 9500 - g.base() * (st.cls == MAGE ? 1 : 1.5) - (g.staff ? 10 : 5) * level) + std::max(0, 100 - level) * 10;
             res.days = opt.maxDays + 20 + lack / 20;
         }
-        return res;
+        { res.debt = debt; return res; }
     }
 };

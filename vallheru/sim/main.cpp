@@ -35,7 +35,7 @@ struct Args {
 static Options options(const Args& a) {
     Options o;
     o.maxDays = int(a.num("max-days", o.maxDays));
-    o.spar = !a.has("no-spar"); o.jobs = !a.has("no-jobs"); o.house = !a.has("no-house"); o.goalLevel = int(a.num("goal-level", 0));
+    o.spar = !a.has("no-spar"); o.jobs = !a.has("no-jobs"); o.house = !a.has("no-house"); o.goalLevel = int(a.num("goal-level", 0)); o.stochastic = a.has("roll");
     return o;
 }
 static void overrides(Strategy& s, const Args& a) {
@@ -45,7 +45,7 @@ static void overrides(Strategy& s, const Args& a) {
         std::stringstream ss(a.str("helpers", "")); std::string v;
         for (int i = 0; i < 2 && std::getline(ss, v, ','); i++) s.helper[i] = Strategy::lookup(v, HELPER_NAME, NHELPER);
     }
-    if (a.has("set")) {  // --set name=v1,v2;name2=v
+    if (a.has("set")) {  // --set "name=v1 v2;name2=v"
         std::stringstream ss(a.str("set", "")); std::string item;
         while (std::getline(ss, item, ';')) {
             size_t eq = item.find('=');
@@ -53,8 +53,11 @@ static void overrides(Strategy& s, const Args& a) {
             int o = Strategy::offset(k), n = 0, i = 0;
             if (o < 0) throw std::runtime_error("unknown parameter " + k);
             for (auto& p : PARAMS) if (k == p.name) n = p.count;
-            std::stringstream vs(item.substr(eq + 1)); std::string v;
-            while (i < n && std::getline(vs, v, ',')) s.x[o + i++] = atof(v.c_str());
+            std::string values = item.substr(eq + 1);  // separated by commas or, as in the files, by spaces
+            for (char& c : values) if (c == ',') c = ' ';
+            std::stringstream vs(values); double v;
+            while (vs >> v) { if (i == n) throw std::runtime_error("too many values for " + k); s.x[o + i++] = v; }
+            if (!vs.eof() || !i) throw std::runtime_error("cannot read the value of " + k);
             for (; i > 0 && i < n; i++) s.x[o + i] = s.x[o + i - 1];
         }
     }
@@ -194,13 +197,15 @@ static Strategy optimise(Strategy s, const Options& o, double seconds, int seeds
 
 static void printLog(const SimResult& r, const Strategy& s, int every) {
     printf("main: %s %s, helpers: %s + %s\n", RACE_NAME[s.race], CLASS_NAME[s.cls], HELPER_NAME[s.helper[0]], HELPER_NAME[s.helper[1]]);
-    printf("%4s %4s %6s %6s %6s %5s %5s %5s %6s %6s %5s %5s %9s %9s %6s %5s %6s %5s  %s\n", "day", "lvl", "agi", s.cls == MAGE ? "int" : "str", "wis", "spd", "cond",
-           "skill", "dodge", "energy", "arena", "house", "income", "gold", "spell", "staff", "thief", "win%", "prey");
+    printf("%4s %4s %5s %5s %5s %4s %4s %5s %5s | %6s %5s %5s | %8s %9s | %-16s | %4s %5s  %-38s | %s\n", "day", "lvl", "agi", s.cls == MAGE ? "int" : "str", "wis", "spd", "con",
+           "skill", "dodge", "energy", "arena", "house", "income", "gold", "spell/ward/staff", "maps", "win%", "arena opponent", "helpers (share of their energy)");
     for (size_t i = 0; i < r.log.size(); i++) {
         auto& l = r.log[i];
         if (i % every && i + 1 != r.log.size() && l.day != r.startDay) continue;
-        printf("%4.0f %4d %6.0f %6.0f %6.0f %5.0f %5.0f %5.1f %6.1f %6.0f %5.2f %5.0f %9.0f %9.0f %6d %5d %6.0f %5.1f  %s\n", l.day, l.level, l.stat[AGI], l.stat[s.cls == MAGE ? INT : STR],
-               l.stat[WIS], l.stat[SPD], l.stat[CON], l.magic, l.miss, l.energy, l.fight, l.house, l.income, l.gold, l.spell, l.staff, l.S, l.chance * 100, l.prey.c_str());
+        char gear[32]; snprintf(gear, 32, "%d/%d/%d", l.spell, l.guard, l.staff);
+        size_t wide = 0; for (unsigned char c : l.prey) wide += (c & 0xC0) == 0x80;  // UTF-8 continuation bytes
+        printf("%4.0f %4d %5.0f %5.0f %5.0f %4.0f %4.0f %5.1f %5.1f | %6.0f %5.2f %5.0f | %8.0f %9.0f | %-16s | %4.0f %5.1f  %-*s | %s; %s\n", l.day, l.level, l.stat[AGI], l.stat[s.cls == MAGE ? INT : STR],
+               l.stat[WIS], l.stat[SPD], l.stat[CON], l.magic, l.miss, l.energy, l.fight, l.house, l.income, l.gold, gear, l.maps, l.chance * 100, int(38 + wide), l.prey.c_str(), l.helper[0].c_str(), l.helper[1].c_str());
     }
 }
 
@@ -222,12 +227,17 @@ int main(int argc, char** argv) try {
         SimResult r = World(DATA, s, o, uint64_t(a.num("seed", 1))).run();
         printLog(r, s, int(a.num("every", 3)));
         o.log = false;
-        std::vector<double> d(seeds);
-        parallelFor(seeds, [&](int i) { d[i] = World(DATA, s, o, 1000 + i).run().days; });
+        std::vector<double> d(seeds), debts(seeds), missed(seeds);
+        parallelFor(seeds, [&](int i) { SimResult q = World(DATA, s, o, 1000 + i).run(); d[i] = q.days; debts[i] = q.debt; missed[i] = q.startDay == 0; });
+        int never = int(std::count(missed.begin(), missed.end(), 1.));
         std::sort(d.begin(), d.end());
+        double debt = 0; for (double v : debts) debt += v / seeds;
         double m = 0; for (double v : d) m += v;
-        printf("\nfirst attempt on day %.0f, win chance %.1f%% per attempt, %.0f attempts/day -> Guardian falls on day %.1f (this seed)\n", r.startDay, r.chance * 100, r.perDay, r.days);
+        if (r.startDay == 0) printf("\nnot strong enough for the Guardian by day %d (this seed)\n", o.maxDays);
+        else printf("\nfirst attempt on day %.0f, win chance %.1f%% per attempt, %.0f attempts/day -> Guardian falls on day %.1f (this seed)\n", r.startDay, r.chance * 100, r.perDay, r.days);
         printf("%d seeds: mean %.1f days, 10%%/50%%/90%% = %.1f / %.1f / %.1f\n", seeds, m / seeds, d[seeds / 10], d[seeds / 2], d[seeds * 9 / 10]);
+        if (never) printf("%d of %d games did not get there by day %d; their \"days\" are only a score for the optimizer (try --max-days %d)\n", never, seeds, o.maxDays, o.maxDays * 3);
+        if (debt > 20000) printf("warning: %.0f gold per game was spent without having it\n", debt);
     } else if (cmd == "optimize") {
         double score;
         int seeds = int(a.num("seeds", 6));
@@ -247,7 +257,8 @@ int main(int argc, char** argv) try {
             if (a.has("class") && c != s.cls) continue;
             Strategy t = s; t.race = r; t.cls = c; double score;
             Strategy b = optimise(t, o, each, 4, a.num("sigma", .2), 7, true, &score);
-            printf("%-10s %-10s %7.1f days\n", RACE_NAME[r], CLASS_NAME[c], fitness(b, o, 40, 1000));
+            double days = fitness(b, o, 200, 1000);
+            printf("%-10s %-10s %7.1f days%s\n", RACE_NAME[r], CLASS_NAME[c], days, days > o.maxDays ? "  (a score: not there by --max-days)" : "");
             fflush(stdout);
             if (a.has("out")) b.save(a.str("out", "") + "/" + RACE_NAME[r] + "_" + CLASS_NAME[c] + ".txt", "sweep");
         }

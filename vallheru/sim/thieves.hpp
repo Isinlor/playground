@@ -32,8 +32,9 @@ struct GuildMarket {
     int stock[75] = {};
     // One small reset. S[i] is the thief's agility+intelligence+thievery; n = number of thieves.
     // `reserve` in [0,1]: accept a job when its gold per crime point is at least this share of
-    // what the best item would pay. Returns the net gold earned.
-    double reset(const double* S, double* thievery, int n, int thiefLevel, double reserve, Rng& rng) {
+    // what the best item would pay. `purse` is the gold at hand: nobody steals without the bail money ready.
+    // Returns the net gold earned.
+    double reset(const double* S, double* thievery, int n, int thiefLevel, double reserve, Rng& rng, double purse = 1e18) {
         for (int i = 0; i < n; i++) bank[i] += 1;
         double gold = 0;
         auto& items = shopItems();
@@ -47,11 +48,12 @@ struct GuildMarket {
             if (p <= 0 && need) continue;
             double crimes = need / std::max(p, 1e-9);
             double fee = need * (1 - p) / std::max(p, 1e-9) * 1000 * thiefLevel;
-            double value = items[it].cost * want - fee;
+            double trip = city ? 3000 : 0;  // the shops are in Altara: caravan to Ardulith and back, with some ransom
+            double value = items[it].cost * want - fee - trip;
             double top = 0;
             for (auto& x : items) top = std::max(top, x.cost * 1.2 * stealChance(best, x.level));
-            if (need && (value <= 0 || value / crimes < reserve * top || crimes > 1.3 * total)) continue;
-            while (stock[it] < want) {
+            if (need && (value <= 0 || value / crimes < reserve * top || crimes > 1.3 * total || fee + trip > purse + gold)) continue;
+            while (stock[it] < want && purse + gold >= 1000 * thiefLevel + 200) {
                 int t = -1;
                 for (int i = 0; i < n; i++) if (bank[i] >= 1 && (t < 0 || S[i] > S[t])) t = i;
                 if (t < 0) break;
@@ -59,7 +61,7 @@ struct GuildMarket {
                 if (S[t] * 1.1 - rng.roll(1, items[it].level * 100) >= 1) { stock[it]++; thievery[t] += items[it].level / 100.0; }
                 else { gold -= 1000 * thiefLevel + 200; thievery[t] += 0.01; }
             }
-            if (stock[it] >= want) { stock[it] -= want; gold += items[it].cost * want; }
+            if (stock[it] >= want) { stock[it] -= want; gold += items[it].cost * want - trip; }
         }
         return gold;
     }

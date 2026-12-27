@@ -29,6 +29,8 @@ def compare(name, values, expected, slack=0.0):
     global bad
     mean = st.fmean(values)
     err = (st.stdev(values) if len(values) > 1 else 0) / math.sqrt(len(values))
+    if set(values) <= {0.0, 1.0} and 0 < expected < 1:  # yes/no data: 38 of 40 says little about its own spread
+        err = max(err, math.sqrt(expected * (1 - expected) / len(values)))
     off = abs(mean - expected) - slack * abs(expected) - 1e-6
     ok = off <= 3.5 * err or off <= 0
     bad += not ok
@@ -203,6 +205,22 @@ def steal():
     res = in_parallel(players, int(400 * SCALE), job)
     print(f" stealing '{name}' (level 30) with agility + intelligence + thievery = 1510")
     compare("success", res, 1509 / 3000)
+    # a caught thief sits in jail until a partner pays 1000 gold per level of the thief
+    thief, partner = players[2], players[3]
+    sql("delete from jail")  # records left by the sampling above
+    thief.set(level=3, agility=1, inteli=1, thievery=0, crime=5)
+    while thief.read("miejsce")[0] != "Lochy":
+        thief.set(crime=5)
+        thief.get(f"armor.php?steal={iid}")
+    partner.set(credits=2999)
+    cell = sql(f"select id from jail where prisoner={thief.id}")[0][0]
+    partner.get(f"jail.php?prisoner={cell}&step=confirm")
+    stuck = thief.read("miejsce")[0] == "Lochy"
+    partner.set(credits=5000)
+    partner.get(f"jail.php?prisoner={cell}&step=confirm")
+    compare("bail refused when the purse is 1 gold short", [float(stuck)], 1)
+    compare("bail for a level 3 thief", [5000 - partner.read("credits")[0]], 3000)
+    compare("thief free again", [float(thief.read("miejsce")[0] == "Altara")], 1)
     sql("delete from jail")
     p = players[1]
     p.set(energy=10, credits=0, crime=5)
@@ -295,7 +313,7 @@ def bless():
     p = Player(2)
     stage(p, level=100, agility=4600, inteli=5000, magia=110, unik=400, wytrz=120, szyb=60, max_hp=500, hp=500, pm=5003, deity="Karserth", pw=10**6)
     res = []
-    for _ in range(int(100 * SCALE)):
+    for _ in range(int(400 * SCALE)):
         p.set(bless="", blessval=0, hp=500, energy=2000, pw=1000)
         p.post("temple.php?temp=modlitwa&modl=tak", pray=0, praytype=6)
         b, v, e, pw = p.read("bless", "blessval", "energy", "pw")
