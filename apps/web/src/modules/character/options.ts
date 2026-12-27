@@ -9,14 +9,6 @@ import {
 } from '@orodlin/shared'
 import content from './content.json'
 
-const RACE_IMAGES = {
-  human: 'humans',
-  elf: 'elves',
-  dwarf: 'dwarfs',
-  hobbit: 'hobbits',
-  lizardman: 'reptilions',
-  gnome: 'gnomes',
-}
 const CLASS_IMAGES = {
   warrior: 'warrior',
   mage: 'magician',
@@ -29,7 +21,7 @@ export const raceOptions = RACES.map((value) => ({
   value,
   label: RACE_LABELS[value],
   text: content.races[value],
-  image: `/images/layout/races/${RACE_IMAGES[value]}.jpg`,
+  image: `/images/avatars/default/${value}_m.png`,
 }))
 export const classOptions = CLASSES.map((value) => ({
   value,

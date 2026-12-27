@@ -1,4 +1,4 @@
-import { awardPremiumPoints, premiumPointsOf } from '@orodlin/server/modules/crafting/service'
+import { addValars, valarsOf } from '@orodlin/server/modules/pages/service'
 import { eq } from 'drizzle-orm'
 import { choose, fill, itemsOf } from '../support/crafting.ts'
 import { expect, type Session, test } from '../support/fixtures.ts'
@@ -13,8 +13,8 @@ const trade = async (hero: Session, offer: string, points: number, message: stri
 
 test('wymiana Valarów na korzyści', async ({ game }) => {
   const hero = await game.play({ level: 10, gold: 0, energy: 0, faith: 3, resources: {} })
-  await awardPremiumPoints(game.db, hero.id, 300)
-  await awardPremiumPoints(game.db, hero.id)
+  await addValars(game.db, hero.id, 300)
+  await addValars(game.db, hero.id, 1)
   await hero.goto('/premium')
   await expect(hero.page.getByText('zebrałeś ich w tej erze 301')).toBeVisible()
 
@@ -30,9 +30,9 @@ test('wymiana Valarów na korzyści', async ({ game }) => {
   expect((await hero.resources()).mithril).toBe(54)
 
   // Valary, które nie dałyby pełnego punktu, zostają u gracza.
-  const before = (await premiumPointsOf(game.db, hero.id)).balance
+  const before = (await valarsOf(game.db, hero.id)).balance
   await trade(hero, 'punktów reputacji', 150, 'Wymieniłeś 100 Valarów na 1 punkt reputacji.')
-  expect(await premiumPointsOf(game.db, hero.id)).toEqual({ balance: before - 100, era: 301, total: 301 })
+  expect(await valarsOf(game.db, hero.id)).toEqual({ balance: before - 100, era: 301, ever: 301 })
   const { reputationEntries } = game.schema
   const entries = await game.db
     .select()
@@ -46,10 +46,10 @@ test('wymiana Valarów na korzyści', async ({ game }) => {
 
 test('punkty budowlane trafiają do jednego domu, najchętniej miejscowego', async ({ game }) => {
   const hero = await game.play({ location: 'ardulith' })
-  await awardPremiumPoints(game.db, hero.id, 40)
+  await addValars(game.db, hero.id, 40)
   await hero.goto('/premium')
   await trade(hero, 'punktów budowlanych', 20, 'sprawdź, czy posiadasz dom')
-  expect((await premiumPointsOf(game.db, hero.id)).balance).toBe(40)
+  expect((await valarsOf(game.db, hero.id)).balance).toBe(40)
   const { houses } = game.schema
   await game.db.insert(houses).values([
     { ownerId: hero.id, town: 'altara' },
@@ -62,7 +62,7 @@ test('punkty budowlane trafiają do jednego domu, najchętniej miejscowego', asy
 
 test('zmiana nazwy przedmiotu', async ({ game }) => {
   const hero = await game.play()
-  await awardPremiumPoints(game.db, hero.id, 99)
+  await addValars(game.db, hero.id, 99)
   await hero.goto('/premium')
   await expect(hero.page.getByText('Brak przedmiotów, których nazwę mógłbyś zmienić!')).toBeVisible()
   await hero.giveItem(SWORD, { amount: 2 })

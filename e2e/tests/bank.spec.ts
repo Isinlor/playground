@@ -108,6 +108,7 @@ test('łączenie i przekazywanie elementów astralnych', async ({ game }) => {
   const plans = await game.db.select().from(astralPlans).where(eq(astralPlans.ownerId, hero.id))
   expect(plans).toMatchObject([{ kind: 'M', tier: 0, amount: 1 }])
 
+  await expect(hero.page.getByRole('button', { name: 'Połącz' })).toBeHidden()
   const form = hero.section('Przekaż element')
   await form.getByLabel('Element').selectOption({ index: 1 })
   await form.getByLabel('Ilość', { exact: true }).fill('2')
