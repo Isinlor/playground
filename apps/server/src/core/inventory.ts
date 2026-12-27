@@ -1,4 +1,4 @@
-import type { AstralKind, ItemPlace } from '@orodlin/shared'
+import type { AstralKind, ItemPlace, Town } from '@orodlin/shared'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { Executor, Tx } from '../db/client.ts'
 import { fail, must } from './errors.ts'
@@ -12,7 +12,7 @@ const ownerColumns = (owner: Owner) =>
 
 export type NewItem = Omit<
   typeof items.$inferInsert,
-  'id' | 'ownerId' | 'tribeId' | 'place' | 'marketPrice' | 'amount'
+  'id' | 'ownerId' | 'tribeId' | 'place' | 'marketPrice' | 'town' | 'amount'
 >
 
 /** Cechy, które muszą się zgadzać, by dwa przedmioty leżały w jednym stosie. */
@@ -45,10 +45,12 @@ export async function addItem(
   tx: Executor,
   owner: Owner,
   spec: NewItem,
-  options: { amount?: number; place?: Exclude<ItemPlace, 'market'> } = {},
+  /** `town` = miasto, w którym stoi szafa; tylko dla `place: 'house'`. */
+  options: { amount?: number; place?: Exclude<ItemPlace, 'market'>; town?: Town } = {},
 ): Promise<Item> {
   const amount = options.amount ?? 1
   const place = options.place ?? 'backpack'
+  const town = options.town ?? null
   if (amount <= 0) throw new Error('addItem: ilość musi być dodatnia')
   if (place !== 'equipped') {
     const defaults = { minLevel: 1, twoHanded: false, magic: false, reinforced: false } as Record<
@@ -63,6 +65,7 @@ export async function addItem(
         and(
           'ownerId' in owner ? eq(items.ownerId, owner.ownerId) : eq(items.tribeId, owner.tribeId),
           eq(items.place, place),
+          town ? eq(items.town, town) : isNull(items.town),
           spec.poisonKind ? eq(items.poisonKind, spec.poisonKind) : isNull(items.poisonKind),
           ...conditions,
         ),
@@ -80,7 +83,7 @@ export async function addItem(
   }
   const [row] = await tx
     .insert(items)
-    .values({ ...spec, ...ownerColumns(owner), place, amount })
+    .values({ ...spec, ...ownerColumns(owner), place, town, amount })
     .returning()
   return row!
 }
