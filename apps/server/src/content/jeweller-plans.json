@@ -1,0 +1,92 @@
+[
+ {
+  "name": "pierścień",
+  "cost": 50,
+  "level": 1,
+  "bonus": 0
+ },
+ {
+  "name": "pierścień nowicjusza",
+  "cost": 100,
+  "level": 1,
+  "bonus": 1
+ },
+ {
+  "name": "pierścień ucznia",
+  "cost": 1000,
+  "level": 5,
+  "bonus": 5
+ },
+ {
+  "name": "pierścień adepta",
+  "cost": 2500,
+  "level": 10,
+  "bonus": 17
+ },
+ {
+  "name": "pierścień badacza",
+  "cost": 5000,
+  "level": 15,
+  "bonus": 29
+ },
+ {
+  "name": "pierścień znawcy",
+  "cost": 10000,
+  "level": 20,
+  "bonus": 46
+ },
+ {
+  "name": "pierścień agenta",
+  "cost": 20000,
+  "level": 25,
+  "bonus": 63
+ },
+ {
+  "name": "pierścień immakulauta",
+  "cost": 40000,
+  "level": 30,
+  "bonus": 91
+ },
+ {
+  "name": "pierścień przeora",
+  "cost": 80000,
+  "level": 40,
+  "bonus": 137
+ },
+ {
+  "name": "pierścień eksperta",
+  "cost": 160000,
+  "level": 50,
+  "bonus": 183
+ },
+ {
+  "name": "pierścień lorda",
+  "cost": 320000,
+  "level": 60,
+  "bonus": 231
+ },
+ {
+  "name": "pierścień mistrza",
+  "cost": 640000,
+  "level": 70,
+  "bonus": 279
+ },
+ {
+  "name": "pierścień arcymistrza",
+  "cost": 1280000,
+  "level": 80,
+  "bonus": 329
+ },
+ {
+  "name": "pierścień wielkiego mistrza",
+  "cost": 2560000,
+  "level": 90,
+  "bonus": 379
+ },
+ {
+  "name": "pierścień nadmistrza",
+  "cost": 5120000,
+  "level": 100,
+  "bonus": 431
+ }
+]

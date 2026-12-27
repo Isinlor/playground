@@ -1,0 +1,19 @@
+{
+  "name": "@orodlin/e2e",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "COVERAGE=all playwright test --trace off",
+    "e2e:only": "playwright test --trace off",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@orodlin/server": "workspace:*",
+    "@orodlin/shared": "workspace:*",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22",
+    "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.16"
+  }
+}

@@ -1,0 +1,234 @@
+[
+ {
+  "name": "bardzo silna mikstura z Nutari",
+  "type": "mana",
+  "effect": "regeneruje manę",
+  "power": 500,
+  "stock": 2400,
+  "sold": false
+ },
+ {
+  "name": "słaba mikstura z Nutari",
+  "type": "mana",
+  "effect": "regeneruje manę",
+  "power": 40,
+  "stock": 1600,
+  "sold": true
+ },
+ {
+  "name": "mikstura z Nutari",
+  "type": "mana",
+  "effect": "regeneruje manę",
+  "power": 100,
+  "stock": 1000,
+  "sold": true
+ },
+ {
+  "name": "bardzo słaba mikstura z Nutari",
+  "type": "mana",
+  "effect": "regeneruje manę",
+  "power": 20,
+  "stock": 2000,
+  "sold": true
+ },
+ {
+  "name": "silna mikstura z Nutari",
+  "type": "mana",
+  "effect": "regeneruje manę",
+  "power": 200,
+  "stock": 2284,
+  "sold": false
+ },
+ {
+  "name": "bardzo słaba mikstura z Illani",
+  "type": "healing",
+  "effect": "regeneruje życie",
+  "power": 10,
+  "stock": 1000,
+  "sold": true
+ },
+ {
+  "name": "słaba mikstura z Illani",
+  "type": "healing",
+  "effect": "regeneruje życie",
+  "power": 20,
+  "stock": 800,
+  "sold": true
+ },
+ {
+  "name": "mikstura z Illani",
+  "type": "healing",
+  "effect": "regeneruje życie",
+  "power": 50,
+  "stock": 500,
+  "sold": true
+ },
+ {
+  "name": "silna mikstura z Illani",
+  "type": "healing",
+  "effect": "regeneruje życie",
+  "power": 100,
+  "stock": 2635,
+  "sold": false
+ },
+ {
+  "name": "bardzo silna mikstura z Illani",
+  "type": "healing",
+  "effect": "regeneruje życie",
+  "power": 200,
+  "stock": 2459,
+  "sold": false
+ },
+ {
+  "name": "bardzo słaba trucizna z Dynallca",
+  "type": "poison",
+  "effect": "premia do obrażeń(broń)",
+  "power": 1,
+  "stock": 2172,
+  "sold": false
+ },
+ {
+  "name": "słaba trucizna z Dynallca",
+  "type": "poison",
+  "effect": "premia do obrażeń(broń)",
+  "power": 10,
+  "stock": 2473,
+  "sold": false
+ },
+ {
+  "name": "trucizna z Dynallca",
+  "type": "poison",
+  "effect": "premia do obrażeń (broń)",
+  "power": 20,
+  "stock": 2297,
+  "sold": false
+ },
+ {
+  "name": "silna trucizna z Dynallca",
+  "type": "poison",
+  "effect": "premia do obrażeń (broń)",
+  "power": 30,
+  "stock": 2299,
+  "sold": false
+ },
+ {
+  "name": "bardzo silna trucizna z Dynallca",
+  "type": "poison",
+  "effect": "premia do obrażeń(broń)",
+  "power": 50,
+  "stock": 2476,
+  "sold": false
+ },
+ {
+  "name": "bardzo słaba trucizna z Illani",
+  "type": "poison",
+  "effect": "specjalna premia do obrażeń",
+  "power": 5,
+  "stock": 2323,
+  "sold": false
+ },
+ {
+  "name": "słaba trucizna z Illani",
+  "type": "poison",
+  "effect": "specjalna premia do obrażeń",
+  "power": 15,
+  "stock": 2569,
+  "sold": false
+ },
+ {
+  "name": "trucizna z Illani",
+  "type": "poison",
+  "effect": "specjalna premia do obrażeń",
+  "power": 25,
+  "stock": 2414,
+  "sold": false
+ },
+ {
+  "name": "silna trucizna z Illani",
+  "type": "poison",
+  "effect": "specjalna premia do obrażeń",
+  "power": 40,
+  "stock": 2291,
+  "sold": false
+ },
+ {
+  "name": "bardzo silna trucizna z Illani",
+  "type": "poison",
+  "effect": "specjalna premia do obrażeń",
+  "power": 60,
+  "stock": 2240,
+  "sold": false
+ },
+ {
+  "name": "bardzo słaba trucizna z Nutari",
+  "type": "poison",
+  "effect": "zmniejsza PM przeciwnika",
+  "power": 5,
+  "stock": 2323,
+  "sold": false
+ },
+ {
+  "name": "słaba trucizna z Nutari",
+  "type": "poison",
+  "effect": "zmniejsza PM przeciwnika",
+  "power": 15,
+  "stock": 2387,
+  "sold": false
+ },
+ {
+  "name": "trucizna z Nutari",
+  "type": "poison",
+  "effect": "zmniejsza PM przeciwnika",
+  "power": 25,
+  "stock": 2108,
+  "sold": false
+ },
+ {
+  "name": "silna trucizna z Nutari",
+  "type": "poison",
+  "effect": "zmniejsza PM przeciwnika",
+  "power": 40,
+  "stock": 2781,
+  "sold": false
+ },
+ {
+  "name": "bardzo silna trucizna z Nutari",
+  "type": "poison",
+  "effect": "zmniejsza PM przeciwnika",
+  "power": 60,
+  "stock": 2440,
+  "sold": false
+ },
+ {
+  "name": "antidotum na truciznę z Dynallca",
+  "type": "antidote",
+  "effect": "likwiduje zatrucie Dynallca",
+  "power": 100,
+  "stock": 2587,
+  "sold": false
+ },
+ {
+  "name": "antidotum na truciznę z Nutari",
+  "type": "antidote",
+  "effect": "likwiduje zatrucie Nutari",
+  "power": 100,
+  "stock": 2358,
+  "sold": false
+ },
+ {
+  "name": "antidotum na truciznę z Illani",
+  "type": "antidote",
+  "effect": "likwiduje zatrucie Illani",
+  "power": 100,
+  "stock": 2530,
+  "sold": false
+ },
+ {
+  "name": "mikstura wskrzeszenia",
+  "type": "antidote",
+  "effect": "wskrzesza gracza bez straty PD",
+  "power": 100,
+  "stock": 2349,
+  "sold": false
+ }
+]

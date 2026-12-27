@@ -1,0 +1,15 @@
+node_modules
+dist
+dist-*
+.env
+*.log
+test-results
+playwright-report
+blob-report
+.vite
+*.tsbuildinfo
+uploads
+.DS_Store
+.results
+.report
+.uploads

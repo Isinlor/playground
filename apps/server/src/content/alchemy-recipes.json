@@ -1,0 +1,263 @@
+[
+ {
+  "name": "bardzo słaba mikstura z Illani",
+  "cost": 2000,
+  "level": 1,
+  "illani": 1,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 0
+ },
+ {
+  "name": "słaba mikstura z Illani",
+  "cost": 4000,
+  "level": 5,
+  "illani": 2,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 0
+ },
+ {
+  "name": "mikstura z Illani",
+  "cost": 10000,
+  "level": 10,
+  "illani": 5,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 0
+ },
+ {
+  "name": "silna mikstura z Illani",
+  "cost": 20000,
+  "level": 15,
+  "illani": 10,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 0
+ },
+ {
+  "name": "bardzo silna mikstura z Illani",
+  "cost": 40000,
+  "level": 30,
+  "illani": 20,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 0
+ },
+ {
+  "name": "bardzo słaba mikstura z Nutari",
+  "cost": 2000,
+  "level": 1,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 1,
+  "dynallca": 0
+ },
+ {
+  "name": "słaba mikstura z Nutari",
+  "cost": 4000,
+  "level": 5,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 2,
+  "dynallca": 0
+ },
+ {
+  "name": "mikstura z Nutari",
+  "cost": 10000,
+  "level": 10,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 5,
+  "dynallca": 0
+ },
+ {
+  "name": "silna mikstura z Nutari",
+  "cost": 20000,
+  "level": 20,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 10,
+  "dynallca": 0
+ },
+ {
+  "name": "bardzo silna mikstura z Nutari",
+  "cost": 50000,
+  "level": 30,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 25,
+  "dynallca": 0
+ },
+ {
+  "name": "bardzo słaba trucizna z Dynallca",
+  "cost": 2000,
+  "level": 5,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 5
+ },
+ {
+  "name": "słaba trucizna z Dynallca",
+  "cost": 10000,
+  "level": 15,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 15
+ },
+ {
+  "name": "trucizna z Dynallca",
+  "cost": 20000,
+  "level": 30,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 30
+ },
+ {
+  "name": "silna trucizna z Dynallca",
+  "cost": 50000,
+  "level": 50,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 50
+ },
+ {
+  "name": "bardzo silna trucizna z Dynallca",
+  "cost": 100000,
+  "level": 70,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 70
+ },
+ {
+  "name": "bardzo słaba trucizna z Illani",
+  "cost": 4000,
+  "level": 5,
+  "illani": 5,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 2
+ },
+ {
+  "name": "słaba trucizna z Illani",
+  "cost": 15000,
+  "level": 15,
+  "illani": 15,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 5
+ },
+ {
+  "name": "trucizna z Illani",
+  "cost": 25000,
+  "level": 25,
+  "illani": 25,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 10
+ },
+ {
+  "name": "silna trucizna z Illani",
+  "cost": 100000,
+  "level": 40,
+  "illani": 40,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 15
+ },
+ {
+  "name": "bardzo silna trucizna z Illani",
+  "cost": 200000,
+  "level": 60,
+  "illani": 50,
+  "illanias": 0,
+  "nutari": 0,
+  "dynallca": 20
+ },
+ {
+  "name": "bardzo słaba trucizna z Nutari",
+  "cost": 4000,
+  "level": 5,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 5,
+  "dynallca": 2
+ },
+ {
+  "name": "słaba trucizna z Nutari",
+  "cost": 15000,
+  "level": 15,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 15,
+  "dynallca": 5
+ },
+ {
+  "name": "trucizna z Nutari",
+  "cost": 25000,
+  "level": 25,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 25,
+  "dynallca": 10
+ },
+ {
+  "name": "silna trucizna z Nutari",
+  "cost": 100000,
+  "level": 40,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 40,
+  "dynallca": 15
+ },
+ {
+  "name": "bardzo silna trucizna z Nutari",
+  "cost": 200000,
+  "level": 60,
+  "illani": 0,
+  "illanias": 0,
+  "nutari": 50,
+  "dynallca": 20
+ },
+ {
+  "name": "antidotum na truciznę z Illani",
+  "cost": 20000,
+  "level": 15,
+  "illani": 10,
+  "illanias": 10,
+  "nutari": 0,
+  "dynallca": 0
+ },
+ {
+  "name": "antidotum na truciznę z Nutari",
+  "cost": 20000,
+  "level": 15,
+  "illani": 0,
+  "illanias": 10,
+  "nutari": 10,
+  "dynallca": 0
+ },
+ {
+  "name": "antidotum na truciznę z Dynallca",
+  "cost": 10000,
+  "level": 15,
+  "illani": 0,
+  "illanias": 10,
+  "nutari": 0,
+  "dynallca": 10
+ },
+ {
+  "name": "mikstura wskrzeszenia",
+  "cost": 75000,
+  "level": 25,
+  "illani": 5,
+  "illanias": 20,
+  "nutari": 5,
+  "dynallca": 5
+ }
+]

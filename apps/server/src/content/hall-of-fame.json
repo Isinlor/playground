@@ -1,0 +1,58 @@
+[
+ {
+  "name": "Sleszomir",
+  "description": "Krasnolud Wojownik",
+  "type": "H",
+  "era": 1,
+  "heroId": 204,
+  "newId": 46
+ },
+ {
+  "name": "Mithrilowa Gildia & Plemię Durina & Tallamaris Elrquell",
+  "description": "",
+  "type": "T",
+  "era": 1,
+  "heroId": 61,
+  "newId": 0
+ },
+ {
+  "name": "N'Drangheta",
+  "description": "",
+  "type": "T",
+  "era": 2,
+  "heroId": 54,
+  "newId": 0
+ },
+ {
+  "name": "Ellelhis",
+  "description": "",
+  "type": "T",
+  "era": 3,
+  "heroId": 47,
+  "newId": 0
+ },
+ {
+  "name": "Wściekły Tłum Nudystow",
+  "description": "Krasnolud Wojownik",
+  "type": "H",
+  "era": 3,
+  "heroId": 34,
+  "newId": 25
+ },
+ {
+  "name": "Młotem i Osełką",
+  "description": "",
+  "type": "T",
+  "era": 4,
+  "heroId": 67,
+  "newId": 0
+ },
+ {
+  "name": "Mighty Stefan",
+  "description": "Hobbit Mag",
+  "type": "H",
+  "era": 4,
+  "heroId": 75,
+  "newId": 66
+ }
+]

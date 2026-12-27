@@ -1,0 +1,64 @@
+:root {
+  color-scheme: light;
+  --bg: #120b08;
+  --bg-image: linear-gradient(rgb(18 11 8 / 0.55), rgb(18 11 8 / 0.92) 34rem);
+  --panel: #c9b596;
+  --panel-head: #3a2519;
+  --panel-head-text: #f0dfc0;
+  --surface: #dccbae;
+  --surface-2: #cdb995;
+  --field: #f3e8d3;
+  --line: #8a7252;
+  --line-soft: rgb(90 66 40 / 0.35);
+  --text: #23160d;
+  --muted: #5b4632;
+  --link: #6b2413;
+  --link-hover: #a03a1c;
+  --on-dark: #e9dcc4;
+  --on-dark-muted: #b8a688;
+  --accent: #7c2f17;
+  --accent-hover: #96401f;
+  --accent-text: #fff3df;
+  --gold: #9a6a10;
+  --ok: #2d5a27;
+  --ok-bg: #d3dcb4;
+  --bad: #8c1d12;
+  --bad-bg: #e8c4b0;
+  --info: #274a63;
+  --info-bg: #c9d3d0;
+  --hp: #a3271a;
+  --mana: #2c5b8f;
+  --energy: #b07f16;
+  --exp: #4b7a33;
+  --font-body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --font-head: "Cinzel Variable", "Alegreya Sans", Georgia, serif;
+  --radius: 4px;
+  --gap: 1rem;
+  --shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0908;
+  --panel: #241b15;
+  --panel-head: #140d09;
+  --panel-head-text: #e2c48d;
+  --surface: #2e231b;
+  --surface-2: #392c21;
+  --field: #17110d;
+  --line: #5d4932;
+  --line-soft: rgb(190 155 105 / 0.22);
+  --text: #e6d9c3;
+  --muted: #ab9778;
+  --link: #e2a45c;
+  --link-hover: #f5c888;
+  --accent: #8a3a1d;
+  --accent-hover: #a54a27;
+  --gold: #e0b04a;
+  --ok: #a9d18e;
+  --ok-bg: #24331d;
+  --bad: #f0a08c;
+  --bad-bg: #41201a;
+  --info: #a7c9e0;
+  --info-bg: #1d2c36;
+}

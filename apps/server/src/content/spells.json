@@ -1,0 +1,362 @@
+[
+ {
+  "id": 16,
+  "name": "Kamienny pocisk",
+  "kind": "battle",
+  "price": 500,
+  "level": 1,
+  "power": 1
+ },
+ {
+  "id": 12,
+  "name": "Ognisty pocisk",
+  "kind": "battle",
+  "price": 1500,
+  "level": 5,
+  "power": 1.05
+ },
+ {
+  "id": 11,
+  "name": "Wodny pocisk",
+  "kind": "battle",
+  "price": 3000,
+  "level": 10,
+  "power": 1.1
+ },
+ {
+  "id": 10,
+  "name": "Lodowy pocisk",
+  "kind": "battle",
+  "price": 6000,
+  "level": 15,
+  "power": 1.15
+ },
+ {
+  "id": 45,
+  "name": "Magiczny pocisk",
+  "kind": "battle",
+  "price": 10000,
+  "level": 20,
+  "power": 1.2
+ },
+ {
+  "id": 5,
+  "name": "Ognista strzała",
+  "kind": "battle",
+  "price": 15000,
+  "level": 25,
+  "power": 1.25
+ },
+ {
+  "id": 4,
+  "name": "Kula ognia",
+  "kind": "battle",
+  "price": 50000,
+  "level": 30,
+  "power": 1.3
+ },
+ {
+  "id": 3,
+  "name": "Błyskawica",
+  "kind": "battle",
+  "price": 100000,
+  "level": 35,
+  "power": 1.35
+ },
+ {
+  "id": 15,
+  "name": "Kula lodu",
+  "kind": "battle",
+  "price": 200000,
+  "level": 40,
+  "power": 1.4
+ },
+ {
+  "id": 14,
+  "name": "Podpalenie",
+  "kind": "battle",
+  "price": 450000,
+  "level": 45,
+  "power": 1.45
+ },
+ {
+  "id": 13,
+  "name": "Ognisty oddech",
+  "kind": "battle",
+  "price": 1000000,
+  "level": 50,
+  "power": 1.5
+ },
+ {
+  "id": 9,
+  "name": "Tajfun",
+  "kind": "battle",
+  "price": 1500000,
+  "level": 55,
+  "power": 1.55
+ },
+ {
+  "id": 2,
+  "name": "Uderzenie umysłu",
+  "kind": "battle",
+  "price": 2000000,
+  "level": 60,
+  "power": 1.6
+ },
+ {
+  "id": 1,
+  "name": "Piekielne płomienie",
+  "kind": "battle",
+  "price": 2500000,
+  "level": 65,
+  "power": 1.65
+ },
+ {
+  "id": 17,
+  "name": "Zabójczy deszcz",
+  "kind": "battle",
+  "price": 3000000,
+  "level": 70,
+  "power": 1.7
+ },
+ {
+  "id": 18,
+  "name": "Trująca chmura",
+  "kind": "battle",
+  "price": 3500000,
+  "level": 75,
+  "power": 1.75
+ },
+ {
+  "id": 19,
+  "name": "Oddech smoka",
+  "kind": "battle",
+  "price": 5000000,
+  "level": 80,
+  "power": 1.8
+ },
+ {
+  "id": 20,
+  "name": "Trzęsienie ziemi",
+  "kind": "battle",
+  "price": 6200000,
+  "level": 85,
+  "power": 1.85
+ },
+ {
+  "id": 21,
+  "name": "Obłok elektryczności",
+  "kind": "battle",
+  "price": 7300000,
+  "level": 90,
+  "power": 1.9
+ },
+ {
+  "id": 22,
+  "name": "Deszcz meteorów",
+  "kind": "battle",
+  "price": 8500000,
+  "level": 95,
+  "power": 1.95
+ },
+ {
+  "id": 23,
+  "name": "Armageddon",
+  "kind": "battle",
+  "price": 10000000,
+  "level": 100,
+  "power": 2
+ },
+ {
+  "id": 24,
+  "name": "Pomoc",
+  "kind": "defence",
+  "price": 500,
+  "level": 1,
+  "power": 1
+ },
+ {
+  "id": 25,
+  "name": "Skóra z drewna",
+  "kind": "defence",
+  "price": 1500,
+  "level": 5,
+  "power": 1.05
+ },
+ {
+  "id": 26,
+  "name": "Skóra z kamienia",
+  "kind": "defence",
+  "price": 3000,
+  "level": 10,
+  "power": 1.1
+ },
+ {
+  "id": 27,
+  "name": "Skóra z żelaza",
+  "kind": "defence",
+  "price": 6000,
+  "level": 15,
+  "power": 1.15
+ },
+ {
+  "id": 28,
+  "name": "Ochrona",
+  "kind": "defence",
+  "price": 10000,
+  "level": 20,
+  "power": 1.2
+ },
+ {
+  "id": 29,
+  "name": "Tarcza",
+  "kind": "defence",
+  "price": 15000,
+  "level": 25,
+  "power": 1.25
+ },
+ {
+  "id": 30,
+  "name": "Tarcza mocy",
+  "kind": "defence",
+  "price": 50000,
+  "level": 30,
+  "power": 1.3
+ },
+ {
+  "id": 31,
+  "name": "Obrona",
+  "kind": "defence",
+  "price": 100000,
+  "level": 35,
+  "power": 1.35
+ },
+ {
+  "id": 32,
+  "name": "Magiczna szata",
+  "kind": "defence",
+  "price": 200000,
+  "level": 40,
+  "power": 1.4
+ },
+ {
+  "id": 33,
+  "name": "Wyparowanie",
+  "kind": "defence",
+  "price": 450000,
+  "level": 45,
+  "power": 1.45
+ },
+ {
+  "id": 34,
+  "name": "Magiczna sfera",
+  "kind": "defence",
+  "price": 1000000,
+  "level": 50,
+  "power": 1.5
+ },
+ {
+  "id": 35,
+  "name": "Odbicie ataku",
+  "kind": "defence",
+  "price": 1500000,
+  "level": 55,
+  "power": 1.55
+ },
+ {
+  "id": 36,
+  "name": "Zbroja",
+  "kind": "defence",
+  "price": 2000000,
+  "level": 60,
+  "power": 1.6
+ },
+ {
+  "id": 37,
+  "name": "Twierdza umysłu",
+  "kind": "defence",
+  "price": 2500000,
+  "level": 65,
+  "power": 1.65
+ },
+ {
+  "id": 38,
+  "name": "Pochłonięcie obrażeń",
+  "kind": "defence",
+  "price": 3000000,
+  "level": 70,
+  "power": 1.7
+ },
+ {
+  "id": 39,
+  "name": "Sfera ochronna",
+  "kind": "defence",
+  "price": 3500000,
+  "level": 75,
+  "power": 1.75
+ },
+ {
+  "id": 40,
+  "name": "Zbroja umysłu",
+  "kind": "defence",
+  "price": 5000000,
+  "level": 80,
+  "power": 1.8
+ },
+ {
+  "id": 41,
+  "name": "Bastion mocy",
+  "kind": "defence",
+  "price": 6200000,
+  "level": 85,
+  "power": 1.85
+ },
+ {
+  "id": 42,
+  "name": "Magiczna zbroja",
+  "kind": "defence",
+  "price": 7300000,
+  "level": 90,
+  "power": 1.9
+ },
+ {
+  "id": 43,
+  "name": "Zbroja woli",
+  "kind": "defence",
+  "price": 8500000,
+  "level": 95,
+  "power": 1.95
+ },
+ {
+  "id": 44,
+  "name": "Niewrażliwość",
+  "kind": "defence",
+  "price": 10000000,
+  "level": 100,
+  "power": 2
+ },
+ {
+  "id": 6,
+  "name": "Utwardzenie przedmiotu",
+  "kind": "utility",
+  "price": 25000,
+  "level": 5,
+  "power": 0
+ },
+ {
+  "id": 7,
+  "name": "Ulepszenie przedmiotu",
+  "kind": "utility",
+  "price": 500000,
+  "level": 10,
+  "power": 0
+ },
+ {
+  "id": 8,
+  "name": "Umagicznienie przedmiotu",
+  "kind": "utility",
+  "price": 10000000,
+  "level": 20,
+  "power": 0
+ }
+]

@@ -1,0 +1,242 @@
+[
+ {
+  "name": "Łuk ćwiczebny",
+  "type": "bow",
+  "cost": 500,
+  "wood": 2,
+  "level": 1,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk giermka",
+  "type": "bow",
+  "cost": 2000,
+  "wood": 8,
+  "level": 3,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk krótki",
+  "type": "bow",
+  "cost": 4000,
+  "wood": 16,
+  "level": 5,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk myśliwski",
+  "type": "bow",
+  "cost": 8000,
+  "wood": 30,
+  "level": 10,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk łowiecki",
+  "type": "bow",
+  "cost": 16000,
+  "wood": 50,
+  "level": 15,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk zwiadowcy",
+  "type": "bow",
+  "cost": 32000,
+  "wood": 80,
+  "level": 20,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk wojskowy",
+  "type": "bow",
+  "cost": 64000,
+  "wood": 120,
+  "level": 25,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk bitewny",
+  "type": "bow",
+  "cost": 128000,
+  "wood": 170,
+  "level": 30,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk angularny",
+  "type": "bow",
+  "cost": 256000,
+  "wood": 230,
+  "level": 40,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk wojenny",
+  "type": "bow",
+  "cost": 512000,
+  "wood": 330,
+  "level": 50,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk podwójny",
+  "type": "bow",
+  "cost": 1024000,
+  "wood": 450,
+  "level": 60,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk długi",
+  "type": "bow",
+  "cost": 2048000,
+  "wood": 600,
+  "level": 70,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk bojowy",
+  "type": "bow",
+  "cost": 4096000,
+  "wood": 800,
+  "level": 80,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk refleksyjny",
+  "type": "bow",
+  "cost": 8192000,
+  "wood": 1050,
+  "level": 90,
+  "twoHanded": true
+ },
+ {
+  "name": "Łuk retrorefleksyjny",
+  "type": "bow",
+  "cost": 16384000,
+  "wood": 1200,
+  "level": 100,
+  "twoHanded": true
+ },
+ {
+  "name": "Strzały ćwiczebne",
+  "type": "arrows",
+  "cost": 250,
+  "wood": 1,
+  "level": 1,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały turniejowe",
+  "type": "arrows",
+  "cost": 1000,
+  "wood": 2,
+  "level": 3,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały krótkie",
+  "type": "arrows",
+  "cost": 2000,
+  "wood": 4,
+  "level": 5,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały myśliwskie",
+  "type": "arrows",
+  "cost": 4000,
+  "wood": 10,
+  "level": 10,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały łowieckie",
+  "type": "arrows",
+  "cost": 8000,
+  "wood": 15,
+  "level": 15,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały zwiadowcy",
+  "type": "arrows",
+  "cost": 16000,
+  "wood": 25,
+  "level": 20,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały wojskowe",
+  "type": "arrows",
+  "cost": 32000,
+  "wood": 40,
+  "level": 25,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały bitewne",
+  "type": "arrows",
+  "cost": 64000,
+  "wood": 60,
+  "level": 30,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały liściaste",
+  "type": "arrows",
+  "cost": 128000,
+  "wood": 85,
+  "level": 40,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały wojenne",
+  "type": "arrows",
+  "cost": 256000,
+  "wood": 120,
+  "level": 50,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały haczykowe",
+  "type": "arrows",
+  "cost": 512000,
+  "wood": 150,
+  "level": 60,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały długie",
+  "type": "arrows",
+  "cost": 1024000,
+  "wood": 200,
+  "level": 70,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały bojowe",
+  "type": "arrows",
+  "cost": 2048000,
+  "wood": 250,
+  "level": 80,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały wężowe",
+  "type": "arrows",
+  "cost": 4096000,
+  "wood": 300,
+  "level": 90,
+  "twoHanded": false
+ },
+ {
+  "name": "Strzały ząbkowane",
+  "type": "arrows",
+  "cost": 8192000,
+  "wood": 350,
+  "level": 100,
+  "twoHanded": false
+ }
+]

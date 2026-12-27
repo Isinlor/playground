@@ -1,0 +1,40 @@
+{
+  "name": "@orodlin/server",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/router.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "dev": "node --import tsx --watch src/main.ts",
+    "start": "node --import tsx src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --import tsx src/cli.ts migrate",
+    "db:seed": "node --import tsx src/cli.ts seed",
+    "cli": "node --import tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/multipart": "^10.1.10",
+    "@fastify/static": "^11.0.0",
+    "@node-rs/argon2": "^2.2.2",
+    "@orodlin/shared": "workspace:*",
+    "@trpc/server": "^11.37.2",
+    "croner": "^11.2.1",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.10",
+    "nodemailer": "^11.4.1",
+    "postgres": "^4.4.0",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
+    "drizzle-kit": "^0.31.11"
+  }
+}

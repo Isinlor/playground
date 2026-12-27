@@ -1,0 +1,602 @@
+[
+ {
+  "name": "Anima",
+  "type": "armor",
+  "cost": 1000,
+  "bars": 2,
+  "level": 1,
+  "twoHanded": false
+ },
+ {
+  "name": "Bajdana",
+  "type": "armor",
+  "cost": 4000,
+  "bars": 8,
+  "level": 3,
+  "twoHanded": false
+ },
+ {
+  "name": "Brygantyna",
+  "type": "armor",
+  "cost": 8000,
+  "bars": 16,
+  "level": 5,
+  "twoHanded": false
+ },
+ {
+  "name": "Koszulka kolcza",
+  "type": "armor",
+  "cost": 16000,
+  "bars": 30,
+  "level": 10,
+  "twoHanded": false
+ },
+ {
+  "name": "Kaftan kolczy",
+  "type": "armor",
+  "cost": 32000,
+  "bars": 50,
+  "level": 15,
+  "twoHanded": false
+ },
+ {
+  "name": "Kirys",
+  "type": "armor",
+  "cost": 64000,
+  "bars": 80,
+  "level": 20,
+  "twoHanded": false
+ },
+ {
+  "name": "Kolczuga",
+  "type": "armor",
+  "cost": 128000,
+  "bars": 120,
+  "level": 25,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja lamelkowa",
+  "type": "armor",
+  "cost": 256000,
+  "bars": 170,
+  "level": 30,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja łuskowa",
+  "type": "armor",
+  "cost": 512000,
+  "bars": 230,
+  "level": 40,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja karacenowa",
+  "type": "armor",
+  "cost": 1024000,
+  "bars": 330,
+  "level": 50,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja paskowa",
+  "type": "armor",
+  "cost": 2048000,
+  "bars": 450,
+  "level": 60,
+  "twoHanded": false
+ },
+ {
+  "name": "Karacena",
+  "type": "armor",
+  "cost": 4096000,
+  "bars": 600,
+  "level": 70,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja półpłytowa",
+  "type": "armor",
+  "cost": 8192000,
+  "bars": 800,
+  "level": 80,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja płytowa",
+  "type": "armor",
+  "cost": 16384000,
+  "bars": 1050,
+  "level": 90,
+  "twoHanded": false
+ },
+ {
+  "name": "Zbroja zwierciadlana",
+  "type": "armor",
+  "cost": 32768000,
+  "bars": 1200,
+  "level": 100,
+  "twoHanded": false
+ },
+ {
+  "name": "Kolczy czepiec",
+  "type": "helmet",
+  "cost": 500,
+  "bars": 1,
+  "level": 1,
+  "twoHanded": false
+ },
+ {
+  "name": "Szyszak",
+  "type": "helmet",
+  "cost": 2000,
+  "bars": 4,
+  "level": 3,
+  "twoHanded": false
+ },
+ {
+  "name": "Szyszak z kołnierzem",
+  "type": "helmet",
+  "cost": 4000,
+  "bars": 8,
+  "level": 5,
+  "twoHanded": false
+ },
+ {
+  "name": "Kapalin",
+  "type": "helmet",
+  "cost": 8000,
+  "bars": 15,
+  "level": 10,
+  "twoHanded": false
+ },
+ {
+  "name": "Łebka",
+  "type": "helmet",
+  "cost": 16000,
+  "bars": 25,
+  "level": 15,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm otwarty",
+  "type": "helmet",
+  "cost": 32000,
+  "bars": 40,
+  "level": 20,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm stożkowy",
+  "type": "helmet",
+  "cost": 64000,
+  "bars": 60,
+  "level": 25,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm garnczkowy",
+  "type": "helmet",
+  "cost": 128000,
+  "bars": 85,
+  "level": 30,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm zamknięty",
+  "type": "helmet",
+  "cost": 256000,
+  "bars": 115,
+  "level": 40,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm obręczowy",
+  "type": "helmet",
+  "cost": 512000,
+  "bars": 165,
+  "level": 50,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm rycerski",
+  "type": "helmet",
+  "cost": 1024000,
+  "bars": 225,
+  "level": 60,
+  "twoHanded": false
+ },
+ {
+  "name": "Hełm przyłbicowy",
+  "type": "helmet",
+  "cost": 2048000,
+  "bars": 300,
+  "level": 70,
+  "twoHanded": false
+ },
+ {
+  "name": "Armet",
+  "type": "helmet",
+  "cost": 4096000,
+  "bars": 400,
+  "level": 80,
+  "twoHanded": false
+ },
+ {
+  "name": "Rogaty hełm",
+  "type": "helmet",
+  "cost": 8192000,
+  "bars": 520,
+  "level": 90,
+  "twoHanded": false
+ },
+ {
+  "name": "Wielki hełm",
+  "type": "helmet",
+  "cost": 16384000,
+  "bars": 600,
+  "level": 100,
+  "twoHanded": false
+ },
+ {
+  "name": "Ochraniacze kolcze",
+  "type": "legs",
+  "cost": 500,
+  "bars": 1,
+  "level": 1,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki kolcze",
+  "type": "legs",
+  "cost": 2000,
+  "bars": 4,
+  "level": 3,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice kolcze",
+  "type": "legs",
+  "cost": 4000,
+  "bars": 8,
+  "level": 5,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki żeberkowe",
+  "type": "legs",
+  "cost": 8000,
+  "bars": 15,
+  "level": 10,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice żeberkowe",
+  "type": "legs",
+  "cost": 16000,
+  "bars": 25,
+  "level": 15,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki łuskowe",
+  "type": "legs",
+  "cost": 32000,
+  "bars": 40,
+  "level": 20,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice łuskowe",
+  "type": "legs",
+  "cost": 64000,
+  "bars": 60,
+  "level": 25,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki paskowe",
+  "type": "legs",
+  "cost": 128000,
+  "bars": 85,
+  "level": 30,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice paskowe",
+  "type": "legs",
+  "cost": 256000,
+  "bars": 115,
+  "level": 40,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki lamelkowe",
+  "type": "legs",
+  "cost": 512000,
+  "bars": 165,
+  "level": 50,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice lamelkowe",
+  "type": "legs",
+  "cost": 1024000,
+  "bars": 225,
+  "level": 60,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki półpłytowe",
+  "type": "legs",
+  "cost": 2048000,
+  "bars": 300,
+  "level": 70,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice półpłytowe",
+  "type": "legs",
+  "cost": 4096000,
+  "bars": 400,
+  "level": 80,
+  "twoHanded": false
+ },
+ {
+  "name": "Nagolenniki płytowe",
+  "type": "legs",
+  "cost": 8192000,
+  "bars": 520,
+  "level": 90,
+  "twoHanded": false
+ },
+ {
+  "name": "Nogawice płytowe",
+  "type": "legs",
+  "cost": 16384000,
+  "bars": 600,
+  "level": 100,
+  "twoHanded": false
+ },
+ {
+  "name": "Mały puklerz",
+  "type": "shield",
+  "cost": 500,
+  "bars": 1,
+  "level": 1,
+  "twoHanded": false
+ },
+ {
+  "name": "Puklerz",
+  "type": "shield",
+  "cost": 2000,
+  "bars": 3,
+  "level": 3,
+  "twoHanded": false
+ },
+ {
+  "name": "Mała tarcza",
+  "type": "shield",
+  "cost": 4000,
+  "bars": 8,
+  "level": 5,
+  "twoHanded": false
+ },
+ {
+  "name": "Sipar",
+  "type": "shield",
+  "cost": 8000,
+  "bars": 15,
+  "level": 10,
+  "twoHanded": false
+ },
+ {
+  "name": "Średnia tarcza",
+  "type": "shield",
+  "cost": 16000,
+  "bars": 25,
+  "level": 15,
+  "twoHanded": false
+ },
+ {
+  "name": "Trójkątna tarcza",
+  "type": "shield",
+  "cost": 32000,
+  "bars": 40,
+  "level": 20,
+  "twoHanded": false
+ },
+ {
+  "name": "Wielka tarcza",
+  "type": "shield",
+  "cost": 64000,
+  "bars": 60,
+  "level": 25,
+  "twoHanded": false
+ },
+ {
+  "name": "Tarcza migdałowa",
+  "type": "shield",
+  "cost": 128000,
+  "bars": 85,
+  "level": 30,
+  "twoHanded": false
+ },
+ {
+  "name": "Prostokątna tarcza",
+  "type": "shield",
+  "cost": 256000,
+  "bars": 115,
+  "level": 40,
+  "twoHanded": false
+ },
+ {
+  "name": "Pawęż",
+  "type": "shield",
+  "cost": 512000,
+  "bars": 165,
+  "level": 50,
+  "twoHanded": false
+ },
+ {
+  "name": "Ciężka tarcza",
+  "type": "shield",
+  "cost": 1024000,
+  "bars": 225,
+  "level": 60,
+  "twoHanded": false
+ },
+ {
+  "name": "Tarcza turniejowa",
+  "type": "shield",
+  "cost": 2048000,
+  "bars": 300,
+  "level": 70,
+  "twoHanded": false
+ },
+ {
+  "name": "Rycerska tarcza",
+  "type": "shield",
+  "cost": 4096000,
+  "bars": 400,
+  "level": 80,
+  "twoHanded": false
+ },
+ {
+  "name": "Kolczasta tarcza",
+  "type": "shield",
+  "cost": 8192000,
+  "bars": 520,
+  "level": 90,
+  "twoHanded": false
+ },
+ {
+  "name": "Żołnierska tarcza",
+  "type": "shield",
+  "cost": 16384000,
+  "bars": 600,
+  "level": 100,
+  "twoHanded": false
+ },
+ {
+  "name": "Krótki miecz",
+  "type": "weapon",
+  "cost": 500,
+  "bars": 1,
+  "level": 1,
+  "twoHanded": false
+ },
+ {
+  "name": "Topór ręczny",
+  "type": "weapon",
+  "cost": 2000,
+  "bars": 4,
+  "level": 3,
+  "twoHanded": false
+ },
+ {
+  "name": "Rapier",
+  "type": "weapon",
+  "cost": 4000,
+  "bars": 8,
+  "level": 5,
+  "twoHanded": false
+ },
+ {
+  "name": "Szabla",
+  "type": "weapon",
+  "cost": 8000,
+  "bars": 15,
+  "level": 10,
+  "twoHanded": false
+ },
+ {
+  "name": "Morgensztern",
+  "type": "weapon",
+  "cost": 16000,
+  "bars": 25,
+  "level": 15,
+  "twoHanded": false
+ },
+ {
+  "name": "Scimitar",
+  "type": "weapon",
+  "cost": 32000,
+  "bars": 40,
+  "level": 20,
+  "twoHanded": false
+ },
+ {
+  "name": "Lekki korbacz",
+  "type": "weapon",
+  "cost": 64000,
+  "bars": 60,
+  "level": 25,
+  "twoHanded": false
+ },
+ {
+  "name": "Pałasz",
+  "type": "weapon",
+  "cost": 128000,
+  "bars": 85,
+  "level": 30,
+  "twoHanded": false
+ },
+ {
+  "name": "Topór żołnierski",
+  "type": "weapon",
+  "cost": 256000,
+  "bars": 115,
+  "level": 40,
+  "twoHanded": false
+ },
+ {
+  "name": "Młot bojowy",
+  "type": "weapon",
+  "cost": 512000,
+  "bars": 165,
+  "level": 50,
+  "twoHanded": false
+ },
+ {
+  "name": "Długi miecz",
+  "type": "weapon",
+  "cost": 1024000,
+  "bars": 225,
+  "level": 60,
+  "twoHanded": false
+ },
+ {
+  "name": "Ciężki korbacz",
+  "type": "weapon",
+  "cost": 2048000,
+  "bars": 300,
+  "level": 70,
+  "twoHanded": false
+ },
+ {
+  "name": "Katana",
+  "type": "weapon",
+  "cost": 4096000,
+  "bars": 400,
+  "level": 80,
+  "twoHanded": false
+ },
+ {
+  "name": "Topór bitewny",
+  "type": "weapon",
+  "cost": 8192000,
+  "bars": 520,
+  "level": 90,
+  "twoHanded": false
+ },
+ {
+  "name": "Bastard",
+  "type": "weapon",
+  "cost": 16384000,
+  "bars": 600,
+  "level": 100,
+  "twoHanded": false
+ }
+]

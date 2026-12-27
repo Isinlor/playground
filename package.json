@@ -1,0 +1,30 @@
+{
+  "name": "orodlin",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Orodlin - polska tekstowa gra RPG w przeglądarce (TypeScript, Vue, Postgres)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @orodlin/server --filter @orodlin/web dev",
+    "build": "pnpm --filter @orodlin/web build",
+    "start": "pnpm --filter @orodlin/server start",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "e2e": "pnpm --filter @orodlin/e2e e2e",
+    "db:generate": "pnpm --filter @orodlin/server db:generate",
+    "db:migrate": "pnpm --filter @orodlin/server db:migrate",
+    "db:seed": "pnpm --filter @orodlin/server db:seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "typescript": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}
