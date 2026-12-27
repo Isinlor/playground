@@ -89,8 +89,9 @@ test('pożar zamyka las, a pogorzelisko i wiatrołomy zmieniają urobek', async 
   const { worldEvents, lumberLicences } = game.schema
   const hero = await game.play({ location: 'forest' })
   await game.db.insert(lumberLicences).values({ playerId: hero.id, level: 1 })
+  const energy = hero.page.getByRole('textbox', { name: 'Ile energii' })
   const chop = async (message: string) => {
-    await hero.page.getByRole('textbox', { name: 'Ile energii' }).fill('1')
+    await energy.fill('1')
     await hero.roll(5, 0, 15)
     await hero.act('Rąb drewno', message)
     await hero.roll()
@@ -98,6 +99,9 @@ test('pożar zamyka las, a pogorzelisko i wiatrołomy zmieniają urobek', async 
   await hero.goto('/wyrab')
   // ceil(15 / 0,75 × 1,0005 - 0,75) = 20 kłód.
   await chop('20 sztuk drewna sosnowego')
+  // Pożar ma wybuchnąć, gdy strona jest już wczytana, bo potem formularz znika.
+  await hero.goto('/wyrab')
+  await expect(energy).toBeVisible()
   await game.db
     .insert(worldEvents)
     .values({ name: 'fire_in_forest', good: false, mainResets: 1, afterResets: 1 })
