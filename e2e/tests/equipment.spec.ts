@@ -306,6 +306,7 @@ test('zatruwanie broni i strzał', async ({ game }) => {
     const select = form.getByLabel(field)
     await select.selectOption(await select.locator('option', { hasText: text }).getAttribute('value'))
   }
+  await hero.act('Zatruj', 'Wybierz truciznę.')
   await choose('Trucizna', /^bardzo silna trucizna z Nutari/)
   await choose('Broń', /Miecz próbny/)
   await hero.act('Zatruj', 'Trucizna jest zbyt mocna')

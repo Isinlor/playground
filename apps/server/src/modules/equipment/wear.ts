@@ -89,15 +89,19 @@ async function putAway(actor: Actor, item: Item): Promise<void> {
   else await addItem(actor.tx, { ownerId: actor.id }, spec)
 }
 
-/** Zakłada przedmiot z plecaka; to, co zajmowało jego miejsce, wraca do plecaka. */
-export async function equipItem(actor: Actor, itemId: number): Promise<Item> {
+/**
+ * Zakłada przedmiot z plecaka; to, co zajmowało jego miejsce, wraca do plecaka.
+ * Zwraca gotowy komunikat.
+ */
+export async function equipItem(actor: Actor, itemId: number): Promise<string> {
   const item = await ownItem(actor.tx, actor.id, itemId)
   if (item.place !== 'backpack') fail('Ten przedmiot nie znajduje się w Twoim plecaku.')
   const worn = (await equippedItems(actor.tx, actor.id)).sort((a, b) => a.id - b.id)
   await assertWearable(actor, item, worn)
   const spec = await removeItem(actor.tx, item)
   for (const old of displacedBy(item, worn)) await putAway(actor, old)
-  return addItem(actor.tx, { ownerId: actor.id }, spec, { place: 'equipped' })
+  await addItem(actor.tx, { ownerId: actor.id }, spec, { place: 'equipped' })
+  return `Założyłeś przedmiot: [b]${item.name}[/b].`
 }
 
 /** Zdejmuje przedmiot; razem z łukiem odkładany jest kołczan. */

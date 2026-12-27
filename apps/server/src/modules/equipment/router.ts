@@ -91,10 +91,7 @@ export const equipmentRouter = router({
     }
   }),
 
-  equip: action.input(byId).mutation(async ({ ctx, input }) => {
-    const item = await equipItem(ctx.actor, input.id)
-    return done(`Założyłeś przedmiot: [b]${item.name}[/b].`)
-  }),
+  equip: action.input(byId).mutation(async ({ ctx, input }) => done(await equipItem(ctx.actor, input.id))),
   takeOff: action.input(byId).mutation(async ({ ctx, input }) => {
     await takeOffItem(ctx.actor, input.id)
     return done('Przedmiot został zdjęty.')
@@ -129,7 +126,7 @@ export const equipmentRouter = router({
       return done(message, { tone })
     }),
   poison: action
-    .input(z.object({ potionId: rules.id, itemId: rules.id }))
+    .input(z.object({ potionId: z.int('Wybierz truciznę.'), itemId: z.int('Wybierz broń.') }))
     .mutation(async ({ ctx, input }) => {
       const { message, tone } = await poisonItem(ctx.actor, input.potionId, input.itemId)
       return done(message, { tone })
