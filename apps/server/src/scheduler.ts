@@ -23,7 +23,7 @@ export function startScheduler(): () => void {
 
 export function nextReset(): Date {
   const next = [MAIN_RESET, SMALL_RESETS].map(
-    (c) => new Cron(c, { timezone: env.TZ_GAME, paused: true }).nextRun()!,
+    (c) => new Cron(c, { timezone: env.TZ_GAME, paused: true }).nextRun()!.getTime(),
   )
-  return next[0]! < next[1]! ? next[0]! : next[1]!
+  return new Date(Math.min(...next))
 }

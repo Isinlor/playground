@@ -401,9 +401,25 @@ export const logEntries = pgTable(
     body: text('body').notNull(),
     createdAt: createdAt(),
     readAt: at('read_at'),
+    /** Zapisanych wpisów nie usuwa ani czyszczenie dziennika, ani reset. */
+    saved: boolean('saved').notNull().default(false),
   },
   (t) => [index('log_entries_player_idx').on(t.playerId, t.createdAt)],
 )
+
+/** Liczniki, z których korzystają osiągnięcia (dawne tabele `statistics` i `premiumPoints`). */
+export const playerStatistics = pgTable(
+  'player_statistics',
+  {
+    playerId: playerRef().notNull(),
+    key: text('key').notNull(),
+    value: integer('value').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.playerId, t.key] })],
+)
+
+/** Wyrazy, które `censor` zamienia na „[kwiatek]”. */
+export const badWords = pgTable('bad_words', { word: text('word').primaryKey() })
 
 /** Ustawienia i zmienny stan świata. */
 export const settings = pgTable('settings', {

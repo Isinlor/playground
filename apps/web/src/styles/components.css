@@ -336,6 +336,16 @@ textarea.input {
   }
 }
 
+/* Tekst tylko dla czytników ekranu. */
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .muted {
   color: var(--muted);
 }
