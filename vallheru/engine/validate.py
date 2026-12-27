@@ -205,6 +205,26 @@ def steal():
     res = in_parallel(players, int(400 * SCALE), job)
     print(f" stealing '{name}' (level 30) with agility + intelligence + thievery = 1510")
     compare("success", res, 1509 / 3000)
+    # a weak thief after the best armour, with lock picks from the thieves' den (they add 10%, a caught thief loses them)
+    best = int(sql("select id from equipment where owner=0 and type='A' and minlev=100 and status='S' limit 1")[0][0])
+    for p in players:
+        p.set(miejsce="Altara", credits=1000)
+        while not sql(f"select id from equipment where owner={p.id} and type='E'"):  # now and then a random encounter gets in the way
+            p.post("thieves.php?step=shop&buy=1", amount=1)
+    picks = sql(f"select name,power,type from equipment where owner={players[0].id} and type='E' limit 1")
+    print(f" stealing a level 100 armour with agility + intelligence + thievery = 300 and lock picks: {picks}")
+    kit = {p.id: sql(f"select id from equipment where owner={p.id} and type='E' limit 1")[0][0] for p in players}
+
+    def weak(p, _):
+        p.set(**{**p.cols, "agility": 200, "inteli": 99, "thievery": 1, "miejsce": "Altara"})
+        sql(f"replace into equipment (id,owner,name,power,status,type) values ({kit[p.id]},{p.id},'{picks[0][0]}',{picks[0][1]},'E','E')")
+        p.get(f"armor.php?steal={best}")
+        return float(p.read("miejsce")[0] != "Lochy")
+
+    compare("success", in_parallel(players, int(2000 * SCALE), weak), 329 / 10000)
+    sql("delete from equipment where owner in (%s) and type='E'" % ",".join(str(p.id) for p in players))
+    for p in players:
+        p.set(**{**p.cols, "miejsce": "Altara"})
     # a caught thief sits in jail until a partner pays 1000 gold per level of the thief
     thief, partner = players[2], players[3]
     sql("delete from jail")  # records left by the sampling above
@@ -221,6 +241,22 @@ def steal():
     compare("bail refused when the purse is 1 gold short", [float(stuck)], 1)
     compare("bail for a level 3 thief", [5000 - partner.read("credits")[0]], 3000)
     compare("thief free again", [float(thief.read("miejsce")[0] == "Altara")], 1)
+    sql("delete from jail")
+    print(" a level 2 thief with agility + intelligence + thievery = 300 escapes from jail")
+
+    def escape(p, _):
+        p.set(**{**p.cols, "level": 2, "agility": 200, "inteli": 100, "thievery": 0})
+        sql(f"delete from jail where prisoner={p.id}; update players set miejsce='Lochy' where id={p.id};"
+            f"insert into jail (prisoner,verdict,duration,cost,data) values ({p.id},'theft',7,2000,now())")
+        p.get("jail.php?escape")
+        place, crime, xp, skill = p.read("miejsce", "crime", "exp", "thievery")
+        return float(place != "Lochy"), 5 - crime, xp, skill
+
+    res = in_parallel(players, int(800 * SCALE), escape)
+    compare("escaped", [r[0] for r in res], 1 - 1 / 40)
+    compare("crime points", [r[1] for r in res], 1)
+    compare("experience", [r[2] for r in res], (38 * 20 + 40 + 1) / 40)
+    compare("thievery", [r[3] for r in res], (38 * .02 + .04 + .01) / 40)
     sql("delete from jail")
     p = players[1]
     p.set(energy=10, credits=0, crime=5)

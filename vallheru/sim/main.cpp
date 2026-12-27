@@ -36,7 +36,7 @@ struct Args {
 static Options options(const Args& a) {
     Options o;
     o.maxDays = int(a.num("max-days", o.maxDays));
-    o.spar = !a.has("no-spar"); o.jobs = !a.has("no-jobs"); o.house = !a.has("no-house"); o.goalLevel = int(a.num("goal-level", 0)); o.stochastic = a.has("roll");
+    o.spar = !a.has("no-spar"); o.jobs = !a.has("no-jobs"); o.house = !a.has("no-house"); o.goalLevel = int(a.num("goal-level", 0)); o.stochastic = a.has("roll"); o.ledger = a.has("ledger"); o.escape = !a.has("no-escape");
     std::string city = a.str("city", "R");  // living in one city saves the caravans and costs 0.2 days of worse prey
     o.city = city == "any" ? 0 : city[0];
     return o;
@@ -66,10 +66,18 @@ static void overrides(Strategy& s, const Args& a) {
     }
 }
 
-static double fitness(const Strategy& s, const Options& o, int seeds, int first = 1) {
+// What the optimizer minimizes: the average, or with --risk R the days d for which exp(d/R) is average. A smaller R
+// cares more about the unlucky games: with 10, one game 23 days slower than the rest weighs as much as ten others.
+static double RISK = 0;
+static double summary(const std::vector<double>& d) {
     double t = 0;
-    for (int i = 0; i < seeds; i++) t += World(DATA, s, o, first + i).run().days;
-    return t / seeds;
+    for (double v : d) t += RISK > 0 ? std::exp((v - 100) / RISK) : v;
+    return RISK > 0 ? 100 + RISK * std::log(t / d.size()) : t / d.size();
+}
+static double fitness(const Strategy& s, const Options& o, int seeds, uint64_t first) {
+    std::vector<double> d(seeds);
+    for (int i = 0; i < seeds; i++) d[i] = World(DATA, s, o, first + i).run().days;
+    return summary(d);
 }
 
 // ---------------------------------------------------------------- CMA-ES on [0,1]^n
@@ -168,9 +176,8 @@ static Strategy optimise(Strategy s, const Options& o, double seconds, int seeds
     auto validate = [&](const Strategy& c, int V) {
         std::vector<double> d(V);
         parallelFor(V, [&](int i) { d[i] = World(DATA, c, o, 900000 + 1000 * seed + i).run().days; });
-        double t = 0; for (double v : d) t += v / V;
         sims += V;
-        return t;
+        return summary(d);
     };
     Strategy best = s; double bestF = validate(s, V), bestQ = validate(s, QUICK), lastPrint = 0;
     int restart = 0; uint64_t next = seed * 1000;
@@ -271,6 +278,8 @@ int main(int argc, char** argv) try {
     std::string self = argv[0];
     std::string dir = a.str("data", self.substr(0, self.find_last_of('/') + 1) + "../data");
     if (a.has("threads")) THREADS = int(a.num("threads", 4));
+    if (a.has("ledger")) THREADS = 1;
+    RISK = a.num("risk", 0);
     if (cmd != "help") DATA.load(dir);
     Options o = options(a);
     Strategy s;
@@ -292,6 +301,16 @@ int main(int argc, char** argv) try {
         if (r.startDay == 0) printf("\nnot strong enough for the Guardian by day %d (this seed)\n", o.maxDays);
         else printf("\nfirst attempt on day %.0f, win chance %.1f%% per attempt, %.0f attempts/day -> Guardian falls on day %.1f (this seed)\n", r.startDay, r.chance * 100, r.perDay, r.days);
         printf("%d seeds: mean %.1f days, 10%%/50%%/90%% = %.1f / %.1f / %.1f\n", seeds, m / seeds, d[seeds / 10], d[seeds / 2], d[seeds * 9 / 10]);
+        if (o.ledger) {
+            printf("gold a day until the first big guild payment, days");
+            for (int w = 0; w < 7; w++) printf(" %9s", (std::to_string(w * 10 + 1) + "-" + std::to_string(w * 10 + 10)).c_str());
+            printf("\n");
+            for (int k = 0; k < NFLOW; k++) {
+                printf("%49s", FLOW_NAME[k]);
+                for (int w = 0; w < 7; w++) printf(" %9.0f", k == F_DAYS ? LEDGER[k][w] : LEDGER[k][w] / std::max(1.0, LEDGER[F_DAYS][w]));
+                printf("\n");
+            }
+        }
         if (never) printf("%d of %d games did not get there by day %d; their \"days\" are only a score for the optimizer (try --max-days %d)\n", never, seeds, o.maxDays, o.maxDays * 3);
         if (debt > 20000) printf("warning: %.0f gold per game was spent without having it\n", debt);
     } else if (cmd == "optimize") {
@@ -325,7 +344,7 @@ int main(int argc, char** argv) try {
         parallelFor(n, [&](int i) { d[i] = World(DATA, s, so, 5000 + i).run().days; g[i] = World(DATA, s, o, 5000 + i).run().days; });
         double m = 0, k = 0; for (int i = 0; i < n; i++) { m += d[i] / n; k += g[i] / n; }
         std::sort(d.begin(), d.end());
-        printf("fast mode mean %.2f days; every fight rolled: mean %.2f days, 10%%/50%%/90%% = %.1f / %.1f / %.1f (%d games)\n", k, m, d[n / 10], d[n / 2], d[n * 9 / 10], n);
+        printf("fast mode mean %.2f days; every fight rolled: mean %.2f days, 10%%/50%%/90%%/95%%/99%% = %.1f / %.1f / %.1f / %.1f / %.1f (%d games)\n", k, m, d[n / 10], d[n / 2], d[n * 9 / 10], d[n * 19 / 20], d[n * 99 / 100], n);
         SimResult r = World(DATA, s, o, 5000).run();
         int wins = 0, N = 200000; Rng rng(3);
         for (int i = 0; i < N; i++) wins += guardianFight(r.at, rng).win;
@@ -374,8 +393,8 @@ int main(int argc, char** argv) try {
         printf("%d games (%ld game days) in %.2fs on %d threads: %.0f games/s\n", n, days.load(), t, THREADS, n / t);
     } else {
         puts("usage: vsim <command> [strategy file] [--option value]\n"
-             "  run      FILE [--every 3 --seeds 200 --seed 1]     play a strategy, print the diary and the expected day\n"
-             "  optimize FILE [--seconds 60 --seeds 6 --out NEW]   improve a strategy with CMA-ES\n"
+             "  run      FILE [--every 3 --seeds 200 --seed 1]     play a strategy, print the diary and the expected day; --ledger: gold by source\n"
+             "  optimize FILE [--seconds 60 --seeds 6 --out NEW]   improve a strategy with CMA-ES; --risk 10: mind the slow games\n"
              "  sweep    [FILE] [--seconds 20 --class mage --out DIR]  optimise every race/class\n"
              "  verify   FILE [--seeds 400]                        roll every fight instead of using averages\n"
              "  arena    --level 50 --agi 900 --int 700 ...         arena odds against every monster\n"
@@ -383,7 +402,7 @@ int main(int argc, char** argv) try {
              "  advise   FILE                                      decisions for engine/play.py, state on stdin\n"
              "  bench    [FILE]                                     speed test\n"
              "common: --race hobbit --class mage --helpers thief,craftsman --set \"fight=0.5;helper_target=800\"\n"
-             "        --no-spar --no-jobs --no-house --max-days 150 --city R (A = Altara, R = Ardulith, any) --threads 4");
+             "        --no-spar --no-jobs --no-house --no-escape --max-days 150 --city R (A = Altara, R = Ardulith, any) --threads 4 --roll (roll every fight)");
     }
     return 0;
 } catch (const std::exception& e) {

@@ -325,6 +325,8 @@ class Account:
 
 
 class Team:
+    dry_until = 0  # stress test: day before which the guilds have no job for the thief
+
     def __init__(self, strategy, verbose=False, resume=None):
         self.verbose, self.db = verbose, DB()
         self.clock = Pipe(["php5.6", "-d", "date.timezone=Europe/Warsaw", os.path.join(HERE, "clock.php"), os.path.join(os.path.dirname(SOCKET), "game")])
@@ -349,6 +351,7 @@ class Team:
         self.spent, self.offer, self.fed, self.arena_due = resume["spent"] if resume else 0.0, {}, 0, 0.0
         self.day, self.session = self.ticks // 72, 0
         self.expect = []
+        self.due = 0.0  # gold set aside for the thief's training: the share he had no energy for yet
         q = "select id,poziom,cena from czary where gracz=0 and typ='{}' and status='S' order by poziom"
         self.shop = {k: [[int(x) for x in r] for r in self.db.rows(q.format(k))] for k in "BO"}
         self.power = {int(l): float(o) for l, o in self.db.rows("select poziom,obr from czary where gracz=0 and typ='B' and status='S'")}
@@ -369,13 +372,17 @@ class Team:
     def gold(self):
         return sum(a.gold for a in self.accounts)
 
+    def second_house(self):
+        return self.x("second_house") <= min(self.day, 89)
+
     def reserved(self):
-        return 10000 * sum(1 for a in (self.main, self.h2) if not self.db.rows(f"select id from houses where owner={a.id} and bedroom='Y'"))
+        builders = (self.main, self.h2) if self.second_house() else (self.main,)
+        return 10000 * sum(1 for a in builders if not self.db.rows(f"select id from houses where owner={a.id} and bedroom='Y'"))
 
     def free_gold(self):
         a = self.h2
         bail = 1000 * self.x("bail_fund") * min(1, (a.agility + a.inteli + a.thievery) / self.x("bail_ready")) if a.klasa == "Złodziej" else 0
-        return max(0.0, self.gold - self.reserved() - bail)
+        return max(0.0, self.gold - self.reserved() - bail - self.due)
 
     # -- the main character
     def spells(self, typ):
@@ -730,6 +737,8 @@ class Team:
         a = self.h2
         S = a.agility + a.inteli + a.thievery
         out = []
+        if self.day < self.dry_until:
+            return out
         for city, key in ((A, "hunteraltara"), (R, "hunterardulith")):
             q = (self.db.one(f"select value from settings where setting='{key}'") or "").split(";")
             if q[0] != "I" or len(q) < 4 or q[3] != "0":
@@ -743,24 +752,49 @@ class Team:
             out.append(dict(city=city, id=q[1], want=int(q[2]), have=have, cost=cost, page="weapons.php" if typ == "W" else "armor.php", p=p, name=name))
         return out
 
+    def free(self, a):
+        """Out of jail: with bail while there is gold, else by escaping, which costs a crime point and nearly always works."""
+        for _ in range(20):
+            cell = self.db.rows(f"select id,cost from jail where prisoner={a.id}")
+            if a.miejsce != "Lochy" or not cell:
+                return True
+            bail = float(cell[0][1])
+            rich = self.gold >= bail
+            payer = self.main if self.main.miejsce in (A, R) else self.h1
+            if a.crime >= 1 and (a.crime > self.x("escape") or not rich):
+                a.do("jail.php?escape", why="escape")
+                self.count("escapes" if a.miejsce != "Lochy" else "failed escapes")
+            elif rich and payer.need(bail):
+                payer.do(f"jail.php?prisoner={cell[0][0]}&step=confirm")
+                a.sync()
+            else:
+                return False
+        return a.miejsce != "Lochy"
+
     def serve(self):
-        """Steal for the Hunters' Guild orders that pay; `reserve` skips the small ones."""
+        """Steal for the Hunters' Guild orders that pay: the rules of GuildMarket in sim/thieves.hpp."""
         a = self.h2
+        if a.miejsce == "Lochy" and not self.free(a):
+            return
         S = a.agility + a.inteli + a.thievery
         shop = [(float(r[0]), int(r[1])) for r in self.db.rows("select cost,minlev from equipment where owner=0 and status='S'")]
         top = max(c * 1.2 * max(0, min(1, (1.1 * S - 1) / (100 * l))) for c, l in shop)
+        reserve = self.x("reserve") * min(1, self.gold / (self.x("poor") * 1e6 + 1))
         for o in self.orders():
             need = max(0, o["want"] - o["have"])
             if need:
                 if o["p"] <= 0:
                     continue
-                crimes = need / o["p"]
-                fee = need * (1 - o["p"]) / o["p"] * (1000 * a.level + 200)
+                crimes, bail = need / o["p"], 1000 * a.level
+                fails = crimes - need
+                tries = min(a.crime, (a.crime + self.gold // (bail + 200)) / (2 - o["p"]))  # what crime points and gold allow
+                fee = max(0, fails - max(0, a.crime - crimes - self.x("escape"))) * bail + fails * 200
                 trip = 3000 if o["city"] == R else 0
                 value = o["cost"] * o["want"] - fee - trip
-                if value <= 0 or value / crimes < self.x("reserve") * top or crimes > 1.3 * a.crime or fee + trip > self.gold:
+                if value <= 0 or value / crimes < reserve * top or crimes > self.x("gamble") * tries or trip > self.gold:
                     continue
-                while need and a.crime >= 1 and self.gold >= 1000 * a.level + 200 and a.travel(A) and a.revive():
+                self.count("guild jobs tried")
+                while need and (a.crime >= 2 or a.crime >= 1 and self.gold >= bail + 200) and a.travel(A) and a.revive():
                     if not a.equipped("E"):
                         kit = self.db.one(f"select id from equipment where owner={a.id} and type='E' and status='U'")
                         if not kit and a.need(200):
@@ -771,13 +805,9 @@ class Team:
                     a.do(f"{o['page']}?steal={o['id']}")
                     if a.miejsce == "Lochy":
                         self.count("arrests")
-                        cell = self.db.rows(f"select id,cost from jail where prisoner={a.id}")[0]
-                        payer = self.main if self.main.miejsce in (A, R) else self.h1
-                        if payer.need(float(cell[1])):
-                            payer.do(f"jail.php?prisoner={cell[0]}&step=confirm")
-                        a.sync()
-                        if a.miejsce == "Lochy":
+                        if not self.free(a):
                             return
+                        bail = 1000 * a.level
                     else:
                         self.count("thefts")
                     need = o["want"] - int(self.db.one(f"select ifnull(max(amount),0) from equipment where owner={a.id} and status='U' and name='{o['name']}'"))
@@ -812,7 +842,7 @@ class Team:
     def helper(self, i):
         a = self.helpers[i]
         a.sync()
-        if a.miejsce == "Lochy":
+        if a.miejsce == "Lochy" and not self.free(a):
             return
         spare = lambda: self.gold - 1000
         craftsman = a.klasa == "Rzemieślnik"
@@ -820,7 +850,7 @@ class Team:
             self.become_thief()
             craftsman = False
         home = A if i == 1 else R
-        plots = 0 if self.db.rows(f"select id from houses where owner={a.id if i else self.main.id}") else 20
+        plots = 0 if i and not self.second_house() or self.db.rows(f"select id from houses where owner={a.id if i else self.main.id}") else 20
         if craftsman:
             a.raise_stats([0, 1, 0, 0, 0])  # stays easy to defeat
             if a.miejsce == home:
@@ -837,7 +867,10 @@ class Team:
         else:
             a.raise_stats([1, 0, 0, 0, 0])
             self.serve()
-        if i == 1 and a.miejsce == home:
+            if plots and a.platinum < plots and a.miejsce != "Lochy":
+                self.explore(a, min(a.energy, (plots - a.platinum) / .6 + 3))
+                a.travel(home)
+        if i == 1 and self.second_house() and a.miejsce == home:
             a.build(spare)
         a.rest()
         if craftsman:
@@ -856,10 +889,19 @@ class Team:
         else:
             if a.agility + a.inteli < self.x("helper_target", 1):
                 share = self.x("helper_agility")
-                budget = self.free_gold() * self.x("helper_gold") / 2
+                kept, self.due = self.due, 0.0
+                pot = self.free_gold()
+                kept = min(kept, pot)
+                budget = kept + (pot - kept) * self.x("helper_gold") / 2
+                before = self.gold
                 a.train("agility", a.energy * share / .2, budget * share)
                 a.train("inteli", a.energy / .3, budget * (1 - share))
-            if self.session == 7 or a.miejsce == self.main.miejsce:
+                day = a.max_energy * (share / .2 * a.rep_cost("agility", 1) + (1 - share) / .3 * a.rep_cost("inteli", 1))
+                self.due = max(0.0, min(budget - (before - self.gold), day))
+            else:
+                self.due = 0.0
+            saving = self.day < self.x("save_until") and a.agility + a.inteli < self.x("helper_target", 1)
+            if not saving and (self.session == 7 or a.miejsce == self.main.miejsce):
                 self.spar(a)
                 a.travel(A)
             self.pool(a)
@@ -881,6 +923,8 @@ class Team:
         elif a.newbie == 0 and a.maps > 0 and last:
             self.swords(a, 2)
             self.lose(a, 400)
+        elif m.level >= self.x("feed_until") and m.maps >= 20:
+            self.spar(a)
 
     def play(self):
         m = self.main
@@ -888,7 +932,9 @@ class Team:
             a.sync()
         if self.session == 0:
             self.fed, self.budget = 0, self.free_gold() * self.x("feed_gold")
-        m.build(lambda: self.gold - 1000, self.h1) if m.miejsce == R else None
+        if m.miejsce == R:
+            urgent = (m.house() or {"value": 0})["value"] < self.x("house_until")
+            m.build(lambda: self.gold - 1000 if urgent else self.gold * .1, self.h1)
         self.helper(0)
         self.helper(1)
         if m.miejsce == A and m.platinum >= 20 and not self.db.rows(f"select id from houses where owner={m.id}"):
@@ -1059,10 +1105,12 @@ def main():
     p.add_argument("--days", type=float, default=160)
     p.add_argument("--stop-day", type=int)
     p.add_argument("--resume", metavar="OUT.jsonl", help="go on from the last day of this log, on the same server")
+    p.add_argument("--dry-until", type=int, default=0, metavar="DAY", help="stress test: the guilds have no job for the thief before this day")
     p.add_argument("--verbose", action="store_true")
     o = p.parse_args()
     resume = json.loads(open(o.resume).readlines()[-1]) if o.resume else None
     team = Team(o.file, o.verbose, resume)
+    team.dry_until = o.dry_until
     day = team.run(o.days, open(o.log, "a" if o.resume == o.log else "w") if o.log else None, o.stop_day)
     if day is None and not o.stop_day:
         sys.exit("the Guardian survived")

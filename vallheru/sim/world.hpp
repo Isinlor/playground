@@ -34,8 +34,11 @@ static const Param PARAMS[] = {
     {"jobs_until", 1, 1, 100, 25, "do outpost jobs (7/day, 5 energy) below this level"},
     {"helper_gold", 1, 0, 1, .4, "share of the daily gold the helpers may invest in themselves"},
     {"helper_target", 2, 20, 2500, 500, "agility+intelligence each helper trains to before sparring"},
+    {"save_until", 1, 0, 90, 0, "until this day a thief who is still training saves energy he has no gold for, instead of sparring with it"},
     {"helper_agility", 1, 0, 1, .6, "share of helper training that goes to agility"},
     {"reserve", 1, .01, .6, .15, "thieves skip guild jobs paying less than this share of the best job"},
+    {"gamble", 1, .3, 5, 1.3, "a thief tries a guild job that needs at most this many times the thefts that crime points and gold allow"},
+    {"escape", 1, 0, 300, 300, "with more crime points than this a caught thief escapes from jail (1 point) instead of being bailed out"},
     {"poor", 1, 0, 60, 1, "with less gold than this (millions) thieves accept proportionally smaller jobs"},
     {"bail_fund", 1, 0, 1000, 10, "gold (thousands) kept back from training so that a caught thief can be bailed out"},
     {"bail_ready", 1, 1, 600, 1, "agility+intelligence+thievery at which the thief needs the whole bail fund (less before)"},
@@ -134,10 +137,17 @@ struct Options {
     bool spar = true;         // helpers raise the main character's dodge skill (PvP draws)
     bool jobs = true, house = true;
     int goalLevel = 0;        // > 0: stop at this level of the main character instead of the Guardian
+    bool ledger = false;
+    bool escape = true;       // a caught thief may escape from jail
     char city = 0;            // 'A' (Altara) or 'R' (Ardulith): the main character only fights there
 };
 
 static const int RESETS = 7;  // small resets a day: 14, 16, 18, 20, 22 and 0 o'clock and the one inside the main reset at 10
+
+// Where the gold comes from and goes, summed over all games by decade of days until the first big payment (run --ledger).
+enum Flow { F_JOBS, F_ORE, F_ARENA, F_HOSPITAL, F_GUILD, F_BAIL, F_RINGS, F_THIEF, F_TRAIN, F_GEAR, F_FEED, F_FIXED, F_DAYS, NFLOW };
+static const char* const FLOW_NAME[] = {"craftsman jobs", "ore and goods", "arena", "revivals", "guild", "bail", "rings", "thief training", "own training", "gear", "duel revivals", "travel, tools", "days"};
+inline double LEDGER[NFLOW][20];
 
 struct World {
     const Data& data;
@@ -151,7 +161,7 @@ struct World {
     int spell = -1, guard = -1, staff = -1, gear = 0;   // indices into data, gear = level of the melee set
     double gold = 3000;                     // three accounts start with 1000 each
     // helpers
-    int job[2]; double hAgi[2] = {}, hInt[2] = {}, hSpd[2] = {3, 3}, hCond[2] = {3, 3}, thievery[2] = {}, hLevel[2] = {1, 1}, hXp[2] = {};
+    int job[2]; double hAgi[2] = {}, hInt[2] = {}, hSpd[2] = {3, 3}, hCond[2] = {3, 3}, thievery[2] = {}, hLevel[2] = {1, 1}, hXp[2] = {}, idle[2] = {};  // idle: energy saved from earlier days
     double mapsHeld[2] = {}, maps = 0;      // found by the helpers / handed to the main character
     double chores = 30;                     // labyrinth energy for the mithril that buys the building plot
     double craft[2] = {.01, .01};           // jeweller skill
@@ -224,8 +234,8 @@ struct World {
         o_apA = Strategy::offset("ap_agility"), o_apD = Strategy::offset("ap_damage"), o_apS = Strategy::offset("ap_speed"),
         o_apC = Strategy::offset("ap_condition"), o_apW = Strategy::offset("ap_wisdom"), o_gv = Strategy::offset("gold_value"), o_sv = Strategy::offset("skill_value"),
         o_gb = Strategy::offset("gear_budget"), o_sa = Strategy::offset("spell_ahead"), o_ju = Strategy::offset("jobs_until"),
-        o_hg = Strategy::offset("helper_gold"), o_ht = Strategy::offset("helper_target"), o_ha = Strategy::offset("helper_agility"),
-        o_rv = Strategy::offset("reserve"), o_poor = Strategy::offset("poor"), o_bail = Strategy::offset("bail_fund"), o_hu = Strategy::offset("house_until"),
+        o_hg = Strategy::offset("helper_gold"), o_ht = Strategy::offset("helper_target"), o_ha = Strategy::offset("helper_agility"), o_su = Strategy::offset("save_until"),
+        o_rv = Strategy::offset("reserve"), o_poor = Strategy::offset("poor"), o_bail = Strategy::offset("bail_fund"), o_gam = Strategy::offset("gamble"), o_esc = Strategy::offset("escape"), o_hu = Strategy::offset("house_until"),
         o_sd = Strategy::offset("switch_day"), o_ss = Strategy::offset("spar_speed"), o_mw = Strategy::offset("min_wage"),
         o_cl = Strategy::offset("craft_level"), o_rich = Strategy::offset("rich"), o_fu = Strategy::offset("feed_until"), o_fg = Strategy::offset("feed_gold"),
         o_md = Strategy::offset("maps_day"), o_h2 = Strategy::offset("second_house"), o_br = Strategy::offset("bail_ready"), o_oh = Strategy::offset("own_house");
@@ -297,6 +307,8 @@ struct World {
     }
     std::string preyName; double chanceNow = 0;
     Prey cached; int cachedLevel = 0;
+    bool rich = false;  // a big guild payment has come
+    void flow(int k, double v) { if (opt.ledger && !rich) LEDGER[k][std::min(19, today_ / 10)] += v; }
     bool mustEarn = false;  // too poor for prey that costs more in revivals than it pays
 
     void fightBlock(double energy) {
@@ -331,15 +343,15 @@ struct World {
             if (cost > energy) { double k = energy / cost; walks *= k; manaUse *= k; over *= k; cost = energy; }
             preyName = m.name + " (" + std::to_string(m.level) + ") x" + std::to_string(p.r);
             if (!opt.stochastic) {
-                xp = std::max(0.0, xp + p.xp * walks); gold += p.gold * walks; incomeDay += p.gold * walks;
+                xp = std::max(0.0, xp + p.xp * walks); gold += p.gold * walks; incomeDay += p.gold * walks; flow(F_ARENA, p.gold * walks);
                 magic += p.skill * walks; miss += p.dodge * walks;
             } else {
-                double left = walks;
+                double left = walks, hp = p.f.hp;  // wounds stay until the hospital heals them for `level` gold a point
                 while (left > 0) {
                     if (left < 1 && rng.u() > left) break;
                     left -= 1;
                     double span = std::min(2.0, double(m.level) / level);
-                    Fighter f = p.f; f.mana = std::max(f.mana, 1.0);
+                    Fighter f = p.f; f.mana = std::max(f.mana, 1.0); f.hp = hp;
                     FightResult r = arenaFight(f, m, p.r, rng);
                     int ef = energyFactor(m.level);
                     if (r.win) {
@@ -347,8 +359,10 @@ struct World {
                         for (int k = 2; k <= p.r; k++) e += std::ceil(e1 / 5 * (std::sqrt(double(k)) + 4.5));
                         xp += e * ef;
                         double g = std::ceil(rng.roll(m.g1, m.g2) * p.r * span) * ef;
-                        gold += g; incomeDay += g;
-                    } else if (r.dead) { gold -= 50 * level; xp -= 2 * std::ceil(xp / 100); if (xp < 0) xp = 0; if (gold < 0) left = 0; }
+                        gold += g; incomeDay += g; flow(F_ARENA, g);
+                    } else if (r.dead) { gold -= 50 * level; flow(F_HOSPITAL, -50 * level); xp -= 2 * std::ceil(xp / 100); if (xp < 0) xp = 0; if (gold < 0) left = 0; hp = p.f.hp; }
+                    else hp = std::max(1.0, r.hp);
+                    if (double lost = p.f.hp - hp; lost > 5 && lost <= 50 && hp < .8 * p.f.hp && gold >= lost * level) { gold -= lost * level; flow(F_HOSPITAL, -lost * level); hp = p.f.hp; }
                     magic += .01 * r.hits * ef; miss += .01 * ef * dodgeGain(r.dodges);
                 }
             }
@@ -411,22 +425,20 @@ struct World {
     static double meteorPrice(int day) {
         return day < 10 ? 350 : day <= 20 ? 315 * std::pow(.9836, day - 10) : 267 * std::pow(.996, day - 20);
     }
-    // Thefts bring experience: level 4 after the first dozens of attempts, 9 with 25 points of thievery (seen in the real game).
-    int thiefLevel(int i) const { return int(3 + 1.25 * std::sqrt(thievery[i])); }
-    int thiefLevel() const { int l = 3; for (int i = 0; i < 2; i++) if (job[i] == THIEF) l = std::max(l, thiefLevel(i)); return l; }
     void helpersDay(int day) {
         double before = gold, spentGold = 0;
         for (int i = 0; i < 2; i++) if (job[i] == CRAFTSMAN && x[o_sd + i] < 59.5 && day >= x[o_sd + i]) {
-            job[i] = THIEF; hLevel[i] = 1; hXp[i] = 0; market.bank[i] = 1; hSpd[i] = hCond[i] = 3; hAgi[i] = 3 + 5 * trainAp(i); hInt[i] = 3;
+            job[i] = THIEF; hLevel[i] = 1; hXp[i] = 0; market.bank[i] = 1; thievery[i] = 0; hSpd[i] = hCond[i] = 3; hAgi[i] = 3 + 5 * trainAp(i); hInt[i] = 3;
         }
         for (int b = 0; b < RESETS; b++) {
-            double S[2] = {0, 0}, th[2] = {0, 0};
-            for (int i = 0; i < 2; i++) if (job[i] == THIEF) S[i] = hAgi[i] + hInt[i] + thievery[i]; else market.bank[i] = -1;
-            if (S[0] + S[1] > 0) gold += market.reset(S, th, 2, thiefLevel(), x[o_rv] * std::min(1.0, gold / (x[o_poor] * 1e6 + 1)), rng, gold);
-            for (int i = 0; i < 2; i++) if (th[i] > 0) {  // a level is worth 5 ability points
-                int before = thiefLevel(i);
-                thievery[i] += th[i];
-                hAgi[i] += 5 * trainAp(i) * (thiefLevel(i) - before);
+            Thief th[2];
+            for (int i = 0; i < 2; i++) if (job[i] == THIEF) th[i] = {hAgi[i] + hInt[i] + thievery[i], hLevel[i], hXp[i]};
+            if (th[0].S + th[1].S == 0) continue;
+            double g = market.reset(th, 2, {x[o_rv] * std::min(1.0, gold / (x[o_poor] * 1e6 + 1)), x[o_esc], opt.escape, x[o_gam]}, rng, gold);
+            gold += g; flow(g > 0 ? F_GUILD : F_BAIL, g); rich |= gold > 700000;
+            for (int i = 0; i < 2; i++) if (job[i] == THIEF) {  // a level is worth 5 ability points
+                thievery[i] += th[i].thievery; hLevel[i] = th[i].level; hXp[i] = th[i].xp;
+                hAgi[i] += 5 * trainAp(i) * th[i].levels;
             }
         }
         meteor = meteorPrice(day);
@@ -436,13 +448,14 @@ struct World {
             if (bed.stage == 2 && (i || x[o_oh] <= 89 || bed.rooms >= 4)) e *= 1 + .95 * std::min(.75, bed.value / 100);
             if (i == 0) { double u = std::min(e, chores); chores -= u; e -= u; }
             int r = st.helperRace[i];
+            e += idle[i]; idle[i] = 0;
             const double e0 = e;
             double mark = e; std::string did;
             auto note = [&](const char* what) {
                 if (opt.log && mark - e > .03 * e0) did += (did.empty() ? "" : ", ") + std::string(what) + " " + std::to_string(int(100 * (mark - e) / e0 + .5)) + "%";
                 mark = e;
             };
-            auto pay = [&](double g) { gold -= g; spentGold += g; };
+            auto pay = [&](double g, int k) { gold -= g; spentGold += g; flow(k, -g); };
             bool artisan = job[i] == CRAFTSMAN;
             if (artisan) {
                 // crafts.php: 7 job lists a day; every meteorite job (14% per list), then the other jobs
@@ -452,14 +465,16 @@ struct World {
                 double nm = 0, ore = 0;  // the amount is anything from 1 to 100 pieces, so income swings from day to day
                 if (mjob / 28 >= wage) for (int k = 0; k < 7; k++) if (e >= 28 && rng.u() < .1414) { nm++; e -= 28; ore += rng.u() < .95 ? rng.roll(1, 100) : 0; }
                 double no = ojob / 15 >= wage ? std::min(6.0, e / 15) : 0; e -= 15 * no;
+                ore *= .9;  // a caravan does not come every day, and the price drops with every sale
                 gold += ore * price + .95 * (nm * 280 * L + no * ojob);
+                flow(F_JOBS, .95 * L * (nm * 280 + no * 150)); flow(F_ORE, ore * price + .95 * no * 700);
                 hXp[i] += .95 * (nm * 480 + no * 250);
                 note("jobs");
                 if (L < x[o_cl + i] && day >= 1 && e > 0) {
                     // jeweller.php: 200 XP per ring level for 2 energy per ring level. The ore comes from the
                     // craftsman's own mining jobs: about a third extra energy and at most 85 ring energy a day.
-                    double u = std::min({85.0, e / 1.35, freeGold() / (.15 * meteor + 10)});
-                    e -= 1.35 * u; pay(u * (.15 * meteor + 10));
+                    double u = std::min({85.0, e / 1.35, freeGold() / (.3 * meteor + 10)});
+                    e -= 1.35 * u; pay(u * (.3 * meteor + 10), F_RINGS);
                     hXp[i] += 100 * u * std::min(.95, (craft[i] + .01 * u) * .5);
                     craft[i] += .02 * u;
                     note("rings");
@@ -468,10 +483,10 @@ struct World {
             } else if (hAgi[i] + hInt[i] < x[o_ht + i]) {
                 double budget = freeGold() * x[o_hg] / 2, share = x[o_ha];
                 double ea = e * share, ei = e - ea;
-                double a2 = std::min(hAgi[i] + ea / helperTrainEnergy(r, AGI) * .06, trainReach(hAgi[i], budget * share, 1, AGI));
-                double i2 = std::min(hInt[i] + ei / .3 * .06, trainReach(hInt[i], budget * (1 - share), 1, INT));
+                double a2 = std::min(hAgi[i] + ea / helperTrainEnergy(r, AGI) * .06, trainReach(hAgi[i], budget * share, int(hLevel[i]), AGI));
+                double i2 = std::min(hInt[i] + ei / .3 * .06, trainReach(hInt[i], budget * (1 - share), int(hLevel[i]), INT));
                 e -= (a2 - hAgi[i]) / .06 * helperTrainEnergy(r, AGI) + (i2 - hInt[i]) / .06 * .3;
-                pay(trainGold(hAgi[i], a2, 1, AGI) + trainGold(hInt[i], i2, 1, INT));
+                pay(trainGold(hAgi[i], a2, int(hLevel[i]), AGI) + trainGold(hInt[i], i2, int(hLevel[i]), INT), F_THIEF);
                 hAgi[i] = a2; hInt[i] = i2;
                 note("training");
             }
@@ -485,7 +500,7 @@ struct World {
                 double cost = artisan ? 1 : 1 + (hAgi[i] + hInt[i]) / 1200 / .06 * .25;
                 fights = std::min({fights, e / cost, RESETS + freeGold() * x[o_fg] / (50.0 * H)});
                 if (fights <= 0) return;
-                e -= fights * cost; pay(std::max(0.0, fights - RESETS) * 50 * H);
+                e -= fights * cost; pay(std::max(0.0, fights - RESETS) * 50 * H, F_FEED);
                 xp += fights * 7.5 * H; magic += .01 * fights;
                 hXp[i] *= std::pow(.98, fights);  // hospital.php: a revival costs 2% of the experience towards the next level
                 double m = std::min(mapsHeld[i], fights / 20); mapsHeld[i] -= m; maps += m;
@@ -502,12 +517,13 @@ struct World {
             note("labyrinth");
             if (day >= 4 && mapsHeld[i] > 0) duel((20 - maps) * 20 + 1);
             note("losing duels");
+            if (artisan ? level < x[o_fu] : day < x[o_su] && hAgi[i] + hInt[i] < x[o_ht + i]) { idle[i] = e; e = 0; }
             if (e > 0 && opt.spar && day >= 4) {
                 auto grow = [&](double& stat, double to, int which) {
                     if (stat >= to || e <= 0) return;
                     double v = std::min({to, stat + e / helperTrainEnergy(r, which) * .06, trainReach(stat, freeGold(), int(hLevel[i]), which)});
                     e -= (v - stat) / .06 * helperTrainEnergy(r, which);
-                    pay(trainGold(stat, v, int(hLevel[i]), which)); stat = v;
+                    pay(trainGold(stat, v, int(hLevel[i]), which), F_THIEF); stat = v;
                 };
                 grow(hSpd[i], base[SPD] * x[o_ss] * 1.01, SPD);
                 grow(hCond[i], 25 * std::ceil(x[o_ss] * 1.005), CON);
@@ -517,6 +533,9 @@ struct World {
             }
             if (opt.log) diary[i] = std::string(artisan ? "craftsman L" + std::to_string(int(hLevel[i])) : "thief A" + std::to_string(int(hAgi[i])) + "+I" + std::to_string(int(hInt[i])) + "+T" + std::to_string(int(thievery[i]))) + ": " + did;
         }
+        // engine/play.py: caravans to Ardulith and swords for the craftsman's duels
+        double fixed = day < 10 ? 0 : day < 20 ? 1400 : 2700;
+        gold -= std::min(gold, fixed); flow(F_FIXED, -fixed);
         levelUps();
         incomeDay += gold - before + spentGold;
     }
@@ -561,7 +580,7 @@ struct World {
     SimResult run() {
         SimResult res;
         for (int day = 0; day < opt.maxDays; day++) {
-            incomeDay = 0; today_ = day;
+            incomeDay = 0; today_ = day; flow(F_DAYS, 1);
             double rest = 0;
             reserved = 0;
             // house.php: 2 building points per small reset, 1000 gold and one point per percent of energy
@@ -584,7 +603,8 @@ struct World {
             house = homes[0].value;
             if (homes[0].stage == 2) rest = .95 * std::min(.75, house / 100) * maxE;
             helpersDay(day);
-            buyGear();
+            double purse = gold;
+            buyGear(); flow(F_GEAR, gold - purse);
             double today = maxE + rest, energy = today + bank;
             bank = 0;
             if (opt.jobs && level < x[o_ju] && energy >= 35) {
@@ -593,7 +613,8 @@ struct World {
                 levelUps();
             }
             double f = knot(o_f);
-            train(energy * (1 - f));
+            purse = gold;
+            train(energy * (1 - f)); flow(F_TRAIN, gold - purse);
             // energy that could not be trained for lack of gold goes to the arena as well
             double arena = energy * f + bank * .8; bank *= .2;
             preyName.clear(); cached.m = -1;

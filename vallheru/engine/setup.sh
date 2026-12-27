@@ -45,7 +45,7 @@ PHP
 NEW=; [ -d "$DIR/dbdata/mysql" ] || { NEW=1; mariadb-install-db --no-defaults --user="$(id -un)" --datadir="$DIR/dbdata" --auth-root-authentication-method=normal > "$DIR/dbinit.log" 2>&1; }
 mariadbd --no-defaults --user="$(id -un)" --datadir="$DIR/dbdata" --socket="$SOCK" --pid-file="$DIR/db.pid" --bind-address=127.0.0.1 \
     --port="$DBPORT" --sql-mode="" --innodb-flush-log-at-trx-commit=0 --character-set-server=utf8 --collation-server=utf8_general_ci > "$DIR/db.log" 2>&1 &
-for _ in $(seq 100); do sql -e "select 1" >/dev/null 2>&1 && break; sleep .1; done
+for _ in $(seq 600); do sql -e "select 1" >/dev/null 2>&1 && break; sleep .1; done
 if [ -n "$NEW" ]; then
     sql -e "create database vall character set utf8; create user vall@127.0.0.1 identified by 'vall'; create user vall@localhost identified by 'vall';
             grant all on vall.* to vall@127.0.0.1; grant all on vall.* to vall@localhost"
@@ -59,5 +59,5 @@ fi
 PHP_CLI_SERVER_WORKERS=4 php5.6 -d session.save_path="$DIR/sess" -d date.timezone=Europe/Warsaw \
     -S 127.0.0.1:"$HTTP" -t "$DIR/game" > "$DIR/php.log" 2>&1 &
 echo $! > "$DIR/php.pid"
-for _ in $(seq 50); do curl --noproxy '*' -so /dev/null "http://127.0.0.1:$HTTP/index.php" && break; sleep .1; done
+for _ in $(seq 300); do curl --noproxy '*' -so /dev/null "http://127.0.0.1:$HTTP/index.php" && break; sleep .1; done
 echo "export VALLHERU_URL=http://127.0.0.1:$HTTP VALLHERU_SOCKET=$SOCK"

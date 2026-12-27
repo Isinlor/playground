@@ -4,7 +4,8 @@
 // Each small reset both cities ask for 1-10 pieces of one of 75 shop items; only the copper
 // variant (1 in 5) can be stolen. A theft costs one crime point (+1 per small reset per thief,
 // no cap) and works when 1.1*(agility+intelligence+thievery) > rand(1, 100*item level).
-// A failed thief is jailed and bailed out by a partner for 1000*level gold.
+// A failed thief is jailed. Either a partner pays the bail, 1000*level gold, or the thief escapes (jail.php) for one
+// more crime point: that fails once in 20*level times, and then the jail costs another 1000*level.
 #pragma once
 #include "rules.hpp"
 
@@ -27,39 +28,64 @@ inline double stealChance(double S, int itemLevel) {
     return std::max(0.0, std::min(1.0, p));
 }
 
+struct Thief { double S = 0, level = 1, xp = 0, thievery = 0; int levels = 0; };  // thievery and levels: gained by reset()
+struct ThiefPlan {
+    double reserve;  // accept a job when its gold per crime point is at least this share of what the best item would pay
+    double keep;     // with more crime points than this a caught thief escapes, otherwise a partner pays while the gold lasts
+    bool escapes;    // false: never escape, wait for bail
+    double gamble;   // accept a job that needs at most this many times the thefts that crime points and gold allow
+};
+
 struct GuildMarket {
     double bank[2] = {1, 1};  // crime points of each thief (players start with 1)
     int stock[75] = {};
-    // One small reset. S[i] is the thief's agility+intelligence+thievery; n = number of thieves.
-    // `reserve` in [0,1]: accept a job when its gold per crime point is at least this share of
-    // what the best item would pay. `purse` is the gold at hand: nobody steals without the bail money ready.
-    // Returns the net gold earned.
-    double reset(const double* S, double* thievery, int n, int thiefLevel, double reserve, Rng& rng, double purse = 1e18) {
-        for (int i = 0; i < n; i++) bank[i] += 1;
+    // One small reset for n thieves. `purse` is the gold at hand for bail. Returns the net gold earned.
+    double reset(Thief* th, int n, const ThiefPlan& plan, Rng& rng, double purse = 1e18) {
+        for (int i = 0; i < n; i++) if (th[i].S > 0) bank[i] += 1;
         double gold = 0;
         auto& items = shopItems();
+        auto learn = [](Thief& t, double xp, double skill) {
+            t.xp += xp; t.thievery += skill;
+            while (t.xp >= xpNeeded(int(t.level))) { t.xp -= xpNeeded(int(t.level)); t.level++; t.levels++; }
+        };
         for (int city = 0; city < 2; city++) {
             int it = rng.roll(0, 74), want = rng.roll(1, 10), metal = rng.roll(0, 4);
             if (metal) continue;
-            double total = 0, best = 0;
-            for (int i = 0; i < n; i++) { total += bank[i]; best = std::max(best, S[i]); }
+            double total = 0, best = 0, bail = 0;
+            for (int i = 0; i < n; i++) if (th[i].S > 0) { total += bank[i]; best = std::max(best, th[i].S); bail = std::max(bail, 1000 * th[i].level); }
             double p = stealChance(best, items[it].level);
             int need = std::max(0, want - stock[it]);
             if (p <= 0 && need) continue;
-            double crimes = need / std::max(p, 1e-9);
-            double fee = need * (1 - p) / std::max(p, 1e-9) * 1000 * thiefLevel;
+            double crimes = need / std::max(p, 1e-9), fails = crimes - need;
+            double bails = std::floor((purse + gold) / (bail + 200));
+            double tries = plan.escapes ? std::min(total, (total + bails) / (2 - p)) : total;  // what crime points and gold allow
+            double fee = std::max(0.0, fails - (plan.escapes ? std::max(0.0, total - crimes - plan.keep) : 0)) * bail + fails * 200;
             double trip = city ? 3000 : 0;  // the shops are in Altara: caravan to Ardulith and back, with some ransom
             double value = items[it].cost * want - fee - trip;
             double top = 0;
             for (auto& x : items) top = std::max(top, x.cost * 1.2 * stealChance(best, x.level));
-            if (need && (value <= 0 || value / crimes < reserve * top || crimes > 1.3 * total || fee + trip > purse + gold)) continue;
-            while (stock[it] < want && purse + gold >= 1000 * thiefLevel + 200) {
+            if (need && (value <= 0 || value / crimes < plan.reserve * top || crimes > plan.gamble * tries || (plan.escapes ? 0 : fee) + trip > purse + gold)) continue;
+            while (stock[it] < want) {
                 int t = -1;
-                for (int i = 0; i < n; i++) if (bank[i] >= 1 && (t < 0 || S[i] > S[t])) t = i;
+                for (int i = 0; i < n; i++) if (th[i].S > 0 && bank[i] >= 1 && (t < 0 || th[i].S > th[t].S)) t = i;
                 if (t < 0) break;
+                Thief& a = th[t];
+                double fine = 1000 * a.level;
+                if ((bank[t] < 2 || !plan.escapes) && purse + gold < fine + 200) break;  // never sit in jail
                 bank[t] -= 1;
-                if (S[t] * 1.1 - rng.roll(1, items[it].level * 100) >= 1) { stock[it]++; thievery[t] += items[it].level / 100.0; }
-                else { gold -= 1000 * thiefLevel + 200; thievery[t] += 0.01; }
+                if (a.S * 1.1 - rng.roll(1, items[it].level * 100) >= 1) { stock[it]++; learn(a, items[it].level * 5, items[it].level / 100.0); continue; }
+                learn(a, std::ceil(items[it].level / 10.0), .01);
+                gold -= std::min(200.0, purse + gold);  // the lock picks are gone
+                for (bool jail = true; jail;) {
+                    bool rich = purse + gold >= fine;
+                    if (plan.escapes && bank[t] >= 1 && (bank[t] > plan.keep || !rich)) {
+                        bank[t] -= 1;
+                        int top = int(std::ceil(fine / 50)), roll = rng.roll(1, top);
+                        if (roll > 1 && (roll == top || a.S - roll >= 1)) { double k = roll == top ? 2 : 1; learn(a, k * 10 * a.level, k * a.level / 100); jail = false; }
+                        else { learn(a, std::ceil(a.level / 10), .01); fine += 1000 * a.level; }
+                    } else if (rich) { gold -= fine; jail = false; }
+                    else break;  // out of gold and crime points: the next reset brings another chance to escape
+                }
             }
             if (stock[it] >= want) { stock[it] -= want; gold += items[it].cost * want - trip; }
         }
