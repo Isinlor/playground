@@ -1,0 +1,17 @@
+{
+  "hall": "Stare, drewniane drzwi biblioteki otworzyły się ze skrzypieniem. Twoim oczom ukazało się pokaźnych rozmiarów pomieszczenie. Półki uginały się od ciężaru opasłych tomiszczy. Izbę wypełniały zwoje, pięknie oprawione księgi, a także pożółkłe karty drobno zapisane granatowym atramentem. W sali panował półmrok. Do Twoich nozdrzy dotarł zapach kurzu i palących się świec. Już myślałeś, że w bibliotece nikogo nie ma, gdy nagle zza regałów wyszła krzepka postać całkowicie zasłonięta przez grube księgi, które trzymała w dłoniach. Kiedy sterta książek wylądowała na kamiennej podłodze, zauważyłeś jej twarz. Pierwszą rzeczą, która rzuciła ci się w oczy była burza rudych włosów. Z pewnością była to krasnoludzka kobieta znana w Orodlinie jako Uglisia.\n- [i]W czymś pomóc?[/i] - wysapała.",
+  "textRules": [
+    "Tekst musi być zgodny z zasadami języka polskiego. Poprawny ortograficznie, stylistycznie i językowo. Jeśli tekst nie będzie poprawny, zostanie odesłany do autora w celu korekty.",
+    "Tekst musi być kulturalny. Nie może zawierać wulgarnych zwrotów, nie może obrażać żadnej osoby, grupy społecznej czy religijnej. Jeśli ktoś wyśle tekst godzący w czyjąś godność, zostanie mu zablokowana możliwość dodawania nowych pozycji do biblioteki.",
+    "Tekst musi mieć poprawną budowę graficzną. Nie dodajemy enterów po każdym zdaniu czy wersie. Wyjątkiem od tej zasady są wiersze. Tekst niespełniający tego punktu zostanie odesłany do autora w celu korekty.",
+    "Tekst musi zawierać polskie znaki. Piszemy po polsku, dlatego uprasza się o używanie polskich liter. Tekst niespełniający tego punktu zostanie odesłany do autora w celu korekty.",
+    "Bibliotekarz zastrzega sobie prawo do wniesienia poprawek lub drobnej korekty niemającej wpływu na treść i przesłanie tekstu.",
+    "Ostateczna decyzja odnośnie poprawności tekstu i jego akceptacja należy do bibliotekarza."
+  ],
+  "commentRules": [
+    "Komentujemy tekst, a nie autora. Wszelkie komentarze godzące w inną osobę będą kasowane.",
+    "Komentując tekst pamiętaj o kulturze. Krytyka jest potrzebna, ale pamiętaj o tym, czego sam nie chciałbyś usłyszeć. Każdemu, kto naruszy tę zasadę, zostanie odebrana możliwość komentowania tekstów.",
+    "Odbieraj krytykę z honorem. Pamiętaj, że nie ma ona na celu ugodzenia w Ciebie, tylko pokazanie błędów, które powinieneś poprawić. Nikt nie jest doskonały.",
+    "Komentarze mogą stanowić debatę. Nie należy jednak schodzić z tematu. Jeśli debata przestanie mieć coś wspólnego z tekstem, zostanie przerwana."
+  ]
+}

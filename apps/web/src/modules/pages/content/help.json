@@ -1,0 +1,609 @@
+[
+ {
+  "slug": "apteka",
+  "title": "Apteka",
+  "body": [
+   "W [b]Aptece[/b] można zakupić kilka rodzajów podstawowych mikstur uzdrawiających i mikstur odzyskujących punkty many. Resztę rodzajów mikstur można znaleźć na targowisku. Kupić mikstury może każdy, niezależnie od rasy czy klasy, wystarczy spełnić jeden warunek: mieć odpowiednią ilość złota. Uważaj jednak - mikstury nie zawsze mogą zadziałać, a czasem mogą okazać się nawet trujące. W aptece co reset główny pojawiają się nowe mikstury, których ilości kumulują się."
+  ]
+ },
+ {
+  "slug": "arena",
+  "title": "Arena walk",
+  "body": [
+   "[b]Arena Walk[/b] to miejsce, gdzie spotykają się wszyscy Wojownicy danego miasta, aby mierzyć się, pojedynkować, zdobywać doświadczenie bojowe oraz trenować z potworami. Możesz walczyć zarówno z osobami na Twoim poziomie doświadczenia, jak i na wyższym. Potwory są „ustawione” od najsłabszego do najsilniejszego. Pamiętaj, że po przegranej walce z graczem tracisz niewielką część swoich losowej cechy. Oceń swe umiejętności i walcz!\n\nMasz trzy możliwości do wyboru:\n• [b]Pokaż mi listę osób na danych poziomach[/b]\nTutaj możesz wybrać listę graczy na poziomach, które Cię interesują. Jeżeli na Twoim poziomie mało jest aktywnych osób, możesz spróbować wyszukać na wyższych. Uważaj jednak, mogą oni być dużo silniejsi. Nie można atakować ludzi na niższych poziomach.\n• [b]Chcę walczyć z osobami na tym samym poziomie, co ja[/b]\nUkazuje listę żywych graczy z Twojego miasta bez immunitetu, na Twoim poziomie. Możesz bezpośrednio atakować, poprzez kliknięcie na Atakuj, lub też zobaczyć opis wroga poprzez kliknięcie na jego imię.\n• [b]Chcę trenować z potworami[/b]\nNie idzie Ci z walka z innymi graczami? Masz immunitet? Tutaj możesz spokojnie walczyć, trenować i zdobywać doświadczenie. Nie spodziewaj się jednak dużych zarobków, przynajmniej początkowo. Za potwory dostaje się stosunkowo mało Doświadczenia, nie spadają jednak statystyki w razie przegranej. Poza tym każdy z potworów posiada swój unikalny opis i grafikę, wykonane przez graczy."
+  ]
+ },
+ {
+  "slug": "astralna-machina",
+  "title": "Astralna Machina",
+  "body": [
+   "[b]Machina Astralna[/b] - to monumentalne dzieło, które klany mogą wybudować ku czci jednego z Bóstw. Wybudowanie MA jest klanowym odpowiednikiem pokonania Strażnika Skarbu i jej wybudowanie jest niezbędnym czynnikiem, po którym następuje koniec ery. Ten klan, który wybuduje MA jako pierwszy zostanie okrzyknięty zwycięzcą ery i jego sława i cześć będą uwiecznione na wieki. MA jest ogromnym przedsięwzięciem, w którym zaangażowane jest wiele profesji takich jak: wojownicy, magowie, kowale, stolarze, alchemicy, jubilerzy, drwale, hutnicy, górnicy, zielarze a nawet zwykli zbieracze. Tylko kolektywna praca może przynieść pożądane skutki.\n\nCała Machina Astralna składa się z następujących komponentów:\n• [b]Komponenty Astralne[/b] - wyrabiane przez rzemieślników (stolarze i kowale):\n• [i]Astralny Komponent[/i] - 10 sztuk\n• [i]Gwiezdny Portal[/i] - 8 sztuk\n• [i]Świetlny Obelisk[/i] - 6 sztuk\n• [i]Płomienny Znicz[/i] - 4 sztuki\n• [i]Srebrzysta Fontanna[/i] - 2 sztuki\n• [b]Astralne Mikstury[/b] - wyrabiane przez alchemików:\n• [i]Magiczna Esencja[/i] - 10 sztuk\n• [i]Gwiezdna Maść[/i] - 8 sztuk\n• [i]Eliksir Illuminati[/i] - 6 sztuk\n• [i]Astralne Medium[/i] - 4 sztuki\n• [i]Magiczny Absynt[/i] - 2 sztuki\n• [b]Astralna Biżuteria[/b] - wykonywane przez jubilerów:\n• [i]Bransoleta Świtu[/i] - 10 sztuk\n• [i]Naszyjnik Prawdy[/i] - 8 sztuk\n• [i]Berło Mądrości[/i] - 6 sztuk\n• [i]Lśniący Diadem[/i] - 4 sztuki\n• [i]Pierścień Przeznaczenia[/i] - 2 sztuki\n• [b]Trofea Astralne[/b] - zdobywane w walkach z astralnymi potworami:\n• [i]Ząb Glabrezu[/i] - 8 sztuk\n• [i]Ognisty Pył[/i] - 8 sztuk\n• [i]Pazur Zgłębiczarta[/i] - 6 sztuk\n• [i]Łuska Skorpendry[/i] - 6 sztuk\n• [i]Macka Krakena[/i] - 4 sztuki\n• [i]Piorun Tytana[/i] - 4 sztuki\n• [i]Żebro Lisza[/i] - 2 sztuki\n\nAby wykonać poszczególne komponenty należy najpierw zebrać odpowiednie receptury do mikstur, plany do konstrukcji, wzory do biżuterii oraz mapy do astralnych planów. Każdy plan, receptura i wzór składają się z 15 unikatowych fragmentów, które trzeba złożyć w całość (UWAGA: gdy już złożymy wszystkie fragmenty razem - dany przepis jest przyporządkowany na stałe do gracza, który składał owy przepis). Przepisy są wielokrotnego użytku, jednak należy pamiętać, że istnieje także szansa, że przy wykonywaniu astralnych komponentów dany przepis ulegnie zniszczeniu. Mapy astralne składają się z 5 unikatowych fragmentów i można je użyć tylko raz.\nAstralne fragmenty można znaleźć chodząc po kanałach w Meredith, opuszczonym szybie w Agarakar, a także podczas podróży w górach i lesie. Gracz może przeglądać w swoim skarbcu ile posiada fragmentów astralnych czy gotowych komponentów. Aby czuć się bezpieczny przed kradzieżą jest możliwość wykupienia odpowiednich skrytek redukujących szansę kradzieży (zarówno w skarbcu pojedynczego gracza jak i klanowym).",
+   [
+    [
+     "",
+     "illani",
+     "illanias",
+     "nutari",
+     "dynallca",
+     "Energia"
+    ],
+    [
+     "Magiczna Esencja",
+     "3000",
+     "2000",
+     "1000",
+     "1000",
+     "50"
+    ],
+    [
+     "Gwiezdna Maść",
+     "5000",
+     "3500",
+     "2500",
+     "1500",
+     "75"
+    ],
+    [
+     "Eliksir Illuminati",
+     "7000",
+     "5000",
+     "3500",
+     "2000",
+     "100"
+    ],
+    [
+     "Astralne Medium",
+     "9000",
+     "6500",
+     "4500",
+     "2500",
+     "125"
+    ],
+    [
+     "Magiczny Absynt",
+     "12000",
+     "8000",
+     "6000",
+     "3000",
+     "150"
+    ]
+   ],
+   [
+    [
+     "",
+     "Astralny Komponent",
+     "Gwiezdny Portal",
+     "Świetlny Obelisk",
+     "Płomienny Znicz",
+     "Srebrzysta Fontanna"
+    ],
+    [
+     "Adamantyt",
+     "2500",
+     "4000",
+     "6500",
+     "8000",
+     "10000"
+    ],
+    [
+     "Kryształ",
+     "1250",
+     "2000",
+     "2500",
+     "4000",
+     "5000"
+    ],
+    [
+     "Meteoryt",
+     "250",
+     "300",
+     "400",
+     "500",
+     "600"
+    ],
+    [
+     "Sosna",
+     "6000",
+     "8000",
+     "12000",
+     "17000",
+     "20000"
+    ],
+    [
+     "Leszczyna",
+     "4000",
+     "5500",
+     "7000",
+     "8500",
+     "10000"
+    ],
+    [
+     "Cis",
+     "1500",
+     "2500",
+     "4000",
+     "5500",
+     "7000"
+    ],
+    [
+     "Wiąz",
+     "1000",
+     "1500",
+     "2000",
+     "2500",
+     "3000"
+    ],
+    [
+     "Sztabki miedzi",
+     "3000",
+     "5000",
+     "7000",
+     "9000",
+     "11000"
+    ],
+    [
+     "Sztabki brązu",
+     "2000",
+     "3000",
+     "4000",
+     "5000",
+     "6000"
+    ],
+    [
+     "Sztabki mosiądzu",
+     "1000",
+     "2000",
+     "3000",
+     "4000",
+     "5000"
+    ],
+    [
+     "Sztabki żelaza",
+     "750",
+     "1000",
+     "1500",
+     "2000",
+     "2500"
+    ],
+    [
+     "Sztabki stali",
+     "500",
+     "750",
+     "1000",
+     "1250",
+     "1500"
+    ],
+    [
+     "Węgiel",
+     "10000",
+     "15000",
+     "20000",
+     "25000",
+     "30000"
+    ],
+    [
+     "Mithril",
+     "4000",
+     "5000",
+     "6000",
+     "7000",
+     "8000"
+    ],
+    [
+     "Energia",
+     "50",
+     "75",
+     "100",
+     "125",
+     "150"
+    ]
+   ],
+   [
+    [
+     "",
+     "Bransoleta Świtu",
+     "Naszyjnik Prawdy",
+     "Berło Mądrości",
+     "Lśniący Diadem",
+     "Pierścień Przeznaczenia"
+    ],
+    [
+     "Adamantyt",
+     "4000",
+     "7000",
+     "10000",
+     "15000",
+     "20000"
+    ],
+    [
+     "Kryształ",
+     "2000",
+     "3500",
+     "5000",
+     "7500",
+     "10000"
+    ],
+    [
+     "Meteoryt",
+     "400",
+     "750",
+     "1000",
+     "1500",
+     "2000"
+    ],
+    [
+     "Sztabki miedzi",
+     "3000",
+     "5000",
+     "7000",
+     "10000",
+     "15000"
+    ],
+    [
+     "Sztabki brązu",
+     "2000",
+     "3000",
+     "5000",
+     "7000",
+     "10000"
+    ],
+    [
+     "Sztabki mosiądzu",
+     "1000",
+     "2000",
+     "3500",
+     "5000",
+     "7500"
+    ],
+    [
+     "Sztabki żelaza",
+     "750",
+     "1000",
+     "1500",
+     "2500",
+     "4000"
+    ],
+    [
+     "Sztabki stali",
+     "500",
+     "750",
+     "1000",
+     "1750",
+     "2000"
+    ],
+    [
+     "Węgiel",
+     "10000",
+     "15000",
+     "20000",
+     "25000",
+     "30000"
+    ],
+    [
+     "Mithril",
+     "4000",
+     "5000",
+     "6000",
+     "7000",
+     "8000"
+    ],
+    [
+     "Energia",
+     "50",
+     "75",
+     "100",
+     "125",
+     "150"
+    ]
+   ],
+   "Aby wykonać poszczególne komponenty, trzeba mieć odpowiednio wysokie umiejętności w danym fachu. Im wyższe umiejętności, tym większa szansa na wykonanie komponentu. Przy nieudanej próbie utworzenia komponentu gracz może stracić nawet połowę surowców przeznaczonych na ten cel.\n\nKiedy już klan będzie posiadał wszystkie wymagane komponenty astralne, wtedy może rozpocząć składanie MA jako całość. Aby to zrobić gracze muszą przeznaczyć na ten cel 20000 energii. Jednak dziennie jest możliwe przeznaczyć jedynie 1000 energii (co de facto sprawia, że MA składa się przez co najmniej 20 dni). Gdy tylko klan rozpocznie składać MA, w profilu klanu pojawia się na ten temat informacja. W tym momencie reszta klanów ma możliwość śledzenia postępów prac, a tym samym może także atakować klan w celu zdobycia gotowych komponentów i tym samym przeszkodzić w skutecznym dokończeniu budowy MA. Dlatego klan budujący MA musi być nie tylko przedsiębiorczy, ale także na tyle silny, aby nie dał sobie okraść lub odbić gotowych komponentów."
+  ]
+ },
+ {
+  "slug": "skarbiec",
+  "title": "Bank",
+  "body": [
+   "[b]Przechowywanie złota[/b] - Złoto zdeponowane w skarbcu jest względnie bezpieczniejsze, niż w sakiewce. Choć obie mogą paść ofiarą złodzieja, skrytkę obrobić jest o wiele trudniej. Złoto w skarbcu możesz przechowywać, możesz je przekazywać, ale nie zapłacisz nim za nic w mieście. Złoto przekazywane drugiej osobie ląduje także w skarbcu. Do skarbca nie masz dostępu z gór czy lasu, pamiętaj o tym zanim wybierzesz się w podróż.\n\n[b]Przekazywanie złota i zasobów[/b] - Aby przekazać komuś złoto lub zasoby wystarczy wypełnić odpowiedni formularz znajdujący się w skarbcu i kliknąć przycisk \"dać\". W zależności od tego co chcesz przekazać musisz wypełnić odpowiednią część formularza, gdzie należy wpisać ID osoby której chcemy coś przekazać, ilość oraz czasami wybrać rodzaj z listy rozwijalnej.\n\n[b]Uwaga![/b] Zanim przekażesz coś innemu graczowi warto upewnić się czy nie ma on niechlubnej rangi żebraka. Warto przemyśleć swoją decyzję i nie dać się oszukać zamiast potem się denerwować i wystosowywać pozwy do Sądu Orodlinu. Przed transferem upewnij się czy ID i ilość masz wpisane w odpowiednie pola. Częstym błędem ze strony graczy jest wpisanie tych wartości do niewłaściwych pól.\n\n[b]Astralne komponenty[/b] - W skarbcu znajduje się specjalne miejsce, gdzie przechowywane są wszystkie przedmioty związane z Astralną Machiną. Budowa Astralnej Machiny odbywa się przez klan i jest ona jednym z dwóch głównych celów gry (więcej informacji w [url=/faq]FAQ[/url]). Komponenty, plany i przepisy które posiadasz znajdują się w Twoim skarbcu i jako jedyne spośród znajdujących się tam rzeczy, mogą zostać skradzione. Aby zwiększyć bezpieczeństwo przechowywanych części Astralnej Machiny możesz rozbudować skrytkę na wyższy poziom. Koszt rozbudowy masz zawsze podany w linku służącym do rozbudowywania tej części skarbca. Części służące do budowy Astralnej Machiny można przekazywać innym graczom. Mapy, plany i przepisy to elementy niekompletne, służą do produkcji właściwych części Machiny. Komponenty, konstrukcje i mikstury to gotowe elementy Machiny, są one o wiele bardziej cenne i trudniejsze do wykonania lub zdobycia.\n\n[b]Uwaga![/b] Posiadając odpowiednią ilość map, planów lub przepisów możesz złożyć części w jedną całość poprzez kliknięcie na nazwie mapy/planu/przepisu. Pamiętaj jednak, że po złożeniu w całość nie ma możliwości przekazania tego innemu graczowi. Przekazywać można jedynie niekompletne mapy, plany lub przepisy."
+  ]
+ },
+ {
+  "slug": "dziennik",
+  "title": "Dziennik",
+  "body": [
+   "W [b]Dzienniku[/b] znajdziesz wszystkie ważniejsze wydarzenia związane z Twoją postacią. Za każdym razem, gdy coś się wydarzy, (np. zostaniesz zaatakowany, prześlesz komuś złoto lub surowce (lub Tobie zostaną przesłane), trafiasz do lochów itp.), takowa informacja pojawia się w Dzienniku. W razie naruszenia prawa przez innego gracza (np. kilku ataków na Ciebie podczas jednego resetu, obrażenia na poczcie) możesz powiadomić o tym władzę poprzez opcję „[b]Wyślij wpis do księcia lub władcy[/b]”. Wtedy wiadomość ta zostaje błyskawicznie wysłana do wybranego Władcy bądź Księcia i może on się nią zająć a w razie podstaw prawnych wymierzyć stosowną karę."
+  ]
+ },
+ {
+  "slug": "ekwipunek",
+  "title": "Ekwipunek",
+  "body": [
+   "Witaj w swoim Ekwipunku. To tu trafiają wszystkie zakupione, skradzione (tylko jeśli masz klasę postaci Łotrzyk), otrzymane lub znalezione przez Ciebie przedmioty. Możesz tu zobaczyć wszystkie posiadane przez siebie aktualnie przedmioty; miecze, zbroje, hełmy, nagolenniki, tarcze pierścienie,mikstury, łuki czy kołczany strzał; możesz sprawdzić ich stan wytrzymałości, jaką posiadasz liczbę sztuk danego przedmiotu, jaka jest ich wielkość premii. Możesz też dokonać ich naprawy bądź sprzedaży.\n• [b]Obecnie używane przedmioty[/b] - jest to lista aktualnie używanych przedmiotów, które wykorzystujesz podczas walki. Zawiera ona nazwę poszczególnych przedmiotów, ich ilość wraz ze statystykami - ich siłę, stan wytrzymałości oraz punkty premii np. do szybkości czy zręczności (jeśli przedmiot takową premię posiada).\n• [b]Zapasowe bronie[/b] - jest to lista wszystkich zapasowych przedmiotów jakimi dysponujesz. Żeby użyć, wybranego przez siebie przedmiotu kliknij opcję [b][załóż][/b]. Możesz też sprzedać wszystkie zapasowe przedmioty jeśli ich nie potrzebujesz. Służy do tego opcja [b](sprzedaj wszystkie zapasowe bronie)[/b]. Warto się jednak przedtem dokładnie zastanowić, bowiem sprzedane przedmioty przepadają bezpowrotnie i nie można cofnąć swej decyzji.\n• [b]Mikstury[/b] - lista wszystkich mikstur jakie posiadasz. Możesz tu dokładnie zobaczyć ich ilość oraz moc. Możesz je wypić jeśli potrzebujesz zregenerować swoje zdrowie bądź punkty many. Możesz też sprzedać niepotrzebne mikstury.\n• [b]Zapasowe kołczany[/b] - lista posiadanych kołczanów strzał, zawierająca ich nazwę (np. strzały ćwiczebne, liczbę oraz siłę rażenia. Jeśli Twój kołczan strzał jest na wyczerpaniu możesz go uzupełnić korzystając z opcji [b][uzupełnij][/b].\n• [b]Zapasowe pierścienie[/b] - lista nieużywanych pierścieni, które aktualnie posiadasz. Znajdziesz tu ich nazwę, oraz punkty premii jakie dają do danej statystyki. Żeby użyć kliknij opcję [b][załóż][/b].\n• [b][schowaj broń][/b] - jest to opcja służąca do wycofywania przedmiotów z użytku. Zdjęta broń zostaje automatycznie przeniesiona do listy zapasowych broni.\n• [b][napraw][/b] - jest to opcja bardzo ważna. Służy ona do naprawiania ekwipunku, gdy stan wytrzymałości wskazuje na poważne uszkodzenie. Jeśli ekwipunek jest mocno uszkodzony gra przypomina nam o tym poprzez miganie napisu np. (3/40 wytrzymałości) - miganie jest więc sygnałem by naprawić uszkodzony przedmiot póki czas. Naprawa kosztuje określoną kwotę. Wielkość tej kwoty zależy od stanu wytrzymałości przedmiotu, poziomu przedmiotu oraz surowca z jakiego jest wykonany (np. naprawa miedzianych przedmiotów jest tańsza niż naprawa przedmiotów wykonanych z mosiądzu)\n• [b]Sprzedaj[/b] - jest to opcja umożliwiająca natychmiastową sprzedaż danego przedmiotu. Gra automatycznie szacuje wartość przedmiotu i wyświetla kwotę, jaką otrzymamy za sprzedaż przedmiotu w Ekwipunku. Np. [b](Ilość: 1 ) Krótki miecz z miedzi (+1) (40/40 wytrzymałości) [ załóż | sprzedaj za 75 sztuk złota | napraw za 0 sztuk złota ][/b]. Możesz też wystawić niepotrzebne przedmioty na rynku broni. Jeśli dla jakiegoś gracza, okażą się atrakcyjne możesz liczyć na ich kupno"
+  ]
+ },
+ {
+  "slug": "farma",
+  "title": "Farma",
+  "body": [
+   "[url=/farma]Farma[/url] to miejsce, gdzie można hodować zioła. W każdym mieście można zakupić ziemię pod uprawę ziół. Jednak należy pamiętać, że nie w każdym z nich opłacać się będzie hodować poszczególne zielska, bowiem w okolicach Meredith i Agarakar panuje inny klimat.\n\nAby rozbudować farmę należy wejść do podlokacji [url=/farma] plantacja[/url]. Zakup ziemi kosztuje odpowiednią porcję mithrilu - każda kolejna ziemia kosztuje o 15 bryłek więcej. Jednak oprócz tego większość ziół do uprawy wymaga dodatkowego sprzętu i konstrukcji:\n• [b]illanias[/b] wymaga dodatkowo wybudowania szklarni, której koszt wynosi 1000 sztuk złota oraz 10 sągów sosny na każde pole ziemi.\n• [b]nutari[/b] wymaga oprócz szklarni także potrzebuje wybudowania systemu nawadniającego, którego koszt wynosi 1000 sztuk złota oraz 10 sągów sosny na każde pole ziemi.\n• [b]dynallca[/b] wymaga oprócz szklarni i systemu nawadniającego potrzebuje do uprawy specjalnych konstrukcji pnących, których koszt wynosi 1000 sztuk złota oraz 10 sągów sosny na każde pole ziemi.\n\nUprawa ziół wymaga poświęcenia energii. Każde obsianie jednego pola kosztuje 0.2 energii oraz jednej paczki nasion (Nasiona suszy się w [url=/farma]chatce ogrodnika[/url], a do wykonania jednej paczki nasion wymagane jest 5 ziół, 0.2 energii i odrobina szczęścia). Zebranie ziół z pola także wymaga 0.2 energii. Zebrane plony zależą od czasu wzrostu ziół, a także umiejętności zielarstwo. Optymalny czas wzrostu ziół to dwa dni (w resetach wynosi to 9*2=18 resetów). Najlepiej jest obsiewać illani i nutari w farmie znajdującej się w Meredith, a illanias i dynallcę w Agarakar.\n\nUmiejętność zielarstwo przyrasta w momencie wykonywania takich czynności jak suszenie ziół, obsianie pola i zbieranie plonów. Jednak w przypadku zebrania ziół w pierwszych 4 resetach umiejętność zielarstwa nie przyrasta."
+  ]
+ },
+ {
+  "slug": "fleczer",
+  "title": "Fleczer",
+  "body": [
+   "[b]Fleczer[/b] to lokacja, w której można kupić podstawowy sprzęt broni strzelniczej - łuki jak i strzały. Bonusy do tych broni mają charakter podstawowy. Kupić broń może każdy, niezależnie od rasy czy klasy, wystarczy spełnić jeden warunek: mieć odpowiednią ilość złota."
+  ]
+ },
+ {
+  "slug": "gry",
+  "title": "Gnomia Szularnia",
+  "body": [
+   "[b]Gnomia Szularnia[/b] - w tej lokacji znajdziesz wiele minigier, które mogą pozwolić Ci się wzbogacić, a z całą pewnością zapewnią troszkę adrenaliny.\nNajniebezpieczniejsza dla młodych graczy jest jednocyca ladacznica. Ów jednoręki bandyta stworzony w myśl realiów gry często wciąga niedoświadczonych graczy tak bardzo, że przetracają wszystkie swoje pieniądze.\n\nW jednocycej ladacznicy celem gracza jest zdobycie trzech jednakowych symboli. Nagroda jest zależna od prawdopodobieństwa trafienia danych symboli, aktualnej puli, oraz rodzaju kaucji.\n\nW loterii należy kupić kupon (maksymalnie 5) i poczekać na losowanie. Na wysokość wygranej ma wpływ kumulacja, ilość kupionych losów (pula) oraz kolejność wylosowanych numerów (pierwszy dostaje najwięcej, ostatni najmniej)."
+  ]
+ },
+ {
+  "slug": "huta",
+  "title": "Huta",
+  "body": [
+   "[b]Huta[/b]\n\nZnajduje się w Agarakar. Można w niej wytapiać sztabki z rud metali, przetapiać ekwipunek i ulepszać broń i pancerze.\n\nWytapiaj surowce\n\nW miejscu tym można przetopić rudę i węgiel na sztabki. Dla wytapiania określonego poziomu sztabkę należy dostosować do tego hutę ulepszając ją na kolejne poziomy.\nWidzimy tu ile jakich sztabek możemy spróbować wytopić oraz koszt w minerałach i energii wytopienia jednej sztabki. Po wyborze rodzaju sztabek podajemy ile razy chcemy spróbować ją wykonać.\nZa każdy jeden poświęcony punkt energii dostaniemy 0.01 umiejętności hutnictwo. (UWAGA! Za niepełne wartości energii nie dostajemy umiejętności, czyli np. za wytopienie 7 sztabek po 0.4 energii każda zapłacimy 2.8 energii i dostaniemy 0.02 umiejętności, a za wytopienie jednej sztabki zapłacimy 0.4 energii i nie dostaniemy umiejętności).\nSzansa na udany wytop zależy od umiejętności hutnictwo i rodzaju sztabki. Za każdą udaną próbę wytopu gracz otrzymuje doświadczenie.\n\nPrzetop ekwipunek\n\nW miejscu tym można przetopić już wykuty ekwipunek i odzyskać z niego sztabki. Można przetapiać pojedyncze przedmioty, lub całą grupę przedmiotów z ekwipunku. Przetapianie kosztuje węgiel w ilości:\n• 1 bryłka węgla za każdy przedmiot z miedzi\n• 2 bryłki węgla za każdy przedmiot z brązu\n• 3 bryłki węgla za każdy przedmiot z mosiądzu\n• 4 bryłki węgla za każdy przedmiot z żelaza\n• 5 bryłek węgla za każdy przedmiot ze stali\nSzansa na przetopienie zależy od umiejętności hutnictwo, poziomu przedmiotu i rodzaju minerału, z jakiego go wykuto.\nZa każdą próbę gracz dostaje punkty doświadczenia i punkty w umiejętności hutnictwo.\n\nWzmocnij ekwipunek\n\nOpcja ta dostępna jest jedynie dla rzemieślników. Przy użyciu adamantytu, kryształu, meteorytu może on spróbować wzmocnić istniejący przedmiot i zwiększyć jego bonusy. Szansa na udane wzmocnienie zależy od umiejętności hutnictwo, typu przedmiotu i rodzaju wzmocnienia. Siła wzmocnienia zależy od umiejętności hutnictwo i rodzaju wzmocnienia, lecz nie może być większa niż 10 * poziom przedmiotu. Niestety nieudane wzmocnienie skutkuje nieodwracalnym zniszczeniem przedmiotu. Każdy przedmiot można wzmocnić tylko raz."
+  ]
+ },
+ {
+  "slug": "kanaly",
+  "title": "Kanały",
+  "body": [
+   "[b]Kanały[/b] to system podmiejskich ścieków tworzących podziemny labirynt. Wchodząc doń można zarobić niemałą sumkę pieniędzy, znaleźć mithril, lub magiczne źródełko przywracające energię. Uważaj jednak! Gdy zapuścisz się zbyt daleko w odległe korytarze możesz spotkać niebezpiecznych wrogów lub nieznaną przygodę. Możesz tam również znaleźć fragmenty astralnych map, komponentów, mikstur czy wzorów."
+  ]
+ },
+ {
+  "slug": "kaplica",
+  "title": "Kaplica",
+  "body": [
+   "[b]Kaplica[/b] to część świątyni, w której zawierane są związki małżeńskie.\nPodczas ceremonii można rozmawiać w dwóch miejscach. „Przed kaplicą” jest dla wszystkich, a w samej „Kaplicy” mówić mogą tylko kapłani, para młoda oraz osoby, które kapłani zaprosili.\n\nPod każdą rozmową znajdziesz formularz wiadomości. Jeżeli wybierzesz w nim adresata, wyślesz „szept”: wiadomość widzianą tylko przez tę osobę.\n\nKapłani mają dodatkowe narzędzia:\n• [b]Zaproszenia[/b] - przyznają i odbierają prawo głosu wewnątrz kaplicy.\n• [b]Ogłoś małżeństwo[/b] - udziela ślubu parze, której ceremonia właśnie trwa.\n• [b]Wyrzuć sprzed kaplicy[/b] - odbiera graczowi głos przed kaplicą na podaną liczbę resetów. Powód jest obowiązkowy.\n• [b]Uprzątnij[/b] - czyści rozmowę. Inkwizytor z radością wszystkich o tym poinformuje.\n• [b]Głos zza ołtarza[/b] - pozwala napisać coś jako postać o innym imieniu (nie używać do podszywania się!)."
+  ]
+ },
+ {
+  "slug": "klany",
+  "title": "Klany",
+  "body": [
+   "[b]Klany[/b] - to lokacja, w której gracze mogą zrzeszać się w różnego rodzaju organizacje - towarzyskie czy militarne. Klan może zwiększać bezpieczeństwo graczy i ich zasobów, realizować politykę jak i rywalizować o miano budowniczego Astralnej Machiny i tym samym zwycięzcy Ery. Klan może wybudować każdy z graczy, pod warunkiem, że nie jest członkiem już klanu, który wybudował siedzibę.\n\nNa samym początku budowania siedziby klanowej należy wykupić ziemię. Koszt gruntu nie jest stały i zależy od liczby już istniejących klanów:\n[center][b]koszt_wykupu_ziemi = 2500000 + 400000*liczba_istniejących_klanów[/b][/center]\nNa samym początku w klanie są tylko 3 budynki:\n• [b]Skarbiec[/b] w którym można przekazywać klanowi/graczom złoto i mithril\n• [b]Magazyn[/b], gdzie przechowywane są minerały klanowe (rudy, stopy i minerały szlachetne)\n• [b]Zielnik[/b] - mieszczą się tutaj zioła i nasiona klanowe\nResztę budynków klan musi wybudować samemu. Stawianie budynków kosztuje nie tylko złoto, ale także inne minerały i energię. Aby wybudować nową strukturę w klanie należy przejść do zakładki [i]Warsztat[/i]. Pojawi się wtedy lista możliwych do wybudowania struktur na danym momencie rozwoju klanu. Oto lista budynków dostępnych do postawienia w klanach oraz ich funkcje:\n[center]BUDYNKI NEUTRALNE[/center]\n• [b]apteka[/b] - służy do przechowywania mikstur (koszt: 50 energii, 100k złota, 200 mithrilu, 100 sosnowego)\n• [b]Zbrojownia[/b] - służy do przechowywania ekwipunku wojennego (koszt: 50 energii, 100k złota, 200 mithrilu, 100 sosnowego)\n• [b]Astralny Magazyn[/b] - przechowywane są tutaj kawałki i komponenty astralne (koszt: 100 energii, 200k złota, 300 mithrilu, po 100 sztuk sosny, meteorytu, adamantytu i kryształu)\n• [b]Felczer[/b] - redukuje koszty leczenia o 50% (koszt: 150 energii, 100k złota, 200 mithrilu, 100 sosny)\n• [b]Zagroda[/b] - chowańce przechowywane w zagrodzie zwiększają klanowe statystyki obrony i ataku (koszt: 250 energii, 50k złota, 400 mithrilu, 200 sosny)\n• [b]Świątynia[/b] - tutaj można odzyskać 50% many na reset (koszt: 150 energii, 200k złota, 500 mithrilu, 300 sosny oraz po 100 meteorytu, kryształu i adamantytu)\n[center]BUDYNKI WOJSKOWE[/center]\n• [b]Koszary[/b] - każdy poziom koszar umożliwia przyporządkowanie 10 klanowiczów, którzy będą brać udział w walkach klanowych (koszary można rozbudowywać o kolejne poziomy) (koszt: 50 energii, 100k złota, 100 mithrilu, 100 sosny)\n• [b]Magazyn wojskowy[/b] - jest to miejsce, którym magazynujemy ekwipunek dla najemników (koszt: 300 energii, 500k, 200 mithrilu, 200 sosny)\n• [b]Kwatera Główna[/b] - umożliwia wynajęcie dowódców, którzy będą zarządzać armiami (koszt: 250 energii, 500k złota, 150 mithrilu, 150 sosny)\n[center]BUDYNKI OBRONNE[/center]\n• [b]Drewniany fort[/b] - zwiększa obronę klanu o 10% (koszt: 500 energii, 1kk złota, 1k mithrilu, 3k sosny) Fort można ulepszyć budując następujące konstrukcje:\n• [b]Palisada[/b] - daje bonus +2% do obrony (koszt: 350 energii 300k złota, 4k sosny)\n• [b]Fosa[/b] - daje +2% do obrony (koszt: 400 energii, 300k złota, 1k sosny)\n• [b]Wieża strażnicza[/b] - daje bonus +1% do obrony - razem można wybudować 4 wieże (koszt: 250 energii, 150k złota, 250 sosny)\n• [b]Cytadela[/b] - zwiększa obronę klanu o 30% (koszt: 2k energii, 5kk złota, 3k mithrilu, 10k sosny). Cytadelę można ulepszyć o następujące konstrukcje:\n• [b]Mury obronne[/b] - dają bonus 5% do obrony (koszt: 1k energii 1,5kk złota, 1k mithrilu, 1k sosny)\n• [b]Most zwodzony[/b] - daje bonus 5% do obrony (koszt: 750 energii, 800k złota, 1k sosny, 200 mithrilu)\n• [b]Wieża strzelnicza[/b] - razem można wybudować do 8 wież - każda daje 2% do obrony (koszt: 500 energii, 500k złota, 500 sosny, 500 mithrilu)\n• [b]Zamek[/b] - zwiększa obronę siedziby klanowej o 50% (koszt: 4k energii, 20kk złota, 3k mithrilu, 10k sosny). Dodatkowo można rozbudować zamek o następujące konstrukcje:\n• [b]Fortyfikacje[/b] - dają bonus +10% do obrony (koszt: 2k energii, 3k złota, 3k mithrilu, 3k sosny)\n• [b]Barbakan[/b] - daje + 20% do obrony (koszt: 1,5k energii, 5kk złota, po 5k mithrilu i sosny)\n• [b]Wieże z katapultą[/b] - razem można wybudować do 20 wież - każda daje 3% do obrony (koszt: 750 energii 1kk złota po 1k sosny i mithrilu )\n\nAby wybudować bardziej zaawansowane budynki obronne należy najpierw wybudować wszystkie ulepszenia aktualnego budynku obronnego, czyli:\n• trzeba rozbudować cały system Fortu, aby móc rozwijać cytadelę. Następnie można będzie rozbudować budynki obronne wg. schematu: fort -> na cytadelę, palisadę -> mury obronne, fosę -> most zwodzony, wieże strażnicze -> wieże strzeleckie\n• trzeba rozbudować cały system cytadeli, aby móc rozwijać zamek. wg schematu: cytadela -> na zamek, mury obronne -> fortyfikacje, most zwodzony -> barbakan, wieże strzeleckie -> wieże z katapultami\n\nOprócz stawiania budynków klan może także najmować żołnierzy do walk oraz budować umocnienia. Ich koszt jest następujący:\n• [b]żołnierze[/b] - 1000 złota + 10 mithrilu\n• [b]umocnienia[/b] - 1 energia 1500 złota + 20 drewna sosnowego\n\nAby najemnicy mogli brać udział w walkach należy najpierw wybudować specjalny budynek: [b]magazyn wojskowy[/b], w którym będzie przechowywany ekwipunek dla najemników. Każdy najemnik musi być wyposażony co najmniej w broń (może być wyposażony we wszystko). Żołnierze wyposażani są w najlepszą dostępną broń w magazynie. W zależności od poziomu najemnicy dostają bonus do obrony i ataku (+lv broni). Bonusy z poszczególnych broni się sumują. Zatem bonus wynikający z ekwipunku wynosi: [center][b]bonus_najemników= liczba żołnierzy + bonus ekwipunku[/b][/center]\n\nKażdy klan będzie mial swoje bazowe: obronę i atak. W zależności od tego ile ma wybudowanych koszarów i przyporządkowanych w nim graczy, tyle graczy będzie się liczyć w obliczaniu bazowego ataku i obrony, ponadto do obrony i ataku będą mogły liczyc, się będą także wojska ulokowane w strażnicach klanowiczów. Bonus do ataku dają siła (w przypadku magów inteligencja) oraz zręczność. Za obronę natomiast odpowiadają wytrzymałość (w przypadku magów do siła woli ) oraz zręczność. Obrona i atak pochodzące od gracza są tym wyższe im wyższy jest poziom gracza.\n\n[center]WALKI KLANOWE[/center]\n\nKlan będzie mógł wysyłać dowolną liczbę armii. Każda armia musi być kierowana przez dowódcę, którego wynajmuje się w kwaterze głównej (koszty każdego kolejnego dowódcy są coraz wyższe). Armię można wysyłać co 2h. Armię można bezpośrednio wysłać do ataku lub zarządzić koncentrację wojsk - wtedy armie innych klanów mogą przyłączyć się do wspólnego ataku. Gdy koncentracja dobiegnie końca następuje atak, który odbywa się po 1h po ostatecznej koncentracji wojsk. Status jak i postęp wyprawy można na bieżąco śledzić w odpowiedniej zakładce. W przypadku wygranej agresor zabiera: [center][b]random(5,15)% złota, mithrilu, ziół, sztabek stopów, rud, węgla, minerałów[/b][/center] W przypadku, kiedy atak przeprowadzało kilka klanów, łup dzielony jest proporcjonalnie do statystyk ataku jakie wniosły poszczególne klany. Klan atakujący będzie miał możliwość przeprowadzania walnej bitwy lub tylko \"potyczki\". w przypadku tej pierwszej bitwa jest równoważna wypowiedzeniem wojny ( w momencie, kiedy klan pierwszy raz atakuje dany klan lub atakuje pierwszy raz od ustanowienia pokoju, pojawia się okienko, w którym Przywódca ma możliwość napisania krótkiego uzasadnienia ataku. Uzasadnienie to zostaje automatycznie wysłane do Przywódcy atakowanego klanu). W przypadku potyczki zwycięski klan otrzymuje jedynie 25% łupów.\n\nKlany, które są w stanie pokoju nie mogą organizować bitew - jedynie potyczki. Pokój klany mogą zawierać na okres określony w odpowiednim formularzu."
+  ]
+ },
+ {
+  "slug": "kuznia",
+  "title": "Kuźnia",
+  "body": [
+   "[b]Kuźnia[/b] jest lokacją w której można wykonać większość ekwipunku, jaki możemy znaleźć w grze. Będą to hełmy, zbroje, bronie, tarcze i nagolenniki. Można tutaj też wykonać astralną konstrukcję, która jest niezbędna do wykonania [url=/pomoc/astralna-machina]astralnej machiny[/url].\n\nBy wykonać jakąś część ekwipunku- musimy posiadać jej plan (możliwość kupienia w kuźni), materiały (sztabki dowolnego metalu), oraz energię.\n\nRodzaj sztabek wpływa na wytrzymałość wykonanego przedmiotu, jego moc, oraz trudność wykonania.\nIlość energii potrzebnej na wykonanie jednego przedmiotu jest równa jego poziomowi.\nIm wyższy poziom przedmiotu- tym jest trudniejszy w wykonaniu i tym wyższy bonus można uzyskać. Jednak ekwipunek na wyższy poziom- bardziej męczy postać noszącą go."
+  ]
+ },
+ {
+  "slug": "las",
+  "title": "Las Krętych Ścieżek",
+  "body": [
+   "Las Krętych Ścieżek jest to jedna z głównych lokalizacji dostępnych w świecie Orodlinu. Znajduje się ona na obrzeżach Meredith na południowo-zachodnim końcu królestwa.\n\nMamy tu następujące możliwości akcji:\n• [url=/wyrab]Idź rąbać drewno[/url] - czynność pozwalająca na przyrost umiejętności drwalnictwa jak i zdobycie pewnej ilości drewna lub złota.\n• [url=/wyprawa]Zwiedzaj las[/url] - czynność pozwalająca na zdobycie ziół, złota, fragmentów map, jednakże trzeba uważać na czające się tu niebezpieczeństwa.\n• [url=/stajnia]Stajnia[/url] - stajnie udostępniają możliwość podróży między głównymi lokalizacjami w grze.\n\nMoże zdarzyć się tak, iż postać w lesie zginie wtedy pojawiają się następujące wyjścia:\n• można pozostać na miejscu i wskrzesić się za pomocą poświęconej wody co kosztuje utratę kilku punktów doświadczenia i pewną kwotę złota, można także poczekać na reset, który przywróci nam siły witalne.\n• można także wrócić do szpitala w najbliższym mieście - Meredith. Podróż nie kosztuje wtedy ani złota ani energii, jest to najlepsze wyjście kiedy zostaje się w lesie bez pieniędzy.\n\n[b]Wyrąb drewna[/b] jest to jedna czynności możliwych w Lesie Krętych Ścieżek. Polega ona na wyborze jednego z dostępnych rodzajów drewna, a następnie na poświęceniu pewnej ilości energii do wyrębu (każda próba pozyskania surowca kosztuje 1 punkt energii). Rodzaje drewna, które można wydobywać zależą od posiadanych licencji, które można zakupić w tartaku w Meredith.\n\nPodczas wyrębu można zdobyć:\n• pewną ilość drewna, doświadczenie i umiejętność drwalnictwa - ilość ściętego drewna jest zależna od poziomu umiejętności drwalnictwa oraz wybranego rodzaju drewna, podczas wydobycia otrzymamy 0.1 drwalnictwa, niezależnie od ilości ściętego drewna czy innych czynników oraz pewną ilość punktów doświadczenia.\n• złoto - podczas poszukiwania odpowiedniego do ścięcia drzewa, czasem znajdzie się jakiś zagubiony mieszek złota.\n• obrażenia - można tu poczuć ciężar pracy drwala w postaci walących się drzew w złym kierunku - oczywiście twoim, najczęściej walące się drzewa w tym kierunku zadają pewne obrażenia (chyba, że uda ci się odskoczyć) w przypadku obrażeń większych od punktów życia wynik prosty - śmierć.\n\n[b]Poszukiwania[/b] druga z możliwych czynności w Lesie Krętych Ścieżek, każda próba przeszukiwania lasu zabiera 0.5 punktu energii i daje pewną szansę na następujące zdarzenia:\n• [u]brak zdarzenia[/u] - poszukiwania często kończą się fiaskiem - nie znajdujesz nic, a energia przepada.\n• [u]odzyskanie energii[/u] - podczas poszukiwań, czasem napotkasz małe źródełko pozwalające odzyskać parę punktów energii.\n• [u]znalezienie złota[/u] - nie jeden zbój ucieka w las, próbując zgubić pościg, gubiąc złoto po drodze, teraz ty masz szanse je zebrać.\n• [u]znalezienie ziół[/u] - miejsce bujnej fauny owocuje w postaci różnych ziół. Leśny klimat szczególnie dobrze wpływa rozwojowi illani oraz nutarii.\n• [u]znalezienie kawałka mapy[/u] - gdy zbierzesz cały komplet pojawi się możliwość walki ze strażnikiem skarbu.\n• • [u]znalezienie fragmentów[/u] map, planów, przepisów i wzorów astralnych - wszystkie te elementy służą do budowy machiny astralnej.\n• [u]napotkanie potwora[/u] - czasem gdy szukasz, coś znajduje ciebie. Spotkane potwory pochodzą z areny Meredith, istnieje większa szansa na spotkanie potworów słabszych niż tych silniejszych. Można próbować uciekać, lecz gdy się nie uda, zaczyna się walka - warto wiedzieć, że każda rozpoczęta walka kosztuje 1 punkt energii.\n\n[b]Stajnie[/b] jest to miejsce pozwalające na przemieszczanie się między głównymi lokacjami. Możesz stąd wyruszyć do następujących lokacji:\n• Agarakar\n• Góry Migotliwe\n• Meredith\n\nPodczas przemieszczania się między lokacjami ma się do wyboru 3 sposoby przemieszczania:\n• podróż na piechotę - jest to znaczny koszt energii i podczas drogi można spotkać bandytów, jedyna zaleta takiego środka transportu to brak opłaty w złocie.\n• Podróż z karawaną - podróż ta wymaga 1 punktu energii oraz pewnej ilości złota zależnej od długości podróży, tu także można spotkać bandytów\n• Teleportacja - środek podróży dla bogatych, nie zużywa energii natomiast kosztuje 5000 szt. złota."
+  ]
+ },
+ {
+  "slug": "lochy",
+  "title": "Lochy",
+  "body": [
+   "Tutaj znajduje się lista osób przebywających obecnie w [b]Lochach[/b]. Lochy Królestwa Orodlin to miejsce, gdzie trzymani są przestępcy za drobne jak i poważniejsze wykroczenia w grze. Przeważająca część skazańców to złodzieje, którzy próbowali okraść bank lub innego Mieszkańca. Wszelkie prawne przyczyny znalezienia się tutaj możesz znaleźć w Kodeksie Orodlin, w budynku [url=/sad]Gmachu Sądu[/url].\nKara lochów jest wyrażona w resetach zwykłych. Gracz może wykupić się z więzienia wpłacając odpowiednią kaucję."
+  ]
+ },
+ {
+  "slug": "magiczna-wieza",
+  "title": "Magiczna Wieża",
+  "body": [
+   "[b]Magiczna Wieża[/b] jest miejscem przeznaczonym wyłącznie dla magów. Jeżeli jesteś wojownikiem, rzemieślnikiem czy łotrzykiem nie masz tu czego szukać. Magowie mogą tu kupować szaty magiczne, różdżki i czary. Różdżki zwiększają moc Twoich czarów, szaty powiększają ilość posiadanych przez Ciebie punktów magii, natomiast czary należą do podstawowego oręża magów. Czary ofensywne zależne są od inteligencji, defensywne natomiast od siły woli. Im gracz posiada wyższy poziom, tym potężniejsze artefakty jest w stanie kupić."
+  ]
+ },
+ {
+  "slug": "mapa",
+  "title": "Mapa",
+  "body": [
+   "[b]Mapa[/b] przedstawia obraz całego [i]Królestwa Orodlin[/i]. Klikając na mapę można ją powiększyć lub zmniejszyć (domyślnie jest zmniejszona). Najeżdżając kursorem na jedno z miejsc takich jak [i]Las Krętych Ścieżek[/i], [i]Góry Migotliwe[/i], [i]Meredith[/i] czy [i]Agarakar[/i], mamy możliwość na nie kliknąć by po chwili tam się przenieść (koszty podróży identyczne jak przez Stajnie). Mapa dostępna jest w każdym miejscu Królestwa, tak że zawsze możesz ją podejrzeć."
+  ]
+ },
+ {
+  "slug": "miasto",
+  "title": "Miasto",
+  "body": [
+   "Znajdujesz się w [url=/miasto]mieście[/url]. Jest ono podzielone na dzielnice, a w każdej z nich znajdują się określone lokacje (na przykład [url=/straznica]Strażnica[/url], [url=/posagi]Posągi[/url], [url=/krolewski-sklad]Królewski Skład[/url]). [b]Miasto[/b] jest najważniejszym miejscem w grze, w którym masz do wyboru najwięcej możliwości rozgrywki. To właśnie tutaj toczy się główne życie Królestwa Orodlin. Przedstawiciele zupełnie różnych ras mieszkają razem ze sobą zajmując się walką, handlem, podróżami czy rzemiosłem. Jest tutaj miejsce dla każdego, także dla Ciebie.\n\nObecnie w Królestwie Orodlin znajdują się dwa miasta: stolica Meredith - portowe miasto leżące na zachodzie krainy w pobliżu [i]Lasu Krętych Ścieżek[/i] oraz [i]Agarakar[/i], krasnoludzka twierdza znajdująca się w trzewiach [i]Gór Migotliwych[/i] na wschodzie Królestwa. W każdych z tych miast znajdują się specyficzne lokacje w zależności od położenia geograficznego, historii krainy czy przemysłu. Uważnie rozglądaj się po ulicznych zakamarkach - z pewnością znajdziesz coś, co godne będzie Twojej uwagi."
+  ]
+ },
+ {
+  "slug": "notatnik",
+  "title": "Notatnik",
+  "body": [
+   "[url=/notatnik]Notatnik[/url] pozwala Ci zapisywać krótkie bądź dłuższe notatki, dzięki czemu będziesz miał do tych informacji dostęp w każdym miejscu z dostępem do internetu, niezależnie, czyj będzie komputer. Swoje zapiski możesz w każdym momencie usunąć lub edytować w zależności od woli. Możesz w nich używać [url=/pomoc/bbcode]BBCode[/url]."
+  ]
+ },
+ {
+  "slug": "oczyszczanie-miasta",
+  "title": "Oczyszczanie Miasta",
+  "body": [
+   "[b]Oczyszczanie miasta[/b] to miejsce, w którym się znajdujesz. Możesz tu pracować przy oczyszczaniu stolicy Orodlinu, Meredith. To, jaką kwotę zarobisz, zależy od Twojego poziomu, a także ilości energii przeznaczonej na pracę. Praca wyrażona jest w liczbie worków śmieci, czyli liczbie punktów energii. Pracować może każdy Mieszkaniec, niezależnie od rasy, klasy czy poziomu. Pracy jest pod dostatkiem."
+  ]
+ },
+ {
+  "slug": "konto",
+  "title": "Opcje konta",
+  "body": [
+   "[url=/konto]Opcje konta[/url] służą do modyfikacji wyglądu gry, informacji, oraz ważnych elementów rozgrywki. Znajdziesz tutaj następujące opcje:\n\n[url=/konto]Zmień imię[/url] W każdej chwili możesz zmienić imię postaci, musisz jednak wiedzieć o kilku wytycznych dotyczących imienia:\n• każdy człon imienia musi zaczynać się [u]dużą literą[/u]\n• dozwolone są tylko [u]znaki alfabetu łacińskiego[/u], [u]polskie znaki diakrytyczne[/u] (tzn. ą,ć,ę,ł,ń,ó,ś,ż,ź) [u]spacja[/u] (nie można wpisywać spacji przed imieniem, ani używać dwa razy pod rząd spacji, spacja na końcu imienia zostanie pominięta) i [u]apostrof[/u] (nie może się on znaleźć na początku ani na końcu imienia, jedynie w środku poprzedzony dużą lub małą literą, po apostrofie musi być mała litera)\n• Nie wpisuj przekleństw w miejscu imienia.\n\n[url=/konto]Zmień hasło[/url] Zmiana hasła polega na podaniu starego hasła i wpisaniu nowego. Pamiętać trzeba że musi mieć ono co najmniej 5 znaków, dużą literę i cyfry. Bezpieczne hasło to takie, które zawiera dużo znaków cyfr, znaki specjalne i najlepiej jak składa się ze słów niewystępujących w słownikach. Wpisując nowe hasło nie można używać HTML, ani pojedynczego cudzysłowu, po wpisaniu takiego hasła można mieć kłopoty z dostaniem się do konta.\n\n[url=/konto]Edytuj profil[/url] Tu możesz stworzyć swój własny indywidualny profil lub edytować stary. Profil można obejrzeć u każdego gracza, klikając na jego imię na liście graczy. Można używać tu specjalnego języka phpBB polega on na wpisaniu specjalnej komendy otwieranej w miejscu rozpoczęcia i zamykanej w interesującym nas miejscu. Każdą komendę wpisujemy w kwadratowych nawiasach [ ] i kończymy wpisując tą samą komendę z ukośnikiem [/ ]. Wyglądać powinno to tak [b][komenda][/b]tekst[b][/komenda][/b].\nNajczęściej wykorzystywane komendy:\n• b - [b]pogrubienie tekstu[/b]\n• u - [u]podkreślenie tekstu[/u]\n• i - [i]pochylenie tekstu[/i]\n• center - wyśrodkowanie\n• color=#xxxxxx - w miejscu x należy wpisywać 3 pary liczb z systemu szesnastkowego (wszystkie cyfry + litery od A do F) kolor jest tworzony poprzez mieszanie 3 odcieni pierwsza para - czerwony, druga - zielony, trzecia - niebieski. Zamykamy komendę samym /color. Np.\n• color=#000000 - to zupełny brak kolorów (czerwieni, zieleni i niebieskiego) co daje kolor czarny\n• color=#FFFFFF - to mieszanka najostrzejszych kolorów i da nam kolor biały\n• color=#FF0000 - to wyłącznie najostrzejszy czerwony przy braku zielonego i niebieskiego.\n• color=#FFFF00 - to mieszanka najostrzejszego czerwonego i zielonego i brak niebieskiego - daje żółty.\n\nPróbuj sam mieszać kolory i zobaczyć co Ci wyjdzie.\n\n[url=/konto]Edytuj informacje kontaktowe[/url] Tu natomiast możesz zmienić adres e-mail przy pomocy którego będziesz mógł się logować oraz na który będą wysyłane najważniejsze informacje dotyczące gry. Możesz także dodać lub usunąć kontakt na następujące komunikatory: gg, jabber oraz tlen.\n\n[url=/konto]Edytuj avatara[/url] Każdy gracz może posiadać własny unikalny graficzny wizerunek postaci widoczny na samej górze profilu. Aby dodać avatar musisz posiadać go na własnym dysku następnie wpisać ścieżkę lub skorzystać z opcji [b]przeglądaj...[/b] i kliknąć [b]wyślij[/b] avatar zostanie załadowany natychmiast chyba, że łamie któryś z następujących ograniczeń:\n• wielkość 10kb\n• rozszerzenie pliku .jpg, .jpeg, .gif, png.\n\nGdy avatar ma większy rozmiar niż 200 pikseli w którymkolwiek wymiarze, zostanie on automatycznie zeskalowany do mniejszego rozmiaru.\n\n[url=/konto]Resetuj postać.[/url] Zresetowanie postaci to możliwość, zaczęcia od początku. Gdy się zdecydujesz stracisz wszystko poza id, imieniem, hasłem, adresem e-mail, profilem, reputacją oraz wiekiem. By zweryfikować decyzję i by nie dochodziło do przypadkowych resetów postaci dostaje się na e-mail link, który pozwoli Ci zresetować postać. Po resecie najlepiej usunąć go i w żadnym wypadku nikomu nie podawać, ponieważ będzie ta osoba mogła w dowolnym momencie zresetować Twoje konto. Należy także wiedzieć iż reset konta powoduje stratę wszystkich pieniędzy i energii (do zera). Dlatego też warto zużyć całą energię na zdobycie złota, surowców bądź innych cennych rzeczy, a następnie przy pomocy zaufanego przyjaciela przekazać sobie dorobek na świeżo zresetowaną postać, jeśli nie masz takiego, to napisz do księcia lub innej osoby o wysokiej reputacji, na pewno pomoże. Warto pamiętać też o domu czy chowańcach, które też można w podobny sposób przekazać.\n\n[url=/konto]Immunitet[/url] Opcja dostępna tylko dla rzemieślników. Immunitet zabrania atakowania innych postaci jednakże w zamian gracz z immunitetem nie może zostać ani okradziony, ani zaatakowany. Skorzystanie z immunitetu nic nie kosztuje, jednakże jego ściągnięcie to koszt 25% wszystkich statystyk. Postać z immunitetem nie może zostać także bohaterem.\n\n[url=/konto]Dostosuj wygląd gry[/url] W tej opcji można wybrać sposób w jaki wyświetlana zostaje gra na twoim monitorze. Pierwsza możliwość to [u]wybór tekstowego wyglądu gry[/u], pozwala na zmianę czcionki oraz jej rozmiaru i koloru na jeden z gotowych szablonów. Drugą możliwością jest wybór jednego z [u]graficznych wyglądów gry[/u] i oczywiście jeżeli nie chcesz oglądać obrazków lub znacznie opóźniają działanie gry możesz odznaczyć [u]styl gry bez obrazków[/u].\n\n[url=/konto]Zamrożenie konta[/url] Masz możliwość zablokowania konta, blokada polega na tym iż nie można zalogować się na postać, nie można być zaatakowanym bądź też okradzionym, dodatkowo blokada jest na określony czas 1-21 dni, co pozwala na przedłużenie okresu braku aktywności na koncie (obecnie po 3 tygodniach jej braku postać jest kasowana) dodatkowe dni doliczają się do tych 3 tygodni łącznie maksymalnie 6 tygodni, jeśli ten czas jest za krótki, to trzeba poprosić znajomych (gdy też grają to nie zapomnij poinformować władzę!) lub jeżeli nie masz pomocnych znajomych to należy negocjować z władcą (poprosić by logował się raz na kilka tygodni na twoją postać, powinien się zgodzić). Wadą jest to iż przez okres blokady nie przybywa energia.\n\n[url=/konto]Dodatkowe opcje[/url] Opcje o małym znaczeniu lecz skutecznie ułatwiające rozgrywkę. Każdą z opcji można tylko albo włączyć, albo wyłączyć.\n• Pierwsze dwie z nich ([u]wysyłanie przebiegu walki na pocztę jeśli atakujesz[/u] i [u]wysyłanie przebiegu walki na pocztę jeśli jesteś atakowany[/u]) pozwalają włączyć/wyłączyć herolda. Jest to automat wysyłający na pocztę odpowiedni przebieg walki od razu gdy tylko do niej dojdzie. Automat ma ID 0 i nie da mu się niczego odesłać.\n• Drugą parą opcji jest [u]Wyświetlanie graficznych pasków życia/many/doświadczenia[/u] oraz [u]Wyświetlanie overliba na liście graczy[/u]. Pierwsza pokazuje lub ukrywa paski postępu doświadczenia jak i wyczerpania życia oraz many (dostępny tylko dla magów). Druga opcja pozwala ujrzeć najważniejsze informacje dotyczące gracza. Jest to opcja bardzo przydatna dla łotrzyka, prościej zobaczyć kto kręci się w okół banku czy targowiska.\n• Ostania, trzecia para opcji ([u]Wyskakujące powiadomienia o wpisach do dziennika (pop-up)[/u], [u]Wyskakujące powiadomienia o poczcie (pop-up)[/u]) pozwala na włączenie/wyłączenie wyskakującego okienka podczas otrzymania wiadomości albo wpisu do dziennika.\n\n[url=/konto]Ostatnie zmiany[/url] W tym miejscu można przeczytać ostatnie 30 drobnych zmian które zaszły w grze. Zmiany poważne dla znaczenia rozgrywki zawsze są umieszczane w wieściach.\n\n[url=/konto]Własne linki[/url] Tu możesz dodać do pasku nawigacji po lewej stronie, własne linki. Polecam podawać je do samego pliku wtedy można korzystać z nich mimo logowania się z różnych adresów. Co ciekawe można także umieścić linki do w ogóle innych stron jeśli grasz też w inną grę, czy potrzebujesz dostępu do newsów ze świata biznesu, czy informacji o ataku muszki owocówki w południowo-wschodniej Kambodży to nikt nie broni.\n\n[url=/konto]Opis[/url] Tu można ustalić opis widoczny po najechaniu na gracza kursorem. Jeśli nie widzisz opisu oznacza to iż nie masz włączonej specjalnej opcji znajdziesz ją w Opcjach konta - Dodatkowe opcje - Wyświetlanie overliba na liście graczy (musi być zaznaczona).\n\n"
+  ]
+ },
+ {
+  "slug": "chowance",
+  "title": "Polana Chowańców",
+  "body": [
+   "[b]Polana Chowańców[/b]\n\nW krainie Orodlin występuje wiele gatunków zwierząt, które po wyszkoleniu stają się w walce prawdziwymi bestiami. Wielu mieszkańców sprawia sobie takiego właśnie chowańca, by potem wystawiać go do walk na arenie chowańców lub wciela je do swoich armii w strażnicach. Wyróżniamy dwa podstawowe typy chowańców zwykłe i magiczne. Każdy chowaniec ma swoje podstawowe statystyki charakterystyczne dla każdego gatunku oraz tak zwane atuty, które sprawiają, że w danej statystyce dany chowaniec jest wyjątkowo biegły.\n\nŻeby móc korzystać z Polany Chowańców musisz jednorazowo wykupić licencję za 500 sztuk złota.\nNa polanie chowańców możesz wykonywać następujące czynności:\n• Moje chowańce\n• Arena Chowańców\n• Sala treningowa chowańców\n• Sklep z chowańcami\n• Szukaj\n• Zagroda chowańców\n• Najlepsze chowańce\n\nLista zwykłych chowańców\n• Łasica\n• Sokół\n• Zmutowany żądlak\n• Jeleń\n• Dzik\n• Pustynny wąż\n• Wielki orzeł\n• Wilk\n• Wielki skorpion\n• Bizon\n• Olbrzymi jaszczur\n• Niedźwiedź\n• Tygrys\n• Nosorożec\n• Olifant\nLista magicznych chowańców\n• Harpia\n• Pegaz\n• Minotaur\n• Centaur\n• Jednorożec\n• Gorgona\n• Gryf\n• Astralny Wojownik\n• Feniks\n• Mantikora\n• Behemot\n• Hydra\n• Zielony smok\n• Czerwony smok\n• Czarny smok\n\nMoje chowańce\n\nJest tu lista wszystkich twoich chowańców w dwóch kategoriach: zwykłych i magicznych. Na początku zawsze są chowańce aktywne [A] - czyli takie, które są wystawione do walki na arenie. Dalej są chowańce nieaktywne [N], a na końcu wystawione na sprzedaż [S]. Wybierając któregokolwiek z nich przechodzimy do jego karty.\n\nKarta chowańca\n\nTutaj mamy wypisane wszystkie dane o swoim chowańcu, tzn. gatunek, płeć, imię, siłę, obronę, szybkość, punkty życia, atuty, rodzaj (arenę), wiek, liczbę zwycięstw i porażek. Możemy też tutaj zobaczyć obraz przedstawiciela gatunku i jego opis.\nMamy dostępne następujące opcje:\n• zmień imię - zmienia imię chowańca\n• ulecz - za pieniądze leczy rany twojego chowańca\n• wskrześ - przywraca chowańca, który zginął w walce do życia, kosztuje to jednak odpowiednią ilość złota, mithrilu, kryształu i adamantytu. W czasie resetu martwe chowańce są wskrzeszane automatycznie, oraz wycofywane z areny (jeśli się na niej znajdują).\n• uwolnij - powoduje wypuszczenie chowańca na wolność\n• przekaż - przekazanie chowańca innemu graczowi\n• sprzedaj - powoduje wystawienie chowańca na sprzedaż w sklepie (można wystawić tylko nieaktywne [N] i żywe chowańce)\n• wycofaj ofertę - wycofuje ofertę ze sklepu z chowańcami.\n• zapisz na arenę - wystawia chowańca na arenę. Zapisanie na arenę zwykłą kosztuje złoto i mithril, na magiczną dodatkowo kryształ i adamantyt. (na arenę nie można zapisać chowańców wystawionych na sprzedaż)\n• wycofaj z areny - wycofuje chowańca z areny. Zabranie chowańca z areny zwykłej kosztuje złoto i mithril, z magicznej dodatkowo kryształ i adamantyt. Martwe chowańce są wycofywane z areny podczas wskrzeszenia, które ma miejsce w czasie głównego resetu.\n\nArena chowańców\n\nDostępne są dwie areny: zwykła i magiczna, aby chowańce o znacznie różniącej się sile nie stawały przeciw sobie. Jeśli któryś z twoich chowańców jest zapisany na arenę, to możesz wybrać przeciwnika (chowańca innego gracza) i go zaatakować. Za zwycięską walkę można otrzymać złoto, adamantyt, kryształ i mithril. Ilość zarobionych pieniędzy zależy od poziomu walki, czyli od siły walczących zwierząt. Dodatkowo zwycięski chowaniec zyskuje wytrzymałość i wprawę, co zwiększa maksimum jego punktów życia.\n\nSala treningowa chowańców\n\nW miejscu tym możesz podnosić statystyki swojego chowańca. Trenować można tylko nieaktywne [N] chowańce. Szansa na udany trening zależy od umiejętności trenera (hodowla) oraz statystyk chowańca, gdyż jak wiadomo łatwiej jest nauczyć podstaw, a znacznie trudniejsze jest dalsze dążenie do doskonałości. Po wybraniu chowańca dostajemy informację ile energii będzie nas kosztowała każda próba treningu (obojętnie czy udana czy nie). Adamantyt, kryształ i mithril wydajemy tylko wtedy gdy uda nam się zachęcić chowańca do treningu (podczas udanej próby). Chowańce posiadające atut do danej statystyki szybciej się jej uczą. Za każdy trening gracz zyskuję umiejętność hodowli (2 razy więcej jeśli ten się powiódł), a za każdą udaną próbę zyskuje także doświadczenie.\n\nSklep z chowańcami\n\nMożesz tu dodać ofertę sprzedaży swojego chowańca tak samo jak w jego karcie oraz przeglądać oferty innych graczy. Przy każdej ofercie masz podaną cenę, siłę, obronę, szybkość, liczbę punktów życia, płeć chowańca oraz imię sprzedającego.\n\nSzukaj\n\nMożesz tutaj złapać chowańca. Na każdą próbę musisz poświęcić 1 energii. Jeśli Ci się uda przywołane chowańce znajdą się na liście twoich chowańców a ty zapłacisz ofiarę w surowcach. Za każdego zwykłego chowańca musisz zapłacić 30 adamantytu, 15 kryształu i 5 meteorytu, a za magicznego 50 adamantytu, 25 kryształu i 10 meteorytu. Szukanie trwa do wyczerpania minerałów, lub zadeklarowanej ilości poszukiwań.\n\nZagroda chowańców\n\nJest to miejsce, w którym możesz spróbować rozmnożyć swoje chowańce. Krzyżować można tylko samca i samicę tego samego gatunku. Chowańce które chcemy skrzyżować muszą być, żywe, nieaktywne i dojrzałe (patrz wiek na karcie chowańca). Po wybraniu pary ukaże nam się koszt krzyżowania w minerałach i energii. Szansa na udany rozród zależy od umiejętności hodowla gracza, sumy statystyk chowańców oraz gatunku. Statystyki młodego chowańca zależą od statystyk jego rodziców. Przed następną próbą rozrodu chowańce muszą odpocząć przez czas równy połowie czasu dojrzewania.\nZa każdą próbę rozmnożenia gracz otrzyma punkty w umiejętności hodowla, a za udaną próbę także punkty doświadczenia.\n\nNajlepsze chowańce\n\nJest to miejsce, w którym wypisane jest po 20 najlepszych chowańców (najwięcej zwycięstw) i ich właścicieli z każdej areny."
+  ]
+ },
+ {
+  "slug": "przygody",
+  "title": "Przygody",
+  "body": [
+   "[b]Przygody[/b] są to specjalne wydarzenia w grze, które dotyczą bezpośrednio gracza. Gracz niekiedy może sam zadecydować, czy chce brać udział w przygodzie - czasem jednak takiej możliwości nie ma. Questy mogą byc bardzo zróżnicowane i dotyczyć różnej klasy graczy - to oczywiście zależeć będzie od treści przygody. Przygodę może napisać każdy gracz i jeśli będzie ona zgodna z przyjęta konwencją fabuły i klimatu w grze, to zostanie umieszczona w grze.\n\nOto poradnik dla osób zainteresowanych pisaniem przygód, w jaki sposób pisać teksty i logikę questu tak, aby techniczni implementujący mieli ułatwione zadanie we wdrażaniu przygody do gry:\n\n[u]1. Informacje ogólne:[/u]\n• Typ questu (globalny, miniquest, quest)\n• Lokacja\n• rzut na trafienie questu (jakie jest prawdopodobieństwo natrafienia na przygode i kto może brać w niej udział)\n• tytuł przygody (tylko dla questów)\n\n[u]2. Logika przygody.[/u]Quest składać się będzie z pojedyńczych screenów - elementów jednostkowych.\n• Elementy jednostkowe to: tekst, wybór opcji, zagadka, walka, rozgałęzienie z jakims testem typu „siła > 100\", itede...\n• kazdy quest rozpoczyna się startowym screenem\n• każdy screen jest odpowiednio numerowany po to, aby zachowac zwięzłość i jednoznaczność logiczną przygody.\n• każdy screen może definiowac także odpowiednie zdarzenia (przyznanie exp, statystyk, odjęcie złota itede...)\n• sposób numerowania screenów:\n• screen numerujemy liczbami arabskimi, np: SCREEN_1\n• opcje wyboru numerujemy literami arabskimi z prefixem odnoszącym się do odpowiedniego screena, na którym wyświetlone będą opcje wyboru, np: CHOICE_1a, CHOICE_1b, itede...\n• numeracje poszczególnych gałęzi są od siebie oddzielone znakiem podreślnika (\"_\")\n• w przypadku gdy mamy mamy \"rozgałęzienia\" przygody do nazwy każdego kolejnego screenu dowana jest dopowiednia liczba porządkowa danego odgałęzienia, np: SCREEN_4a_1 (co ma oznaczać, że jest to pierwszy [screen wyświetlony po wybraniu opcji, umieszczonej na screenie 4)\n• każda gałąź questu musi posiadać zakończenie questu.\n• walka:\n• informacja z kim wypadło walczyć\n• w przypadku walki trzeba zdefiniować 3 teksty (rozpoczęcia, zwycięstwa, porażki)\n• zediniowac odpowiednie screeny w przypadku zwyciestwa i porazki wraz z odpowiednimi wydarzeniami\n• zagadki:\n• nalezy podać treść pytania oraz odpowiedź\n• określić liczbę możliwych prób odpowiedzi\n• podać screeny i zdarzenia przypadków, gdy zagadka została odgadnieta [odgadnięta] lub nie.\n\n[u]3. Zakończenie przygody (dotyczy to każdej gałęzi przygody).[/u]\n• lokacja, do której \"ląduje\" gracz\n• zdarzenia zamykająca dane galęzie przygody.\n\n[b][u]PRZYKŁADOWY QUEST - CZYLI JAK NALEŻY PISAĆ PRZYGODY[/u][/b]\n\n[u]Typ questu:[/u] quest\n[u]Lokacja:[/u] Kanały Meredith\n[u]Rzut[/u]: prawdopodobieństwo napotkania questu: 1/100000, dotyczy tylko krasnoludów powyżej 10 levelu\n[u]Tytuł:[/u] Żywiołak\n\n[u]START:[/u] \"Idziesz sobie korytarzem i nagle potykasz się o jakiś szpargał\"\n[u]SCREEN_1:[/u] \"Nieco wnerwiony oglądasz dziwne znalezisko. Wygląda na zwykłe drewniane pudełeczko...\"\n[u]SCREEN_2:[/u] \"Po chwili oględzin zauważasz malutki przycisk na jednej z krawędzi pudełka. Postanawiasz:\"\n[u]CHOICE_2a:[/u] \"Dać sobie spokój i iść dalej\"\n[u]CHOICE_2b:[/u] \"Nacisnąć przycisk i zobaczyć co jest w środku\"\n[u]SCREEN_2a_1[/u] \"Porzucasz małe znalezisko w kąt i idziesz dalej swoja drogą\"\n[b][u]Zdarzenie[/u][/b]: koniec questu, lokacja: Kanały\n\n[u]SCREEN_2b_1:[/u] \"Gdy tylko nacisnąłeś przycisk, coś tajemniczego zaczęło wibrować. Zaskoczony opuściłeś pakunek z rąk, który po chwili zaczął dymić\"\n[u]SCREEN_2b_2:[/u] \"Dym stał się nieznośnie gęsty. Ku Twojemy przerażeniu stanął przed Tobą Zywiołak powietrza\"\n[u]SCREEN_2b_3:[/u] \"-Kto śmiał przeszkodzić mi we śnie? rzekł donośnym głosem, a z jego oczu zionęła nienawiść. Musisz szybko podjąć jakąś decyzję:\"\n[u]CHOICE_2b_3a:[/u] \"Uciekasz w panice gdzie tylko się da\"\n[u]CHOICE_2b_3b:[/u] \"Przygotowujesz się do walki\"\n[u]CHOICE_2b_3c:[/u] \"Starasz się wywrzeć na stworze jak najlepsze wrazenie\"\n[u]SCREEN_2b_3a_1:[/u] \"Pędzisz ile sił w nogach... Udaje ci się uciec. Wydarzenie to było na tyle wstrząsające, że postanowiłes o tym zapomnieć przy kufelku piwa.\"\n[b][u]Zdarzenie:[/u][/b] koniec questu, lokacja: Karczma w Meredith, zdobywasz +10EXP\n\n[u]SCREEN_2b_3b_1:[/u] \"Zywiołak zorientował się, że zamierzasz z nim walczyć. Z mgnieniu oka jego rozmiary potroiły się. Zaczynasz wątpić w swoje umiejętności. Teraz jednak nie masz już możliwości ucieczki.\"\n[u]SCREEN_2b_3b_1_lose:[/u] \"Kolejny potężny cios rozerwał Ciebie na strzepy. Twoje potłuczone ciało odbiło się od ściany i legło bez czucia. Zywiołak spogladał na Ciebie jeszcze jakiś czas, po czym zniknął schowaszy się do pojemnika.\"\n[b][u]Zdarzenie:[/u][/b] koniec questu, jesteś martwy, tracisz 300EXP, lokacja: szpital w Meredith.\n\n[u]SCREEN_2b_3b_2:[/u] \"Ostacznie pokonałeś potwora. Teraz możesz zobaczyć czego tak pilnie strzegł żywiołak\"\n[u]SCREEN_2b_3b_3:[/u] \"Okazało się, że szkatułka zawiera drogocenny pierścień\"\n[b][u]Zdarzenie:[/u][/b] otrzymujesz pierscien +50 do siły\n\n[u]SCREEN_2b_3b_4:[/u] \"Zadowolony idziesz dalej\"\n[b][u]Zdarzenie:[/u][/b] koniec questu, lokacja: kanaly w Meredith, zdobywasz +20 EXP\n\n[u]SCREEN_2b_3c_1:[/u] \"Zaczynasz rozmawiać z Żywiołakiem. Przekonujesz go, że nie miałeś nic złego na myśli...\"\n[u]SCREEN_2b_3c_2:[/u] \"Zywiołak stał i patrzał się na Ciebie, a jego wzrok gasł, aż wreszcie cały żywiołak zniknął znowu do pudełka...\"\n[b][u]Zdarzenie:[/u][/b] redirekt do SCREEN_2."
+  ]
+ },
+ {
+  "slug": "przytulek",
+  "title": "Schronisko",
+  "body": [
+   "W [b]Przytułku[/b] możesz spokojnie pójść spać. Jest to lokacja bardzo przydatna dla graczy nie posiadających własnego domu z wykupioną sypialnią. Gracz może zakończyć grę wylogowując się w Przytułku i tym samym nie będzie mógł być atakowany przez innych graczy. Po kliknięciu w link [i]Odpocznij[/i] zostaniesz wylogowany z gry i nikt nie będzie mógł cię zaatakować. Odpoczynek w Schronisku jest płatny i kosztuje 50*level_postaci sztuk złota."
+  ]
+ },
+ {
+  "slug": "zasoby",
+  "title": "Skarbiec",
+  "body": [
+   "[b]Bogactwa[/b] - tutaj znajduję się informacja na temat wszystkich bogactw, jakimi dysponujesz. W każdej chwili możesz zobaczyć, jaki jesteś bogaty. Podane są tu:\n• [b]Bogactwa[/b] - do nich zaliczają się:\n• [b]sztuki złota posiadane w sakiewce[/b] - są to pieniądze, które można bezpośrednio wydawać robiąc zakupy. Pieniądze te gracz trzyma przy sobie, a zatem są one narażone na kradzież złodzieja, utratę podczas podróży w przypadku ataku bandytów. Ponadto w przypadku przegranej walki PvP gracz traci na rzecz zwycięzcy 10% złota znajdującego się w sakiewce. Warto zaznaczyć, iż będąc poza miastem lub w lochach, nie mozemy korzystać z banku, dlatego warto czasem pamiętać, aby zabrać w podróż nieco gotówki.\n• [b]sztuki złota w banku[/b] - tutaj w bezpiecznym miejscu znajdują się Twoje pieniądze. Do banku na Twoje konto wpłacane są wszelkie pieniądze płynące z wszelkiego rodzaju transakcji (rynek, sklep, transfery od graczy czy klanów. Aby przelać komukolwiek pieniądze należy skorzystać z banku.\n• [b]mithril[/b] - jest alternatywnym środkiem płatniczym. Wydobywany w postaci grudek w kopalni w Górach Migotliwych. Mitrill jest niezbędny przy rozbudowie domu, strażnicy, farmy, walkach na polanie chowańców i wielu innych...\n• [b]kawałki map[/b] - są to fragmenty mapy astralnej, która wskazuje miejsce do portalu, kierującego do Astralnego Strażnika. Jego pokonanie jest marzeniem każdego z mieszkańców Królestwa Orodlinu. Aby dostać się do portalu należy zebrać 10 fragmentów map. Raz użyte mapy pozostają bezużyteczne. Fragmenty map można znaleźć w kanałach Meredith, opuszczonym szybie w Agarakar lub podróżując w lesie czy górach.\n• [b]minerały[/b] - są to wszelkiego rodzaju surowce wydobywane lub pozyskiwane przez gracza:\n• [b]rudy miedzi, cyny, cynku i żelaza[/b] - stanowią podstawowy składnik stopów.\n• [b]sztabki miedzi, brązu, mosiądzu, żelaza i stali[/b] - są składnikiem do wyrobów takiej broni jak: hełmy, zbroje, broń ręczną, nagolenniki i tarcze, nieżbędne do wykonywania komponentów i biżuterii astralnej. Aby wykonać poszczególne sztabki należy mieć odpowiednią umiejętność hutnictwo i rozbudowaną hutę. Do wytapiania potrzebne są odpowiednio:\n• [u]sztabki miedzi[/u] - 2 rudy miedzi + 1 węgiel\n• [u]sztabki brązu[/u] - 1 ruda miedzi + 1 ruda cyny + 2 bryły węgla\n• [u]sztabki mosiądzu[/u] - 2 rudy miedzi + 1 ruda cynku + 2 bryły węgla\n• [u]sztabki żelaza[/u] - 2 rudy żelaza + 3 bryły węgla\n• [u]sztabki stali[/u] - 3 rudy żelaza + 7 brył węgla\nOdpowiednie sztabki można także otrzymać przetapiając w hucie niepotrzebny ekwipunek.\n• [b]węgiel[/b] - wydobywany w kopalni w Agarakar - jest niezbędnym surowcem do wytwarzania stopów, przetapiania ekwipunku, a także składnik do wykonywania komponentów astralnych.\n• [b]adamantium i kryształ[/b] - minerały szlachetne. Wydobywane w kopalni w Górach Migotliwych. Niezbędne składniki do wyrabiania biżuterii i biżuterii astralnej, wykorzystywane przy wzmacnianiu broni, szkoleniu chowańców czy upiększaniu domu, czy przy wykupie legowisk bestii i kwater weteranów w strażnicy.\n• [b]meteoryt[/b] - bardzo rzadki minerał szlachetny. Można go znaleźć jedynie w wysokich partiach Gór Migotliwych. Jest to niezbędny składnik do wykonywania magicznej biżuterii, biżuterii i komponentów astralnych, wymagany do rozbudowania legowisk bestii i kwater weteranów w strażnicach.\n• [b]drewno[/b] - można je pozyskać w Lesie Krętych Ścieżek. Mamy cztery rodzaje drewna: [u]sosnę[/u], [u]leszczynę[/u], [u]cis[/u], [u]wiąz[/u]. Drewno jest niezbędnym składnikiem łuków i strzał oraz do wyrabiania astralnych komponentów. Sosna jest także potrzebna do rozbudowy strażnicy i farmy, natomiast cis i wiąz mają zastosowanie przy upiększaniu domu.\n• [b]zioła[/b] - illani, illanias, nutari, dynallca - są składnikiem magicznych mikstur, zarówno zwykłych jak i astralnych. Zioła można znaleźć podróżując w lesie i w górach lub też hodować na farmie. Należy pamiętać, że nie wszystkie zioła opłaca się sadzić w jednym miejscu.\n• [b]nasiona[/b] - są wyrabiane w chatce ogrodnika na farmie - do wykonania jednej paczki nasion potrzeba 5 ziół odpowiedniego zioła. Mając nasiona można obsiewać pola na farmie."
+  ]
+ },
+ {
+  "slug": "skrytobojstwo",
+  "title": "Skrytobójstwo",
+  "body": [
+   "[b]Skrytobójstwo[/b] - to unikatowa zdolność łotrzyka, dzięki której może on zabić gracza, chowańca i gracza z immunitetem. Skrytobójstwo zależy od inteligencji, szybkości oraz zręczności łotrzyka. Pokonany gracz lub zabity chowaniec tracą swoje statystyki (cechy i umiejętności). Oto taryfikator kar w przypadku nieudanej próby skrytobójstwa:\n• zamach na chowańca - 18 resetów w lochach bez możliwości wykupienia\n• zamach na gracza - 45 resetów w lochach bez możliwości wykupienia"
+  ]
+ },
+ {
+  "slug": "mieszkancy",
+  "title": "Spis Mieszkańców",
+  "body": [
+   "[b]Lista Mieszkańców[/b] to spis wszystkich obywateli Królestwa Orodlinu. Listę rozpoczyna osoba z najniższym ID, a kończy z najwyższym. Zobaczyć tutaj możesz imię każdego obywatela, rangę jaką posiada, jego rasę a także poziom. Lista podzielona jest na strony, na każdej znajduje się po 30 osób. Na dole strony znajduje się wyszukiwarka, która pomoże ci znaleźć konkretnego obywatela."
+  ]
+ },
+ {
+  "slug": "stajnia",
+  "title": "Stajnie",
+  "body": [
+   "[b]Stajnia[/b] to specjalna lokacja, która służy do podróżowania pomiędzy Agarakar, Lasem Krętych Ścieżek, Meredith oraz Górami Migotliwymi. Podróż możliwa jest pomiędzy każdymi dwiema lokacjami. Tylko wędrówka z Agaraka w Góry i z powrotem odbywa się przez ścieżkę bez zużycia energii. Aktualnie dostępne są następujące sposoby przemieszczania się (ceny standardowe przyjęte dla Agarakar, w poszczególnych lokacjach są one modyfikowane):\n• [b]podróż z karawaną[/b] - koszt: 1000 sztuk złota + 1 pkt. energii - możliwa jest potyczka z bandytami\n• [b]podróż na piechotę[/b] - koszt: 5 pkt. energii - możliwa jest potyczka z bandytami\n• [b]Teleportacja[/b] – koszt 5000 sztuk złota - bezpieczne dotarcie do wybranego miejsca\nPodróż pomiędzy Agarakar i Górami Migotliwymi nie niesie ze sobą żadnych kosztów i ryzyka walki z bandytami. Podróżować nie mogą osoby przebywające w lochach i martwe postaci. Gracze z ujemną ilością złota (np. ukarani grzywną przez Książąt lub Władców) mogą podróżować tylko na piechotę.\n• CENNIK Z AGARAKAR:\n• Do Lasu Krętych ścieżek i z powrotem:\n• Podróżuj z karawaną (1200 sztuk złota, 1 punkt energii)\n• Idź na piechotę (6 punktów energii)\n• Teleportacja (5000 sztuk złota)\n• Do Meredith i z powrotem:\n• Podróżuj z karawaną (1000 sztuk złota, 1 punkt energii)\n• Idź na piechotę (5 punktów energii)\n• Teleportacja (5000 sztuk złota)\n• CENNIK Z LASU KRĘTYCH ŚCIEŻEK:\n• Do Góry Migotliwe:\n• Podróżuj z karawaną (1000 sztuk złota, 1 punkt energii)\n• Idź na piechotę (5 punktów energii)\n• Teleportacja (5000 sztuk złota)\n• Do Meredith i z powrotem:\n• Podróżuj z karawaną (500 sztuk złota, 1 punkt energii)\n• Idź na piechotę (2.5 punktów energii)\n• Teleportacja (5000 sztuk złota)\n• CENNIK Z MEREDITH:\n• W Góry Migotliwe i z powrotem\n• Podróżuj z karawaną (800 sztuk złota, 1 punkt energii)\n• Idź na piechotę (4 punktów energii)\n• Teleportacja (5000 sztuk złota)"
+  ]
+ },
+ {
+  "slug": "statystyki",
+  "title": "Statystyki",
+  "body": [
+   "[b]Statystyki[/b] to miejsce, w którym masz możliwość obejrzeć szczegółowo każdą z cech swojej postaci. Statystyki dzielą się na trzy główne rodzaje: [b][i]Statystyki w grze[/i][/b], [b][i]Umiejętności[/i][/b] i [b][i]Informacje[/i][/b].\n\n[b][i]Statystyki w grze[/i][/b] to podstawowe cechy naszej postaci. Wliczają się w nie:\n• [b]AP[/b] Są to punkty, które otrzymuje gracz kiedy awansuje na kolejny poziom. Każdy Astralny Punkt możemy przeznaczyć na rozwój jednej z cech. W zależności od tego jaką gracz posiada rasę i klasę, za każdy Astralny Punkt gracz dostaje inny przyrost poszczególnych cech. Ponowne rozdysponowanie punktów astralnych możliwe jest jedynie w przypadku nie przekroczenia przez gracza wieku 3.\n• [b]Rasa[/b] Jest to rasa naszej postaci. Rasę wybieramy przy tworzeniu postaci, bez niej nie można kontynuować gry. Dostępnych jest kilka podstawowych ras, takich jak Elf, Człowiek, Krasnolud, Gnom, Hobbit czy Jaszczuroczłek. Zmienić rasę możemy jedynie poprzez reset postaci dostępny w [url=/konto]Opcjach konta[/url].\n• [b]Klasa[/b] Klasa naszej postaci, inaczej profesja. Determinuje to, czym będziemy się zajmować w grze. Do wyboru gracz ma takie profesje jak Rzemieślnik, Wojownik, Barbarzyńca, Mag czy Łotrzyk. Zmienić klasę możemy jedynie poprzez reset postaci dostępny w [url=/konto]Opcjach konta[/url].\n• [b]Wyznanie[/b] Dzięki wybranemu wyznaniu gracz może w trakcie gry prosić swojego boga o błogosławieństwo do danej cechy bądź umiejętności. Odbywa się to w [url=/swiatynia]Świątyni[/url]. Od wybranego bóstwa zależy, do jakich cech będziemy mogli otrzymać błogosławieństwo i w jakiej wysokości.\n• [b]Płeć[/b] Cecha, której tłumaczyć nie trzeba. Albo płeć męska, albo żeńska.\n• [b]Zręczność[/b] Wpływa na szansę trafienia przeciwnika oraz na szansę uniknięcia ciosu. W przypadku Łucznika Zręczność znacznie wpływa na zadawane obrażenia, a w przypadku Rzemieślnika na bonus do szybkości tworzonych łuków.\n• [b]Siła[/b] Wpływa na wartość zadawanych obrażeń w walce wręcz i walce łukiem.\n• [b]Inteligencja[/b] W przypadku Magów wpływa na wartość zadawanych obrażeń magicznych a w przypadku Łotrzyków na szansę powodzenia kradzieży.\n• [b]Siła Woli[/b] W przypadku Magów determinuje magiczną obronę na zadawane przez przeciwnika obrażenia.\n• [b]Szybkość[/b] Od niej zależy liczba zadawanych ciosów na rundę (a także inicjatywa w walce) oraz zdolność do uniku i w przypadku Łotrzyków szansa na udaną kradzież.\n• [b]Wytrzymałość[/b] Determinuje obronę na zadawane przez przeciwnika obrażenia oraz określa wartość maksymalnego zmęczenia postaci podczas walki (pozwala postaci na unikanie i przyjmowanie ciosów bądź ich zadawanie (Łucznik)). Wytrzymałość ma także znaczenie w rzemieślnictwie. Wpływa na zwiększenie bonusów wytwarzanych pierścieni do wytrzymałości.\n• [b]Punkty Magii[/b] PM można interpretować jako zdolność do korzystania z magii, w tym rzucania czarów. Im więcej Punktów Magii posiadasz, tym więcej i silniejsze czary możesz rzucać. Maksymalna liczba Punktów Magii jaką możesz posiadać zależy od posiadanej inteligencji i siły woli.\n• [b]Punkty Wiary[/b] Punkty Wiary otrzymuje gracz, który posiada wyznanie, w ilości 2 punkty na reset zwykły. Punkty Wiary pozwalają na modlitwę w [url=/swiatynia]Świątyni[/url], po której można otrzymać błogosławieństwo do wybranej cechy bądź umiejętności.\n• [b]Punkty Życia[/b] Punkty życia otrzymuje gracz, kiedy awansuje na kolejny poziom - ich wartość zależy od tego jaką gracz wybierze rasę i klasę. Poniższa tabela przedstawia rozkład HP ze względu na rasę i klasę gracza:",
+   [
+    [
+     "",
+     "BAZOWE PŻ"
+    ],
+    [
+     "Elf",
+     "8"
+    ],
+    [
+     "Krasnolud",
+     "11"
+    ],
+    [
+     "Człowiek",
+     "9"
+    ],
+    [
+     "Gnom",
+     "7"
+    ],
+    [
+     "Hobbit",
+     "7"
+    ],
+    [
+     "Jaszczuroczłek",
+     "10"
+    ],
+    [
+     "",
+     "MODYFIKATOR OD KLASY"
+    ],
+    [
+     "Rzemieślnik",
+     "-1"
+    ],
+    [
+     "Wojownik",
+     "+1"
+    ],
+    [
+     "Mag",
+     "-2"
+    ],
+    [
+     "Łotrzyk",
+     "0"
+    ],
+    [
+     "Barbarzyńca",
+     "+2"
+    ]
+   ],
+   "• [b]Ilość kradzieży[/b] Ilość możliwych do przeprowadzenia prób kradzieży. Widoczne tylko dla Złodziei.\n• [b]Wyniki[/b] Stosunek walk wygranych do przegranych.\n• [b]Ostatnio zabity[/b] Gracz, który zginął z Twojej ręki jako ostatni.\n• [b]Ostatnio zabity przez[/b] Gracz, który pokonał Cię jako ostatni.\n\n[b][i]Umiejętności[/i][/b] charakteryzują Twoją postać w danych profesjach. Wliczają się w nie:\n• [b]Kowalstwo, Alchemia, Stolarstwo, Jubilerstwo[/b] Umiejętności odpowiedzialne za prawdopodobieństwo wykonania przedmiotu (im wyższa umiejętność tym można wykonać przedmioty o wyższych poziomach). Od tych umiejętności zależy także jakość (siła) przedmiotu.\n• [b]Hutnictwo[/b] Umiejętność wytapiania stopów, przetapiania sprzętu i wzmacniania ekwipunku - im wyższe hutnictwo tym gracz wykonuje lepsze stopy, przetapia sprzęt zużywając mniej energii i bonusy wzmacnianej broni są większe.\n• [b]Walka Bronią, Strzelectwo, Rzucanie Czarów[/b] Są to umiejętności walki, mają one wpływ na rzut na trafienie przeciwnika podczas walki. Ponadto od umiętności rzucania czarów zależą: zdolność do skutecznego opanowania czarów jak i bonus do umagiczniania przedmiotów.\n• [b]Uniki[/b] Umiejętność ta zwiększa prawdopodobieństwo uniknięcia ciosu w czasie walki z przeciwnikiem.\n• [b]Dowodzenie[/b] Umięjętność sprawniejszego zarządzania strażnicą. W strażnicy każdy kolejny punkt dowodzenia możesz przeznaczyć na jednen z pięciu bonusów: atak, obrona, wpływy z danin, straty w bitwie i koszty utrzymania.\n• [b]Górnictwo, Drwalnictwo, Zielarstwo[/b] Im wyższa wartość tych umiejętności tym większe ilości surowców można pozyskiwać. W przypadku górnictwa dodatkowo, wartość tej umiejętności wpływa na ilość znalezionych kopalin przez geologa.\n• [b]Hodowla[/b] Zdolność do rozmnażania chowańców - im wyższa umiejętność tym potężniejsze chowańce możesz rozmnażać.\n\n[b][i]Informacje[/i][/b] poboczne i techniczne Twojej postaci. Wliczają się w nie:\n• [b]Ranga[/b] Ranga, jaką posiadasz w grze. Domyślnie jest to ranga Mieszkańca.\n• [b]Lokacja[/b] Miejsce, w którym się aktualnie znajdujesz.\n• [b]Wiek[/b] Wiek Twojej postaci. Po każdym resecie głównym zwiększa się o 1.\n• [b]Logowań[/b] Liczba logowań Twojej postaci do naszej krainy.\n• [b]IP[/b] Twój adres internetowy.\n• [b]Email[/b] Twój adres mailowy. Zmienić możesz go w [url=/konto]Opcjach konta[/url].\n• [b]Komunikator[/b] Sposób komunikacji ustawiony przez Ciebie w [url=/konto]Opcjach konta[/url].\n• [b]Klan[/b] Klan, do którego należysz.\n• [b]Reputacja[/b] Ilość punktów Reputacji, czyli punktów przyznawanych za szczególne zasługi wkładane przez Ciebie w rozwój gry. Punkty są przyznawane przez Władcę."
+  ]
+ },
+ {
+  "slug": "straznica",
+  "title": "Strażnica",
+  "body": [
+   "[b]Strażnica[/b] - to jest lokacja typowa dla strategów. Każdy gracz może posiadać jedną strażnicę, a jej administrowanie jest aktywne zarówno w Agarakar jak i Meredith (nie ma dostepu do strażnicy w lesie czy górach). Tutaj możesz kierować swoją prywatną armią, zbierać daniny i planować kolejne ataki.\n\n[b][u]Kwatera główna[/u][/b] - tutaj możesz przeglądać stan Twoich włości - zawrówno wojska jak i skarbca.\n• [b]Liczba ziem[/b] - jest to poziom określający wielkośc Twoich posiadłości - czym większy poziom strażnicy, tym więcej wojska możesz wynająć. Co każde 10 poziomów w strażnicy pojawia się także możliwość wybudowania jednej budowli specjalnej (Legowiska Bestii lub Kwatery Weteranów). Rozbudowa strażnicy kosztuje złoto, sosnę i mithril - należy pamiętać o tym, że czym wyzszy level strażnicy tym coraz droższe koszty rozbudowy.\n• [b]Punkty Ataku[/b] - inaczej nazywane punktami akcji. Dzięki nim gracz może wykonywać główne czynności w strażnicy, czyli atakować inne strażnice lub zbierać daniny z wiosek. Każde takie działanie kosztuje 1 PA. Punkty ataku przyrastają bazowo 1 na reset zwykły. Co reset losowana jest ilość PA w zakresie ograniczonym liczbą wynikającą z ilości armii w strażnicy. Ilość uzyskanych w ten sposób PA jest wartością zaokrąglaną do dwóch miejsc po przecinku.\n• [b]Sztuki złota[/b] - ilość złota znajdująca się w skarbcu strażnicy. Należy pamiętać, że ten skarbiec nie ma nic wspólnego ze skarbcem gracza. Aby przesłać lub odesłać złoto ze straznicy należy skorzystać ze skarbca strażnicy. Rozbudowa strażnicy wymaga posiadania odpowiednich kwot złota w strażnicy.\n• [b]Wojownicy[/b] stanowią bardziej ofensywną część Twojego wojska. Każdy wojownik daje bazowo 3 punkty ataku i 1 punkt obrony w strażnicy\n• [b]Lucznicy[/b] stanowią defensywne odziały w Twoim wojsku. Każdy łucznik daje bazowo 1 puntk ataku i 3 punkty obrony w strażnicy.\n• [b]Barykady[/b] - inaczej fortyfikacje. Są to dodatkowe umocnienia w strażnicy. Każda barykada daje dodatkowo 3 bazowe punkty obrony w strażnicy\n• [b]Katapulty[/b] - cięzkie machiny oblężnicze, w których każda dodaje 3 bazowe punkty ataku.\n• [b]Legowiska Bestii[/b] - należą do budynków specjalnych. Można tutaj umieszczać chowańce, które będą stanowić dodatkowe jednostki bojowe w Twojej strażnicy. Mamy tutaj wyświetlone ile możliwych legowisk możemy wybudować, oraz ile aktualnie posiadamy. Ponadto w razie, gdy posiadasz bestie w swojej strażnicy masz wyświetloną sumę statystyk pochodzących od wszystkich Bestii wraz z morale jaką obniżają wojskom przeciwnika.\n• [b]Kwatery Weteranów[/b] - należą do budynków specjalnych. W każdej kwaterze może zamieszkać jeden weteran. Weterani to specjalne jednostki, które swoim doświadczeniem i odwagą zagrzewają Twoje wojska do walki zwiększając jego morale. Ponadto weterani stanowią bardzo silne wzmocnienie Twojej armii. W przypadku kiedy posiadasz weteranów wyświetla się także suma statystyk pochadząca od wszystkich weteranów oraz morale o jakie wzrasta Twoje wojsko.\n• [b]Zmęczenie[/b] - atakując Twoja armia męczy się. Kiedy zmęczenie osiągnie poziom 100%, wtedy nie możesz więcej atakować innych strażnic. Musisz albo poczekać do następnego resetu - wtedy poziom zmęczenia armii spadnie o 100% lub wysłać wojsko po daniny - wtedy zmęczenie armii ulegnie redukji. Zmęczenie armii może osiągnąć wartość wyższą niż 100%. Dzieje się tak dlatego, że nawet po osiągnięciu przez twoją armię 100% zmęczenia może ona jeszcze zostać zaatakowana (maksymalnie trzykrotnie). Wojsko w strażnicy za każdą obronę otrzymuje 10% zmęczenia. Należy także pamiętać, że wartość zmęczenia ujemnie wypływa na tsatystyki ataku i obrony.\n• [b]Morale[/b] - jest to współczynnik zadowolenia i pewności siebie Twoich wojowników. Za każdym razem kiedy wygrasz bitwe morale Twoich wojsk nieznacznie wzrosnie, kiedy przegrasz spadnie. Morale modyfikuje wartość bazowego ataku i obrony Twoich wojsk.\n• [b]Koszt[/b] - jest to dzienny koszt utrzymania wojska. Pobierany jest on raz dziennie w trakcie resetu głównego. Koszty utrzymania są następujące:\n• Wojownicy i łucznicy - 9 sztuk złota na dzień od każdej jednostki\n• Katapulty - 3 sztuki złota na dzień od każdej jednostki\n• Barykady - 1 sztuka złota na dzień od fortyfikacji\n• Bestie i weterani - 50 sztuk złota na dzień od każdej jednostki\n• [b]Premie dowódcy[/b] - kiedy walczysz lub zostajesz atakowany otrzymujesz punkty dowodzenia. Każdy punkt dowodzenia można przeznaczyć na odpowiednio wybrany bonus, przez co zwiększają się możliwości Twojej straznicy.\n\n[u][b]Poborca podatków[/b][/u] - tutaj możesz wysyłać swoje wojsko aby plądrowały i zbierały daniny od twoich poddanych. Czym wiecej wojska posiadasz tym wiecej złota zbierzesz. Każde wysłanie wojsk kosztuje jeden Punkt Akcji.\n\n[u][b]Komnata Zbrojeń[/b][/u] - tutaj możesz rozbudowywać strażnicę i dokupywać wojska. Rozbudowa strażnicy kosztuje złoto, drewno sosnowe oraz mitrill; legowiska bestii wymagaja kryształ i meteoryt a kwatery weteranów adamantyt oraz meteoryt. Należy pamiętać, że każdy nowy poziom strażnicy oraz każdy nowy budynek specjalny kosztuje coraz więcej surowca. Na każde 10 poziomów strażnicy można wybudować jeden budynek specjalny.\nWojska w straznicy można kupić tylko ograniczoną ilość, która zależy od poziomu posiadanej strażnicy. Na każdy level przypada 20 żołnierzy (wojowników lub łuczników) i 10 machin (barykac lub katapult). Cena wojska jest stała i niezależna od poziomu strażnicy.\nW komnacie Zbrojeń mamy także wylistowane ilości posiadanych surowców, które potrzebne są do rozbudowy strażnicy.\n\n[b][u]Skarbiec[/u][/b] w tym miejscu gracz może wyciągać oraz umieszczać złoto do strażnicy. Trzeba zwrócić uwagę, że ilośc złota \"wyciągana\" ze strażnicy jest dzielona przez 2.\n\n[b][u]Sztab[/u][/b] - tutaj masz możliwość wysyłania swoich armii do ataku na inne straznice. Każda straznica może być atakowana jedynie 3 razy na reset zwykły i to niezależnie od kto ja atakował. Podczas walki otrzymujesz dokładny raport walki - bilans statystyk, strat oraz zysków. Warto abyś kazdą walkę analizował - dzięki temu możesz poznać taktykę przeciwnika. Podczas walki możesz stracić nie tylko wojsko i machiny, ale także weteranów i bestie (choć prawdopodobieństwo tego zdarzenia jest bardzo małe).\n\n[b][u]Wywiad[/u][/b] - przed walką zawsze warto sprwdzić kogo zaatować. Możesz wyszukiwać graczy zarówno po levelu strażnicy, id, czy przynależności do gracza. Należy pamiętać, że nie każdą strażnicę można zaatakować. Niemożliwe jest zaatakowanie strażnicy o poziomie niższym niż połowa poziomu Twojej strażnicy.\n\n[b][u]Legowiska[/u][/b] - znajduje się tutaj spis wszystkich Bestii jakie są obecnie w Twojej armii. Możesz także tutaj umieszczać kolejne chowańce do legowisk, pod warunkiem że posiadasz wolne miejsca w legowiskach. Każdy chowańiec zwiększał będzie statystyki strażnicy:\n• obrona = obrona_chowańca/4 + szybkość/10\n• atak = atak_chowańca/4 + szybkość/10\n\n[b][u]Kwatery[/u][/b] - tutaj możesz ekwipować weteranów. W przypadku kiedy posiadasz wolne miejsce w Kwaterach Weteranów możesz wyekipować nowego weterana w broń, łuk, zbroję, tarczę, hełm, nagolenniki i dwa pierścienie. Każdy z tych przedmiotów zwiększa cechy weterana. Możesz także zmieniać ekwipunek \"starych\" weteranów. jednak trzeba zaznaczyć - raz przekazany przedmiot weteranowi znika bezpowrotnie z ekwipunku gracza."
+  ]
+ },
+ {
+  "slug": "szpiegostwo",
+  "title": "Szpiegostwo",
+  "body": [
+   "[b]Szpiegostwo[/b] jest jedną z klasowych profesji [u]łotrzyka[/u] pozwalająca na pozyskiwanie informacji o graczach, klanach, strażnicach, chowańcach. O możliwościach szpiega stanowi wartość umiejętności [u]wywiad[/u]. Oto lista możliwości szpiegowania przez łotrzyka:\n• Szpiegowanie gracza - łotrzyk może pozyskiwać losową informację o cechach, umiejętnościach, zasobach, ekwipunku gracza. Łotrzyk może danego gracza (jego stażnicę, chowańce) szpiegować 3 razy na reset\n• Szpiegowanie strażnicy gracza - łotrzyk może pozyskiwać losową informację o strażnicy (wojsko, machiny bonusy, weterani, bestie, morale, złoto). Łotrzyk może danego gracza (jego stażnicę, chowańce) szpiegować 3 razy na reset\n• Szpiegowanie chowańca - łotrzyk może pozyskiwać losową informację cechach chowańca. Łotrzyk może danego gracza (jego stażnicę, chowańce) szpiegować 3 razy na reset\n• Szpiegowanie klanu - łotrzyk może pozyskiwać losową informację o klanie (praca nad AM, astrale, złoto, mithril, minerały, zioła, wojsko, fortyfikacje). Łotrzyk może szpiegować dany klan 3 razy na reset.\n\nZdolności wywiadowcze zależą od umiejętności wywiadu oraz cech: inteligencji i siły woli - zarówno łotrzyka jak i jego ofiary.\n\nW przypadku nieudanej próby szpiegowania łotrzyk zostaje automatycznie wtrącony do lochów. Oto taryfikator kar:\n• szpiegowanie gracza - 9 resetów lochów + kaucja (lv_łotrzyka + lv_ofiary) * 500 sztuk złota\n• szpiegowanie strażnicy - 18 resetów lochów + kaucja lv_złodzieja * 2000 sztuk złota\n• szpiegowanie chowańca - 8 resetów lochów + kaucja lv_złodzieja * 500 sztuk złota\n• szpiegowanie klanu - 18 resetów lochów + kaucja lv_zlodzieja * 2000 sztuk złota"
+  ]
+ },
+ {
+  "slug": "tawerna",
+  "title": "Tawerna",
+  "body": [
+   "Tawerna to miejsce, gdzie możesz porozmawiać z innymi graczami na różne tematy. Składa się z dwóch pomieszczeń. W jednym można prowadzić rozmowy klimatyczne - piwnica, drugie natomiast służy do wymiany poglądów OOC (outside of character - \"poza postacią\") - izba. Aby przejść pomiędzy pokojami, wystarczy wybrać z menu na dole opdowiednią opcję. Można także wybrać częstotliwość odświerzania okna Tawerny. Prosimy w razie dłuższej nieaktywności o zmianę na większą (30s) ze względu na spore obciążenie\n\nW wypowiedziach można stosować tzw. BBCode. Są to znaczniki znane z wielu for internetowych. Więcej na ten temat znajdziesz [url=/pomoc/bbcode]na stronie pomocy o BBCode[/url].\n\nTawerna posiada także swoje własne komendy. Służą one Karczmarzom oraz Administratorom przy zarządzaniu nią. Oto ich lista:\n\n[b]!w [id] [tekst][/b] - Wysyła tzw. \"szept\" do gracza. Jest to wiadomość w Tawernie, widziana tylko przez niego. ID gracza, do którego chcemy napisać należy wpisać w miejsce [id]. Reszta polecenia traktowana jest jako treść wiadomości. Można także skorzystać ze specjalnego przycisku w polu z listą graczy (litera \"P\"). Wtedy wystarczy dopisać jedynie treść wiadomości. Jedyna opcja dostępna dla zwykłych graczy.\n\n[b]!ban [id] [czas] [powód][/b] - Zamiast [id] oraz [czas] wstawić należy liczbę całkowitą większą od zera, gdzie [id] odpowiada id banowanego gracza, natomiast [czas] ilości resetów, przez które ban będzie trwał (dotyczy tylko karczmy, w grze dana osoba będzie mogła nadal się poruszać). Powód jest dowolnym ciągiem znaków, musi zostać napisany.\n\n[b]!unban [id][/b] - Odbanowanie gracza w Tawernie o ID [id].\n\n[b]!clear[/b] - Czyszczenie danego pokoju karczmy. Zocha radośnie wszystkim oznajmi takie zdarzenie.\n\n[b]!bot [nazwa] [tekst][/b] - Pozwala na pisanie jako osoba o innym imieniu (nie używać do podszywania się!). Pozwala mówić jako Barnaba, Karczmarz czy Zocha. Imię [nazwa] może składać się tylko z jednego wyrazu, reszta traktowana jest jako treść wiadomości.\n\nOprócz tego można rozmawiać z karczmarzem. Jest to bot, który odpowiada na niektóre pytania:\n\n- Karczmarzu [przedmiot] dla [id]\n- Karczmarzu jakieś wieści?\n- Karczmarzu kiedy reset?\n- Karczmarzu jesteś [jakiś tekst]\n- Karczmarzu [przedmiot] dla wszystkich!\n- Karczmarzu witaj\n- Karczmarzu czuję się [jakiś tekst]\n- Karczmarzu nie mogę [jakiś tekst]\n- Karczmarzu daj [jakiś tekst]\n- Karczmarzu dawaj [jakiś tekst]\n- Karczmarzu dlaczego [jakiś tekst]\n- Karczmarzu o której reset?\n- Karczmarzu co sądzisz o [jakiś tekst]\n- Karczmarzu tak\n\nWystarczy, że wpiszesz jeden z powyższych tekstów, a zostanie Ci udzielona odpowiedź :). Możesz śmiało przetestować działanie tych komend w którejś z izb górnej tawerny."
+  ]
+ },
+ {
+  "slug": "uzdrowiciel",
+  "title": "Uzdrowiciel",
+  "body": [
+   "U [b]Uzdrowiciela[/b] można zarówno wyleczyć rany jak i wskrzesić swoją postać. Leczyć rany można w sposób całkowity lub częściowy podając konktretną liczbę punktów życia jaką chcemy uzdrowić. Koszt uzdrowienia wynosi 3 sztuki złota za każdy punkt życia (przypadku, kiedy gracz jest członkiem klanu, wtedy koszty uzdrowienia są o połowe mniejsze). Natomiast koszt wskrzeszenia wynosi [b]75*level_postaci[/b] (należy pamiętać, że w przypadku wskrzeszenia gracz traci także 2% posiadanych punktów doświadczenia).\n\n[b]Odzyskiwanie Punktów Życia[/b] - Uzdrowiciel za każdy uzdrowiony punkt życia każe sobie płacić 3 sztuki złota. Możesz uzdrowić całość swoich Punktów Życia lub tylko część, jeżeli nie stać Cię na uzdrawianie całościowe. Istnieje również możliwość wykupu karty stałego klienta i uzyskanie tańszego uzdrawiania. Tańsze uzdrawianie możliwe jest do wykupienia w siedzibie klanu i dotyczy ono wszystkich członków klanu. Członkowie klanu, który posiada kartę stałego klienta płacą 2 sztuki złota za odzyskanie jednego punktu życia. Mimo wszystko nadal warto rozejrzeć się, czy alchemicy nie proponują korzystniejszej oferty.\n\n[b]Wskrzeszanie[/b] - Wskrzeszenie u uzdrowiciela kosztuje 75*poziom sztuk złota. Przy wskrzeszeniu tracisz odrobinę Punktów Doświadczenia (procentowo, w zależności od tego ile ich masz). Jak łatwo można zauważyć, czasami wskrzeszenie u uzdrowiciela bywa tańsze niż uzdrowienie. Tak czasami bywa, jednak zastanów się dwa razy zanim zdecydujesz się na takie oszczędzanie, utrata Punktów Doświadczenia przy wskrzeszaniu może być dotkliwa, szczególnie jeśli niewiele brakuje Ci do następnego poziomu."
+  ]
+ },
+ {
+  "slug": "wiadomosci",
+  "title": "Wiadomości",
+  "body": [
+   "[url=/wiadomosci]Wiadomości[/url] to swoista poczta emailowa w grze. Gracz ma możliwość wysyłania, otrzymywania i zapisywania wiadomości. Każda nowa wiadomość jest widoczna już z poziomu menu nawigacji - mrugająca liczba określa liczbę nieprzeczytanych listów - po wejściu w lokację [url=/wiadomosci]Wiadomości[/url] w skrzynce pocztowej widzimy w pierwszej kolejności listy nie przeczytane (zaznaczone dodatkowo wykrzyknikiem). Każdą wiadomość można przeczytać na dwa możliwe tryby: z cenzurą i bez cenzury.\n\nPonadto gracz ma możliwość blokowania przychodzącej poczty od innych osób, co czasem bywa bardzo przydatnym narzędziem pozwalającym uchronić się przed natrętami.\n\nNa pocztę możemy także otrzymywać przebiegi walk stoczonych z graczami. Ta opcja jest bardzo przydatna dla graczy, którzy walczą na arenie - mamy wtedy możliwość zapoznać się z historią walk, zwłaszcza w przypadku kiedy zostaliśmy zaatakowani. Taką opcję można uaktywnić w lokacji [url=/konto]Opcje konta/dodatkowe opcje[/url].\n\nWe wszystkich wiadomościach między graczami dopuszczalne jest używanie [url=/pomoc/bbcode]BBCode (kliknij aby dowiedzieć się więcej)[/url]."
+  ]
+ },
+ {
+  "slug": "wiesci",
+  "title": "Wieści",
+  "body": [
+   "[url=/wiesci]Wieści[/url] to takie miejsce w grze, w którym Władza Orodlinu obwieszcza wszelakie ogłoszenia w celach informacyjnych. Każdy Mieszkaniec może w każdej chwili przejrzeć archiwum dziesięciu ostatnich wieści, aby być na bieżąco z aktualnymi jak i wcześniejszymi wydarzeniami Królestwa.\n\nPod każdą wieścią jest miejsce na umieszczanie swoich komentarzy. Wystarczy kliknąć w odpowiedni link i wpisać swoje uwagi czy wrażenia dotyczące podanych przez Władców ogłoszeń. W komentarzach można używać [url=/pomoc/bbcode]BBCode (kliknij aby dowiedzieć się więcej)[/url]."
+  ]
+ },
+ {
+  "slug": "zbrojmistrz",
+  "title": "Zbrojmistrz",
+  "body": [
+   "Znajdujesz się w sklepie u [b]Zbrojmistrza[/b], wyposażonym w szeroki wybór broni. Możesz tu zakupić broń na każdy poziom, zaczynając od krótkich mieczy aż po wielkie, potężne bastardy. [b]Efekt[/b] broni to bonus do ataku jaki posiada, im wyższy poziom broni tym większy atak, lecz co za tym idzie - również cena. [b]Wytrzymałość[/b] broni jest tym większa, im z solidniejszego materiału jest wykuta, tutaj jednak można zakupić tylko miedzianą broń. Kupić broń może każdy, niezależnie od rasy czy klasy, wystarczy spełnić jeden warunek: mieć odpowiednią ilość złota."
+  ]
+ },
+ {
+  "slug": "zlodziejstwo",
+  "title": "Złodziejstwo",
+  "body": [
+   "[b]Złodziejstwo[/b] jest jedną z klasowych profesji [u]łotrzyka[/u] pozwalająca okradać graczy, rynek, bank czy klany. Łotrzyk może ukraść złoto w sakiewce, minerały, zioła, astrale, złoto w banku, mithril, ekwipunek. Szansa na kradzież maleje z każdą próbą o połowę (zerowane co reset), rośnie o połowę gdy gracz śpi, a maleje gdy kradzież dotyczy gracza z immunitetem. Doświadczony złodziej może wybrać co kradnie. Nie może okraść innego gracza z tego samego klanu.\n\nSzansa na udaną kradzież zależy od wartości:\n• umiejętnosći [u]złodziejstwo[/u]\n• zręczności\n• inteligencji\n• szybkości\nzarówno łotrzyka jak i ofiary.\n\nW przypadku nieudanej próby kradzieży łotrzyk automatycznie ląduje w lochach. Oto taryfikator kar:\n• kradzież złota z sakiewki - 9 resetów lochów (kaucja (lv_ofiary + lv_lotrzyka) * 1000 sztuk złota)\n• kradzież indywidualnego gracza z minerałów i złota z banku - 18 resetó lochów (kaucja lv_złodzieja * 10000 sztuk złota )\n• kradzież klanu (mithril/złoto) - 18 resetów lochów (kaucja lv_zlozieja * 7500 sztuk złota)\n• kradzież klanu (reszta) - 18 resetów lochów (kaucja lv_złodzieja * 50000 sztuk złota)\n• kradzież rynku - 18 resetów lochów (kaucja lv_złodzieja * 20000 sztuk złota)\n• kradzież sklepów - 8 resetów lochów (kaucja lv_złodzieja * 1000 sztuk złota)"
+  ]
+ },
+ {
+  "slug": "profil",
+  "title": "Zobacz",
+  "body": [
+   "[b]Zobacz[/b] - oto statystyki wybranego gracza. Możesz tu zobaczyć jego poziom, czy jest obecnie żywy, miejsce zamieszkania, kim jest i czym się zajmuje, klan do którego należy, oraz profil i avatar - o ile je posiada. Możesz też napisać do niego wiadomość bądź zaatakować w przypadku, gdy nie ma immunitetu. Jeżeli z jakichś powodów nie będzie to możliwe (na przykład obecność w innym mieście, odpoczynek lub niższy poziom przeciwnika), możesz w międzyczasie zobaczyć historię jego walk z innymi graczami (czyli kogo zabił ostatnio, lub przez kogo został pokonany). Ponadto wyświetlana jest informacja o reputacji oglądanego gracza razem z odnośnikiem do listy jego zasług dla Krainy."
+  ]
+ }
+]
