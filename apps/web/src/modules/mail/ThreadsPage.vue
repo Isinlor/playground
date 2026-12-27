@@ -29,12 +29,6 @@ const COLUMNS: Column<Thread>[] = [
   { key: 'partner', label: 'Rozmówca', value: (thread) => thread.partner.name, sortable: true },
   { key: 'subject', label: 'Temat', sortable: true },
 ]
-const stateOf = (thread: Thread) =>
-  thread.unread
-    ? { icon: 'new.gif', label: 'Nieprzeczytane' }
-    : thread.saved
-      ? { icon: 'star.png', label: 'Zapisane' }
-      : { icon: 'starblank.png', label: 'Przeczytane' }
 const invert = (rows: readonly Thread[]) => {
   checked.value = rows.map((row) => row.id).filter((id) => !checked.value.includes(id))
 }
@@ -54,7 +48,9 @@ const invert = (rows: readonly Thread[]) => {
         <CheckField v-model="checked" :value="row.id"><span class="visually-hidden">{{ row.subject }}</span></CheckField>
       </template>
       <template #state="{ row }">
-        <img :src="`/images/icons/${stateOf(row).icon}`" :alt="stateOf(row).label" :title="stateOf(row).label" />
+        <span v-if="row.unread" class="badge">nowe</span>
+        <img v-else-if="row.saved" class="icon" src="/images/icons/star.png" alt="Zapisane" />
+        <img v-else class="icon" src="/images/icons/starblank.png" alt="Przeczytane" />
       </template>
       <template #lastAt="{ row }">{{ formatDateTime(row.lastAt) }}</template>
       <template #partner="{ row }"><PlayerLink :player="row.partner" /></template>

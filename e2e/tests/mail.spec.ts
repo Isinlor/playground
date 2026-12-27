@@ -29,7 +29,7 @@ test('list, odpowiedź i licznik nieprzeczytanych', async ({ game }) => {
   // Licznik w menu odświeża się bez przeładowania strony.
   await expect(friend.page.getByTestId('unread-mail')).toHaveText('1')
   await friend.goto('/wiadomosci')
-  await expect(threads(friend).getByAltText('Nieprzeczytane')).toBeVisible()
+  await expect(threads(friend).getByText('nowe')).toBeVisible()
   await friend.page.getByRole('link', { name: 'Zaproszenie' }).click()
   await expect(letter(friend, 1).locator('strong', { hasText: 'tawerny' })).toBeVisible()
   await expect(friend.page.getByTestId('unread-mail')).toHaveCount(0)

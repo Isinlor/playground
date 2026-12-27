@@ -25,5 +25,8 @@ const timeOfDay = computed(() => {
         <PlayerLink :player="player" />
       </li>
     </ul>
+    <p v-if="online.data.value" class="muted">
+      W tawernie: {{ online.data.value.rooms.izba }}<br />W piwnicy: {{ online.data.value.rooms.piwnica }}
+    </p>
   </GamePanel>
 </template>
