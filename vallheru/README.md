@@ -8,11 +8,11 @@ Tools for finding the fastest way to kill the Guardian of the Treasure (*Strażn
 | Route | Time to the first Guardian kill |
 |---|---|
 | Glitch: one new account, about 70–120 page requests | **2–4 seconds**, played start to finish in the real game |
-| Normal play: hobbit mage with two helpers | **@@BEST@@ days** on average, simulated (half of the games finish by day @@MED@@) |
+| Normal play: hobbit mage with two helpers | **109 days** on average, simulated (half of the games finish by day 108) |
 
 ### Normal play
 
-The main character is a **hobbit mage**. Both helpers start as craftsmen; on day @@SWITCH@@ one of them resets the account
+The main character is a **hobbit mage**. Both helpers start as craftsmen; on day 10 one of them resets the account
 and becomes a **thief**. Their race hardly matters.
 
 | Days | Main character | Craftsman | Thief |
@@ -30,11 +30,29 @@ What each part is worth, in days added to the average when it is removed from th
 
 | Change | Days |
 |---|---|
-@@ABL@@
+| No thief: both helpers stay craftsmen | +97 |
+| No house | +68 |
+| No bail money set aside | +66 |
+| Late game built around the defensive spell | +24 |
+| No wisdom (mana) training | +22 |
+| No rings: craftsmen level only through jobs | +19 |
+| Thief from day 0 | +8.6 |
+| Craftsman does not lose duels on purpose | +8.2 |
+| Second thief from day 50 | +5.2 |
+| No sparring | +3.0 |
+| Thief from day 20 | +1.9 |
 
-Best plan found for each race and class. The slower ones got @@SWEEPSEC@@ of optimization each, so treat them as upper bounds:
+Best plan found for each race and class, in days with average fight results (rolling every fight adds about 2). All but the
+hobbit mage got only a minute or two of optimization, so treat them as upper bounds. The plans are in `strategies/`:
 
-@@RACES@@
+| Race | Mage | Barbarian | Warrior |
+|---|---|---|---|
+| Hobbit | **108** | 142 | 188 |
+| Elf | 113 | 163 | 234 |
+| Human | 136 | 163 | 214 |
+| Gnome | 142 | 173 | 224 |
+| Lizardman | 155 | 161 | 187 |
+| Dwarf | 171 | 159 | 188 |
 
 ### The glitch
 
@@ -54,7 +72,6 @@ A second hole: `reset.php` has its address check commented out. Anyone can load 
 **every load is another energy tick for everybody**. Fifty loads in one minute gave 48.5 energy, 17 hours' worth, in the
 local copy.
 
-
 ## Iterating on strategies
 
 ```bash
@@ -68,8 +85,8 @@ make                                                              # needs g++ wi
 ./bin/vsim arena --level 60 --agi 1500 --int 1400 --spell 60 --staff 40 --skill 50 --miss 60 --con 70 --spd 40 --hp 300 --from 50 --to 80
 ```
 
-A full game of about 100 days takes @@SPEED@@. The optimizer is CMA-ES on fresh random seeds in every
-generation, with separate validation seeds deciding which plan is kept.
+A full game of about 100 days takes about 6 milliseconds per core, so four cores play some 710 games a second. The optimizer is CMA-ES on fresh random seeds in every
+generation, and a plan replaces the best one only if it wins on 400 separate validation seeds. Give repeated runs different `--seed` values.
 
 A strategy is a small text file. `fight`, `train_agility`, `train_damage` and `train_wisdom` have nine values, one per
 milestone of energy the main character has spent (listed in the file header); three-value settings are for
@@ -91,14 +108,15 @@ levels 1, 40 and 100. Every line carries its own explanation. `--set` overrides 
 
 ```bash
 eval "$(engine/setup.sh start /tmp/vallheru | tail -1)"
-python3 engine/validate.py            # about ten minutes; add test names to run some of them, SAMPLES=0.3 for a quick look
+python3 engine/validate.py            # about five minutes; add test names to run some of them, SAMPLES=0.3 for a quick look
 python3 engine/glitch.py
 engine/setup.sh stop /tmp/vallheru
 ```
 
-`validate.py` compares 12 areas: arena and Guardian fights (dodging and warded builds, with and without a blessing),
-sparring, duels, training, resting, theft and guild pay, ring crafting, craftsman jobs and the price of
-meteorite. All of them agree within sampling error.
+`validate.py` covers 11 areas: arena and Guardian fights (dodging and warded builds, with and without a blessing),
+sparring, duels, training, resting, theft, bail and guild pay, ring crafting, craftsman jobs and the price of
+meteorite. All of them agree within sampling error. The building blocks have been checked this way; the complete
+100-day plan has only been played in the simulator.
 
 ## How the game works, as far as speed is concerned
 
@@ -121,7 +139,7 @@ Everything else (training, fighting, praying, exploring) is paid in energy, so t
   The alternative is the defensive spell, which absorbs 3 × wisdom + 1,000: near 1,280 wisdom he
   does 1 damage per hit.
 
-*Why level.* Level 100 unlocks the best spells and the staff, triples the energy bar and makes training cheaper in gold.
+*Why level.* Level 100 unlocks the best spells and the staff, quadruples the energy bar and makes training cheaper in gold.
 
 *What two helpers are good for.* Gold early on, since training is priced by the stat trained; the 20 maps; experience
 (a craftsman who loses a duel hands over 5–10 XP per level); and dodge skill, which the main character gains for free whenever a fast, tough

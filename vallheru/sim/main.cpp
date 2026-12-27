@@ -158,16 +158,18 @@ static std::vector<double> encode(const Strategy& s) {
 static Strategy optimise(Strategy s, const Options& o, double seconds, int seeds, double sigma, uint64_t seed, bool quiet, double* score) {
     auto t0 = std::chrono::steady_clock::now();
     auto elapsed = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
-    const int V = 48;
+    // A plan is kept when it beats the best one on V seeds; the first few of them weed out hopeless ones.
+    // The seeds differ from run to run, so that a plan does not live on having been lucky with one set.
+    const int V = 400, QUICK = 48;
     std::atomic<long> sims{0};
-    auto validate = [&](const Strategy& c) {
+    auto validate = [&](const Strategy& c, int V) {
         std::vector<double> d(V);
-        parallelFor(V, [&](int i) { d[i] = World(DATA, c, o, 900000 + i).run().days; });
+        parallelFor(V, [&](int i) { d[i] = World(DATA, c, o, 900000 + 1000 * seed + i).run().days; });
         double t = 0; for (double v : d) t += v / V;
         sims += V;
         return t;
     };
-    Strategy best = s; double bestF = validate(s), lastPrint = 0;
+    Strategy best = s; double bestF = validate(s, V), bestQ = validate(s, QUICK), lastPrint = 0;
     int restart = 0; uint64_t next = seed * 1000;
     while (elapsed() < seconds) {
         Cma es(encode(best), sigma / (1 + restart), 24 + 12 * restart, seed + restart);
@@ -180,7 +182,12 @@ static Strategy optimise(Strategy s, const Options& o, double seconds, int seeds
             es.tell(X, f);
             if (es.gen % 8 == 0) {
                 Strategy c[2] = {decode(s, es.mean, nullptr), S[std::min_element(f.begin(), f.end()) - f.begin()]};
-                for (auto& q : c) { double v = validate(q); if (v < bestF) { bestF = v; best = q; } }
+                for (auto& q : c) {
+                    double v = validate(q, QUICK);
+                    if (v > bestQ + 1) continue;
+                    double w = validate(q, V);
+                    if (w < bestF) { bestF = w; bestQ = v; best = q; }
+                }
                 if (bestF < stuckAt - .02) { stuckAt = bestF; stuck = 0; } else stuck++;
             }
             if (!quiet && elapsed() - lastPrint > 5) {

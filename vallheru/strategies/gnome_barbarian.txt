@@ -1,0 +1,38 @@
+# optimised: 172.7 days on fresh seeds
+# schedule columns = energy spent by the main character: 0 250 800 2000 4500 8000 12500 18000 25000
+race = gnome
+class = barbarian
+helpers = craftsman craftsman
+helper_races = hobbit hobbit
+fight = 0.3634 0.07318 0.2623 0.401 0.3284 0.1157 0.01763 0.5425 0.1236   # share of energy spent in the arena (the rest trains)
+train_agility = 0.7635 0.9663 0.7945 0.1631 0.4762 0.7761 0.6863 0.7504 0.7243   # training weight
+train_damage = 0.02474 0.2718 0.04604 0.3676 0.4701 0.7249 0.3868 0.434 0.5653   # training weight of intelligence (mage) or strength (melee)
+train_speed = 0 0 0   # training weight early / middle / late (levels 1, 40, 100)
+train_condition = 0.7848 0.5464 0   # training weight early / middle / late
+train_wisdom = 0.9237 0.178 0.06139 0.7049 0.1153 0.38 0.6711 0.3695 0   # training weight (mage: mana and the defensive spell)
+ap_agility = 0.9452 0.0117 0.6392   # ability point weight early / middle / late
+ap_damage = 0 0.2125 0.5164   # ability point weight early / middle / late
+ap_speed = 0 0 0.2272   # ability point weight early / middle / late
+ap_condition = 0.569 0.9859 0.3743   # ability point weight early / middle / late
+ap_wisdom = 0 0.5519 0.5403   # ability point weight early / middle / late (mage)
+gold_value = 0.5905 0.6488 0.06758   # how much monster choice favours gold early / middle / late
+skill_value = 0.1569 0.1794 0.6172   # how much monster choice favours skill gain early / middle / late
+gear_budget = 0.4436   # buy an upgrade once it costs less than this share of all gold
+spell_ahead = 0   # largest gap between spell level and magic skill
+jobs_until = 1   # do outpost jobs (7/day, 5 energy) below this level
+helper_gold = 0.353   # share of the daily gold the helpers may invest in themselves
+helper_target = 899 1055   # agility+intelligence each helper trains to before sparring
+helper_agility = 0.7025   # share of helper training that goes to agility
+reserve = 0.1022   # thieves skip guild jobs paying less than this share of the best job
+poor = 0   # with less gold than this (millions) thieves accept proportionally smaller jobs
+bail_fund = 296.9   # gold (thousands) kept back from training so that a caught thief can be bailed out
+house_until = 44.03   # house value (percent of max energy restored per day) to build with top priority
+second_house = 3.289   # day to start a house for the second helper (90 = never)
+switch_day = 60 14.63   # day a craftsman helper resets the account and becomes a thief (60 = never)
+spar_speed = 2.849   # helpers keep their speed above this multiple of the main character's
+min_wage = 56.92   # a craftsman takes jobs paying at least this much gold per energy
+rich = 8.422   # a craftsman stops working for gold while the team holds this many million
+craft_level = 23.77 14.17   # a craftsman spends spare energy on rings (100 XP per energy) up to this level
+feed_until = 100   # a craftsman loses duels to the main character (XP for the winner) until this level
+feed_gold = 0.3611   # share of the free gold that may pay for reviving the loser
+maps_day = 17.46   # day from which exploring for the 20 maps goes before duels and sparring
