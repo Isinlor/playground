@@ -228,6 +228,28 @@ export async function addAstralPlan(
     })
 }
 
+/** Zużywa komplet planów. Zwraca false, gdy właściciel go nie ma. */
+export async function takeAstralPlan(
+  tx: Executor,
+  owner: Owner,
+  key: { kind: AstralKind; tier: number },
+): Promise<boolean> {
+  const where = and(
+    'ownerId' in owner ? eq(astralPlans.ownerId, owner.ownerId) : eq(astralPlans.tribeId, owner.tribeId),
+    eq(astralPlans.kind, key.kind),
+    eq(astralPlans.tier, key.tier),
+  )
+  const [row] = await tx.select().from(astralPlans).where(where).for('update')
+  if (!row) return false
+  if (row.amount === 1) await tx.delete(astralPlans).where(eq(astralPlans.id, row.id))
+  else
+    await tx
+      .update(astralPlans)
+      .set({ amount: row.amount - 1 })
+      .where(eq(astralPlans.id, row.id))
+  return true
+}
+
 const FINDABLE = [
   { kind: 'M', pieces: 4, tiers: 6, label: 'fragment mapy astralnej' },
   { kind: 'P', pieces: 14, tiers: 4, label: 'fragment astralnego planu' },
