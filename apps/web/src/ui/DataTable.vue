@@ -16,6 +16,7 @@ export interface TableSort {
 /**
  * Tabela. Zawartość komórki można podmienić slotem o nazwie kolumny. Wiersze sortuje sama,
  * chyba że `remote`: wtedy tylko zgłasza wybór przez `v-model:sort`, a porządkuje serwer.
+ * Na telefonie szeroka tabela zmienia się w karty z podpisanymi wartościami.
  */
 const props = defineProps<{
   label: string
@@ -52,10 +53,10 @@ const ariaSort = (key: string) =>
 <template>
   <p v-if="!rows.length" class="empty">{{ empty ?? 'Nic tu nie ma.' }}</p>
   <div v-else class="table-wrap">
-    <table class="table" :aria-label="label">
+    <table class="table" :class="{ cards: columns.length > 4 }" :aria-label="label">
       <thead>
         <tr>
-          <th v-for="column in columns" :key="column.key" scope="col" :class="{ num: column.numeric }" :aria-sort="ariaSort(column.key)">
+          <th v-for="column in columns" :key="column.key" scope="col" :class="{ num: column.numeric, sortable: column.sortable }" :aria-sort="ariaSort(column.key)">
             <button v-if="column.sortable" type="button" @click="toggle(column.key)">{{ column.label }}</button>
             <template v-else>{{ column.label }}</template>
           </th>
@@ -63,7 +64,7 @@ const ariaSort = (key: string) =>
       </thead>
       <tbody>
         <tr v-for="row in sorted" :key="rowKey(row)">
-          <td v-for="column in columns" :key="column.key" :class="{ num: column.numeric }">
+          <td v-for="column in columns" :key="column.key" :class="{ num: column.numeric }" :data-label="column.label">
             <slot :name="column.key" :row="row" :value="cellValue(column, row)">{{ cellValue(column, row) }}</slot>
           </td>
         </tr>

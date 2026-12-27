@@ -39,7 +39,14 @@ export const PLACES = {
   apothecary: { path: '/apteka', label: 'Apteka' }, // msklep
   ringShop: { path: '/sklep-jubilera', label: 'Jubiler' }, // jewellershop
   market: { path: '/targowisko', label: 'Targowisko' }, // market
+  mineralMarket: { path: '/targowisko/mineraly', label: 'Rynek minerałów' }, // pmarket
+  herbMarket: { path: '/targowisko/ziola', label: 'Rynek ziół' }, // hmarket
+  itemMarket: { path: '/targowisko/przedmioty', label: 'Rynek przedmiotów' }, // imarket
+  potionMarket: { path: '/targowisko/mikstury', label: 'Rynek mikstur' }, // mmarket
+  astralMarket: { path: '/targowisko/astralne', label: 'Rynek komponentów astralnych' }, // amarket
+  ringMarket: { path: '/targowisko/pierscienie', label: 'Rynek wyrobów jubilerskich' }, // rmarket
   coreMarket: { path: '/targowisko/chowance', label: 'Rynek Chowańców' }, // cmarket
+  myOffers: { path: '/targowisko/moje-oferty', label: 'Moje oferty' }, // market?view=myoferts
   // Pałac
   updates: { path: '/wiesci', label: 'Wieści' }, // updates
   library: { path: '/biblioteka', label: 'Biblioteka' }, // library
