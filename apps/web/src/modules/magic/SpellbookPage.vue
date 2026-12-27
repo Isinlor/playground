@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDecimal } from '@orodlin/shared'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAction, useGameQuery } from '@/lib/query'
@@ -18,6 +19,7 @@ const KINDS = [
   { key: 'defence', title: 'Czary obronne', active: 'Czar obronny', effect: 'x Siła Woli obrony' },
 ] as const
 const activeOf = (spells: readonly Spell[]) => spells.find((spell) => spell.active)
+const inactiveOf = (spells: readonly Spell[]) => spells.filter((spell) => !spell.active)
 </script>
 
 <template>
@@ -28,7 +30,7 @@ const activeOf = (spells: readonly Spell[]) => spells.find((spell) => spell.acti
         <li v-for="kind in KINDS" :key="kind.key">
           {{ kind.active }}:
           <template v-if="activeOf(data[kind.key])">
-            <strong>{{ activeOf(data[kind.key])!.name }}</strong> (+{{ activeOf(data[kind.key])!.power }} {{ kind.effect }})
+            <strong>{{ activeOf(data[kind.key])!.name }}</strong> (+{{ formatDecimal(activeOf(data[kind.key])!.power) }} {{ kind.effect }})
             <ActionButton variant="link" :action="deactivate" :input="{ spellId: activeOf(data[kind.key])!.id }">
               Deaktywuj czar
             </ActionButton>
@@ -38,10 +40,12 @@ const activeOf = (spells: readonly Spell[]) => spells.find((spell) => spell.acti
       </ul>
     </PageSection>
     <PageSection v-for="kind in KINDS" :key="kind.key" :title="kind.title">
-      <p v-if="!data[kind.key].length" class="empty">Nie masz w księdze takich czarów.</p>
+      <p v-if="!inactiveOf(data[kind.key]).length" class="empty">
+        Nie masz w księdze {{ data[kind.key].length ? 'innych' : '' }} takich czarów.
+      </p>
       <ul v-else>
-        <li v-for="spell in data[kind.key].filter((one) => !one.active)" :key="spell.id">
-          {{ spell.name }} (+{{ spell.power }} {{ kind.effect }}, poziom {{ spell.level }})
+        <li v-for="spell in inactiveOf(data[kind.key])" :key="spell.id">
+          {{ spell.name }} (+{{ formatDecimal(spell.power) }} {{ kind.effect }}, poziom {{ spell.level }})
           <ActionButton variant="link" :action="activate" :input="{ spellId: spell.id }">Aktywuj czar</ActionButton>
         </li>
       </ul>

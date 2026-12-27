@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatNumber } from '@orodlin/shared'
+import { formatDecimal, formatNumber } from '@orodlin/shared'
 import { useAction, useGameQuery } from '@/lib/query'
 import type { Outputs } from '@/lib/trpc'
 import { ActionButton, DataTable, GamePage, PageSection, RichText, TabBar } from '@/ui'
@@ -20,7 +20,7 @@ const TABS = [
   { to: '/magiczna-wieza/rozdzki', label: 'Różdżki' },
 ]
 const effectOf = (spell: Spell): string =>
-  spell.effect ?? (spell.kind === 'battle' ? `+${spell.power} x Int obrażeń` : `+${spell.power} x SW obrony`)
+  spell.effect ?? `+${formatDecimal(spell.power)} x ${spell.kind === 'battle' ? 'Int obrażeń' : 'SW obrony'}`
 
 const columns = (price: string, level: string) => [
   { key: 'name', label: 'Nazwa', sortable: true },

@@ -116,7 +116,7 @@ const choice = (type: 'cast' | 'drink' | 'reload' | 'weapon', id: number | null)
             v-model="spellId"
             label="Atak czarem"
             placeholder="Wybierz czar"
-            :options="data.spells.map((spell) => ({ value: spell.id, label: `${spell.name} (moc ${spell.power})` }))"
+            :options="data.spells.map((spell) => ({ value: spell.id, label: `${spell.name} (moc ${formatDecimal(spell.power)})` }))"
           />
           <ActionButton :action="act" :input="choice('cast', spellId)" :disabled="!spellId">Rzuć czar</ActionButton>
         </div>

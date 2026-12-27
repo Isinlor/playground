@@ -107,7 +107,7 @@ test('mag rzuca wybrany czar, a bez many zostają mu pięści', async ({ game })
   expect((await mage.row()).mana).toBe(2)
 
   // Nieudany czar zabiera całą manę, więc następnego już nie ma z czego rzucić.
-  await mage.page.getByLabel('Atak czarem').selectOption({ label: 'Ognisty pocisk (moc 1.05)' })
+  await mage.page.getByLabel('Atak czarem').selectOption({ label: 'Ognisty pocisk (moc 1,05)' })
   await mage.roll(1000, 1, 80)
   await move(mage, 'Rzuć czar')
   await expect(mage.section('Ostatnie ciosy')).toContainText('traci koncentrację')

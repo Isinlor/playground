@@ -155,7 +155,8 @@ test('odmowy na arenie: energia, liczba potworów i cudze potwory', async ({ gam
   expect(await hero.row()).toMatchObject({ energy: 3, gold: 0 })
 
   // Potwora przeniesiono, zanim gracz kliknął; a na stronie obcego miasta w ogóle go nie ma.
-  await quick.getByLabel('Ile potworów naraz').fill('1')
+  await hero.goto('/arena/potwory/1')
+  await expect(quick).toBeVisible()
   await hero.set({ location: 'ardulith' })
   await hero.act('Walcz', 'Tu nie ma potwora.')
   await hero.goto('/arena/potwory/1')

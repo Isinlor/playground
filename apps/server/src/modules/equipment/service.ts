@@ -11,7 +11,9 @@ import { type Item, items } from '../../core/schema.ts'
 export const QUIVER_SIZE = 35
 const MAX_RINGS = 2
 /** Artefakty z portalu, których może używać tylko bohater. */
-const ARTEFACTS = ['Miecz Vallheru', 'Zbroja Światła', 'Różdżka Potęgi', 'Szata Pierwszych']
+const ARTEFACTS = ['miecz vallheru', 'zbroja światła', 'różdżka potęgi', 'szata pierwszych']
+/** Przedrostek „Magiczny” albo „Zatruty” nie robi z artefaktu zwykłej broni. */
+const isArtefact = ({ name }: Item) => ARTEFACTS.some((artefact) => name.toLowerCase().endsWith(artefact))
 
 /** Co trzeba odłożyć do plecaka, żeby założyć przedmiot danego rodzaju. */
 const REPLACES: Record<Exclude<ItemType, 'ring'>, readonly ItemType[]> = {
@@ -70,7 +72,7 @@ async function checkEquip(actor: Actor, item: Item, equipped: readonly Item[]): 
   if (characterClass !== 'mage' && (item.type === 'staff' || item.type === 'cape')) {
     fail('Tylko mag może używać tego typu przedmiotów!')
   }
-  if (ARTEFACTS.includes(item.name) && !(await permissionsOf(actor.tx, actor.id)).has('heroStuff')) {
+  if (isArtefact(item) && !(await permissionsOf(actor.tx, actor.id)).has('heroStuff')) {
     fail('Nie możesz używać tego przedmiotu, ponieważ nie jesteś bohaterem!')
   }
   if (item.type === 'shield' && equipped.some(({ twoHanded }) => twoHanded)) {

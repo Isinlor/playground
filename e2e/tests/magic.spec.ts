@@ -48,6 +48,7 @@ test('mag aktywuje, zmienia i wyłącza czary', async ({ game }) => {
     within: spell('Czary bojowe', 'Wodny pocisk'),
   })
   await mage.act('Aktywuj czar', 'został aktywowany.', { within: mage.section('Czary obronne') })
+  await expect(mage.section('Czary obronne')).toContainText('Nie masz w księdze innych takich czarów.')
   // Czar obronny nie wyłącza bojowego.
   await expect(active).toContainText('Ognisty pocisk')
   await expect(active).toContainText('x Siła Woli obrony')
@@ -65,8 +66,10 @@ test('mag aktywuje, zmienia i wyłącza czary', async ({ game }) => {
     within: spell('Czary bojowe', 'Ognisty pocisk'),
   })
   await expect(mage.page.getByText('ponieważ nie jesteś magiem!').first()).toBeVisible()
+  await mage.goto('/ksiega-czarow')
+  await expect(spell('Czary bojowe', 'Ognisty pocisk')).toBeVisible()
   const { playerSpells } = game.schema
-  await game.db.delete(playerSpells).where(eq(playerSpells.spellId, 12))
+  await game.db.delete(playerSpells).where(eq(playerSpells.playerId, mage.id))
   await mage.act('Aktywuj czar', 'Nie posiadasz takiego czaru!', {
     within: spell('Czary bojowe', 'Ognisty pocisk'),
   })
@@ -194,6 +197,8 @@ test('magiczna wieża sprzedaje czary', async ({ game }) => {
 
   // Czar kupiony w drugim oknie.
   await mage.set({ gold: 1000 })
+  await mage.goto('/magiczna-wieza')
+  await expect(row('Pomoc').getByRole('button', { name: 'Kup' })).toBeVisible()
   await learnSpell(game, mage, 24)
   await mage.act('Kup', 'Masz już taki czar!', { within: row('Pomoc') })
 

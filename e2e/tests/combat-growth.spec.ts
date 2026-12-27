@@ -137,6 +137,8 @@ test('Astralne Punkty rozwijają cechy, a młody gracz może je odzyskać', asyn
   expect(await hero.row()).toMatchObject({ ap: 10, strength: 4.72, endurance: 3 })
   await hero.act('Odzyskaj AP', 'Nie możesz odzyskać więcej AP!', { confirm: true })
 
+  await hero.goto('/punkty-astralne')
+  await expect(hero.page.getByRole('button', { name: 'Odzyskaj AP' })).toBeVisible()
   await hero.set({ age: 4 })
   await hero.act('Odzyskaj AP', 'Wyrosłeś już z tej zabawki!', { confirm: true })
   await expect(hero.page.getByRole('button', { name: 'Odzyskaj AP' })).toHaveCount(0)
