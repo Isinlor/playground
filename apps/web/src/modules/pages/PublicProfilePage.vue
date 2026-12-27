@@ -32,7 +32,7 @@ const facts = computed(() => {
         <h2>{{ data.tag }}{{ data.name }}{{ data.tagSuffix }}</h2>
         <p v-if="data.ranks.length" class="ranks">
           <span v-for="rank in data.ranks" :key="rank.name">
-            <img v-if="rank.icon" class="icon" :src="`/images/icons/ranks/small/${rank.icon}`" alt="" /> {{ rank.name }}
+            <img v-if="rank.icon" class="icon" :src="rank.icon" alt="" /> {{ rank.name }}
           </span>
         </p>
         <StatList label="O graczu" :items="facts" />

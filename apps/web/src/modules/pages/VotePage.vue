@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatNumber } from '@orodlin/shared'
 import { ref } from 'vue'
 import { useAction, useGameQuery } from '@/lib/query'
 import { DataTable, GamePage, PageSection, PlayerLink, RadioField } from '@/ui'
@@ -50,7 +51,7 @@ function castVote(kind: Parameters<typeof vote.run>[0]['kind'], url: string) {
         label="Ranking Valarów"
         :columns="[
           { key: 'player', label: 'Imię', value: (row) => row.player.name },
-          { key: 'points', label: 'Valary', numeric: true },
+          { key: 'points', label: 'Valary', numeric: true, value: (row) => formatNumber(row.points) },
         ]"
         :rows="data[ranking]"
         :row-key="(row) => row.player.id"
