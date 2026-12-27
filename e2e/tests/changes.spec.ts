@@ -10,7 +10,7 @@ test('budowniczy ogłasza, poprawia i usuwa wpis o zmianach', async ({ game }) =
   await builder.page.getByLabel('Lokacja').fill(place)
   await builder.act('Dodaj wpis', /Zmiana/)
 
-  await builder.page.getByLabel('Zmiana').fill('Miechy dmą teraz [i]ciszej[/i].')
+  await builder.page.getByRole('textbox', { name: 'Zmiana' }).fill('Miechy dmą teraz [i]ciszej[/i].')
   await builder.act('Dodaj wpis', 'Dodano informację o zmianach')
   const markers = () => game.db.select().from(unvisited).where(eq(unvisited.playerId, reader.id))
   expect((await markers()).map((marker) => marker.kind)).toContain('changes')
@@ -25,7 +25,7 @@ test('budowniczy ogłasza, poprawia i usuwa wpis o zmianach', async ({ game }) =
 
   const own = builder.page.getByRole('listitem').filter({ hasText: place })
   await own.getByRole('button', { name: 'Edytuj' }).click()
-  await builder.page.getByLabel('Opis zmiany').fill('Miechy zamilkły.')
+  await builder.page.getByRole('textbox', { name: 'Opis zmiany' }).fill('Miechy zamilkły.')
   await builder.act('Zapisz', 'został zmieniony pomyślnie')
   const [row] = await game.db.select().from(changes).where(eq(changes.place, place))
   expect(row!.body).toBe('Miechy zamilkły.')

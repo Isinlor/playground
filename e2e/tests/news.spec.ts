@@ -32,7 +32,7 @@ test.describe('plotki', () => {
     await hero.act('Dodaj plotkę', /Tytuł|Treść/)
     const title = `Smok ${hero.id}`
     await hero.page.getByLabel('Tytuł').fill(title)
-    await hero.page.getByLabel('Treść').fill('Widziałem [b]smoka[/b], kurwa!')
+    await hero.page.getByRole('textbox', { name: 'Treść' }).fill('Widziałem [b]smoka[/b], kurwa!')
     await hero.act('Dodaj plotkę', 'Dodałeś już plotkę do poczekalni')
     await expect(hero.page).toHaveURL(/\/plotki$/)
     await expect(hero.page.getByText(title)).toHaveCount(0)
@@ -48,7 +48,7 @@ test.describe('plotki', () => {
     const title = `Zjawa ${hero.id}`
     await hero.goto('/plotki/dodaj')
     await hero.page.getByLabel('Tytuł').fill(title)
-    await hero.page.getByLabel('Treść').fill('Nocą po murach chodzi zjawa.')
+    await hero.page.getByRole('textbox', { name: 'Treść' }).fill('Nocą po murach chodzi zjawa.')
     await hero.page.getByLabel('Tekst fabularny').check()
     await game.db.delete(playerRoles).where(eq(playerRoles.playerId, hero.id))
     await hero.act('Dodaj plotkę', 'Nie możesz rozgłaszać plotek fabularnych')
@@ -74,7 +74,7 @@ test.describe('plotki', () => {
     await prince.page.getByRole('link', { name: 'Sprawdź oczekujące plotki' }).click()
 
     await prince.section(good).getByRole('button', { name: 'Popraw' }).click()
-    await prince.section(good).getByLabel('Treść').fill('Smok okazał się jaszczurką.')
+    await prince.section(good).getByRole('textbox', { name: 'Treść' }).fill('Smok okazał się jaszczurką.')
     await prince.act('Zapisz', 'Zmodyfikowano tekst', { within: prince.section(good) })
     await expect(prince.section(good)).toContainText('jaszczurką')
 
@@ -123,7 +123,7 @@ test.describe('wieści', () => {
     await ruler.act('Dodaj wieść', /Tytuł|Treść/)
     const title = `Nowy most ${ruler.id}`
     await ruler.page.getByLabel('Tytuł').fill(title)
-    await ruler.page.getByLabel('Treść').fill('Otwarto [b]most[/b] & bramę.')
+    await ruler.page.getByRole('textbox', { name: 'Treść' }).fill('Otwarto [b]most[/b] & bramę.')
     await ruler.act('Dodaj wieść', 'Wieść dodana')
     await expect(ruler.page).toHaveURL(/\/wiesci$/)
     const { updates } = game.schema
@@ -141,7 +141,7 @@ test.describe('wieści', () => {
 
     await ruler.goto(`/wiesci/${row!.id}`)
     await ruler.page.getByRole('link', { name: 'Zmień' }).click()
-    await ruler.page.getByLabel('Treść').fill('Most zamknięto do remontu.')
+    await ruler.page.getByRole('textbox', { name: 'Treść' }).fill('Most zamknięto do remontu.')
     await ruler.page.getByLabel('Tekst fabularny').check()
     await ruler.act('Zapisz', 'Wieść zmodyfikowana')
     await expect(ruler.page.getByRole('article', { name: title })).toContainText('Most zamknięto')
@@ -161,7 +161,7 @@ test.describe('wieści', () => {
     await expect(hero.page.getByRole('link', { name: 'Dodaj wieść' })).toHaveCount(0)
     await hero.goto('/wiesci/dodaj')
     await hero.page.getByLabel('Tytuł').fill('Jestem królem')
-    await hero.page.getByLabel('Treść').fill('Od dziś rządzę ja.')
+    await hero.page.getByRole('textbox', { name: 'Treść' }).fill('Od dziś rządzę ja.')
     await hero.act('Dodaj wieść', 'Nie masz uprawnień')
   })
 })
@@ -173,7 +173,7 @@ test.describe('komentarze', () => {
     await hero.goto(`/plotki/${story.id}`)
     const section = hero.section('Komentarze')
     await hero.act('Dodaj komentarz', /Komentarz/)
-    await section.getByLabel('Twój komentarz').fill('To był mój [i]pies[/i].')
+    await section.getByRole('textbox', { name: 'Twój komentarz' }).fill('To był mój [i]pies[/i].')
     await hero.act('Dodaj komentarz', 'Komentarz dodany!')
     await expect(section.getByRole('list', { name: 'Lista komentarzy' })).toContainText('To był mój pies.')
     await expect(section.getByRole('button', { name: 'Skasuj' })).toHaveCount(0)

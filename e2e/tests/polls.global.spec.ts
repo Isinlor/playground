@@ -103,7 +103,7 @@ test('ostatnie ankiety i komentarze', async ({ game }) => {
   await hero.goto('/ankiety/ostatnie')
   const card = hero.page.getByRole('listitem').filter({ hasText: poll.question }).first()
   await card.getByRole('link', { name: 'Komentarze (0)' }).click()
-  await hero.page.getByLabel('Twój komentarz').fill('Most to podstawa.')
+  await hero.page.getByRole('textbox', { name: 'Twój komentarz' }).fill('Most to podstawa.')
   await hero.act('Dodaj komentarz', 'Komentarz dodany!')
   await hero.goto('/ankiety')
   await expect(hero.page.getByRole('link', { name: 'Komentarze (1)' })).toBeVisible()

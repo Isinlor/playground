@@ -1,4 +1,4 @@
-import { playerTag, plural, rules } from '@orodlin/shared'
+import { type Permission, playerTag, plural, rules } from '@orodlin/shared'
 import { and, count, desc, eq, gt, isNotNull, isNull, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { type Actor, lockPlayer } from '../../core/actor.ts'
@@ -31,8 +31,10 @@ const PRESENCE_MS = 30_000
 /** Zaproszenie do kaplicy wygasa przy najbliższym resecie. */
 const INVITATION_RESETS = 1
 
-const believer = page.meta({ can: 'viewFable' })
-const believerAction = action.meta({ can: 'viewFable' })
+/** Do kaplicy wchodzą obywatele, którzy biorą udział w fabule, oraz jej opiekunowie. */
+const VISITORS: Permission[] = ['viewFable', 'priestStuff', 'innkeeperStuff']
+const believer = page.meta({ can: VISITORS })
+const believerAction = action.meta({ can: VISITORS })
 const priest = action.meta({ can: 'priestStuff' })
 const keeper = action.meta({ can: ['priestStuff', 'innkeeperStuff'] })
 const byId = z.object({ id: rules.id })
@@ -263,7 +265,7 @@ export const chapelRouter = router({
   }),
 
   /** Odnawiana co kilkanaście sekund obecność na ceremonii. */
-  attend: action.meta({ can: 'viewFable', during: '*' }).mutation(async ({ ctx }) => {
+  attend: action.meta({ can: VISITORS, during: '*' }).mutation(async ({ ctx }) => {
     const seenAt = new Date()
     await ctx.tx
       .insert(chapelGuests)
@@ -273,7 +275,7 @@ export const chapelRouter = router({
   }),
 
   say: action
-    .meta({ can: 'viewFable', during: '*' })
+    .meta({ can: VISITORS, during: '*' })
     .input(
       z.object({
         room: z.enum(CHAPEL_ROOMS),

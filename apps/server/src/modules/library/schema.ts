@@ -33,6 +33,7 @@ export const libraryTexts = pgTable(
     index('library_texts_series_idx').on(t.seriesId),
   ],
 )
+export type LibraryText = typeof libraryTexts.$inferSelect
 const textRef = () =>
   integer('text_id')
     .notNull()

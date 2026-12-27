@@ -7,8 +7,8 @@ export const CENSORED = '[kwiatek]'
 let pattern: Promise<RegExp> | undefined
 async function badWords(): Promise<RegExp> {
   const words = (await content<string>('bad-words')).map((word) => word.replaceAll('.', '\\.'))
-  // Znika cały wyraz, w którym kryje się przekleństwo; znaczniki BBCode wyznaczają granice wyrazów.
-  return new RegExp(`[^\\s[\\]]*(?:${words.join('|')})[^\\s[\\]]*`, 'giu')
+  // Znika cały wyraz, w którym kryje się przekleństwo; interpunkcja i znaczniki BBCode zostają.
+  return new RegExp(`[\\p{L}\\p{N}]*(?:${words.join('|')})[\\p{L}\\p{N}]*`, 'giu')
 }
 
 /**

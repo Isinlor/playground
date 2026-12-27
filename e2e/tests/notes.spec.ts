@@ -11,13 +11,13 @@ test('notatki: dodanie, poprawka i skasowanie', async ({ game }) => {
   await hero.act('Dodaj wpis', /Notatka/)
   expect(await mine()).toHaveLength(0)
 
-  await hero.page.getByLabel('Notatka').fill('Oddać [b]Kraterowi[/b] 100 sztuk złota')
+  await hero.page.getByRole('textbox', { name: 'Notatka' }).fill('Oddać [b]Kraterowi[/b] 100 sztuk złota')
   await hero.act('Dodaj wpis', 'Notatka dodana pomyślnie')
   const list = hero.page.getByRole('list', { name: 'Notatki' })
   await expect(list.getByText('Kraterowi')).toHaveCSS('font-weight', '700')
 
   await hero.page.getByRole('button', { name: 'Edytuj wpis' }).click()
-  await list.getByLabel('Treść notatki').fill('Długi spłacone')
+  await list.getByRole('textbox', { name: 'Treść notatki' }).fill('Długi spłacone')
   await hero.act('Zapisz', 'Notatka zmieniona pomyślnie')
   await expect(list).toContainText('Długi spłacone')
   expect((await mine())[0]!.body).toBe('Długi spłacone')

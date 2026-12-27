@@ -36,17 +36,17 @@ test('sędzia prowadzi sprawę: dodaje tekst, wypowiedzi i poprawki', async ({ g
   await judge.goto('/sad/sprawy')
   await judge.act('Dodaj tekst', /Tytuł|Treść/)
   await judge.page.getByLabel('Tytuł').fill(title)
-  await judge.page.getByLabel('Treść').fill('Skradziono kurę.')
+  await judge.page.getByRole('textbox', { name: 'Treść' }).fill('Skradziono kurę.')
   await judge.act('Dodaj tekst', 'Dodano tekst')
   await expect(judge.page).toHaveURL(/\/sad\/\d+$/)
   const [text] = await game.db.select().from(courtTexts).where(eq(courtTexts.title, title))
 
-  await judge.page.getByLabel('Wypowiedź').fill('Kura zeznaje [b]jutro[/b].')
+  await judge.page.getByRole('textbox', { name: 'Wypowiedź' }).fill('Kura zeznaje [b]jutro[/b].')
   await judge.act('Dodaj wypowiedź', 'Wypowiedź dodana!')
   await expect(judge.page.getByRole('list', { name: 'Wypowiedzi' })).toContainText('Kura zeznaje jutro.')
 
   await judge.page.getByRole('button', { name: 'Zmień tekst' }).click()
-  await judge.page.getByLabel('Treść').fill('Kura się znalazła.')
+  await judge.page.getByRole('textbox', { name: 'Treść' }).fill('Kura się znalazła.')
   await judge.act('Zapisz', 'Zmieniono tekst')
   await expect(judge.page.getByText('Kura się znalazła.')).toBeVisible()
 
@@ -54,7 +54,7 @@ test('sędzia prowadzi sprawę: dodaje tekst, wypowiedzi i poprawki', async ({ g
   await hero.goto('/sad/sprawy')
   await hero.page.getByRole('link', { name: title }).click()
   await expect(hero.page.getByText('Kura zeznaje')).toBeVisible()
-  await expect(hero.page.getByLabel('Wypowiedź')).toHaveCount(0)
+  await expect(hero.page.getByRole('textbox', { name: 'Wypowiedź' })).toHaveCount(0)
 
   await judge.act('Skasuj', 'Wypowiedź skasowana!', { confirm: true })
   expect(
@@ -75,7 +75,7 @@ test('w wyrokach nie ma rozprawy, a tekstów nie dodaje byle kto', async ({ game
 
   await judge.goto('/sad/wyroki')
   await judge.page.getByLabel('Tytuł').fill('Samozwańczy wyrok')
-  await judge.page.getByLabel('Treść').fill('Niewinny.')
+  await judge.page.getByRole('textbox', { name: 'Treść' }).fill('Niewinny.')
   await game.db.delete(playerRoles).where(eq(playerRoles.playerId, judge.id))
   await judge.act('Dodaj tekst', 'Nie masz uprawnień')
   await judge.goto('/sad/999999')
