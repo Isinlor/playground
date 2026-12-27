@@ -8,7 +8,7 @@ Tools for finding the fastest way to kill the Guardian of the Treasure (*Strażn
 | Route | Time to the first Guardian kill |
 |---|---|
 | Glitch: one new account, about 70–120 page requests | **2–4 seconds**, played start to finish in the real game |
-| Normal play: hobbit mage with two helpers | **109 days** on average, simulated (half of the games finish by day 108) |
+| Normal play: hobbit mage with two helpers | **114 days**, median of seven complete games in the real engine (best 105, worst 142); the simulator says 107 |
 
 ### Normal play
 
@@ -17,42 +17,43 @@ and becomes a **thief**. Their race hardly matters.
 
 | Days | Main character | Craftsman | Thief |
 |---|---|---|---|
-| 0–10 | half arena, half training; most gold goes into the house until it gives back 75% of a bar a day (day 8–11) | registers as a miner, takes every meteorite job, sells the ore; rings with the spare energy | still a craftsman, doing the same |
-| 10–22 | arena against monsters about 1.5–2 times its level; wisdom for mana, some agility | the same; 200,000 gold is set aside as bail money | trains agility and intelligence; steals only what the Hunters' Guilds ask for |
-| 22–40 | the first big guild payment (around day 22) buys the level 20 staff; training shifts to intelligence | jobs only while the team has under 3 million; rings up to level 24 | puts all energy into agility and intelligence |
+| 0–10 | half arena, half training; most gold goes into the house in Ardulith until it gives back 75% of a bar a day (day 8–10) | lodges there; takes every meteorite job, sells the ore; rings with the spare energy | still a craftsman, doing the same from its own house in Altara |
+| 10–22 | arena against monsters about 1.5–2 times its level; wisdom for mana, some agility | the same; up to 200,000 gold is set aside as bail money | trains agility and intelligence; steals only what the Hunters' Guilds ask for |
+| 22–40 | the first big guild payment (day 22–49, half of the time by day 33) buys the level 20 staff; training shifts to intelligence | jobs only while the team has under 3 million; rings up to level 24 | puts all energy into agility and intelligence |
 | 40–68 | almost only training: agility and intelligence to about 1,800 each | loses duels to the main character, 5–10 XP per craftsman level each time | trains to about 1,000 agility and 580 intelligence |
 | 68–100 | 40–50% arena, from level 45 to 100; new spells and staffs as they unlock | from day 90 searches the labyrinth for the 20 maps and hands them over by losing duels | spars with the main character (dodge skill) |
-| 100+ | level 100, about 4,100 agility and 2,600 intelligence: a blessing for agility, then one attempt per energy tick, 15 a day at 4–7% each | spars | spars |
+| 100+ | level 100, about 4,100 agility and 2,600 intelligence: a blessing for agility, then an attempt every other energy tick, 30 a day at 2–7% each | spars | spars |
 
-`./bin/vsim run strategies/best.txt --every 1` prints this day by day. Milestones: level 20 on day 22, 40 on day 50, 70 on day 84, 100 on day 105.
+`./bin/vsim run strategies/best.txt --every 1` prints this day by day. Milestones (medians): level 20 on day 23, 40 on day 53, 70 on day 86, 100 on day 105.
 
 What each part is worth, in days added to the average when it is removed from this plan or changed (nothing else re-tuned):
 
 | Change | Days |
 |---|---|
-| No thief: both helpers stay craftsmen | +97 |
-| No house | +68 |
-| No bail money set aside | +66 |
-| Late game built around the defensive spell | +24 |
-| No wisdom (mana) training | +22 |
-| No rings: craftsmen level only through jobs | +19 |
-| Thief from day 0 | +8.6 |
-| Craftsman does not lose duels on purpose | +8.2 |
-| Second thief from day 50 | +5.2 |
-| No sparring | +3.0 |
-| Thief from day 20 | +1.9 |
+| No thief: both helpers stay craftsmen | +79 |
+| No house | +67 |
+| Late game built around the defensive spell | +50 |
+| No wisdom (mana) training | +36 |
+| No bail money set aside | +30 |
+| No rings: craftsmen level only through jobs | +15 |
+| Craftsman does not lose duels on purpose | +9.4 |
+| Thief from day 0 | +8.2 |
+| Second thief from day 50 | +7.4 |
+| No sparring | +3.3 |
+| Own house for the craftsman | +1.4 |
+| Thief from day 20 | +0.8 |
 
-Best plan found for each race and class, in days with average fight results (rolling every fight adds about 2). All but the
+Best plan found for each race and class, in days with average fight results (rolling every fight adds about half a day). All but the
 hobbit mage got only a minute or two of optimization, so treat them as upper bounds. The plans are in `strategies/`:
 
 | Race | Mage | Barbarian | Warrior |
 |---|---|---|---|
-| Hobbit | **108** | 142 | 188 |
-| Elf | 113 | 163 | 234 |
-| Human | 136 | 163 | 214 |
-| Gnome | 142 | 173 | 224 |
-| Lizardman | 155 | 161 | 187 |
-| Dwarf | 171 | 159 | 188 |
+| Hobbit | **107** | 141 | 189 |
+| Elf | 112 | 161 | 234 |
+| Human | 135 | 164 | 209 |
+| Gnome | 142 | 171 | 228 |
+| Lizardman | 154 | 164 | 193 |
+| Dwarf | 170 | 158 | 191 |
 
 ### The glitch
 
@@ -82,6 +83,7 @@ make                                                              # needs g++ wi
 ./bin/vsim sweep strategies/best.txt --seconds 60 --out strategies        # every race and class
 ./bin/vsim verify strategies/best.txt                             # roll every single fight
 ./bin/vsim guardian --level 100 --agi 4750 --int 2100 --wis 1200 --guard 100 --spell 100 --staff 100 --skill 200 --con 170 --hp 500 --miss 450
+./bin/vsim run strategies/best.txt --city any                     # let the main character hunt in both cities (default: Ardulith only)
 ./bin/vsim arena --level 60 --agi 1500 --int 1400 --spell 60 --staff 40 --skill 50 --miss 60 --con 70 --spd 40 --hp 300 --from 50 --to 80
 ```
 
@@ -102,6 +104,8 @@ levels 1, 40 and 100. Every line carries its own explanation. `--set` overrides 
 | `sim/main.cpp` | command line and optimizer |
 | `engine/setup.sh` | installs and starts the real PHP game locally (PHP 5.6, MariaDB) |
 | `engine/validate.py` | plays the same situations in the real game and in the simulator |
+| `engine/play.py` | plays a whole strategy in the real game with three fresh accounts |
+| `engine/clock.php` | moves the real game's clock with the game's own reset functions |
 | `engine/glitch.py` | the glitch run, start to finish |
 
 ## Checking against the real game
@@ -110,13 +114,36 @@ levels 1, 40 and 100. Every line carries its own explanation. `--set` overrides 
 eval "$(engine/setup.sh start /tmp/vallheru | tail -1)"
 python3 engine/validate.py            # about five minutes; add test names to run some of them, SAMPLES=0.3 for a quick look
 python3 engine/glitch.py
+python3 engine/play.py --log /tmp/game.jsonl      # the whole plan until the Guardian falls, about 15 minutes; needs a fresh server
 engine/setup.sh stop /tmp/vallheru
 ```
 
 `validate.py` covers 11 areas: arena and Guardian fights (dodging and warded builds, with and without a blessing),
 sparring, duels, training, resting, theft, bail and guild pay, ring crafting, craftsman jobs and the price of
-meteorite. All of them agree within sampling error. The building blocks have been checked this way; the complete
-100-day plan has only been played in the simulator.
+meteorite. All of them agree within sampling error.
+
+`play.py` plays the complete plan: it registers three accounts and sends only page requests that a player could send,
+in eight sessions a day. Decisions such as what to fight and train come from `vsim advise`, the simulator's own rules
+applied to the state of the real accounts. SQL is used to create the accounts, to deliver the account-reset code
+(there is no mail server) and to read state; `clock.php` calls the game's own reset functions instead of waiting 20
+minutes per energy tick.
+
+Seven games, all won, 54,000–75,000 page requests each:
+
+| Guardian dead on day | First guild payment over 700,000 gold | Level 40 | Level 70 | Attempts start | Guardian fights | Simulated games paid within 3 days of the same date, average |
+|---|---|---|---|---|---|---|
+| **105.2** | day 17 | day 47 | day 84 | day 105 | 7 | 107 |
+| **111.1** | day 40 | day 54 | day 87 | day 111 | 2 | 108 |
+| **112.9** | day 37 | day 54 | day 89 | day 111 | 52 | 107 |
+| **113.7** | day 41 | day 55 | day 91 | day 111 | 50 | 108 |
+| **116.6** | day 35 | day 55 | day 90 | day 116 | 18 | 107 |
+| **140.2** | day 67 | day 69 | day 108 | day 140 | 8 | 126 |
+| **142.3** | day 70 | day 72 | day 114 | day 142 | 10 | 131 |
+
+- The date of the first big Hunters' Guild payment decides most of the spread. It depends on which items the guilds ask for and on the thief not getting caught.
+- With a payment by day 41 the real games took 112 days on average, 4–5 more than simulated ones.
+- Two of seven games had to wait until day 67–70. The simulator gives that only about 2% of its games, so it understates the bad luck.
+- The first four games ran with an older death-odds formula in `vsim advise`; the last three used the committed version.
 
 ## How the game works, as far as speed is concerned
 
@@ -147,8 +174,10 @@ helper attacks and fails to hit.
 
 ## What the simulator leaves out
 
-- It plays in steps of a day, with average fight results and random guild orders. `verify` rolls every fight instead and comes out about
-  2 days slower on average.
+- It plays in steps of a day, with average fight results and random guild orders. `verify` rolls every fight instead and comes out
+  half a day slower on average.
+- A poor start feeds on itself in the real game more than in the simulator: less gold means less training, more deaths in the arena
+  (6–9 a day instead of 2–5 around days 10–30) and higher hospital bills. The tables above are simulated, so real times are several days longer.
 - Rings with stat bonuses and smithed shields are not used. A rough estimate puts them at 1–2 days at most.
 - Quests, random events in the labyrinth, clans and other players are ignored.
 - The optimizer found the best plan it could, which is not a proof that no faster one exists.
