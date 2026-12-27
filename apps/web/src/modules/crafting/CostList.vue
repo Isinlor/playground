@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Resource } from '@orodlin/shared'
+import { RESOURCE_LABELS, type Resource } from '@orodlin/shared'
 import { ResourceAmount } from '@/ui'
 
 /** Surowce potrzebne do pracy; brakujące są wyróżnione, jeśli podano zapasy gracza. */
@@ -19,14 +19,15 @@ const entries = () =>
 
 <template>
   <span class="costs">
-    <ResourceAmount
+    <span
       v-for="{ resource, amount, missing } in entries()"
       :key="resource"
-      :resource="resource"
-      :amount="amount"
       :class="{ missing }"
       :title="missing ? 'Brakuje Ci tego surowca' : undefined"
-    />
+    >
+      {{ RESOURCE_LABELS[resource].toLowerCase() }}:
+      <ResourceAmount :resource="resource" :amount="amount" />
+    </span>
   </span>
 </template>
 

@@ -13,4 +13,10 @@ const items = () => [
 ]
 </script>
 
-<template><StatList label="Twoje zapasy" :items="items()" /></template>
+<template><StatList class="stock" label="Twoje zapasy" :items="items()" /></template>
+
+<style scoped>
+.stock {
+  align-self: start;
+}
+</style>

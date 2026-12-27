@@ -1,4 +1,4 @@
-import { formatDecimal, formatNumber, RESOURCE_LABELS, type Resource, rules } from '@orodlin/shared'
+import { formatDecimal, formatNumber, plural, RESOURCE_LABELS, type Resource, rules } from '@orodlin/shared'
 import { and, asc, desc, eq, inArray, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import { type Actor, resourcesOf } from '../../core/actor.ts'
@@ -87,7 +87,7 @@ async function scrap(actor: Actor, batch: readonly { item: Item; amount: number 
   await actor.take(
     'coal',
     coal,
-    `Masz za mało węgla, by rozgrzać piece! Potrzebujesz ${formatNumber(coal)} bryłek węgla.`,
+    `Masz za mało węgla, by rozgrzać piece! Potrzebujesz ${formatNumber(coal)} ${plural(coal, 'bryłki', 'bryłek', 'bryłek')} węgla.`,
   )
 
   const smelting = await useSkill(actor, 'smelting')

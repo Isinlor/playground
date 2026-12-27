@@ -135,7 +135,7 @@ export const premiumRouter = router({
       await pay(actor, spent)
       await grant[input.offer](actor, gained)
       return done(
-        `Wymieniłeś [b]${formatNumber(spent)}[/b] ${plural(spent, 'Valar', 'Valary', 'Valarów')} ` +
+        `Wymieniłeś [b]${formatNumber(spent)}[/b] ${plural(spent, 'Valara', 'Valary', 'Valarów')} ` +
           `na [b]${formatNumber(gained)}[/b] ${plural(gained, ...OFFER_LABELS[input.offer])}.`,
       )
     }),

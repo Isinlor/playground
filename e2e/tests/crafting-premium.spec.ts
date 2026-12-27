@@ -21,7 +21,7 @@ test('wymiana Valarów na korzyści', async ({ game }) => {
   const day = await game.getSetting('day')
   const gold = 2 * (770 + 15 * day)
   await trade(hero, 'sztuk złota', 2, 'Wymieniłeś 2 Valary na')
-  await trade(hero, 'sztuk mithrilu', 1, 'Wymieniłeś 1 Valar na 4 sztuki mithrilu.')
+  await trade(hero, 'sztuk mithrilu', 1, 'Wymieniłeś 1 Valara na 4 sztuki mithrilu.')
   await trade(hero, 'punktów wiary', 5, 'Wymieniłeś 5 Valarów na 5 punktów wiary.')
   await trade(hero, 'punktów energii', 60, 'Valarów na')
   const row = await hero.row()
