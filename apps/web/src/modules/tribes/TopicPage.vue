@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { formatDateTime } from '@/lib/dates'
 import { useAction, useGameQuery } from '@/lib/query'
 import { ActionButton, ActionForm, BBCodeField, PageSection, PlayerLink, RichText } from '@/ui'
 import TribePage from './TribePage.vue'
 
 const props = defineProps<{ id: string }>()
-const router = useRouter()
 const topicId = computed(() => Number(props.id))
 const topic = useGameQuery(
   (api) => api.tribes.forum.topic,
@@ -17,9 +16,7 @@ const body = ref('')
 const reply = useAction((api) => api.tribes.forum.reply, { onSuccess: () => (body.value = '') })
 const setSticky = useAction((api) => api.tribes.forum.setSticky)
 const removeReply = useAction((api) => api.tribes.forum.removeReply)
-const removeTopic = useAction((api) => api.tribes.forum.removeTopic, {
-  onSuccess: () => void router.push('/moj-klan/forum'),
-})
+const removeTopic = useAction((api) => api.tribes.forum.removeTopic)
 const markRead = useAction((api) => api.tribes.forum.markRead, { silent: true })
 /** Temat jest przeczytany, gdy na ekranie widać jego ostatni wpis. */
 watch(

@@ -21,7 +21,7 @@ const withdraw = useAction((api) => api.tribes.withdrawPetition)
       </template>
       <RouterLink v-else class="btn" to="/klany/zaloz">Stwórz nowy klan</RouterLink>
     </div>
-    <h2>Lista klanów</h2>
+    <h2 class="list">Lista klanów</h2>
     <DataTable
       label="Lista klanów"
       :columns="[
@@ -37,3 +37,9 @@ const withdraw = useAction((api) => api.tribes.withdrawPetition)
     </DataTable>
   </GamePage>
 </template>
+
+<style scoped>
+.list {
+  margin-top: 1.25rem;
+}
+</style>

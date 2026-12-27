@@ -23,11 +23,10 @@ const home = useGameQuery((api) => api.tribes.home)
     </div>
     <RichText v-if="data.privateMessage" class="card" :source="data.privateMessage" />
     <ul class="cards" aria-label="Budynki klanu">
-      <li v-for="{ type, level } in data.buildings" :key="type" class="card building">
-        <img :src="`/images/buildings/${TRIBE_BUILDINGS[type].image}.png`" alt="" loading="lazy" />
+      <li v-for="{ type, level } in data.buildings" :key="type" class="card">
         <h3>
           <RouterLink v-if="BUILDING_PATHS[type]" :to="BUILDING_PATHS[type]!">{{ TRIBE_BUILDINGS[type].label }}</RouterLink>
-          <template v-else>{{ TRIBE_BUILDINGS[type].label }}</template>
+          <template v-else>{{ TRIBE_BUILDINGS[type].label }}</template>{{ ' ' }}
           <span v-if="TRIBE_BUILDINGS[type].max > 1" class="badge">poziom {{ level }}</span>
         </h3>
         <p>{{ TRIBE_BUILDINGS[type].description }}</p>
@@ -42,11 +41,5 @@ const home = useGameQuery((api) => api.tribes.home)
   flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 1rem;
-}
-.building img {
-  display: block;
-  height: 8rem;
-  margin: 0 auto 0.5rem;
-  object-fit: contain;
 }
 </style>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import { useAction, useGameQuery } from '@/lib/query'
 import { ActionForm, BBCodeField, CheckField, DataTable, PageSection, PlayerLink, TextField } from '@/ui'
 import TribePage from './TribePage.vue'
 
-const router = useRouter()
 const word = ref('')
 const search = ref('')
 const forum = useGameQuery(
@@ -15,9 +14,7 @@ const forum = useGameQuery(
 const title = ref('')
 const body = ref('')
 const sticky = ref(false)
-const add = useAction((api) => api.tribes.forum.add, {
-  onSuccess: ({ topicId }) => void router.push(`/moj-klan/forum/${topicId}`),
-})
+const add = useAction((api) => api.tribes.forum.add)
 </script>
 
 <template>
@@ -45,7 +42,7 @@ const add = useAction((api) => api.tribes.forum.add, {
           <RouterLink :to="`/moj-klan/forum/${row.id}`">{{ row.title }}</RouterLink>
         </component>
         <span v-if="row.sticky" class="muted"> (przyklejony)</span>
-        <span v-if="row.isNew" class="badge">nowe</span>
+        {{ ' ' }}<span v-if="row.isNew" class="badge">nowe</span>
       </template>
       <template #author="{ row }"><PlayerLink :player="row.author" /></template>
     </DataTable>

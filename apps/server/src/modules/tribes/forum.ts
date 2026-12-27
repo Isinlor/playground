@@ -108,7 +108,7 @@ export const forumRouter = router({
         .values({ ...input, tribeId: membership.tribeId, authorId: actor.id })
         .returning()
       await tx.insert(tribeTopicReads).values({ playerId: actor.id, topicId: topic!.id })
-      return done('Temat dodany.', { topicId: topic!.id })
+      return done('Temat dodany.', { goto: `/moj-klan/forum/${topic!.id}` })
     }),
 
   reply: anywhereMemberAction.input(topicId.extend({ body })).mutation(async ({ ctx, input }) => {
@@ -141,7 +141,7 @@ export const forumRouter = router({
   removeTopic: manage.input(topicId).mutation(async ({ ctx, input }) => {
     const topic = await ownTopic(ctx.tx, ctx.membership.tribeId, input.topicId)
     await ctx.tx.delete(tribeTopics).where(eq(tribeTopics.id, topic.id))
-    return done('Temat wykasowany.')
+    return done('Temat wykasowany.', { goto: '/moj-klan/forum' })
   }),
 
   removeReply: manage.input(z.object({ replyId: rules.id })).mutation(async ({ ctx, input }) => {

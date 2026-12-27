@@ -49,8 +49,8 @@ const unban = useAction((api) => api.tribes.tavern.unban)
     </p>
     <ol class="messages" aria-label="Rozmowy" aria-live="polite">
       <li v-for="message in data.messages" :key="message.id">
-        <time class="muted" :datetime="String(message.createdAt)">{{ formatDateTime(message.createdAt) }}</time>
-        <strong><PlayerLink v-if="message.author" :player="message.author" /><i v-else>{{ message.speaker }}</i>:</strong>
+        <time class="muted" :datetime="String(message.createdAt)">{{ formatDateTime(message.createdAt) }}</time>{{ ' ' }}
+        <strong><PlayerLink v-if="message.author" :player="message.author" /><i v-else>{{ message.speaker }}</i>:</strong>{{ ' ' }}
         <RichText inline :source="message.body" />
       </li>
       <li v-if="!data.messages.length" class="empty">W karczmie panuje cisza.</li>
@@ -58,7 +58,7 @@ const unban = useAction((api) => api.tribes.tavern.unban)
     <ActionForm v-if="!data.ban" class="speech" inline :action="say" :input="{ text }" submit="Wyślij">
       <TextField v-model="text" name="text" label="Wiadomość" :maxlength="500" autocomplete="off" />
     </ActionForm>
-    <p>
+    <p v-if="data.present.length">
       W karczmie siedzą ({{ data.present.length }}):
       <template v-for="(player, index) in data.present" :key="player.id"
         ><template v-if="index">, </template><PlayerLink :player="player" /></template

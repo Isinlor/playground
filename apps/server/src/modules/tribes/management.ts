@@ -76,10 +76,12 @@ export const ranksRouter = router({
     }),
 })
 
-const website = z.union(
-  [z.literal(''), z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(200)],
-  'Podaj prawidłowy adres strony WWW',
-)
+const webAddress = z.url({ protocol: /^https?$/, hostname: z.regexes.domain })
+const website = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((value) => !value || webAddress.safeParse(value).success, 'Podaj prawidłowy adres strony WWW')
 
 export const profileRouter = router({
   form: permittedPage('profileEdit').query(({ ctx }) => {

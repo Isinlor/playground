@@ -64,8 +64,6 @@ export type TribeBuildingType = (typeof TRIBE_BUILDING_TYPES)[number]
 export interface TribeBuildingInfo {
   label: string
   description: string
-  /** Nazwa pliku w `/images/buildings`. */
-  image: string
   /** Ile razy można wznieść (rozbudować) budynek. */
   max: number
   /** Energia, którą klanowicze muszą włożyć w budowę. */
@@ -83,7 +81,6 @@ const NEXT_STAGE = 'Kolejny stopień rozbudowy siedziby. Pozwala budować doskon
 
 type BuildingSpec = Pick<TribeBuildingInfo, 'label' | 'description' | 'energy'> & Partial<TribeBuildingInfo>
 const building = (spec: BuildingSpec): TribeBuildingInfo => ({
-  image: 'default',
   max: 1,
   gold: 0,
   resources: {},
@@ -97,28 +94,24 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
     label: 'Skarbiec',
     description:
       'W tym budynku odbywa się transfer złota. Możesz zarówno wpłacić je do klanu, jak i wypłacić członkowi klanu (pod warunkiem, że masz odpowiednie uprawnienia).',
-    image: 'treasury',
     energy: 1000,
   }),
   warehouse: building({
     label: 'Magazyn',
     description:
       'Magazyn przechowuje takie surowce jak: rudy, stopy, metale szlachetne i drewno. Możliwe jest wpłacanie surowców do magazynu, jak i transfer innym klanowiczom (pod warunkiem, że masz do tego uprawnienia).',
-    image: 'warehouse',
     energy: 1000,
   }),
   herbarium: building({
     label: 'Zielnik',
     description:
       'Zielnik, jak sama nazwa wskazuje, jest miejscem do przechowywania ziół i nasion. Tutaj możesz umieszczać je dla klanu albo nimi rozporządzać - jeśli posiadasz odpowiednie uprawnienia.',
-    image: 'herbarium',
     energy: 1000,
   }),
   drugstore: building({
     label: 'Apteka',
     description:
       'Budynek zaprojektowany tak, aby panowała w nim stała temperatura wskazana do przechowywania mikstur.',
-    image: 'drugstore',
     energy: 50,
     gold: 100_000,
     resources: { mithril: 200, pine: 100 },
@@ -126,7 +119,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   armory: building({
     label: 'Zbrojownia',
     description: 'Miejsce, w którym składowane jest uzbrojenie klanu.',
-    image: 'armory',
     energy: 50,
     gold: 100_000,
     resources: { mithril: 200, pine: 100 },
@@ -134,7 +126,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   astralwarehouse: building({
     label: 'Magazyn astralny',
     description: 'Miejsce składowania planów i gotowych wyrobów astralnych.',
-    image: 'astralwarehouse',
     energy: 100,
     gold: 200_000,
     resources: { mithril: 300, pine: 100, meteor: 100, adamantium: 100, crystal: 100 },
@@ -142,7 +133,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   feldsher: building({
     label: 'Felczer',
     description: 'Ten budynek pozwala klanowiczom na leczenie się o połowę taniej.',
-    image: 'feldsher',
     energy: 150,
     gold: 100_000,
     resources: { mithril: 200, pine: 100 },
@@ -150,7 +140,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   temple: building({
     label: 'Świątynia',
     description: 'Pozwala klanowiczom raz dziennie odzyskać połowę punktów many.',
-    image: 'temple',
     energy: 150,
     gold: 200_000,
     resources: { mithril: 500, pine: 300, meteor: 100, crystal: 100, adamantium: 100 },
@@ -159,7 +148,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
     label: 'Magazyn wojskowy',
     description:
       'W magazynie wojskowym można przechowywać ekwipunek, który będzie używany przez klanowych wojowników.',
-    image: 'storage',
     energy: 300,
     gold: 500_000,
     resources: { mithril: 200, pine: 200 },
@@ -168,7 +156,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
     label: 'Kwatera główna',
     description:
       'Najważniejszy budynek militarny - pozwala na zaciąg dowódców armii i najemników, a także zarządzanie wykonywanymi przez armię atakami.',
-    image: 'headquaters',
     energy: 250,
     gold: 500_000,
     resources: { mithril: 150, pine: 150 },
@@ -176,7 +163,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   barracks: building({
     label: 'Koszary',
     description: 'W tym budynku możesz kierować członków klanu do walki.',
-    image: 'barracks',
     max: 10,
     energy: 50,
     gold: 100_000,
@@ -200,7 +186,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   palisade: building({
     label: 'Palisada',
     description: DEFENSIVE,
-    image: 'pallisade',
     energy: 350,
     gold: 300_000,
     resources: { pine: 4000 },
@@ -229,7 +214,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   citadel: building({
     label: 'Cytadela',
     description: NEXT_STAGE,
-    image: 'citadel',
     energy: 2000,
     gold: 5_000_000,
     resources: { mithril: 3000, pine: 10_000 },
@@ -239,7 +223,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   walls: building({
     label: 'Mury obronne',
     description: DEFENSIVE,
-    image: 'walls',
     energy: 1000,
     gold: 1_500_000,
     resources: { mithril: 1000, pine: 1000 },
@@ -249,7 +232,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   drawbridge: building({
     label: 'Most zwodzony',
     description: DEFENSIVE,
-    image: 'drawbridge',
     energy: 750,
     gold: 800_000,
     resources: { mithril: 200, pine: 1000 },
@@ -259,7 +241,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   guardtower: building({
     label: 'Wieża strzelecka',
     description: DEFENSIVE,
-    image: 'guardtower',
     max: 8,
     energy: 500,
     gold: 500_000,
@@ -297,7 +278,6 @@ export const TRIBE_BUILDINGS: Record<TribeBuildingType, TribeBuildingInfo> = {
   bastille: building({
     label: 'Wieża katapult',
     description: DEFENSIVE,
-    image: 'bastille',
     max: 20,
     energy: 720,
     gold: 1_000_000,
