@@ -11,9 +11,12 @@ import {
 } from '../support/combat.ts'
 import { expect, type Game, type Session, test } from '../support/fixtures.ts'
 
-/** Gracz gotowy do pojedynków i jego słaba, ale bogata ofiara. */
+/**
+ * Gracz gotowy do pojedynków i jego słaba, ale bogata ofiara. Każdy test ma własny poziom postaci,
+ * bo lista rywali pokazuje najwyżej 50 osób, a pierwszy poziom mają postacie ze wszystkich testów.
+ */
 const KNIGHT = { ...HERO, age: 3, exp: 0 } as const
-const VICTIM = { age: 3, hp: 5, maxHp: 5, gold: 1000, strength: 3, endurance: 3, attack: 0 } as const
+const VICTIM = { age: 3, hp: 5, maxHp: 5, gold: 1000, class: 'artisan', endurance: 3 } as const
 /** Cios pięścią kończący walkę: siła, premia, obrona, trafienie i trafiona część zbroi (żadna). */
 const KNOCKOUT = [50, 1, 1, 1, 4]
 /** Łup: doświadczenie, fragment mapy (20 = jest) i cecha, którą traci pokonany. */
@@ -35,19 +38,19 @@ async function lastLog(game: Game, player: { id: number }) {
 }
 
 test('zwycięstwo w pojedynku: łup, wpisy w dziennikach i szczegółowy zapis walki', async ({ game }) => {
-  const hero = await game.play({ ...KNIGHT, preferences: { logAttacks: true } })
-  const victim = await game.play({ ...VICTIM, mapPieces: 1, strength: 5 })
+  const hero = await game.play({ ...KNIGHT, level: 66, preferences: { logAttacks: true } })
+  const victim = await game.play({ ...VICTIM, level: 66, mapPieces: 1, strength: 5 })
   await hero.goto('/arena/rywale')
   await hero.roll(...KNOCKOUT, ...LOOT)
   await hero.act(attackButton(hero, victim), `Zaatakowałeś ${victim.name} i zwyciężyłeś!`)
   const report = hero.section('Przebieg walki')
   await expect(report).toContainText(`${hero.name} atakuje ${victim.name}`)
-  await expect(report).toContainText('otrzymuje 6 PD oraz 100 sztuk złota.')
+  await expect(report).toContainText(/otrzymuje 2\s508 PD oraz 100 sztuk złota\./)
   await expect(report).toContainText('Zdobywasz fragment mapy skarbu!')
   expect(await hero.row()).toMatchObject({
     gold: 100,
-    exp: 6,
-    energy: 48.9,
+    exp: 2508,
+    energy: 42.4,
     wins: 1,
     mapPieces: 1,
     lastKilledName: victim.name,
@@ -57,14 +60,14 @@ test('zwycięstwo w pojedynku: łup, wpisy w dziennikach i szczegółowy zapis w
     hp: 0,
     losses: 1,
     mapPieces: 0,
-    strength: 4.99,
+    strength: 4.34,
     lastKilledByName: hero.name,
   })
 
   expect((await lastLog(game, hero)).body).toContain('Zaatakowałeś i pokonałeś')
   const { body } = await lastLog(game, victim)
   expect(body).toContain('Zaatakowano cię i zostałeś pokonany')
-  expect(body).toContain('(poziom atakującego: 1)')
+  expect(body).toContain('(poziom atakującego: 66)')
   // Pokonany nie włączył w opcjach szczegółów obrony, więc zapisu nie dostaje.
   expect(body).not.toContain('Przebieg walki')
 
@@ -89,8 +92,8 @@ test('zwycięstwo w pojedynku: łup, wpisy w dziennikach i szczegółowy zapis w
 })
 
 test('porażka atakującego i walka nierozstrzygnięta', async ({ game }) => {
-  const weak = await game.play({ ...VICTIM, energy: 50, speed: 1, gender: 'female' })
-  const strong = await game.play({ ...KNIGHT, preferences: { logDefences: true } })
+  const weak = await game.play({ ...VICTIM, level: 67, energy: 50, speed: 1, gender: 'female' })
+  const strong = await game.play({ ...KNIGHT, level: 67, preferences: { logDefences: true } })
   await weak.goto('/arena/rywale')
   await weak.roll(...KNOCKOUT, 5, 1, 0)
   await weak.act(attackButton(weak, strong), `Zaatakowałaś ${strong.name} i niestety przegrałaś.`)
@@ -106,11 +109,11 @@ test('porażka atakującego i walka nierozstrzygnięta', async ({ game }) => {
 
   // Dwóch niezwykle odpornych graczy nie zrobi sobie krzywdy.
   const wall = { age: 5, hp: 500, maxHp: 500, endurance: 5000, gold: 10 } as const
-  const first = await game.play({ ...wall, level: 7, preferences: { logAttacks: true } })
-  const second = await game.play({ ...wall, level: 7 })
+  const first = await game.play({ ...wall, level: 68, preferences: { logAttacks: true } })
+  const second = await game.play({ ...wall, level: 68 })
   await first.goto('/arena/rywale')
   await first.act(attackButton(first, second), 'jednak walka pozostała nierozstrzygnięta.')
-  expect(await first.row()).toMatchObject({ gold: 10, wins: 0, losses: 0, energy: 48.3 })
+  expect(await first.row()).toMatchObject({ gold: 10, wins: 0, losses: 0, energy: 42.2 })
   expect((await lastLog(game, second)).body).toContain(
     'zaatakował cię, ale walka pozostała nierozstrzygnięta.',
   )
@@ -224,7 +227,6 @@ test('walczącego z potworem można zaatakować dopiero, gdy porzuci walkę', as
   const busy = await game.play({
     ...VICTIM,
     level: 63,
-    class: 'artisan',
     energy: 50,
     hp: 5,
     maxHp: 5,
@@ -261,7 +263,7 @@ test('dwóch graczy atakuje się w tej samej chwili', async ({ game }) => {
 
 test('po resecie obowiązuje rozejm, a stare zapisy walk blakną', async ({ game }) => {
   const hero = await game.play({ ...KNIGHT, level: 65 })
-  const victim = await game.createPlayer({ ...VICTIM, level: 65, class: 'artisan' })
+  const victim = await game.createPlayer({ ...VICTIM, level: 65 })
   const { fightLogs } = game.schema
   const entry = { ownerId: hero.id, attackerId: hero.id, defenderId: victim.id, winner: 'attacker' } as const
   const [old, fresh] = await game.db
