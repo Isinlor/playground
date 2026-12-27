@@ -37,7 +37,7 @@ test('wyrok karczemny skraca się co reset, a świątynia działa znów po głó
 })
 
 test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów', async ({ game }) => {
-  const { tribeAstral, astralPieces, newsUpdates, hallOfFame } = game.schema
+  const { tribeAstral, astralPieces, updates, famousTribes } = game.schema
   const machine = async (clan: Clan) => {
     const [row] = await game.db.select().from(tribeAstral).where(eq(tribeAstral.tribeId, clan.id))
     return row!
@@ -64,10 +64,10 @@ test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów'
   expect(await game.getSetting('astralTribeId')).toBe(builders.id)
   const left = await game.db.select().from(astralPieces).where(eq(astralPieces.tribeId, builders.id))
   expect(left.every((piece) => piece.amount === 1)).toBe(true)
-  const [news] = await game.db.select().from(newsUpdates).where(eq(newsUpdates.title, 'Astralna machina'))
+  const [news] = await game.db.select().from(updates).where(eq(updates.title, 'Astralna machina'))
   expect(news!.body).toContain(builders.name)
-  const [fame] = await game.db.select().from(hallOfFame).where(eq(hallOfFame.name, builders.name))
-  expect(fame).toMatchObject({ type: 'T' })
+  const [fame] = await game.db.select().from(famousTribes).where(eq(famousTribes.name, builders.name))
+  expect(fame).toMatchObject({ members: 1 })
 
   await giveComponents(game, robbed)
   await robbed.leader.goto('/moj-klan/magazyn-astralny')

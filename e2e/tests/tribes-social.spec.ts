@@ -64,6 +64,8 @@ test('karczma: obsługa, wyrzucanie i sprzątanie', async ({ game }) => {
   await rowdy.page.reload()
   await expect(rowdy.page.getByLabel('Wiadomość', { exact: true })).toBeVisible()
   const { tribeChatBans, tribeChatMessages } = game.schema
+  // Zatrzymane odpowiedzi serwera zostawiają na ekranie stan sprzed wyroku.
+  await rowdy.page.route(/tavern\.room/, () => {})
   await game.db
     .insert(tribeChatBans)
     .values({ tribeId: clan.id, playerId: rowdy.id, resetsLeft: 1, reason: 'Hałas' })
@@ -72,7 +74,6 @@ test('karczma: obsługa, wyrzucanie i sprzątanie', async ({ game }) => {
 
   await leader.page.reload()
   await expect(bans).toBeVisible()
-  // Zatrzymane odpowiedzi serwera zostawiają na ekranie nieaktualną listę.
   await leader.page.route(/tavern\.room/, () => {})
   await game.db.delete(tribeChatBans).where(eq(tribeChatBans.playerId, rowdy.id))
   await leader.act('Odblokuj', 'Ten gracz może swobodnie wchodzić do karczmy.', { within: bans })
