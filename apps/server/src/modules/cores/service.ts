@@ -1,5 +1,5 @@
 import { escapeBBCode } from '@orodlin/shared'
-import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { fail, must } from '../../core/errors.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import { ASSASSINATION_LOSS, type NewCore, wildCore } from './formulas.ts'
@@ -74,6 +74,20 @@ export async function killCore(tx: Tx, core: Pick<Core, 'id' | 'status'>): Promi
       ...(core.status === 'market' ? { status: 'idle', price: null } : {}),
     })
     .where(eq(cores.id, core.id))
+}
+
+const onMarket = (ownerId: number) => and(eq(cores.ownerId, ownerId), eq(cores.status, 'market'))
+/** Chowańce, które gracz wystawił na sprzedaż, od najnowszego. */
+export const coreOffersOf = (tx: Executor, ownerId: number): Promise<Core[]> =>
+  selectCores(tx).where(onMarket(ownerId)).orderBy(desc(cores.id))
+/** Zdejmuje z rynku wszystkie chowańce gracza; zwraca ich liczbę. */
+export async function withdrawCores(tx: Tx, ownerId: number): Promise<number> {
+  const withdrawn = await tx
+    .update(cores)
+    .set({ status: 'idle', price: null })
+    .where(onMarket(ownerId))
+    .returning({ id: cores.id })
+  return withdrawn.length
 }
 
 /** Przenosi chowańca właściciela do strażnicy, skąd nie może walczyć, trenować ani zmienić właściciela. */

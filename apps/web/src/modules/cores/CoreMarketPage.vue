@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { formatDecimal, formatNumber } from '@orodlin/shared'
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAction, useGameQuery } from '@/lib/query'
 import type { Outputs } from '@/lib/trpc'
 import {
@@ -22,15 +22,21 @@ import {
 import { type Core, coreLabel, coreOption, GENDERS } from './labels'
 
 type Offer = Outputs['cores']['market']['list']['offers'][number]
-const listing = useListing('species', () => ({
-  speciesId: null as number | null,
-  sellerId: null as number | null,
-  gender: null as Core['gender'] | null,
-  minAttack: null as number | null,
-  minDefence: null as number | null,
-  minSpeed: null as number | null,
-  minHp: null as number | null,
-}))
+/** Targowisko odsyła tu do ofert wybranego gracza. */
+const wantedSeller = Number(useRoute().query.sprzedawca)
+const listing = useListing(
+  'species',
+  () => ({
+    speciesId: null as number | null,
+    sellerId: null as number | null,
+    gender: null as Core['gender'] | null,
+    minAttack: null as number | null,
+    minDefence: null as number | null,
+    minSpeed: null as number | null,
+    minHp: null as number | null,
+  }),
+  wantedSeller ? { sellerId: wantedSeller } : {},
+)
 const market = useGameQuery(
   (api) => api.cores.market.list,
   () => listing.input,

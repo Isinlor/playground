@@ -62,6 +62,11 @@ Klient trzyma sortowanie, stronę i filtry w `useListing`, przekazuje `listing.i
 Zakup wysyła cenę, którą gracz widział, a serwer odmawia, gdy sprzedawca ją w tym czasie zmienił.
 Przykład: `modules/cores/market.ts` i `CoreMarketPage.vue`.
 
+Rynki przedmiotów, pierścieni, minerałów, ziół, mikstur i elementów astralnych to jeden kram (`modules/market/stall.ts`).
+Każdy rynek opisuje obiektem `Stall`, skąd towar się bierze, dokąd wraca i jak się nazywa, a `stallActions` tworzy z tego
+wystawienie, dołożenie, zmianę ceny, wycofanie, zakup i kradzież. Stronę rysuje wspólny `MarketPage.vue`.
+Kradzieże wykonuje `commitTheft` z `modules/rogue/service.ts`: miejsce kradzieży podaje szansę, łup i wyrok.
+
 ### Przebiegi wieloetapowe
 
 Walka turowa, wyprawa i zadanie zapisują stan w tabeli `encounters` (`saveEncounter`, `endEncounter`). Dopóki trwa
