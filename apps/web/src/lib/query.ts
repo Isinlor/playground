@@ -1,4 +1,4 @@
-import { type QueryClient, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { keepPreviousData, type QueryClient, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type MaybeRefOrGetter, ref, toValue } from 'vue'
 import { useRouter } from 'vue-router'
 import { useFlash } from './flash'
@@ -30,7 +30,12 @@ function pathOf(select: (api: Api) => unknown): string[] {
 export function useGameQuery<I, O>(
   select: (api: Api) => QueryProcedure<I, O>,
   input?: MaybeRefOrGetter<NoInfer<I>>,
-  options: { enabled?: MaybeRefOrGetter<boolean>; refetchInterval?: number } = {},
+  options: {
+    enabled?: MaybeRefOrGetter<boolean>
+    refetchInterval?: number
+    /** Po zmianie `input` pokazuj poprzednie dane, dopóki nie przyjdą nowe. */
+    keepPrevious?: boolean
+  } = {},
 ): GameQuery<O> {
   const path = pathOf(select)
   return useQuery({
@@ -38,6 +43,7 @@ export function useGameQuery<I, O>(
     queryFn: ({ signal }) => select(api).query(toValue(input) as I, { signal }),
     enabled: computed(() => toValue(options.enabled) ?? true),
     ...(options.refetchInterval ? { refetchInterval: options.refetchInterval } : {}),
+    ...(options.keepPrevious ? { placeholderData: keepPreviousData } : {}),
   }) as GameQuery<O>
 }
 

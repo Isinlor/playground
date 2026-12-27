@@ -1,0 +1,18 @@
+{
+  "licence": "Witaj na Polanie Chowańców. Jest to miejsce, gdzie trzymane są zwierzęta występujące na Orodlinie. Normalnie poluje się na nie jako na zwierzynę łowną, ale tutaj są trzymane pod strażą. Jeżeli kupisz Licencję na Chowańca, będziesz mógł złapać i trenować własnego chowańca.",
+  "affordable": "Masz 500 sztuk złota - dlaczego nie kupisz licencji? To otworzy Ci kolejne miejsce w mieście.",
+  "unaffordable": "Licencja kosztuje 500 sztuk złota, których akurat nie masz przy sobie. Proszę, wróć, kiedy będziesz miał odpowiednią sumę.",
+  "glade": {
+    "altara": "Witaj w Sektorze! Widzę, że masz swoją licencję... W porządku, baw się dobrze.",
+    "ardulith": "Po krótkim spacerze przybywasz na Polanę Chowańców. Twoim oczom ukazuje się przepiękny widok. Polana usiana jest egzotycznymi kwiatami, a gdzieniegdzie widać, jak ludzie, elfy i przedstawiciele innych ras krzątają się między klatkami z chowańcami. W najdalszym miejscu Polany widzisz Arenę, na której walczą ze sobą dwa chowańce. Co robisz?"
+  },
+  "mine": "Tutaj jest lista wszystkich chowańców, jakie znalazłeś. Każdy odpoczywający chowaniec może trafić na arenę, na rynek albo do osobnej zagrody, w której nikt nie dobierze go do pary.",
+  "altar": "Stoisz przed ołtarzem przywoływania. Skup się i wypowiedz uważnie inskrypcję zapisaną na ołtarzu, a może uda Ci się przywołać chowańca. Za każdym razem, gdy Ci się powiedzie, będziesz musiał złożyć stosowną ofiarę, by chowaniec pozostał z Tobą: 30 adamantytu, 15 kryształu i 5 meteorytu za zwykłego chowańca lub 50 adamantytu, 25 kryształu i 10 meteorytu, jeśli zwierzę będzie magiczne. Na każdą próbę musisz poświęcić 1 energii.",
+  "training": "Witaj na sali treningowej. Pokaż nam swojego chowańca, a my już dobierzemy dla niego specjalny zestaw ćwiczeń.",
+  "arenas": "Hej! Widzę, że w końcu do nas trafiłeś. Twój chowaniec wytrenowany? Zapisany na listę? Hę? Jeśli tak, to wybieraj. Tam są spisy zapisanych chowańców. Mądrze wybieraj przeciwników, a bogactwa i sława będą Twoje.",
+  "arena": {
+    "normal": "Witaj na Arenie Zwykłej. Jednakże zwykłej tylko z nazwy. Co prawda walczące tu stwory nie dysponują nadprzyrodzonymi darami od bogów, ale dzięki treningowi są naprawdę niesamowite. Zresztą zaraz sam się przekonasz.",
+    "magic": "Arena Magiczna! Tak, to właśnie ona. Najwspanialsze walki, świetna rozrywka i dużo złota do zdobycia. Wszyscy kochamy patrzeć na zmagania magicznych stworzeń. Czy zechcesz sprawić nam tę przyjemność?"
+  },
+  "breeding": "Ładny zakątek, co nie? To właśnie tu możesz przyprowadzić swoje chowańce, by spróbować je rozmnożyć. Mamy pełen wybór afrodyzjaków dostosowanych do każdego gatunku. To gdzie są nasi zakochani?"
+}

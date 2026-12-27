@@ -32,7 +32,7 @@ jobs:
         env:
           POSTGRES_USER: orodlin
           POSTGRES_PASSWORD: orodlin
-        ports: ['5432:5432']
+        ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U orodlin" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:

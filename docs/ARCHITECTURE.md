@@ -51,6 +51,15 @@ export const bankRouter = router({
 - Tekst gracza jest BBCode. Trafia do bazy bez zmian, a na ekran przez `renderBBCode`. HTML nie jest nigdzie zapisywany.
   Nazwy wstawiane do dziennika przechodzą przez `escapeBBCode`, gracze przez `playerTag`.
 
+### Rynki
+
+Lista ofert ma jeden wzorzec, od bazy po tabelę. Serwer opisuje wejście przez `marketInput(kolumny, filtry)`, składa zapytanie
+z własnymi warunkami i oddaje je do `marketPage` (`core/market.ts`), które sortuje, liczy oferty i zwraca jedną stronę.
+Klient trzyma sortowanie, stronę i filtry w `useListing`, przekazuje `listing.input` do `useGameQuery` z opcją `keepPrevious`
+(stara strona zostaje na ekranie, aż przyjdzie nowa) i rysuje całość z `FilterForm`, `DataTable remote` i `PageNav`.
+Zakup wysyła cenę, którą gracz widział, a serwer odmawia, gdy sprzedawca ją w tym czasie zmienił.
+Przykład: `modules/cores/market.ts` i `CoreMarketPage.vue`.
+
 ### Przebiegi wieloetapowe
 
 Walka turowa, wyprawa i zadanie zapisują stan w tabeli `encounters` (`saveEncounter`, `endEncounter`). Dopóki trwa
