@@ -7,7 +7,6 @@ import { type Item, items, type Player, playerSpells, spells } from '../../core/
 import { activeEvent } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import {
-  type CombatSkill,
   combatValues,
   type Fighter,
   type FighterDraft,
@@ -191,6 +190,3 @@ export async function saveFighter(actor: Actor, fighter: Fighter): Promise<WearR
   }
   return report
 }
-
-export type SkillGains = Record<CombatSkill | 'dodge', number>
-export const noGains = (): SkillGains => ({ attack: 0, shooting: 0, magic: 0, dodge: 0 })

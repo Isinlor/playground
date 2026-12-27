@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Actor } from '../../../core/actor.ts'
 import { fail } from '../../../core/errors.ts'
 import { action, done, page, router } from '../../../core/trpc.ts'
-import { healingCost, pricePerHp, resurrect } from '../healing.ts'
+import { GOLD_PER_HP, healingCost, pricePerHp, resurrect } from '../healing.ts'
 
 const act = action.meta({ at: 'town' })
 
@@ -27,7 +27,7 @@ export const hospitalRouter = router({
       missing,
       cost: await healingCost(db, me),
       perHp,
-      discounted: perHp < 3,
+      discounted: perHp < GOLD_PER_HP,
       /** Tyle punktów życia gracz może wyleczyć za złoto, które ma przy sobie. */
       affordable: Math.min(missing, Math.floor(Math.max(0, me.gold) / perHp)),
       charmed: me.resurrectionCharm > 0,

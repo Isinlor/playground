@@ -603,7 +603,7 @@ export function dodgeGain(dodges: number): number {
   return gain / 100
 }
 
-/** Cechę odbiera śmierć w walce: tysięczne części za każdy poziom, najniżej do 1. */
+/** Śmierć w walce odbiera cesze setną część punktu za każdy poziom, najniżej do 1. */
 export function statLoss(level: number, stats: Record<Stat, number>): { stat: Stat; amount: number } | null {
   const candidates = (Object.keys(stats) as Stat[]).filter((stat) => stats[stat] > 1)
   if (!candidates.length) return null

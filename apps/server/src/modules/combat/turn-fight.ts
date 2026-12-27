@@ -329,7 +329,7 @@ export async function actInFight(actor: Actor, action: FightAction): Promise<Act
   }
   if (action.type === 'escape') {
     fight.points = 0
-    const escaped = tryToFlee(actor, fight, fighter)
+    const escaped = tryToFlee(fight, fighter)
     if (escaped) return conclude(actor, fight, fighter, 'escape', escaped)
     report(`Nie udało ci się uciec przed: ${listFoes(fight.foes.filter(isStanding))}!`)
   }
@@ -360,11 +360,7 @@ async function castSpell(
 }
 
 /** Ucieczka przed najszybszym stojącym przeciwnikiem; daje odrobinę doświadczenia. */
-function tryToFlee(
-  actor: Actor,
-  fight: TurnFight,
-  fighter: Fighter,
-): { lines: string[]; exp: number } | null {
+function tryToFlee(fight: TurnFight, fighter: Fighter): { lines: string[]; exp: number } | null {
   const [pursuer] = fight.foes.filter(isStanding).sort((a, b) => b.values.speed - a.values.speed)
   const { level, stats } = fighter
   if (!escapes({ level, speed: stats.speed }, pursuer!.values.hit, LUCKY_ESCAPES)) return null

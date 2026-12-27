@@ -8,7 +8,7 @@ import type { Player, Potion } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import { isAssassinated } from '../rogue/service.ts'
 
-const GOLD_PER_HP = 3
+export const GOLD_PER_HP = 3
 /** Klanowy felczer obniża cenę leczenia o połowę (wskrzeszenia nie dotyczy). */
 const FELDSHER_DISCOUNT = 0.5
 const RESURRECTION_PER_LEVEL = 75
