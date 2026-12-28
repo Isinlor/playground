@@ -291,7 +291,8 @@ private:
     }
     void rest() {                                                     // 0.1 energy for 5 * level mana
         auto& p = P[0]; if (live) { send("rest"); return; }
-        double m = p.st[INT] + p.st[WIS] - p.mana; p.energy -= std::min(p.energy, std::ceil(m / (5 * p.level)) * .1); p.mana += m;
+        const double full = p.st[INT] + p.st[WIS], n = std::min(std::ceil((full - p.mana) / (5 * p.level)), std::floor(p.energy * 10 + 1e-6));
+        if (n > 0) p.energy -= n * .1, p.mana = std::min(full, p.mana + n * 5 * p.level);
     }
     double spellMana() const { return std::max(1., std::ceil(1 + staff - P[0].magic / 100)); }
     void close(int i, const Duelist& d, int foe) {                    // what a duel leaves behind
@@ -299,8 +300,11 @@ private:
         if (p.cls == MAGE) { if (d.castMana) p.magic += g; p.mana = std::max(0., d.mana); } else p.atak += g;
         p.dodge += dodging(d.dodges); p.hp = std::max(0., d.hp);
     }
+    bool canCast() {                                                  // rests when mana runs low; without energy there is no rest, and no spell
+        const double full = P[0].st[INT] + P[0].st[WIS], mana = spellMana(); if (P[0].mana < std::min(full, 12 * mana) - 1) rest();
+        return P[0].mana >= std::min(full, 6 * mana) - 1;
+    }
     int duel(int a, int v, bool victimFights = false) {               // the attacker pays the energy; returns the winner or -1
-        if ((victimFights ? v : a) == 0 && P[0].mana < std::min(P[0].st[INT] + P[0].st[WIS], 12 * spellMana()) - 1) rest();
         if (P[a].energy < 1 + P[v].level / 10. + .005) return -1;
         if (live) {
             send("duel %d %d %d %d", a, v, victimFights ? 1 : odds(a, v, false).bow, int(victimFights));
@@ -478,11 +482,11 @@ private:
             if (p.level >= m.level + SET("wait") && p.energy < 70 * p.maxE) return false;
             if (auto& o = P[3 - i]; o.level < caps[3 - i] && p.level > o.level + std::min(2, (o.level - 1) / 3)) return false;     // nor leave the other helper behind for good: at low levels two are too many
             int poor = -1; for (int j = 0; j < 3; j++) if (j != i && P[j].level == p.level && P[j].age >= 3 && (!j || p.level < caps[j]) && resets(i) > resets(j) + SET("carry") && (poor < 0 || resets(j) < resets(poor))) poor = j;
-            if (poor >= 0 && p.energy >= fightCost(poor) && odds(i, poor, true).lose > .5 && canDie(poor)) { duel(i, poor, true); return true; }
+            if (poor >= 0 && p.energy >= fightCost(poor) && odds(i, poor, true).lose > .5 && canDie(poor) && (poor || canCast())) { duel(i, poor, true); return true; }
             int v = victimOf(i); if (v >= 0 && canDie(v)) { duel(i, v); return true; }
             if (v >= 0 || p.energy < 30 * p.maxE) return false;       // nobody to beat and energy piling up: feed the mage after all
         }
-        if (m.level < p.level || p.energy < fightCost(0) || !canDie(0) || odds(i, 0, true).lose < .5) return false;
+        if (m.level < p.level || p.energy < fightCost(0) || !canDie(0) || odds(i, 0, true).lose < .5 || !canCast()) return false;
         duel(i, 0, true); return true;
     }
     bool stuck() {                                                    // the helpers have run away and the mage beats neither of them
@@ -497,7 +501,7 @@ private:
         if (p.age < 3) return false;
         const double h = p.energy > 3 ? hunting().rate : 0; int v = opt.duels ? victimOf(0) : -1;
         if (v >= 0 && P[v].level < p.level + SET("modest") && p.energy < 60 * p.maxE && P[v].level < caps[v]) v = -2;
-        if (v >= 0 && 7.5 * P[v].level >= h && canDie(v)) { duel(0, v); return true; }
+        if (v >= 0 && 7.5 * P[v].level >= h && canDie(v) && canCast()) { duel(0, v); return true; }
         if (v == -1 && h <= 0 && opt.duels && p.energy > 12 && bank > 5000 && stuck()) { arena(); return true; }
         const bool follow = opt.duels && (P[1].level < caps[1] || P[2].level < caps[2]);   // helpers will catch up and be victims again
         if (h > 0 && p.energy > 3 && (!follow || h >= huntShare * 7.5 * p.level)) { hunt(); return true; }
