@@ -23,12 +23,6 @@ Minęło już ładnych parę godzin, a Ty wciąż nie widzisz oznak końca swoje
     bookcases: {
       type: 'text',
       text: `Twoim oczom ukazuje się mała komnata wypełniona po brzegi regałami, na których leżą stare, opasłe księgi. Widzisz także biurko oraz stół alchemiczny. {Zadowolony|Zadowolona}, zaczynasz metodycznie przeczesywać cały pokój, nie chcąc przegapić żadnej cennej rzeczy. Najpierw sprawdzasz liczne regały, jednak znajdujące się na nich księgi są tak stare, że rozsypują się w trakcie przeglądania. Niestety, nie znajdujesz wśród nich niczego istotnego…`,
-      next: 'alchemy',
-    },
-    alchemy: {
-      type: 'text',
-      text: `– [i]Może przy stole alchemicznym znajdę coś ciekawszego[/i] – szepczesz z nadzieją w głosie.
-Przekładasz wiele małych fiolek, słoiczków i kolbek. Niestety, większość z nich jest pusta i zakurzona, po prostu nieprzydatna. Szperasz jeszcze jakąś chwilę, aż {sfrustrowany|sfrustrowana} stwierdzasz, że tutaj także nie ma nic wartościowego, co można by zabrać do Meredith.`,
       next: 'desk',
     },
     desk: {

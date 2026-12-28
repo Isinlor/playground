@@ -1,4 +1,4 @@
-import { formatNumber, PLACES } from '@orodlin/shared'
+import { PLACES } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
 import type { ActionResult } from '../../core/trpc.ts'
@@ -91,11 +91,7 @@ export async function moveInQuest(actor: Actor, node: string, move: QuestMove): 
 
   if (move.type === 'next' && screen.type === 'text') return advance(screen.next)
   if (move.type === 'choose' && screen.type === 'choice') {
-    const { to, cost } = must(screen.options[move.option], 'Nie masz takiego wyboru.')
-    if (!cost) return advance(to)
-    await actor.pay(cost)
-    await advance(to)
-    return { message: `Płacisz ${formatNumber(cost)} sztuk złota.` }
+    return advance(must(screen.options[move.option], 'Nie masz takiego wyboru.').to)
   }
   if (move.type === 'answer' && screen.type === 'riddle') {
     if (isRight(screen.answer, move.answer)) return advance(screen.pass)

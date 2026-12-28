@@ -5,7 +5,6 @@ import { useAction, useGameQuery } from '@/lib/query'
 import { ActionButton, GamePanel, RichText } from '@/ui'
 
 /** Zadania zaczynające się w odwiedzanym miejscu: jedne zapraszają, inne wciągają gracza same. */
-const props = defineProps<{ complete: boolean }>()
 const route = useRoute()
 const quests = useGameQuery(
   (api) => api.shell.quests,
@@ -15,7 +14,7 @@ const start = useAction((api) => api.quests.start)
 const visit = useAction((api) => api.quests.visit, { silent: true })
 
 /** Ścieżka zmienia się raz na wejście na stronę, więc samo odświeżenie danych nie losuje ponownie. */
-const suspicious = computed(() => (props.complete && quests.data.value?.mayStart ? route.path : null))
+const suspicious = computed(() => (quests.data.value?.mayStart ? route.path : null))
 watch(
   suspicious,
   (path) => {
