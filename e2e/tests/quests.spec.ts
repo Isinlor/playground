@@ -278,7 +278,7 @@ test('wędrówka po okolicy może się skończyć zadaniem, zanim zabierze energ
   await openQuest(game, 'beauty-contest', { place: 'beach' })
   const hero = await game.play({ ...HERO, quests: ['beauty-contest'], location: 'beach', energy: 5 })
   await hero.goto('/wyprawa')
-  await hero.page.getByLabel('Ile energii przeznaczysz').fill('2')
+  await hero.page.getByRole('textbox', { name: 'Ile energii przeznaczysz' }).fill('2')
   await hero.page.getByRole('button', { name: 'Wędruj' }).click()
   await expect(hero.page).toHaveURL('/zadanie')
   expect((await hero.row()).energy).toBe(5)
