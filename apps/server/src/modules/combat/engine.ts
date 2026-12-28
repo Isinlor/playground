@@ -5,6 +5,10 @@ import type { Item } from '../../core/schema.ts'
 /**
  * Silnik walki. Nie zna bazy danych ani graczy: dostaje uczestników, rozgrywa ciosy
  * i zmienia ich stan (życie, mana, zmęczenie, zużycie ekwipunku). Losuje przez `rng`.
+ *
+ * Odwzorowuje klasy `Fighter` i `Monster` oraz `doattack` z PHP, razem z ich osobliwościami:
+ * wartości bojowe są liczone przed walką, a w jej trakcie zmieniają się tylko niektóre z nich
+ * (np. po pęknięciu miecza obrażenia, ale nie trafienie).
  */
 
 /** Najdłuższa walka; potem obie strony się rozchodzą. */
@@ -18,10 +22,7 @@ const MAX_CRITICAL_CHANCE = 50
 const MIN_MISFIRE_CHANCE = 3
 /** Premia za starcie barbarzyńcy z magią: do obrażeń i do obrony. */
 const BARBARIAN_ANTIMAGIC = 1.5
-/** Rzemieślnik nie jest wojownikiem: traci ćwierć obrażeń i obrony. */
-const ARTISAN_WEAKNESS = 0.75
 
-export type WeaponKind = 'fists' | 'melee' | 'bow' | 'spell' | 'claws'
 export type CombatSkill = 'attack' | 'shooting' | 'magic'
 export const COMBAT_SKILL_KEYS = ['attack', 'shooting', 'magic'] as const satisfies readonly CombatSkill[]
 
@@ -47,21 +48,24 @@ export interface SpellPower {
   power: number
 }
 
-/** Sposób walki w turze; zmienia obrażenia, trafienie, obronę i uniki. */
+/** Sposób zadania ciosu w walce turowej. */
 export const STANCES = {
-  normal: { damage: 1, hit: 1, defence: 1, dodge: 1 },
-  defensive: { damage: 0.85, hit: 0.9, defence: 1.15, dodge: 1.1 },
-  aggressive: { damage: 1.15, hit: 1.1, defence: 0.85, dodge: 0.9 },
-  rage: { damage: 2, hit: 1, defence: 0, dodge: 1 },
+  normal: { damage: 1, hit: 1 },
+  defensive: { damage: 0.85, hit: 0.9 },
+  aggressive: { damage: 1.15, hit: 1.1 },
+  rage: { damage: 2, hit: 1 },
 } as const
 export type Stance = keyof typeof STANCES
+/** Ślad po ostatnim ciosie: tak gracz broni się przed pierwszym atakiem, który po nim przyjdzie. */
+const GUARDS: Record<Exclude<Stance, 'normal'>, { defence: number; dodge: number }> = {
+  defensive: { defence: 1.15, dodge: 1.1 },
+  aggressive: { defence: 0.85, dodge: 0.9 },
+  rage: { defence: 0, dodge: 1 },
+}
 
-/** Wartości bojowe wyliczone z cech, umiejętności i ekwipunku. */
-export interface CombatValues {
-  weapon: WeaponKind
+/** Wartości, od których zależy wynik ciosu. */
+interface CombatValues {
   damage: number
-  /** Dodatkowy rzut na obrażenia (pięści i łuk). */
-  damageRoll: readonly [min: number, max: number] | null
   hit: number
   dodge: number
   speed: number
@@ -69,13 +73,23 @@ export interface CombatValues {
   /** Punkty akcji, które kosztuje cios i unik. */
   attackCost: number
   dodgeCost: number
+}
+interface FighterValues extends CombatValues {
+  /** Rzut na obrażenia, który dolicza pięść albo strzał. */
+  swing: readonly [from: number, to: number]
+  /** Walka na pięści nie zna ciosów krytycznych. Kto raz stracił broń, bije nimi do końca walki. */
+  unarmed: boolean
+  melee: boolean
+  shooting: boolean
+  /** Poziom rzucanego czaru wraz z różdżką; tyle many kosztuje. 0 = walka bez czaru. */
+  castCost: number
+  /** Poziom czaru obronnego. Zostaje do końca walki, nawet gdy skończy się mana. */
+  shieldLevel: number
+  poison: { kind: PoisonKind; power: number } | null
   /** Umiejętność używanej broni, z której liczone są ciosy krytyczne. */
   criticalSkill: number
   criticalChance: number
   misfireChance: number
-  /** Poziom rzucanego czaru wraz z różdżką; tyle many kosztuje. 0 = walka bez czaru. */
-  spellCost: number
-  shieldLevel: number
 }
 
 interface Combatant {
@@ -84,48 +98,54 @@ interface Combatant {
   hp: number
   /** Siły na kolejne ciosy i uniki. Wyczerpany nie atakuje i nie potrafi się bronić. */
   actionPoints: number
-  values: CombatValues
 }
 
-export interface Fighter extends Combatant {
-  kind: 'player'
+export interface CombatBlessing {
+  /** Błogosławieństwo rzemieślnicze w walce działa jak dar zręczności. */
+  kind: Stat | CombatSkill | 'dodge' | 'hp'
+  value: number
+}
+export type Ring = Pick<Item, 'id' | 'name' | 'power' | 'minLevel'> & { stat: Stat | null }
+/** Gracz z tym, co ma na sobie, zanim przygotuje się do walki. */
+export interface Recruit {
   id: number
+  name: string
+  level: number
   class: CharacterClass
+  hp: number
   mana: number
-  /** Cechy z pierścieniami i błogosławieństwem. */
+  /** Cechy z pierścieniami, ale bez błogosławieństwa. */
   stats: Record<Stat, number>
+  rings: readonly Ring[]
   skills: Record<CombatSkill | 'dodge', number>
   antidotes: Record<PoisonKind, number>
   gear: Partial<Record<GearSlot, Gear>>
   spells: { battle: SpellPower | null; defence: SpellPower | null }
-  /** Moc różdżki wylosowana na tę walkę, osobno dla ataku i obrony. */
-  staffRolls: { attack: number; defence: number }
-  stance: Stance
-  /** Czar rzucany w tej chwili niezależnie od trzymanej broni (walka turowa). */
-  casting: SpellPower | null
-  /** Premia zdarzeń świata do umiejętności bojowych. */
-  skillBonus: number
+  blessing: CombatBlessing | null
+  /** Premia maga do trafienia i ciosów krytycznych w czasie magicznego przełomu. */
+  magicSurge: number
+  /** Ile razy częściej zawodzą czary w miejscu, gdzie gracz stoi. */
   misfireFactor: number
-  weaponWearFactor: number
+}
+export interface Fighter extends Recruit, Combatant {
+  kind: 'player'
+  values: FighterValues
+  /** Zmęczenie własnymi ciosami i unikami. Otrzymane rany też męczą, ale walka turowa ich nie pamięta. */
+  exertion: number
   gains: Record<CombatSkill, number>
   /** Liczba udanych uników, z których po walce rośnie umiejętność. */
   dodges: number
-  wear: Partial<Record<GearSlot, { itemId: number; points: number; left: number }>>
-  /** Broń, z której starła się trucizna. */
-  poisonSpentOn: number | null
+  /** Punkty wytrzymałości (i strzały) stracone od ostatniego sprawdzenia. */
+  wear: Partial<Record<GearSlot, number>>
 }
-
-/** Gracz przed wyliczeniem wartości bojowych. */
-export type FighterDraft = Omit<Fighter, 'values' | 'actionPoints'>
 
 export interface Beast extends Combatant {
   kind: 'monster'
-  monsterId: number | null
+  spec: MonsterSpec
+  values: CombatValues
   /** Życie jednego potwora; `hp` jest wspólną pulą całego stada. */
   unitHp: number
   size: number
-  /** Ile sztuk padło na siły stada; maleje, gdy potwory giną. */
-  standing: number
   gold: number
   exp: number
 }
@@ -138,155 +158,245 @@ export interface FightRules {
   maxRounds: number | null
   /** Czy przegrana odbiera część cech. */
   statLoss: boolean
-  /** Czy zwycięstwo daje złoto i doświadczenie. */
-  rewards: boolean
 }
-export const DEFAULT_RULES: FightRules = {
-  criticals: true,
-  maxRounds: MAX_ROUNDS,
-  statLoss: true,
-  rewards: true,
-}
+export const DEFAULT_RULES: FightRules = { criticals: true, maxRounds: MAX_ROUNDS, statLoss: true }
 /** Odbiera kolejne linie opisu walki (BBCode). */
 export type Report = (line: string) => void
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const bold = (value: string | number) => `[b]${typeof value === 'string' ? escapeBBCode(value) : value}[/b]`
-const isSoldier = (fighter: FighterDraft) => fighter.class === 'warrior' || fighter.class === 'barbarian'
+const isSoldier = ({ class: profession }: Recruit) => profession === 'warrior' || profession === 'barbarian'
 
-// --- wartości bojowe gracza ------------------------------------------------------
-const pieces = (fighter: FighterDraft): Gear[] =>
-  ARMOUR.map((slot) => fighter.gear[slot]).filter((gear) => gear !== undefined)
+/**
+ * `rand()` z PHP 5: obcina granice do liczb całkowitych, a gdy podano je w odwrotnej kolejności, losuje w dół
+ * od pierwszej z nich i nie sięga dwóch ostatnich wartości. Tak strzela łucznik zręczny, ale słaby.
+ */
+export function roll(from: number, to: number): number {
+  const [first, last] = [Math.trunc(from), Math.trunc(to)]
+  if (first <= last) return rng.int(first, last)
+  return first - last >= 2 ? rng.int(last + 2, first) : first
+}
+
+// --- przygotowanie gracza ----------------------------------------------------------
+/** Pęknięta część ekwipunku nie działa, choć do końca walki zostaje na graczu. */
+const usable = (gear: Gear | undefined): gear is Gear => gear !== undefined && gear.durability !== 0
+const pieces = (fighter: Recruit) =>
+  ARMOUR.flatMap((slot) => {
+    const piece = fighter.gear[slot]
+    return usable(piece) ? [{ ...piece, slot }] : []
+  })
 
 /** Ile „ścianek” ma rzut mocy różdżki: słabe różdżki są bardziej kapryśne. */
 export const staffDice = (staff: Pick<Gear, 'minLevel'>): number =>
   Math.max(1, 6 - Math.floor(staff.minLevel / 20))
-const staffPower = (fighter: FighterDraft, roll: number): number => {
-  const { staff } = fighter.gear
-  return staff ? (10 / staffDice(staff)) * fighter.level * roll : 0
+function staffPower({ gear: { staff }, level }: Fighter): number {
+  if (!staff) return 0
+  const dice = staffDice(staff)
+  return (10 / dice) * level * rng.int(1, dice)
 }
 /** Metal tłumi magię: każda część zbroi osłabia czar o swój poziom w procentach. */
-const throughArmour = (fighter: FighterDraft, power: number): number =>
-  pieces(fighter).reduce((left, piece) => left * Math.max(0, 1 - piece.minLevel / 100), power)
+const throughArmour = (fighter: Fighter, power: number): number =>
+  pieces(fighter).reduce((left, piece) => left * (1 - piece.minLevel / 100), power)
 
-function offence(
-  fighter: FighterDraft,
-): Pick<CombatValues, 'weapon' | 'damage' | 'damageRoll' | 'attackCost' | 'spellCost'> {
-  const { gear, stats, level } = fighter
-  const trained = (damage: number) =>
-    fighter.class === 'artisan' ? damage * ARTISAN_WEAKNESS : damage + (isSoldier(fighter) ? level : 0)
-  const spell = fighter.casting ?? (gear.weapon || gear.bow ? null : fighter.spells.battle)
-  if (spell && fighter.mana > 0) {
-    const power = stats.intelligence * spell.power + staffPower(fighter, fighter.staffRolls.attack)
-    return {
-      weapon: 'spell',
-      damage: throughArmour(fighter, power),
-      damageRoll: null,
-      attackCost: 0,
-      spellCost: spell.level + (gear.staff?.minLevel ?? 0),
-    }
-  }
-  if (!fighter.casting && gear.weapon) {
-    return {
-      weapon: 'melee',
-      damage: trained(stats.strength + gear.weapon.power),
-      damageRoll: null,
-      attackCost: gear.weapon.minLevel,
-      spellCost: 0,
-    }
-  }
-  if (!fighter.casting && gear.bow && gear.arrows) {
-    return {
-      weapon: 'bow',
-      damage: trained(gear.bow.power + gear.arrows.power),
-      damageRoll: [stats.agility / 2, stats.strength * 2],
-      attackCost: gear.bow.minLevel,
-      spellCost: 0,
-    }
-  }
-  return {
-    weapon: 'fists',
-    damage: 0,
-    damageRoll: [stats.strength / 4, stats.strength / 2],
-    attackCost: 1,
-    spellCost: 0,
-  }
+/** Wojownik i barbarzyńca doliczają do ciosu poziom, a rzemieślnik traci ćwierć siły. */
+function trained(fighter: Fighter, damage: number): number {
+  if (isSoldier(fighter)) return damage + fighter.level
+  return fighter.class === 'artisan' ? damage - damage / 4 : damage
+}
+const envenom = (values: FighterValues, { poison, poisonKind }: Gear): void => {
+  if (poison && poisonKind) values.poison = { power: poison, kind: poisonKind }
 }
 
-function defence(fighter: FighterDraft): Pick<CombatValues, 'defence' | 'dodgeCost' | 'shieldLevel'> {
-  const { stats, level, spells } = fighter
-  const shield = fighter.mana > 0 ? spells.defence : null
-  let total = stats.endurance
-  if (shield) {
-    const power = stats.willpower * shield.power + staffPower(fighter, fighter.staffRolls.defence)
-    total = throughArmour(fighter, total + power)
+function clenchFists({ values, stats }: Fighter): void {
+  values.castCost = 0
+  values.melee = false
+  values.shooting = false
+  values.unarmed = true
+  values.attackCost = 1
+  values.damage = 0
+  values.swing = [stats.strength / 4, stats.strength / 2]
+}
+function wieldWeapon(fighter: Fighter): void {
+  const { values, stats } = fighter
+  const { weapon } = fighter.gear
+  values.damage = 0
+  if (!usable(weapon)) return
+  values.melee = true
+  values.attackCost = weapon.minLevel
+  envenom(values, weapon)
+  values.damage = trained(fighter, stats.strength + weapon.power)
+}
+function drawBow(fighter: Fighter): void {
+  const { values, stats } = fighter
+  const { bow, arrows } = fighter.gear
+  values.damage = 0
+  if (!usable(bow) || !usable(arrows)) return
+  values.shooting = true
+  values.attackCost = bow.minLevel
+  envenom(values, arrows)
+  values.damage = trained(fighter, bow.power + arrows.power)
+  values.swing = [stats.agility / 2, stats.strength * 2]
+}
+function focusMagic(fighter: Fighter, spell: SpellPower | null): void {
+  const { values, stats, gear } = fighter
+  values.damage = 0
+  if (!spell || fighter.mana <= 0) return
+  values.attackCost = 0
+  values.castCost = spell.level + (gear.staff?.minLevel ?? 0)
+  values.damage = throughArmour(fighter, stats.intelligence * spell.power + staffPower(fighter))
+}
+/** Sięga po to, czym gracz walczy: miecz, łuk, czar, a w ostateczności pięści. */
+function arm(fighter: Fighter): void {
+  const { weapon, bow } = fighter.gear
+  if (usable(weapon)) wieldWeapon(fighter)
+  else if (usable(bow)) drawBow(fighter)
+  else focusMagic(fighter, fighter.spells.battle)
+  if (!fighter.values.damage) clenchFists(fighter)
+}
+
+function raiseGuard(fighter: Fighter): void {
+  const { values, stats, spells } = fighter
+  values.defence = stats.endurance
+  if (spells.defence && fighter.mana > 0) {
+    values.shieldLevel = spells.defence.level
+    const shield = stats.willpower * spells.defence.power + staffPower(fighter)
+    values.defence = throughArmour(fighter, values.defence + shield)
   }
-  let dodgeCost = 0
-  for (const slot of ARMOUR) {
-    const piece = fighter.gear[slot]
-    if (!piece) continue
-    total += piece.power
+  let burden = 0
+  for (const piece of pieces(fighter)) {
+    values.defence += piece.power
     // Elfia robota nie krępuje ruchów.
-    if (!/elf/i.test(piece.name)) dodgeCost += slot === 'armor' ? 2 * piece.minLevel : piece.minLevel / 4
+    if (!/elf/i.test(piece.name)) burden += piece.slot === 'armor' ? 2 * piece.minLevel : piece.minLevel / 4
   }
-  if (isSoldier(fighter)) total += level
-  if (fighter.class === 'artisan') total *= ARTISAN_WEAKNESS
-  return { defence: total, dodgeCost: Math.max(1, dodgeCost), shieldLevel: shield?.level ?? 0 }
+  values.dodgeCost = Math.max(1, burden)
+  if (isSoldier(fighter)) values.defence += fighter.level
+  if (fighter.class === 'artisan') values.defence -= values.defence / 4
 }
 
-/** Zręczność w zbroi: dodatnia kara działa procentowo, ujemna jest liczbową premią. */
-const agilityInArmour = (fighter: FighterDraft): number =>
-  [fighter.gear.armor, fighter.gear.legs].reduce(
-    (agility, piece) =>
-      !piece
-        ? agility
-        : piece.agilityPenalty > 0
-          ? agility * (1 - piece.agilityPenalty / 100)
-          : agility - piece.agilityPenalty,
-    fighter.stats.agility,
-  )
+/** Umiejętność, na której gracz polega z tym, co trzyma w ręku. */
+function relevantSkill(fighter: Fighter): CombatSkill | null {
+  const { gear, spells } = fighter
+  if (usable(gear.weapon)) return 'attack'
+  if (usable(gear.bow) && usable(gear.arrows)) return 'shooting'
+  return spells.battle ? 'magic' : null
+}
+/** Zręczność w zbroi: kara działa procentowo, a ujemna jest liczbową premią. */
+const agilityInArmour = ({ gear, stats }: Fighter): number =>
+  [gear.armor, gear.legs]
+    .filter(usable)
+    .reduce(
+      (agility, { agilityPenalty }) =>
+        agilityPenalty > -1 ? agility - (agility * agilityPenalty) / 100 : agility - agilityPenalty,
+      stats.agility,
+    )
 
-export const skillFor = (weapon: WeaponKind): CombatSkill | null =>
-  weapon === 'melee' ? 'attack' : weapon === 'bow' ? 'shooting' : weapon === 'spell' ? 'magic' : null
-
-export function combatValues(fighter: FighterDraft): CombatValues {
-  const { gear, stats, skills } = fighter
-  const attacking = offence(fighter)
-  const defending = defence(fighter)
-  const stance = STANCES[fighter.stance]
-  const skill = skillFor(attacking.weapon)
-  const criticalSkill = skill ? skills[skill] + fighter.skillBonus : 0
+function assess(fighter: Fighter): void {
+  const { values, gear, stats, skills, spells } = fighter
+  const skill = relevantSkill(fighter)
   const experience = isSoldier(fighter) ? fighter.level : 0
   const agility = agilityInArmour(fighter)
-  const speed = stats.speed + (gear.weapon?.speedBonus ?? 0) + (gear.bow?.speedBonus ?? 0)
-  const parry = gear.weapon ? skills.attack + fighter.skillBonus : 0
-  const spell = fighter.casting ?? fighter.spells.battle
-  return {
-    ...attacking,
-    ...defending,
-    damage: attacking.damage * stance.damage,
-    damageRoll: attacking.damageRoll && [
-      attacking.damageRoll[0] * stance.damage,
-      attacking.damageRoll[1] * stance.damage,
-    ],
-    defence: defending.defence * stance.defence,
-    hit: (agility + criticalSkill + experience) * stance.hit,
-    dodge: ((agility + speed) / 2 + parry + skills.dodge + experience) * stance.dodge,
-    speed,
-    criticalSkill,
-    criticalChance: clamp(Math.cbrt(2 * criticalSkill), 0, MAX_CRITICAL_CHANCE),
-    misfireChance:
-      attacking.weapon === 'spell' && spell
-        ? Math.max(MIN_MISFIRE_CHANCE, (spell.level - skills.magic) * fighter.misfireFactor)
-        : 0,
-  }
-}
-export const refresh = (fighter: Fighter): void => {
-  fighter.values = combatValues(fighter)
+  values.speed = [gear.weapon, gear.bow]
+    .filter(usable)
+    .reduce((speed, { speedBonus }) => speed + speedBonus, stats.speed)
+  values.criticalSkill = skill ? skills[skill] + fighter.magicSurge : 0
+  values.criticalChance = clamp((2 * values.criticalSkill) ** (1 / 3), 0, MAX_CRITICAL_CHANCE)
+  const outOfMana = skill === 'magic' && fighter.mana <= 0
+  values.hit = agility + (outOfMana ? 0 : values.criticalSkill) + experience
+  const parry = usable(gear.weapon) ? skills.attack : 0
+  values.dodge = (agility + values.speed) / 2 + parry + skills.dodge + experience
+  values.misfireChance =
+    fighter.class === 'mage' && spells.battle
+      ? Math.max(MIN_MISFIRE_CHANCE, (spells.battle.level - skills.magic) * fighter.misfireFactor)
+      : 0
 }
 
-export const fullActionPoints = (fighter: Pick<Fighter, 'stats'>): number =>
-  fighter.stats.endurance * ACTION_POINTS_PER_ENDURANCE
+function prepare(fighter: Fighter): void {
+  arm(fighter)
+  raiseGuard(fighter)
+  assess(fighter)
+}
+const unprepared = (): FighterValues => ({
+  damage: 0,
+  hit: 0,
+  dodge: 0,
+  speed: 0,
+  defence: 0,
+  attackCost: 1,
+  dodgeCost: 1,
+  swing: [0, 0],
+  unarmed: false,
+  melee: false,
+  shooting: false,
+  castCost: 0,
+  shieldLevel: 0,
+  poison: null,
+  criticalSkill: 0,
+  criticalChance: 0,
+  misfireChance: 0,
+})
+export const fullActionPoints = ({ stats }: Pick<Fighter, 'stats'>): number =>
+  stats.endurance * ACTION_POINTS_PER_ENDURANCE
+
+function changeBlessed(fighter: Fighter, { kind }: CombatBlessing, by: number): void {
+  if (kind === 'hp') fighter.hp += by
+  else if (kind in fighter.stats) fighter.stats[kind as Stat] += by
+  else fighter.skills[kind as CombatSkill | 'dodge'] += by
+}
+
+/** Gracz staje do walki. Mistrzowska różdżka i tarcza dostają moc wylosowaną tylko na tę okazję. */
+export function enlist(recruit: Recruit): Fighter {
+  const fighter: Fighter = {
+    ...recruit,
+    kind: 'player',
+    stats: { ...recruit.stats },
+    skills: { ...recruit.skills },
+    values: unprepared(),
+    actionPoints: 0,
+    exertion: 0,
+    gains: { attack: 0, shooting: 0, magic: 0 },
+    dodges: 0,
+    wear: {},
+  }
+  if (recruit.blessing) changeBlessed(fighter, recruit.blessing, recruit.blessing.value)
+  fighter.actionPoints = fullActionPoints(fighter)
+  prepare(fighter)
+  return fighter
+}
+/** Zdejmuje błogosławieństwo; dodatkowe życie też, choćby miało to zabić. */
+export function endBlessing(fighter: Fighter): void {
+  if (fighter.blessing) changeBlessed(fighter, fighter.blessing, -fighter.blessing.value)
+  fighter.blessing = null
+}
+/** Odpoczęty gracz staje do następnej walki z serii, mądrzejszy o to, czego się nauczył. */
+export function enlistAgain(fighter: Fighter): void {
+  endBlessing(fighter)
+  fighter.values = unprepared()
+  fighter.actionPoints = fullActionPoints(fighter)
+  prepare(fighter)
+}
+
+/** Zmienia trzymaną broń w cios wybranego rodzaju. Czaru bojowego trzeba użyć osobno. */
+export function takeStance(fighter: Fighter, stance: Stance): void {
+  const { values } = fighter
+  wieldWeapon(fighter)
+  if (!values.damage) drawBow(fighter)
+  if (!values.damage) clenchFists(fighter)
+  const { damage, hit } = STANCES[stance]
+  values.damage *= damage
+  values.swing = [values.swing[0] * damage, values.swing[1] * damage]
+  values.hit *= hit
+}
+/** Rzuca wybrany czar z księgi niezależnie od tego, co gracz ma w ręku. */
+export function takeSpell(fighter: Fighter, spell: SpellPower): void {
+  fighter.spells = { ...fighter.spells, battle: spell }
+  focusMagic(fighter, spell)
+  if (!fighter.values.damage) clenchFists(fighter)
+}
+export function takeGuard({ values }: Fighter, stance: Exclude<Stance, 'normal'>): void {
+  const { defence, dodge } = GUARDS[stance]
+  values.defence *= defence
+  values.dodge *= dodge
+}
 
 // --- pojedynczy cios ---------------------------------------------------------------
 const hpLeft = (target: Participant) => `(zostało ${Math.max(0, target.hp)})`
@@ -295,206 +405,203 @@ const hpLeft = (target: Participant) => `(zostało ${Math.max(0, target.hp)})`
 export const skillGain = (target: Participant): number =>
   0.01 * (1 + target.level / (target.kind === 'monster' ? 5 : 10)) * (1 + target.level / 150)
 
-function learn(attacker: Participant, target: Participant): void {
-  const skill = attacker.kind === 'player' ? skillFor(attacker.values.weapon) : null
-  if (skill) (attacker as Fighter).gains[skill] += skillGain(target)
-}
-
-/** Zużywa ekwipunek; zniszczona część przestaje działać od razu. */
-function wearOut(fighter: Fighter, slot: GearSlot, points: number): void {
-  const gear = fighter.gear[slot]
-  if (!gear) return
-  gear.durability -= points
-  const worn = fighter.wear[slot]
-  fighter.wear[slot] = {
-    itemId: gear.id,
-    points: (worn?.points ?? 0) + points,
-    left: Math.max(0, gear.durability),
-  }
-  if (gear.durability > 0) return
-  delete fighter.gear[slot]
-  refresh(fighter)
-}
-
-function drainMana(fighter: Fighter, points: number): void {
-  if (fighter.mana <= 0) return
-  fighter.mana = Math.max(0, fighter.mana - Math.round(points))
-  if (fighter.mana === 0) refresh(fighter)
+function wearOut(fighter: Fighter, slot: GearSlot): void {
+  fighter.gear[slot]!.durability--
+  fighter.wear[slot] = (fighter.wear[slot] ?? 0) + 1
 }
 
 /** Czar może się nie udać: przepada wtedy tura i mana, którą kosztował. */
 function misfires(mage: Fighter, report: Report): boolean {
-  const { values } = mage
-  if (rng.int(1, 100) >= values.misfireChance) return false
+  const { misfireChance, castCost } = mage.values
+  if (rng.int(1, 100) >= misfireChance) return false
   report(
     `${bold(mage.name)} próbuje rzucić czar, ale nie udaje się opanować mocy. Traci przez to ` +
-      `${bold(values.spellCost)} punktów magii.`,
+      `${bold(castCost)} punktów magii.`,
   )
-  drainMana(mage, values.spellCost)
+  mage.mana -= castCost
   return true
 }
 
 /** Dodatkowe obrażenia ciosu krytycznego albo „deadly”, gdy cios zabija na miejscu. */
-function rollCritical(attacker: Participant, target: Participant): number | 'deadly' {
-  const { criticalChance, criticalSkill, damage, weapon } = attacker.values
-  if (attacker.kind === 'monster' || weapon === 'fists') return 0
-  if (rng.int(1, 1000) / 10 >= criticalChance) return 0
+function rollCritical(attacker: Fighter, target: Participant): number | 'deadly' {
+  const { criticalChance, criticalSkill, damage, unarmed } = attacker.values
+  if (unarmed || rng.int(1, 1000) / 10 >= criticalChance) return 0
   const kind = rng.int(1, 100)
   if (kind < 60) return 2 * criticalSkill
   if (kind < 90) return 2 * criticalSkill + damage
   return kind < 100 ? target.values.defence : 'deadly'
 }
 
-function killOutright(attacker: Participant, target: Participant, report: Report): void {
+function killOutright(attacker: Fighter, target: Participant, report: Report): void {
+  const { melee, shooting, castCost } = attacker.values
   target.hp = target.kind === 'monster' ? target.hp - target.unitHp : 0
-  const means = attacker.values.weapon === 'spell' ? 'zaklęciem' : 'ciosem'
   report(
-    `${bold(attacker.name)} atakuje ${bold(target.name)} jednym potężnym ${means} i zabija! ${hpLeft(target)}`,
+    `${bold(attacker.name)} atakuje ${bold(target.name)} jednym potężnym ` +
+      `${castCost ? 'zaklęciem' : 'ciosem'} i zabija! ${hpLeft(target)}`,
   )
-  learn(attacker, target)
+  const skill = melee ? 'attack' : shooting ? 'shooting' : castCost ? 'magic' : null
+  if (skill) attacker.gains[skill] += skillGain(target)
 }
 
-const poisonOf = (attacker: Participant): Pick<Gear, 'poison' | 'poisonKind'> | null => {
-  if (attacker.kind === 'monster') return null
-  const { weapon } = attacker.values
-  const source =
-    weapon === 'melee' ? attacker.gear.weapon : weapon === 'bow' ? attacker.gear.arrows : undefined
-  return source?.poison && source.poisonKind ? source : null
-}
-const resisted = (target: Participant, kind: PoisonKind, poison: number): number =>
-  (poison * (100 - (target.kind === 'player' ? Math.min(100, target.antidotes[kind]) : 0))) / 100
+const resisted = (target: Participant, kind: PoisonKind, power: number): number =>
+  (power * (100 - (target.kind === 'player' ? target.antidotes[kind] : 0))) / 100
 
-function damageAgainst(attacker: Participant, target: Participant, critical: number): number {
-  const { values } = attacker
-  let damage = values.damage + (values.damageRoll ? rng.int(...values.damageRoll) : 0)
-  if (attacker.kind === 'player' && attacker.class === 'barbarian' && target.values.shieldLevel > 0) {
-    damage *= BARBARIAN_ANTIMAGIC
+function damageOf(attacker: Participant, target: Participant, critical: number): number {
+  const spell = attacker.kind === 'player' ? attacker.values.castCost : 0
+  let { damage } = attacker.values
+  if (attacker.kind === 'player') {
+    const { unarmed, shooting, swing } = attacker.values
+    if (unarmed || shooting) damage += roll(...swing)
+    if (attacker.class === 'barbarian' && target.kind === 'player' && target.values.shieldLevel) {
+      damage *= BARBARIAN_ANTIMAGIC
+    }
   }
   damage += rng.int(1, 10 * attacker.level) + critical
   if (target.actionPoints > 0) {
-    const resistsMagic = target.kind === 'player' && target.class === 'barbarian' && values.weapon === 'spell'
-    damage -= target.values.defence * (resistsMagic ? BARBARIAN_ANTIMAGIC : 1) + rng.int(1, 10 * target.level)
+    const resistsMagic = target.kind === 'player' && target.class === 'barbarian' && spell > 0
+    damage -= target.values.defence * (resistsMagic ? BARBARIAN_ANTIMAGIC : 1)
+    damage -= rng.int(1, 10 * target.level)
   }
   damage = Math.max(0, damage)
-  const poison = poisonOf(attacker)
-  if (poison && poison.poisonKind !== 'nutari') damage += resisted(target, poison.poisonKind!, poison.poison)
+  const poison = attacker.kind === 'player' ? attacker.values.poison : null
+  if (poison && poison.kind !== 'nutari') damage += resisted(target, poison.kind, poison.power)
   if (target.kind === 'monster') damage = Math.min(damage, target.unitHp)
-  return Math.max(1, Math.floor(damage))
+  return Math.trunc(Math.max(1, damage))
 }
 
 export function hitChance(attacker: Participant, target: Participant): number {
   if (target.actionPoints <= 0) return MAX_HIT_CHANCE
   const { hit } = attacker.values
-  const total = hit + target.values.dodge
-  return clamp(total > 0 ? (100 * hit) / total : MIN_HIT_CHANCE, MIN_HIT_CHANCE, MAX_HIT_CHANCE)
+  return clamp((100 * hit) / (hit + target.values.dodge), MIN_HIT_CHANCE, MAX_HIT_CHANCE)
 }
 
 function land(attacker: Participant, target: Participant, damage: number, report: Report): void {
-  const poison = poisonOf(attacker)
+  const poison = attacker.kind === 'player' ? attacker.values.poison : null
+  if (target.kind === 'player' && poison?.kind === 'nutari') {
+    target.mana -= resisted(target, 'nutari', poison.power)
+  }
   target.hp -= damage
   report(
     `${bold(attacker.name)} atakuje ${bold(target.name)} i zadaje ${bold(damage)} obrażeń! ${hpLeft(target)}`,
   )
-  if (damage - (poison && poison.poisonKind !== 'nutari' ? poison.poison : 0) > 1) learn(attacker, target)
-  if (attacker.kind === 'player' && attacker.values.weapon === 'melee') {
-    // Trucizna ściera się z ostrza z szansą 1/10 przy każdym trafieniu.
-    if (poison && rng.int(1, 10) === 1) {
-      attacker.poisonSpentOn = attacker.gear.weapon!.id
-      attacker.gear.weapon!.poison = 0
-    }
-    wearOut(attacker, 'weapon', attacker.weaponWearFactor)
+  if (target.kind === 'player') absorb(target, attacker.values.attackCost)
+  if (attacker.kind === 'player') practise(attacker, target, damage)
+  if (target.kind === 'player') dentArmour(target)
+}
+/** Tarcza z magii płaci za cios maną obrońcy, a zwykła obrona jego siłami. */
+function absorb(target: Fighter, attackCost: number): void {
+  const { values, skills } = target
+  if (!values.shieldLevel) {
+    target.actionPoints -= attackCost
+    return
   }
-  if (target.kind === 'monster') return
-  if (poison?.poisonKind === 'nutari') drainMana(target, resisted(target, 'nutari', poison.poison))
-  if (target.values.shieldLevel > 0) {
-    drainMana(target, Math.max(1, Math.ceil(target.values.shieldLevel / 2 - target.skills.magic / 50)))
-  } else {
-    target.actionPoints -= attacker.values.attackCost
-  }
+  target.mana -= Math.max(1, Math.ceil(values.shieldLevel / 2 - skills.magic / 50))
+  if (target.mana > 0) return
+  if (values.castCost) arm(target)
+  raiseGuard(target)
+}
+/** Każdy cios, który zranił mocniej niż zadrapaniem, uczy; miecz przy tym się tępi. */
+function practise(attacker: Fighter, target: Participant, damage: number): void {
+  const { values, gains } = attacker
+  const lesson = damage > 1 ? skillGain(target) : 0
+  if (values.shooting) gains.shooting += lesson
+  if (values.castCost) gains.magic += lesson
+  if (!values.melee) return
+  gains.attack += lesson
+  wearOut(attacker, 'weapon')
+  if (attacker.gear.weapon!.durability <= 0) arm(attacker)
+  // Trucizna ściera się z ostrza z szansą 1/10 przy każdym trafieniu.
+  if (values.poison && rng.int(1, 10) === 1) values.poison = null
+}
+function dentArmour(target: Fighter): void {
   const struck = ARMOUR[rng.int(0, ARMOUR.length)]
-  if (struck) wearOut(target, struck, 1)
+  if (!struck || (target.gear[struck]?.durability ?? 0) <= 0) return
+  wearOut(target, struck)
+  if (target.gear[struck]!.durability <= 0) raiseGuard(target)
 }
 
 function evade(attacker: Participant, target: Participant, report: Report): void {
   report(`${bold(target.name)} unika ataku ${bold(attacker.name)}.`)
   if (target.kind === 'player' && target.actionPoints > 0) target.dodges++
-  target.actionPoints -= target.values.dodgeCost
+  tire(target, target.values.dodgeCost)
+}
+
+function tire(one: Participant, cost: number): void {
+  one.actionPoints -= cost
+  if (one.kind === 'player') one.exertion += cost
 }
 
 /** Cios męczy, czar kosztuje manę, a strzał - strzałę i nieco łuku. */
-function payForAttack(attacker: Participant, values: CombatValues): void {
-  attacker.actionPoints -= values.attackCost
+function payForAttack(attacker: Participant): void {
+  tire(attacker, attacker.values.attackCost)
   if (attacker.kind === 'monster') return
-  if (values.weapon === 'spell') {
-    drainMana(attacker, Math.max(1, Math.ceil(values.spellCost - attacker.skills.magic / 100)))
+  const { gear, skills, values } = attacker
+  if (values.castCost) {
+    attacker.mana -= Math.max(1, Math.ceil(values.castCost - skills.magic / 100))
+    if (attacker.mana <= 0) arm(attacker)
   }
-  if (values.weapon === 'bow') {
-    wearOut(attacker, 'arrows', 1)
-    wearOut(attacker, 'bow', 1)
+  if (values.shooting) {
+    wearOut(attacker, 'arrows')
+    wearOut(attacker, 'bow')
+    if (gear.arrows!.durability <= 0 || gear.bow!.durability <= 0) arm(attacker)
   }
 }
 
-export function attack(attacker: Participant, target: Participant, rules: FightRules, report: Report): void {
-  // Zużycie w trakcie ciosu może zmienić wartości bojowe, a płaci się za to, co zadało cios.
-  const used = attacker.values
-  const critical = rules.criticals ? rollCritical(attacker, target) : 0
-  if (critical === 'deadly') killOutright(attacker, target, report)
-  else if (attacker.kind === 'monster' || used.weapon !== 'spell' || !misfires(attacker, report)) {
-    const damage = damageAgainst(attacker, target, critical)
+export function attack(attacker: Participant, target: Participant, criticals: boolean, report: Report): void {
+  const critical = criticals && attacker.kind === 'player' ? rollCritical(attacker, target) : 0
+  if (critical === 'deadly') killOutright(attacker as Fighter, target, report)
+  else if (attacker.kind === 'monster' || !attacker.values.castCost || !misfires(attacker, report)) {
+    const damage = damageOf(attacker, target, critical)
     if (rng.int(1, 100) < hitChance(attacker, target)) land(attacker, target, damage, report)
     else evade(attacker, target, report)
   }
-  payForAttack(attacker, used)
+  payForAttack(attacker)
+}
+
+/** Broń, z której w tej walce starła się trucizna. */
+export function wipedWeapon({ gear: { weapon }, values }: Fighter): Gear | null {
+  return weapon && weapon.durability > 0 && weapon.poison > 0 && !values.poison ? weapon : null
 }
 
 // --- szybka walka ------------------------------------------------------------------
-const alive = (side: readonly Participant[]) => side.some((one) => one.hp > 0)
 /** Ilu z danej strony jeszcze stoi: stado atakuje tyle razy, ile potworów przeżyło. */
-export const headcount = (one: Participant): number =>
+const headcount = (one: Participant): number =>
   one.kind === 'monster' ? Math.max(1, Math.ceil(one.hp / one.unitHp)) : 1
 
-/** Polegli zabierają ze sobą swoją część sił stada. */
-function closeRanks(herd: Beast): void {
-  const left = headcount(herd)
-  if (left >= herd.standing) return
-  herd.actionPoints *= left / herd.standing
-  herd.standing = left
-}
-
-function takeTurn(one: Participant, enemies: readonly Participant[], rules: FightRules, report: Report) {
-  const first = enemies.find((enemy) => enemy.hp > 0)
-  if (!first) return
-  if (one.kind === 'monster') closeRanks(one)
-  const ratio = first.values.speed > 0 ? one.values.speed / first.values.speed : MAX_ATTACKS_PER_TURN
-  const attacks = clamp(Math.floor(ratio), 1, MAX_ATTACKS_PER_TURN) * headcount(one)
-  for (let i = 0; i < attacks && one.hp > 0 && one.actionPoints > 0; i++) {
-    const target = enemies.find((enemy) => enemy.hp > 0)
-    if (!target) return
-    attack(one, target, rules, report)
-  }
-}
-
-/** Rozgrywa całą walkę. Przy równej szybkości zaczyna strona `first`. */
-export function fightOut(
-  first: readonly Participant[],
-  second: readonly Participant[],
-  rules: FightRules,
-  report: Report,
-): void {
-  const order = [...first, ...second].sort((a, b) => b.values.speed - a.values.speed)
-  const rounds = rules.maxRounds ?? MAX_ROUNDS
-  for (let round = 0; round < rounds && alive(first) && alive(second); round++) {
-    for (const one of order) {
-      if (one.hp > 0) takeTurn(one, first.includes(one) ? second : first, rules, report)
+/**
+ * Rozgrywa całą walkę. Zaczyna `first` i to on, jeśli jest dość szybki, uderza w turze kilka razy;
+ * wolniejszemu zostaje jeden cios.
+ */
+function fightOut(first: Participant, second: Participant, criticals: boolean, report: Report): void {
+  const advantage = Math.min(MAX_ATTACKS_PER_TURN, Math.floor(first.values.speed / second.values.speed))
+  let standing = headcount(first.kind === 'monster' ? first : second)
+  const takeTurn = (one: Participant, other: Participant, attacks: number) => {
+    const heads = headcount(one)
+    // Gdy stado się przerzedzi, traci jedną część sił, choćby zginęło więcej potworów naraz.
+    if (one.kind === 'monster' && heads < standing) {
+      one.actionPoints -= Math.max(0, one.actionPoints / standing)
+      standing = heads
+    }
+    for (let i = 0; i < attacks * heads && one.hp > 0 && other.hp > 0 && one.actionPoints > 0; i++) {
+      attack(one, other, criticals, report)
     }
   }
+  for (let round = 0; round < MAX_ROUNDS && first.hp > 0 && second.hp > 0; round++) {
+    takeTurn(first, second, advantage)
+    takeTurn(second, first, 1)
+  }
+}
+/** Walka do końca albo do ostatniej rundy. Przy równej szybkości zaczyna ten, kto zaatakował. */
+export function clash(challenger: Fighter, opponent: Participant, criticals: boolean, report: Report): void {
+  if (opponent.values.speed > challenger.values.speed) fightOut(opponent, challenger, criticals, report)
+  else fightOut(challenger, opponent, criticals, report)
 }
 
 // --- walka turowa --------------------------------------------------------------------
 /** Dodatkowe akcje w rundzie za przewagę szybkości. */
 export function extraTurns(speed: number, opponentSpeed: number): number {
   if (speed < opponentSpeed) return 0
-  const ratio = opponentSpeed > 0 ? speed / opponentSpeed : Number.POSITIVE_INFINITY
+  const ratio = speed / opponentSpeed
   if (ratio <= 1.3) return 1
   if (ratio <= 1.6) return 2
   return ratio <= 1.9 ? 3 : 4
@@ -525,62 +632,92 @@ export interface MonsterSpec {
   expMax: number
   goldMin: number
   goldMax: number
-  /** Strażnicy portali są zawsze dokładnie tacy, jak ich wzorzec. */
+  /** Strażnicy portali i bandyci są zawsze dokładnie tacy, jak ich wzorzec. */
   exact?: boolean
+  /** Pirat jest zawsze godnym przeciwnikiem: każdy ma cechy wylosowane na miarę gracza. */
+  pirate?: boolean
+}
+/** Najwyższa cecha pirata; najniższa jest dwa razy mniejsza. */
+const pirateLimit = (level: number) => (10 + level) * 15
+export const pirateStat = (level: number): number =>
+  rng.int(Math.floor(pirateLimit(level) / 2), pirateLimit(level))
+function rollPirate(spec: MonsterSpec): MonsterSpec {
+  const roll = () => pirateStat(spec.level)
+  const [strength, agility, speed, endurance] = [roll(), roll(), roll(), roll()]
+  return { ...spec, strength, agility, speed, endurance, hp: Math.floor(endurance * 1.5) }
 }
 
+/** Losuje potworowi łup i formę dnia: każda cecha jest o maksymalnie 10% słabsza lub silniejsza. */
+function rollBeast(spec: MonsterSpec): Pick<Beast, 'gold' | 'exp' | 'values'> {
+  const { strength, agility, speed, endurance, exact } = spec
+  const form = () => (exact ? 1 : 1 + rng.int(-10, 10) / 100)
+  const gold = roll(spec.goldMin, spec.goldMax)
+  const exp = roll(spec.expMin, spec.expMax)
+  const defence = endurance * form()
+  const damage = strength * form()
+  const skill = form()
+  return {
+    gold,
+    exp,
+    values: {
+      damage,
+      hit: agility * skill,
+      dodge: exact ? agility : ((agility + speed) * skill) / 2,
+      speed: speed * form(),
+      defence,
+      attackCost: 1,
+      dodgeCost: 1,
+    },
+  }
+}
 /** Powołuje do walki stado `size` jednakowych potworów. */
-export function summon(spec: MonsterSpec, size = 1): Beast {
-  // Każdy inny potwór jest o maksymalnie 10% słabszy lub silniejszy od wzorca.
-  const variation = () => (spec.exact ? 1 : 1 + rng.int(-10, 10) / 100)
-  const gold = rng.int(spec.goldMin, spec.goldMax)
-  const exp = rng.int(spec.expMin, spec.expMax)
-  const endurance = spec.endurance * variation()
-  const strength = spec.strength * variation()
-  const skill = variation()
+export function summon(template: MonsterSpec, size = 1): Beast {
+  const spec = template.pirate ? rollPirate(template) : template
+  const rolled = rollBeast(spec)
   return {
     kind: 'monster',
-    monsterId: spec.id,
+    spec,
     name: spec.name,
     level: spec.level,
     unitHp: spec.hp,
     hp: spec.hp * size,
     size,
-    standing: size,
-    actionPoints: endurance * size,
-    gold,
-    exp,
-    values: {
-      weapon: 'claws',
-      damage: strength,
-      damageRoll: null,
-      hit: spec.agility * skill,
-      dodge: ((spec.agility + spec.speed) / 2) * skill,
-      speed: spec.speed * variation(),
-      defence: endurance,
-      attackCost: 1,
-      dodgeCost: 1,
-      criticalSkill: 0,
-      criticalChance: 0,
-      misfireChance: 0,
-      spellCost: 0,
-      shieldLevel: 0,
-    },
+    actionPoints: rolled.values.defence * size,
+    ...rolled,
   }
+}
+/** Następne takie samo stado. Od drugiej walki w serii ma tylko tyle sił, co jeden potwór. */
+export function summonAgain(herd: Beast): void {
+  Object.assign(herd, rollBeast(herd.spec))
+  herd.hp = herd.unitHp * herd.size
+  herd.actionPoints = herd.values.defence
 }
 
 // --- po walce ------------------------------------------------------------------------
-/** Nagroda za pokonane potwory; większe grupy są warte nieco więcej doświadczenia. */
-export function spoils(playerLevel: number, defeated: readonly Beast[]): { gold: number; exp: number } {
-  const crowd = (defeated.reduce((sum, beast) => sum + beast.size, 0) + 37) / 38
-  let gold = 0
-  let exp = 0
-  for (const beast of defeated) {
-    const worth = 1 + beast.level / 5
-    gold += Math.ceil(beast.gold * beast.size * worth)
-    exp += Math.ceil(beast.size * crowd * Math.min(2, beast.level / playerLevel) * beast.exp * worth)
+export interface Spoils {
+  gold: number
+  exp: number
+}
+const worthOf = (beast: Beast) => 1 + beast.level / 5
+/** Słabszych od siebie bije się prawie za darmo, a silniejsi dają najwyżej podwójne doświadczenie. */
+const challenge = (beast: Beast, playerLevel: number) => Math.min(2, beast.level / playerLevel)
+/** Większe grupy są warte nieco więcej doświadczenia. */
+const crowd = (size: number) => (size + 37) / 38
+
+/** Nagroda za stado pokonane w szybkiej walce. */
+export function herdSpoils(playerLevel: number, herd: Beast): Spoils {
+  const { size, gold, exp } = herd
+  const each = challenge(herd, playerLevel) * exp * worthOf(herd)
+  return { gold: Math.ceil(gold * size * worthOf(herd)), exp: Math.ceil(size * crowd(size) * each) }
+}
+/** Nagroda za potwory pokonane w walce turowej, jeden po drugim. */
+export function groupSpoils(playerLevel: number, foes: readonly Beast[]): Spoils {
+  const total = { gold: 0, exp: 0 }
+  for (const foe of foes) {
+    total.gold += Math.ceil(foe.gold * worthOf(foe))
+    total.exp += Math.ceil(challenge(foe, playerLevel) * crowd(foes.length) * foe.exp * worthOf(foe))
   }
-  return { gold, exp }
+  return total
 }
 
 /** Kolejne setne uników przychodzą coraz trudniej: po 1, 2, 3, 5, 8… udanych unikach. */
@@ -590,16 +727,26 @@ export function dodgeGain(dodges: number): number {
   return gain / 100
 }
 
-/** Śmierć w walce odbiera cesze setną część punktu za każdy poziom, najniżej do 1. */
-export function statLoss(level: number, stats: Record<Stat, number>): { stat: Stat; amount: number } | null {
-  const candidates = (Object.keys(stats) as Stat[]).filter((stat) => stats[stat] > 1)
+const round3 = (value: number) => Math.round(value * 1000) / 1000
+/** Kolejność losowania cechy, którą odbiera śmierć. */
+const MORTAL_STATS = ['strength', 'agility', 'intelligence', 'endurance', 'speed', 'willpower'] as const
+/**
+ * Śmierć w walce odbiera cesze setną część punktu za każdy poziom, najniżej do 1. Pierścień liczy się tu
+ * podwójnie, więc noszona przy nim cecha może spaść poniżej tej granicy.
+ */
+export function statLoss({ level, stats, rings }: Recruit): { stat: Stat; amount: number } | null {
+  const seeming = (stat: Stat) =>
+    rings.reduce((sum, ring) => sum + (ring.stat === stat ? ring.power : 0), stats[stat])
+  const candidates = MORTAL_STATS.filter((stat) => seeming(stat) !== 1)
   if (!candidates.length) return null
   const stat = rng.pick(candidates)
-  return { stat, amount: Math.round(Math.min(level * 0.01, stats[stat] - 1) * 1000) / 1000 }
+  const loss = round3(level * 0.01)
+  const amount = seeming(stat) - loss < 1 ? round3(seeming(stat) - 1) : loss
+  return amount > 0 ? { stat, amount } : null
 }
 
 /** Szansa na pęknięcie pierścienia: 1 do 1000 × poziom, a elitarnego dwa razy mniejsza. */
 export function ringBreaks(ring: Pick<Item, 'name' | 'minLevel'>): boolean {
-  const elite = /elfi|krasnoludzki|gnomi|boski/i.test(ring.name)
+  const elite = /elfi |krasnoludzki |gnomi |boski /i.test(ring.name)
   return rng.int(1, (elite ? 2 : 1) * 1000 * Math.max(1, ring.minLevel)) === 1
 }
