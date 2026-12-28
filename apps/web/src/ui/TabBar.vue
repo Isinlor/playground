@@ -11,7 +11,7 @@ const isCurrent = (to: string) => (to.includes('?') ? route.fullPath === to : ro
     <ul class="tabs">
       <li v-for="tab in tabs" :key="tab.to">
         <RouterLink :to="tab.to" :aria-current="isCurrent(tab.to) ? 'page' : undefined">
-          {{ tab.label }}<span v-if="tab.count" class="badge">{{ tab.count }}</span>
+          {{ tab.label }} <span v-if="tab.count" class="badge">{{ tab.count }}</span>
         </RouterLink>
       </li>
     </ul>

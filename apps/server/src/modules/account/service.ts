@@ -18,7 +18,7 @@ import type { Tx } from '../../db/client.ts'
 import { bans } from '../auth/schema.ts'
 import { assertNameFree } from '../auth/service.ts'
 import { widowSpouse } from '../chapel/service.ts'
-import { releaseTribe } from '../tribes/service.ts'
+import { leaveTribe } from '../tribes/service.ts'
 import { nameChanges } from './schema.ts'
 
 const valuesFor = <K extends string>(keys: readonly K[], value: number) =>
@@ -100,7 +100,7 @@ export async function resetCharacter(tx: Tx, playerId: number, { hard }: { hard:
 export async function deleteCharacter(tx: Tx, playerId: number): Promise<void> {
   const { row } = await lockPlayer(tx, playerId)
   await resetCharacter(tx, playerId, { hard: true })
-  await releaseTribe(tx, playerId)
+  await leaveTribe(tx, playerId)
   await widowSpouse(tx, row)
   await tx.update(players).set({ referrerId: null }).where(eq(players.referrerId, playerId))
   await tx.delete(bans).where(and(eq(bans.kind, 'id'), eq(bans.value, String(playerId))))

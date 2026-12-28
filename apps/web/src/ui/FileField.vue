@@ -5,7 +5,7 @@ import { type FieldProps, useField } from './form'
 
 /** Wybór pliku z dysku. Model to `File` albo null. */
 const props = withDefaults(defineProps<FieldProps & { accept?: string }>(), {
-  accept: 'image/png,image/jpeg,image/gif',
+  accept: 'image/png,image/jpeg,image/gif,image/webp',
 })
 const model = defineModel<File | null>({ required: true })
 const { id, error, attrs } = useField(props)
