@@ -15,6 +15,29 @@ export const BUILDING_PATHS: Partial<Record<TribeBuildingType, string>> = {
   tribechat: '/moj-klan/karczma',
 }
 
+const PICTURES: readonly TribeBuildingType[] = [
+  'treasury',
+  'warehouse',
+  'herbarium',
+  'drugstore',
+  'armory',
+  'astralwarehouse',
+  'feldsher',
+  'temple',
+  'storage',
+  'headquarters',
+  'barracks',
+  'palisade',
+  'citadel',
+  'walls',
+  'drawbridge',
+  'guardtower',
+  'bastille',
+]
+/** Rycina budynku; niektóre nigdy jej nie miały. */
+export const buildingPicture = (type: TribeBuildingType): string | null =>
+  PICTURES.includes(type) ? `/images/buildings/${type}.jpg` : null
+
 /** Zakładki zarządzania i uprawnienia, z których wystarczy jedno. */
 export const MANAGEMENT_TABS: readonly { to: string; label: string; needs: readonly TribePermission[] }[] = [
   { to: '/moj-klan/zarzadzanie', label: 'Profil', needs: ['profileEdit'] },
