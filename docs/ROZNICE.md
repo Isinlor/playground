@@ -78,6 +78,16 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 - Chowańce z upadłej strażnicy wracają na Polanę, a zabite w bitwie przepadają.
 - Usunięcie konta przywódcy przekazuje klan członkowi z najdłuższym stażem.
 
+## Łotrzykowie i lochy
+
+- Okradanie klanu przynosi łup. W starej wersji udział zaokrąglał się do zera, więc złodziej zawsze wracał z niczym.
+- Poziomy zabezpieczeń skrytki naprawdę chronią przed włamaniem.
+- Wybór łupu, tematu albo magazynu bez dość wysokiej umiejętności kończy się odmową, a nie losowaniem po cichu.
+- Kradzież mikstury z sakiewki zabiera dokładnie jedną sztukę. Skradzione strzały trafiają do kołczanów złodzieja.
+- Zabić można tylko tę bestię w cudzej strażnicy, którą łotrzyk wcześniej wypatrzył. Lista jest na profilu właściciela.
+- Gracze młodsi niż 4 dni są chronieni; stary opis mówił o trzech. Odporni łotrzykowie nie mogą też szpiegować.
+- Kaucja nigdy nie obniża zdrowia więźnia. Lochy podają dokładną porę zwolnienia, licząc 11 resetów na dobę.
+
 ## Czego brakuje
 
 - Konta i dorobek graczy ze starej bazy MySQL nie są przenoszone.

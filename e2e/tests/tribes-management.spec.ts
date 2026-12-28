@@ -6,7 +6,7 @@ import { foundClan, journalOf, membershipOf, uniqueTag } from '../support/tribes
 
 const FORBIDDEN = 'Nie masz uprawnień do wykonania tej akcji.'
 const image = (name: string) =>
-  readFile(new URL(`../../apps/web/public/images/buildings/${name}`, import.meta.url))
+  readFile(new URL(`../../apps/web/public/images/avatars/default/${name}`, import.meta.url))
 
 test('informacje o klanie i plac klanowy', async ({ game }) => {
   const clan = await foundClan(game, { privateMessage: 'Zbiórka [i]o świcie[/i]!' })
@@ -176,17 +176,17 @@ test('herb klanu', async ({ game }) => {
     'Zły typ pliku!',
   )
   await upload('herb.png', Buffer.alloc(150_000, 1), 'Może mieć najwyżej 100 kB')
-  const tall = await image('treasury.png')
+  const tall = await image('human_m.png')
   tall.writeUInt32BE(400, 20)
   await upload('herb.png', tall, 'najwyżej 255 × 300 pikseli')
   expect((await clan.row()).logo).toBeNull()
 
-  await upload('herb.png', await image('treasury.png'), 'Herb klanu został zmieniony.')
+  await upload('herb.png', await image('human_m.png'), 'Herb klanu został zmieniony.')
   const first = (await clan.row()).logo!
   expect(first).toMatch(/^\/uploads\/herby\/.+\.png$/)
   expect((await fetch(BASE_URL + first)).status).toBe(200)
   await expect(leader.section('Herb klanu').getByRole('img')).toHaveAttribute('src', first)
-  await upload('herb.png', await image('temple.png'), 'Herb klanu został zmieniony.')
+  await upload('herb.png', await image('elf_f.png'), 'Herb klanu został zmieniony.')
   expect((await fetch(BASE_URL + first)).status).toBe(404)
 
   const webp = Buffer.from('RIFF....WEBPVP8X....................', 'latin1')
@@ -199,12 +199,12 @@ test('herb klanu', async ({ game }) => {
 
   const member = await clan.join()
   const response = await member.page.request.post('/api/klan/herb', {
-    multipart: { file: { name: 'herb.png', mimeType: 'image/png', buffer: await image('temple.png') } },
+    multipart: { file: { name: 'herb.png', mimeType: 'image/png', buffer: await image('elf_f.png') } },
   })
   expect(response.status()).toBe(403)
 
   // Herb rozwiązanego klanu nie zostaje na dysku.
-  await upload('herb.png', await image('temple.png'), 'Herb klanu został zmieniony.')
+  await upload('herb.png', await image('elf_f.png'), 'Herb klanu został zmieniony.')
   const last = (await clan.row()).logo!
   const { leaveTribe } = await import('@orodlin/server/modules/tribes/service')
   await game.db.transaction(async (tx) => {
