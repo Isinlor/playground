@@ -93,6 +93,8 @@ test('wiadomość do rangi, do wszystkich i e-mail', async ({ game }) => {
   const admin = await game.play({ roles: [RANK.administrator] })
   const [prince, citizen] = [await game.createPlayer({ roles: [RANK.prince] }), await game.createPlayer()]
   const { mailMessages, mailThreads, players, roles, playerRoles } = game.schema
+  // List do wszystkich dociera także do kogoś, kto nie ma żadnej rangi.
+  await game.db.delete(playerRoles).where(eq(playerRoles.playerId, citizen.id))
   const received = async (playerId: number, subject: string) =>
     (
       await game.db

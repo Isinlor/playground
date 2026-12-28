@@ -5,8 +5,11 @@ import { expect, type Game, test } from '../support/fixtures.ts'
 /** Magazyn jest wspólny, więc każdy test handluje innym towarem. */
 async function stock(game: Game, resource: Resource, today: { price: number; stock: number }) {
   const { warehouseDays } = game.schema
-  await game.db.delete(warehouseDays).where(eq(warehouseDays.resource, resource))
-  await game.db.insert(warehouseDays).values({ day: 1, resource, ...today })
+  // W jednej transakcji, bo inne testy oglądają w tym czasie cały cennik.
+  await game.db.transaction(async (tx) => {
+    await tx.delete(warehouseDays).where(eq(warehouseDays.resource, resource))
+    await tx.insert(warehouseDays).values({ day: 1, resource, ...today })
+  })
 }
 const goodOf = async (game: Game, resource: Resource) => {
   const { warehouseDays } = game.schema

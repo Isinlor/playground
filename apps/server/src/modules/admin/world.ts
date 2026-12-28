@@ -135,11 +135,13 @@ export const worldRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { actor, tx } = ctx
-      const members = tx
-        .select({ id: playerRoles.playerId })
-        .from(playerRoles)
-        .where(input.roleId === null ? undefined : eq(playerRoles.roleId, input.roleId))
-      const to = await tx.select({ id: players.id }).from(players).where(inArray(players.id, members))
+      const { roleId } = input
+      const members = (id: number) =>
+        tx.select({ id: playerRoles.playerId }).from(playerRoles).where(eq(playerRoles.roleId, id))
+      const to = await tx
+        .select({ id: players.id })
+        .from(players)
+        .where(roleId === null ? undefined : inArray(players.id, members(roleId)))
       if (!to.length) fail('W tej grupie nie ma nikogo.')
       const { subject, body } = input
       await sendLetter(tx, { from: actor.id, to: to.map(({ id }) => id), subject, body, official: true })
