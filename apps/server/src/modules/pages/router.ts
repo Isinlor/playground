@@ -154,7 +154,7 @@ export const pagesRouter = router({
     tribes: await ctx.db.select().from(famousTribes).orderBy(asc(famousTribes.id)),
   })),
 
-  alley: page.meta({ at: 'town' }).query(async ({ ctx }) => ({
+  alley: page.meta({ at: 'town', staffAnywhere: 'adminStuff' }).query(async ({ ctx }) => ({
     donators: await ctx.db
       .select({ id: donators.id, name: donators.name, playerId: donators.playerId })
       .from(donators)

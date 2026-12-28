@@ -1,4 +1,5 @@
 import { hash } from '@node-rs/argon2'
+import type { Resource } from '@orodlin/shared'
 import { eq, sql } from 'drizzle-orm'
 import type { Executor } from '../db/client.ts'
 import { giveResource } from './actor.ts'
@@ -11,6 +12,11 @@ export const hashPassword = (password: string): Promise<string> =>
 
 export type NewPlayer = Omit<typeof players.$inferInsert, 'passwordHash'> &
   ({ password: string } | { passwordHash: string })
+
+/** Surowce, z którymi zaczyna każdy mieszkaniec. */
+export const STARTING_RESOURCES = { mithril: 50, pine: 50 } as const satisfies Partial<
+  Record<Resource, number>
+>
 
 /** Zakłada konto: wiersz gracza, domyślna ranga i surowce na start. */
 export async function createPlayer(tx: Executor, data: NewPlayer): Promise<Player> {
@@ -31,8 +37,9 @@ export async function createPlayer(tx: Executor, data: NewPlayer): Promise<Playe
       .where(eq(roles.isDefault, true))
       .limit(1),
   )
-  await giveResource(tx, id, 'mithril', 50)
-  await giveResource(tx, id, 'pine', 50)
+  for (const [resource, amount] of Object.entries(STARTING_RESOURCES)) {
+    await giveResource(tx, id, resource as Resource, amount)
+  }
   await bumpSetting(tx, 'playersEver')
   return player!
 }

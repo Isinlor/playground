@@ -15,8 +15,8 @@ test.afterEach(({ game }) => game.db.delete(game.schema.questSettings).then(() =
 
 test('mistrz gry ustala, gdzie, kiedy i jak często zaczyna się zadanie', async ({ game }) => {
   const master = await game.play({ roles: [GAMEMASTER] })
-  await master.goto('/miasto')
-  await master.page.getByRole('link', { name: 'Panel zadań' }).click()
+  await master.goto('/panel/mistrza-gry')
+  await master.page.getByRole('link', { name: 'Ustal, gdzie i kiedy zaczynają się zadania' }).click()
   await expect(master.page).toHaveURL('/panel/zadania')
   const row = (title: string) => master.page.getByRole('row', { name: title })
   await expect(row('Samouczek')).toContainText('zaproszenie')
@@ -45,6 +45,9 @@ test('mistrz gry ustala, gdzie, kiedy i jak często zaczyna się zadanie', async
   await expect(form).toContainText('Nie ma takiego dnia w kalendarzu.')
   await form.getByLabel('Tylko tego dnia roku').fill(otherDay)
   await master.act('Zapisz', 'czeka teraz na graczy')
+  const { staffActions } = game.schema
+  const journal = await game.db.select().from(staffActions).where(eq(staffActions.actorId, master.id))
+  expect(journal.map(({ body }) => body)).toEqual(['Zadanie „Królewski wysłannik” czeka teraz na graczy.'])
   await expect(row('Królewski wysłannik')).toContainText('40%')
   await expect(row('Królewski wysłannik')).toContainText(otherDay)
 

@@ -10,6 +10,6 @@ export const routes: GameRoute[] = [
   {
     path: '/panel/zadania',
     component: () => import('./QuestSettingsPage.vue'),
-    meta: { title: 'Panel zadań' },
+    meta: { title: 'Panel zadań', incomplete: true },
   },
 ]

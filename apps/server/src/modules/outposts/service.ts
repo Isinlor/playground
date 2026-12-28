@@ -2,7 +2,7 @@ import { type VeteranSlot, veteranPower } from '@orodlin/shared'
 import { asc, eq, inArray } from 'drizzle-orm'
 import { must } from '../../core/errors.ts'
 import type { Executor, Tx } from '../../db/client.ts'
-import { recallCore } from '../cores/service.ts'
+import { recallCore, removeCores } from '../cores/service.ts'
 import type { Force } from './battle.ts'
 import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
 
@@ -31,6 +31,12 @@ export async function updateOutpost(
 
 export const beastsOf = (tx: Executor, playerId: number) =>
   tx.select().from(outpostBeasts).where(eq(outpostBeasts.playerId, playerId)).orderBy(asc(outpostBeasts.id))
+
+/** Bestia ginie bezpowrotnie razem z chowańcem, którym była. */
+export async function loseBeast(tx: Tx, { id, coreId }: { id: number; coreId: number }): Promise<void> {
+  await tx.delete(outpostBeasts).where(eq(outpostBeasts.id, id))
+  await removeCores(tx, [coreId])
+}
 
 export async function veteransOf(tx: Executor, playerId: number) {
   const veterans = await tx

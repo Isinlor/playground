@@ -5,9 +5,10 @@ import helmet from '@fastify/helmet'
 import multipart from '@fastify/multipart'
 import staticFiles from '@fastify/static'
 import { type FastifyTRPCPluginOptions, fastifyTRPCPlugin } from '@trpc/server/adapters/fastify'
-import Fastify from 'fastify'
+import Fastify, { type FastifyReply } from 'fastify'
 import { createContext } from './core/trpc.ts'
 import { env } from './env.ts'
+import { indexPage } from './modules/admin/meta-tags.ts'
 import { httpRoutes } from './modules/http.ts'
 import { type AppRouter, appRouter } from './router.ts'
 import { testSupport } from './test-support.ts'
@@ -78,14 +79,16 @@ export async function buildApp() {
 
   const web = resolve(env.WEB_DIST ?? '../web/dist')
   if (existsSync(web)) {
-    await app.register(staticFiles, { root: web, wildcard: false })
+    const sendIndex = async (reply: FastifyReply) => reply.type('text/html').send(await indexPage(web))
+    app.get('/', (_request, reply) => sendIndex(reply))
+    await app.register(staticFiles, { root: web, wildcard: false, index: false })
     app.setNotFoundHandler((request, reply) => {
       if (
         request.method === 'GET' &&
         !request.url.startsWith('/api/') &&
         !/\.\w+$/.test(request.url.split('?')[0]!)
       ) {
-        return reply.sendFile('index.html')
+        return sendIndex(reply)
       }
       return reply.code(404).send({ error: 'Nie znaleziono' })
     })

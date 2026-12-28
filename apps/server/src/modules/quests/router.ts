@@ -3,6 +3,7 @@ import { count, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail, notFound } from '../../core/errors.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
+import { record, staffAction, staffPage } from '../admin/service.ts'
 import { allSettings, visitPage, voluntaryQuests } from './dispatcher.ts'
 import { QUEST_PLACE_KEYS, QUEST_PLACES } from './dsl.ts'
 import { listChanges, RIDDLE_ATTEMPTS, tell } from './engine.ts'
@@ -88,7 +89,7 @@ export const questsRouter = router({
   leave: inQuest.mutation(({ ctx }) => leaveQuest(ctx.actor)),
 
   /** Panel zadań: gdzie, kiedy i jak często się pojawiają. */
-  settings: page.meta({ can: 'gamemasterStuff' }).query(async ({ ctx: { db } }) => {
+  settings: staffPage('gamemasterStuff').query(async ({ ctx: { db } }) => {
     const settings = await allSettings(db)
     const finished = new Map(
       (
@@ -116,12 +117,11 @@ export const questsRouter = router({
     }
   }),
 
-  saveSettings: action
-    .meta({ can: 'gamemasterStuff' })
+  saveSettings: staffAction('gamemasterStuff')
     .input(settingsInput)
-    .mutation(async ({ ctx: { tx }, input }) => {
+    .mutation(async ({ ctx, input }) => {
       const quest = QUESTS[input.quest] ?? notFound('Nie ma takiego zadania.')
-      await tx
+      await ctx.tx
         .insert(questSettings)
         .values(input)
         .onConflictDoUpdate({
@@ -133,10 +133,10 @@ export const questsRouter = router({
             day: sql`excluded.day`,
           },
         })
-      return done(
-        input.enabled
-          ? `Zadanie „${quest.title}” czeka teraz na graczy.`
-          : `Zadanie „${quest.title}” jest wyłączone.`,
-      )
+      const message = input.enabled
+        ? `Zadanie „${quest.title}” czeka teraz na graczy.`
+        : `Zadanie „${quest.title}” jest wyłączone.`
+      await record(ctx, message)
+      return done(message)
     }),
 })

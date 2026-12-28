@@ -17,6 +17,8 @@ export interface ImageUpload {
     permissions: Set<Permission>
     tx: Tx
     image: string
+    /** Parametry ze ścieżki, np. `:roleId`. */
+    params: unknown
   }) => Promise<{ message: string; replaced: string | null }>
 }
 
@@ -36,7 +38,7 @@ export function imageUpload(
       // Plik odbieramy przed transakcją, żeby wolne łącze nie trzymało blokady wiersza.
       const image = await saveImage(request, rules)
       const { message, replaced } = await performAction(player.id, meta, (context) =>
-        save({ ...context, image }),
+        save({ ...context, image, params: request.params }),
       ).catch(async (error: unknown) => {
         await removeImage(image)
         throw error

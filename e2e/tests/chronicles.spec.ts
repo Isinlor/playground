@@ -136,6 +136,11 @@ test.describe('pradawne kroniki', () => {
     await issue.getByText('Nowości').click()
     await issue.getByRole('list', { name: 'Nowości, numer 1' }).getByRole('link').first().click()
     await expect(page).toHaveURL(/vallheru-newspaper\/9$/)
+    await hero.goto('/pradawne-kroniki/zwoj/vallheru-newspaper/408')
+    const picture = '/images/oldchronicles/vall/newspaper/408-planowanieba.jpg'
+    await hero.page.locator(`a[href="${picture}"]`).click()
+    await expect(hero.page).toHaveURL(picture)
+    expect((await hero.page.request.get(picture)).headers()['content-type']).toBe('image/jpeg')
     await hero.goto('/pradawne-kroniki/zwoj/vallheru-newspaper/99999')
     await expect(page.getByRole('alert')).toContainText('Ten zwój rozsypał się w pył')
   })

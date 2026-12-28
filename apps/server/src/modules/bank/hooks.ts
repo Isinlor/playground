@@ -4,7 +4,7 @@ import { giveGold } from '../../core/actor.ts'
 import type { ModuleHooks } from '../../core/hooks.ts'
 import { addLog } from '../../core/log.ts'
 import { rng } from '../../core/rng.ts'
-import { bankDeposits } from './schema.ts'
+import { bankDeposits, bankSafes } from './schema.ts'
 
 /** Wynik inwestycji krasnoludów: 1 na 40 tracą połowę wkładu, 3 na 40 wychodzą na zero. */
 function settle(amount: number, interest: number): { payout: number; comment: string } {
@@ -45,5 +45,8 @@ export const hooks: ModuleHooks = {
   },
   async resetPlayer(tx, playerId) {
     await tx.delete(bankDeposits).where(eq(bankDeposits.playerId, playerId))
+  },
+  async newEra(tx) {
+    for (const table of [bankDeposits, bankSafes]) await tx.delete(table)
   },
 }

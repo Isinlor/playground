@@ -21,9 +21,17 @@ export function startScheduler(): () => void {
   }
 }
 
-export function nextReset(): Date {
-  const next = [MAIN_RESET, SMALL_RESETS].map(
-    (c) => new Cron(c, { timezone: env.TZ_GAME, paused: true }).nextRun()!,
+export const RESETS_PER_DAY = 11
+
+/** Kiedy nastąpi któryś z kolejnych resetów; 1 to najbliższy. Pełne doby są doliczane bez wyliczania resetów. */
+export function resetAfter(count: number): Date {
+  const start = new Date()
+  start.setUTCDate(start.getUTCDate() + Math.floor((count - 1) / RESETS_PER_DAY))
+  const position = (count - 1) % RESETS_PER_DAY
+  const times = [MAIN_RESET, SMALL_RESETS].flatMap((pattern) =>
+    new Cron(pattern, { timezone: env.TZ_GAME, paused: true }).nextRuns(position + 1, start),
   )
-  return new Date(Math.min(...next.map((date) => date.getTime())))
+  return times.sort((a, b) => a.getTime() - b.getTime())[position]!
 }
+
+export const nextReset = (): Date => resetAfter(1)

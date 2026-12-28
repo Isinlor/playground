@@ -7,7 +7,14 @@ import { rng } from '../../core/rng.ts'
 import { bumpSetting, getSetting, setSetting } from '../../core/settings.ts'
 import { markNew } from '../../core/visits.ts'
 import type { Tx } from '../../db/client.ts'
-import { blackjackGames, lotteries, lotteryCoupons, lotteryPrizes } from './schema.ts'
+import {
+  blackjackGames,
+  blackjackStats,
+  casinoRecords,
+  lotteries,
+  lotteryCoupons,
+  lotteryPrizes,
+} from './schema.ts'
 import { couponStats, openLottery } from './service.ts'
 
 const BLACKJACK_BANK = 10_000
@@ -88,11 +95,13 @@ async function advanceLottery(tx: Tx): Promise<void> {
   if (resetsLeft === REMINDER_AT) await markNew(tx, 'lottery')
 }
 
+async function openCasino(tx: Tx): Promise<void> {
+  await tx.insert(lotteries).values(FIRST_LOTTERY)
+  await setSetting(tx, 'blackjackBank', BLACKJACK_BANK)
+}
+
 export const hooks: ModuleHooks = {
-  async seed(tx) {
-    await tx.insert(lotteries).values(FIRST_LOTTERY)
-    await setSetting(tx, 'blackjackBank', BLACKJACK_BANK)
-  },
+  seed: openCasino,
   async every(tx) {
     await advanceLottery(tx)
     await bumpSetting(tx, 'blackjackBank', (await getSetting(tx, 'day')) * BANK_INCOME_PER_DAY)
@@ -102,5 +111,9 @@ export const hooks: ModuleHooks = {
     const [game] = await tx.delete(blackjackGames).where(eq(blackjackGames.playerId, playerId)).returning()
     if (game?.outcome === 'playing') await bumpSetting(tx, 'blackjackBank', game.stake * 2)
     if (hard) await tx.delete(lotteryCoupons).where(eq(lotteryCoupons.playerId, playerId))
+  },
+  async newEra(tx) {
+    for (const table of [blackjackGames, blackjackStats, casinoRecords, lotteries]) await tx.delete(table)
+    await openCasino(tx)
   },
 }

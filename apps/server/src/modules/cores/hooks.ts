@@ -27,4 +27,7 @@ export const hooks: ModuleHooks = {
     await tx.delete(cores).where(eq(cores.ownerId, playerId))
     await tx.update(players).set({ corePass: false }).where(eq(players.id, playerId))
   },
+  async newEra(tx) {
+    await tx.delete(cores)
+  },
 }

@@ -1,7 +1,7 @@
 import type { ModuleHooks } from '../../core/hooks.ts'
 import { content } from '../../core/seed.ts'
 import { markNew } from '../../core/visits.ts'
-import { donators, famousHeroes, famousTribes } from './schema.ts'
+import { donators, famousHeroes, famousTribes, valars } from './schema.ts'
 import { TOPLISTS } from './toplists.ts'
 
 /** W dawnej tabeli `heroId` klanu to liczba jego członków. */
@@ -38,5 +38,9 @@ export const hooks: ModuleHooks = {
   /** Od północy znów można zagłosować na każdej topliście. */
   async daily(tx) {
     for (const { kind } of TOPLISTS) await markNew(tx, kind)
+  },
+  /** Valary przepadają; zostaje tylko pamięć o tym, ile ich gracz zebrał we wszystkich erach. */
+  async newEra(tx) {
+    await tx.update(valars).set({ balance: 0, era: 0 })
   },
 }

@@ -18,8 +18,6 @@ interface Story {
   after?: (hero: Session) => Promise<void>
 }
 const NEXT = 'Dalej'
-/** Zadania z miejsc, których strony należą do innych testów, zaczynają się tu gdziekolwiek. */
-const ANYWHERE = '/notatnik'
 
 const STORIES: Story[] = [
   {
@@ -633,7 +631,7 @@ const STORIES: Story[] = [
   {
     name: 'nadpalona Sala audiencyjna: ciche wyjście',
     quest: 'fire-audience-hall',
-    from: ANYWHERE,
+    from: '/wladze',
     opening: 'zniszczone zdobienia',
     steps: [
       [NEXT, 'opartego o jedną z kolumn elfa'],
@@ -644,7 +642,7 @@ const STORIES: Story[] = [
   {
     name: 'nadpalona Sala audiencyjna: dość utyskiwania',
     quest: 'fire-audience-hall',
-    from: ANYWHERE,
+    from: '/wladze',
     setup: { gender: 'female' },
     opening: 'zniszczone zdobienia',
     steps: [
@@ -659,7 +657,7 @@ const STORIES: Story[] = [
   {
     name: 'nadpalona Sala audiencyjna: znawca sztuki',
     quest: 'fire-audience-hall',
-    from: ANYWHERE,
+    from: '/wladze',
     opening: 'zniszczone zdobienia',
     steps: [
       [NEXT, 'opartego o jedną z kolumn elfa'],
@@ -673,9 +671,9 @@ const STORIES: Story[] = [
   },
   ...(
     [
-      ['fire-audience-notice', '/wladze', ANYWHERE, 'wszystkie audiencje zostają odwołane'],
+      ['fire-audience-notice', '/wladze', '/wladze', 'wszystkie audiencje zostają odwołane'],
       ['fire-monuments-notice', '/posagi', '/posagi', 'kawałków szkliwa'],
-      ['fire-jail-notice', '/lochy', ANYWHERE, 'Wszyscy przestępcy uciekli'],
+      ['fire-jail-notice', '/lochy', '/lochy', 'Wszyscy przestępcy uciekli'],
       ['fire-library-notice', '/biblioteka', '/biblioteka', 'bastion kultury'],
       ['fire-temple-notice', '/swiatynia', '/swiatynia', 'Pożar, jaki zapanował w mieście'],
     ] as const
@@ -715,7 +713,7 @@ const STORIES: Story[] = [
 for (const story of STORIES) {
   test(`${story.quest}: ${story.name}`, async ({ game }) => {
     const { quest, from, setup, opening, rolls = [], steps, changes = [], to } = story
-    await openQuest(game, quest, { day: null, ...(from === ANYWHERE && { place: 'anywhere' }) })
+    await openQuest(game, quest, { day: null })
     const hero = await game.play({ ...setup, quests: [quest] })
     if (from) await hero.goto(from)
     else {

@@ -1,6 +1,6 @@
 import { and, eq, exists, isNotNull, lt, sql } from 'drizzle-orm'
 import type { ModuleHooks } from '../../core/hooks.ts'
-import { mailCopies, mailMessages } from './schema.ts'
+import { mailBans, mailBlocks, mailCopies, mailMessages, mailThreads } from './schema.ts'
 import { purgeAbandonedMail } from './service.ts'
 
 export const hooks: ModuleHooks = {
@@ -19,5 +19,8 @@ export const hooks: ModuleHooks = {
       .delete(mailCopies)
       .where(and(isNotNull(mailCopies.readAt), eq(mailCopies.saved, false), exists(old)))
     await purgeAbandonedMail(tx)
+  },
+  async newEra(tx) {
+    for (const table of [mailThreads, mailBlocks, mailBans]) await tx.delete(table)
   },
 }
