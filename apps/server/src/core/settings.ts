@@ -19,8 +19,8 @@ export const SETTING_DEFAULTS = {
   heroId: null as number | null,
   /** Klan, który ukończył astralną machinę w tej erze. */
   astralTribeId: null as number | null,
-  /** Artefakt do zdobycia w portalu: zbroja, miecz, różdżka lub szata. */
-  portalPrize: 'armor' as 'armor' | 'sword' | 'staff' | 'cape' | null,
+  /** Artefakt, który bohater tej ery zabrał z portalu (null = skarb wciąż czeka). */
+  portalPrize: null as 'armor' | 'sword' | 'staff' | 'cape' | null,
   /** Pula fragmentów map skarbu pozostałych do znalezienia. */
   maps: 100,
   caravan: false,

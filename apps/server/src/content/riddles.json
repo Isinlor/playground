@@ -1,0 +1,2154 @@
+[
+ {
+  "question": "Który spośród Bogów miał siedzibę na górze Ephel?",
+  "answer": "Tartus"
+ },
+ {
+  "question": "Kto spośród śmiertelnych został Bogiem?",
+  "answer": "Luzubal"
+ },
+ {
+  "question": "Niegdyś była kochanką Pana Ognia, dziś jednak wygnana i potępiona. O kim mowa?",
+  "answer": "Anea"
+ },
+ {
+  "question": "Rzadka roślina błotna otoczona błękitnawą poświatą. O czym mowa?",
+  "answer": "nutari"
+ },
+ {
+  "question": "Jaki rodzaj broni nigdy się nie psuje?",
+  "answer": "różdżka"
+ },
+ {
+  "question": "Jak nazywa się powszechna gazeta w Królestwie Orodlinu?",
+  "answer": "Głos Orodlinu"
+ },
+ {
+  "question": "Jaki jest najwyższy organ władzy w Królestwie Orodlinu?",
+  "answer": "Rada Lordów"
+ },
+ {
+  "question": "Wśród szczytów pasma pewnych gór leży Agarakar? Jakie to góry?",
+  "answer": "Góry Migotliwe"
+ },
+ {
+  "question": "Czy krasnoludzkie kobiety mają brody?",
+  "answer": "tak"
+ },
+ {
+  "question": "O której godzinie kończy się dzień w Królestwie Orodlinu?",
+  "answer": "24"
+ },
+ {
+  "question": "Insygnia władzy, niezbędne do budowy Machiny Astralnej. Co to za przedmiot?",
+  "answer": "Berło Mądrości"
+ },
+ {
+  "question": "Nie jest pająkiem, a pluje lepką nicią. Co to za stwór?",
+  "answer": "Ettercap"
+ },
+ {
+  "question": "Co jest potrzebne oprócz rudy miedzi do wytopienia sztabki mosiądzu?",
+  "answer": "Ruda cynku"
+ },
+ {
+  "question": "Jest uważany za boski minerał. Znaleźć go można tylko na stokach Grzbietu Bogów. Co to za minerał?",
+  "answer": "Meteoryt"
+ },
+ {
+  "question": "Gdyby go zabrakło, hutnik nie mógłby wytopić żadnej sztabki. Co to jest?",
+  "answer": "Węgiel"
+ },
+ {
+  "question": "Jakie zioło jest niezbędne przy wykonywaniu odtrutek?",
+  "answer": "Illanias"
+ },
+ {
+  "question": "Mając 20 bryłek rudy miedzi i 7 bryłek cyny ile sztabek brązu wykonasz (liczbowo)?",
+  "answer": "0"
+ },
+ {
+  "question": "Tablice, na których wypisane są aktualne osiągnięcia mieszkańców, są wykonane z pewnego surowca. Co to za surowiec?",
+  "answer": "Kryształ"
+ },
+ {
+  "question": "W pierwszym numerze Vallweek’a zamieszczono w dziale \"twórczość\" jedno opowiadanie. Jaki był jego tytuł?",
+  "answer": "Krasnolud Pijany"
+ },
+ {
+  "question": "Podaj imię pierwszego bohatera Vallheru.",
+  "answer": "Mizzrym"
+ },
+ {
+  "question": "Podaj imię i nazwisko pierwszego bohatera Wastelandu.",
+  "answer": "Etheriel Averial"
+ },
+ {
+  "question": "Wszyscy trzej bohaterowie Wastelandu byli przedstawicielami tej samej rasy i trudnili się tym samym zawodem. Podaj ich rasę i profesję (w tejże kolejności).",
+  "answer": "Elf mag"
+ },
+ {
+  "question": "Budynek [i]Urzędu do Spraw Mieszkańców[/i] zbudowany jest z pewnego charakterystycznego budulca. Co to za budulec?",
+  "answer": "Złoty piaskowiec"
+ },
+ {
+  "question": "Przedstawiciel jakiej rasy jest stróżem i woźnym budynku [i]Urzędu do Spraw Mieszkańców[/i]?",
+  "answer": "Hobbit"
+ },
+ {
+  "question": "W jakim pomieszczeniu mieszkańcy Orodlinu mogą wyrażać swoje opinię poprzez oficjalne referendum, ankiety?",
+  "answer": "Hala Zgromadzeń"
+ },
+ {
+  "question": "Podaj nazwę drzewa, z którego skonstruowano drzwi do Gmachu Sądu.",
+  "answer": "Dąb"
+ },
+ {
+  "question": "Czy spis mieszkańców wyświetla ich klasę postaci?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Jaka jest początkowa wartość cech postaci (liczbowo)?",
+  "answer": "3"
+ },
+ {
+  "question": "Posągi jakiej gry (spośród tych, które przerodziły się w Orodlin) znajdują się w Pradawnych Kronikach? Wpisz jej nazwę.",
+  "answer": "Wasteland"
+ },
+ {
+  "question": "Wpisz nazwę lokacji, w której można zobaczyć statystyki całej krainy.",
+  "answer": "Posągi"
+ },
+ {
+  "question": "Czy w statystykach ogólnych krainy można zobaczyć podział społeczeństwa ze względu na klan?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Czy będąc w górach lub lesie można wejść do karczmy?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Jak się nazywa fabularna karczma w Lesie Krętych Ścieżek?",
+  "answer": "Zapuszczona Tawerna"
+ },
+ {
+  "question": "Podaj nazwę odpowiednika Gnomiej Szulerni znajdującego się w Meredith.",
+  "answer": "Rozbrykane Fircyki"
+ },
+ {
+  "question": "Ile dzielnic ma stolica Królestwa Orodlinu (liczbowo)?",
+  "answer": "8"
+ },
+ {
+  "question": "Ile maksymalnie znaków może zawierać ogłoszenie (liczbowo)?",
+  "answer": "255"
+ },
+ {
+  "question": "Czy będąc w Meredith można widzieć co piszą ludzie w karczmie w Agarakar?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Podaj nazwę miejsca w strażnicy, gdzie można zaatakować strażnicę innego gracza wpisując w odpowiednim miejscu jego numer ID.",
+  "answer": "Sztab"
+ },
+ {
+  "question": "Podaj nazwę dzielnicy Meredith, w której znajduje się przytułek.",
+  "answer": "Portowa"
+ },
+ {
+  "question": "Ile maksymalnie znaków może mieć imię postaci?",
+  "answer": "15"
+ },
+ {
+  "question": "Ile dzielnic ma Meredith?",
+  "answer": "8"
+ },
+ {
+  "question": "Jak nazywa się agarakarski odpowiednik Rozbrykanych Fircyków?",
+  "answer": "Gnomia Szulernia"
+ },
+ {
+  "question": "Ile losów (maksymalnie) można wykupić w jednej loterii?",
+  "answer": "5"
+ },
+ {
+  "question": "Ile sztuk złota wynosi cena jednego losu na loterii przy trzecim losowaniu?",
+  "answer": "700"
+ },
+ {
+  "question": "Czy w loterii może być więcej niż jedno trzecie miejsce?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Co przedstawiają płaskorzeźby w galerii klanów?",
+  "answer": "Siedziby klanów"
+ },
+ {
+  "question": "Jakie owoce znajdowały się w koszu, który Eldurvin postawił na biurku Ewoka czytając tajne raporty?",
+  "answer": "pomarańcze"
+ },
+ {
+  "question": "Jak niektórzy nazywają czasami grotę przez którą wchodzi się do Agarakar?",
+  "answer": "Krwawe miasto"
+ },
+ {
+  "question": "Co zabiło obrońców twierdzy przy wejściu do Agarakar?",
+  "answer": "zaraza"
+ },
+ {
+  "question": "Czy ikona księcia się czymś różni od ikony księżniczki?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Ile różnych rodzajów kawałków zawiera mapa planu niebiańskiego?",
+  "answer": "5"
+ },
+ {
+  "question": "Jak się nazywa potwór, z którym walczy się w planie demonicznym?",
+  "answer": "Glabrezu"
+ },
+ {
+  "question": "Podaj nazwę umiejętności, która pozwoli wytworzyć astralne medium.",
+  "answer": "Alchemia"
+ },
+ {
+  "question": "Ile różnych rodzajów pierścieni należy wykonać, aby móc zrobić astralną machinę?",
+  "answer": "1"
+ },
+ {
+  "question": "Aby wykonać astralny komponent potrzebny nam jest plan. Co jest potrzebne do wytworzenia astralnej biżuterii?",
+  "answer": "Astralny wzór"
+ },
+ {
+  "question": "Jaka część ciała krakena potrzebna jest do stworzenia Astralnej Machiny?",
+  "answer": "macka"
+ },
+ {
+  "question": "Jaki numer id ma herold?",
+  "answer": "0"
+ },
+ {
+  "question": "Czy w Meredith można wytwarzać pierścienie?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Czy w Agarakar można uprawiać rośliny?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Na czym zapisana jest inskrypcja służąca do przywoływania chowańców?",
+  "answer": "ołtarzu"
+ },
+ {
+  "question": "Jaką nazwę nosi ranga, którą otrzymuje od początku każdy nowo zarejestrowany gracz?",
+  "answer": "Mieszkaniec"
+ },
+ {
+  "question": "Ile maksymalnie razy możesz odpocząć w domku w ciągu dwóch godzin?",
+  "answer": "2"
+ },
+ {
+  "question": "Jaki kolor mają okiennice w gnomiej szulerni?",
+  "answer": "czerwony"
+ },
+ {
+  "question": "Czy zwiedzając góry możesz znaleźć nutari?",
+  "answer": "Tak"
+ },
+ {
+  "question": "W jakim dziale Głosu Orodlinu znajduje się wstępniak? Podaj jego nazwę.",
+  "answer": "Nowości"
+ },
+ {
+  "question": "Wpisz numer wydania gazetki, w którym znajdował się reportaż o \"Domku dla Kasi\"",
+  "answer": "2"
+ },
+ {
+  "question": "Która bogini była sekretną kochanką Tartusa?",
+  "answer": "Anea"
+ },
+ {
+  "question": "Która bogini nazywana jest przez druidów Wielką Matką?",
+  "answer": "Meltis"
+ },
+ {
+  "question": "Do którego bóstwa modlą się najczęściej alchemicy? Podaj jego imię?",
+  "answer": "Dintel"
+ },
+ {
+  "question": "Podaj imię boga, który został pokonany przez Luzubala.",
+  "answer": "Karserth"
+ },
+ {
+  "question": "Dawny bóg rzemiosła należący do Wielkiej Czwórki, to?",
+  "answer": "Heluvard"
+ },
+ {
+  "question": "Dokończ znane powiedzenie: \"Bądź celny jak...\"",
+  "answer": "Unrod"
+ },
+ {
+  "question": "Na kogo przez wiele lat polowali dwoje drowów: Cerdick i Richter?",
+  "answer": "Zeron Kaiger"
+ },
+ {
+  "question": "Kot uratował 3 letnie dziecko z ognistych płomieni, podczas najazdu drowów na jeden z magazynów.",
+  "answer": "Cedric Aidan"
+ },
+ {
+  "question": "Kto jest autorem pieśni, którą uwielbiają wilkołaki?",
+  "answer": "Azu"
+ },
+ {
+  "question": "Co według Bruholvir diirn Dintona jest najskuteczniejszą bronią przeciwko demonom?",
+  "answer": "Litość"
+ },
+ {
+  "question": "Jaki trunek dostarczał sam z siebie ogromna ilość wiedzy?",
+  "answer": "Miód Skaldów"
+ },
+ {
+  "question": "Jak nazywało się pradawne, mityczne drzewo, które według ludowych wierzeń podtrzymywało świat i było źródłem wszelkiej wiedzy?",
+  "answer": "Yggdrasill"
+ },
+ {
+  "question": "Czego zażądał Mimir od Odyna w zamian za zaczerpnięcie łyku ze studni wiedzy?",
+  "answer": "Oka"
+ },
+ {
+  "question": "Ile szczytów stanowiło pasmo Gór Czarnych?",
+  "answer": "7"
+ },
+ {
+  "question": "Kto według starych ludowych przekazów został Królową Smoczej Utopii?",
+  "answer": "Villemo"
+ },
+ {
+  "question": "Jak nazywał się syn Odyna i Friggi, legendarny bohater i bóg z zamierzchłych czasów?",
+  "answer": "Baldur"
+ },
+ {
+  "question": "Kto był autorem intrygi która doprowadziła do śmierci Baldura?",
+  "answer": "Loki"
+ },
+ {
+  "question": "Jak zwał się owy zapluty szubrawiec rozpłatany publicznie na rynku Meredith?",
+  "answer": "Recoom"
+ },
+ {
+  "question": "Prastary potwór, uważany za emanację mrocznych Bóstw, często przedstawiany jako ogromny, pierzasty wąż. Co to za stwór?",
+  "answer": "Couatl"
+ },
+ {
+  "question": "Ile fragmentów map potrzeba, aby móc przedostać się astralnym portalem i walczyć ze Strażnikiem Skarbu?",
+  "answer": "10"
+ },
+ {
+  "question": "Pokonanie tej pustynnej, wieloręcznej bestii jest jedynym źródłem trofeum niezbędnego do wybudowania MA. Co to za przedmiot?",
+  "answer": "Łuska Skorpendry"
+ },
+ {
+  "question": "Ile energii potrzeba na złożenie całej Astralnej Machiny?",
+  "answer": "20000"
+ },
+ {
+  "question": "Jaki jest niezbędny surowiec do wykonywania pierścieni?",
+  "answer": "adamantium"
+ },
+ {
+  "question": "Bonus do jakiej statystyki daje elfi łuk?",
+  "answer": "szybkość"
+ },
+ {
+  "question": "W jakiej dzielnicy Agarakar można szkolić swoje cechy?",
+  "answer": "Koszary"
+ },
+ {
+  "question": "Kto w Królestwie Orodlinu uchodzi za specjalistę o pradawnych czasach?",
+  "answer": "Zibbor"
+ },
+ {
+  "question": "Legendarna krasnoludka wymachująca chochlą. O kim mowa?",
+  "answer": "Uglisia"
+ },
+ {
+  "question": "Bez bez niego nie jest możliwe wydobycie rud w kopalni w Agarakar. O kim mowa?",
+  "answer": "Geolog"
+ },
+ {
+  "question": "Jakie to stworzenia uważane za bezrozumne małpoludy?",
+  "answer": "Alaghi"
+ },
+ {
+  "question": "Jak nazywał się pierwszy bohater pradawnej krainy Wastelandu?",
+  "answer": "Etheriel Averial"
+ },
+ {
+  "question": "Jak nazywał się pierwszy z zapamiętanych bohaterów pradawnej krainy Vallheru?",
+  "answer": "Mizzrym"
+ },
+ {
+  "question": "Kaleki serafin, który pokonał Astralnego Strażnika. O kim mowa?",
+  "answer": "Garbaty Anioł"
+ },
+ {
+  "question": "Z czego zrobiona jest brama blokująca wejście do Opuszczonego szybu?",
+  "answer": "Stal"
+ },
+ {
+  "question": "W jakim pomieszczeniu znajduje się Zegar miejski w Agarakar?",
+  "answer": "Piwnica"
+ },
+ {
+  "question": "Kto Cię gości w Przytułku, gdy zapukasz do drzwi?",
+  "answer": "Stara kobieta"
+ },
+ {
+  "question": "Jak brzmi napis nad portalem przez który musisz wejść, aby wkroczyć do hut Agarakar?",
+  "answer": "Naur Lach a Gond"
+ },
+ {
+  "question": "Czy przy hucie w Agarakar pracuje choć jeden elf?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Co służy do oświetlania tawernianej piwnicy?",
+  "answer": "Pochodnia"
+ },
+ {
+  "question": "Ile wież znajduje się w budynku areny walk?",
+  "answer": "3"
+ },
+ {
+  "question": "Jaka szkoła magii interesuje się głównie badaniem szczurów?",
+  "answer": "Nekromancja"
+ },
+ {
+  "question": "Coś, czego boi się niedźwieżuk?",
+  "answer": "Ogień"
+ },
+ {
+  "question": "Ile rzędów kłów posiada ziemny mefit?",
+  "answer": "3"
+ },
+ {
+  "question": "Czy ziemny mefit posiada skrzydła?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Czy Ghul posiada owłosienie?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Kim jest pracownik kuźni w Agarakar (podaj rasę)?",
+  "answer": "Elf"
+ },
+ {
+  "question": "Kim jest fleczer w Agarakar (podaj rasę)?",
+  "answer": "Hobbit"
+ },
+ {
+  "question": "Ile sztuk złota musisz zapłacić, aby wykupić ziemię pod Strażnicę?",
+  "answer": "500"
+ },
+ {
+  "question": "Jaki budynek w Agarakar mieści w sobie Halę Zgromadzeń?",
+  "answer": "Zamek Namiestnika"
+ },
+ {
+  "question": "Na którą stronę świata wypływa się z portów Meredith?",
+  "answer": "Północ"
+ },
+ {
+  "question": "Jaki jest koszt (w sztukach złota) wykupu licencji ucznia drwalskiego?",
+  "answer": "1000"
+ },
+ {
+  "question": "Ile bram wjazdowych posiada Meredith?",
+  "answer": "3"
+ },
+ {
+  "question": "Jakiego surowca użyto do budowy budynku, w którym znajduje się galeria bohaterów?",
+  "answer": "Marmur"
+ },
+ {
+  "question": "Czy osoba posiadająca immunitet może atakować potwory na arenie walk?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Jak się nazywa najsilniejszy potwór z Areny Walk w Meredith?",
+  "answer": "Czarny Smok"
+ },
+ {
+  "question": "Jak się nazywa najsłabszy potwór z Areny Walk w Agarakar?",
+  "answer": "Szczur"
+ },
+ {
+  "question": "W jaki sposób można podróżować z miasta do miasta aby mieć pewność, że nie zostanie się zaatakowanym przez bandytę? Podaj nazwę tego rodzaju transportu.",
+  "answer": "Teleportacja"
+ },
+ {
+  "question": "Ile mija czasu (w minutach) od resetu głównego do kolejnego po nim (liczbowo)?",
+  "answer": "480"
+ },
+ {
+  "question": "Czy w Pradawnych Kronikach można zobaczyć komentarze do utworów w nich zamieszczonych?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Podaj imię władcy, który pokonał Astralnego Strażnika.",
+  "answer": "Storm"
+ },
+ {
+  "question": "Wpisz imię pierwszego założyciela Plemienia Durina.",
+  "answer": "Frór"
+ },
+ {
+  "question": "Jak się nazywają tematy w Ogórkowie, które nie ulegają kasacji wraz z innymi?",
+  "answer": "Żelazne"
+ },
+ {
+  "question": "Który autor stworzył serię opowiadań „Zakon Zła”?",
+  "answer": "CyRo"
+ },
+ {
+  "question": "Ile numerów Vallweek’a zostało wydanych przed kataklizmem krainy Vallheru (liczbowo)?",
+  "answer": "16"
+ },
+ {
+  "question": "Ile było rozdziałów „Kronik Zibbora” opisanych w vallheryjskim Vallweek’u (liczbowo)?",
+  "answer": "6"
+ },
+ {
+  "question": "Opierając się na spisie powszechnym zawartym w Pradawnych Kronikach: w jakim ciele trwał władca Wastelandu (podaj rasę)?",
+  "answer": "Hobbit"
+ },
+ {
+  "question": "Bohaterów Vallheru było kilku ale tylko jeden z nich nie był elfem. Kierując jaką postacią zdołał pokonać strażnika (podaj rasę)?",
+  "answer": "Hobbit"
+ },
+ {
+  "question": "W IX erze Vallheru jeden klan zdołał postawić Astralną Machinę. Który to był klan (podaj tylko nazwę klanu)?",
+  "answer": "Ellelhis"
+ },
+ {
+  "question": "Ile było klanów na Wastelandzie, które to zdołały postawić Astralną Machinę (słownie)?",
+  "answer": "jeden"
+ },
+ {
+  "question": "Jeden z bohaterów Vallheru podpisywał się zawsze z małej litery. Kto to był?",
+  "answer": "garbaty anioł"
+ },
+ {
+  "question": "Potężny mistyczny potwór, na którego możemy się natknąć podróżując w lesie. Co to za stwór?",
+  "answer": "Feniks"
+ },
+ {
+  "question": "Potężny mistyczny potwór, na którego możemy się natknąć podróżując w lesie. Co to za stwór?",
+  "answer": "Beschalor"
+ },
+ {
+  "question": "Jak się nazywa rzeka płynąca przez stolicę Królestwa Orodlinu?",
+  "answer": "Ismara"
+ },
+ {
+  "question": "Jaka jest moc najsilniejszej mikstury dostępnej w Aptece?",
+  "answer": "100"
+ },
+ {
+  "question": "Gdzie można spokojnie usiąść i wysłuchać pradawnych legend i pieśni o Bohaterach i nieskalanych dziewicach?",
+  "answer": "Komnata Biesiad"
+ },
+ {
+  "question": "Jaki jest najmocniejszy surowiec do wykonywania zbroi?",
+  "answer": "stal"
+ },
+ {
+  "question": "Z ilu surowców składa się kompozyt?",
+  "answer": "4"
+ },
+ {
+  "question": "Gdzie w Agarakar można przepuścić złoto na hazard?",
+  "answer": "Gnomia Szulernia"
+ },
+ {
+  "question": "Czy wojownik jest w stanie wykonać pierścień?",
+  "answer": "Nie"
+ },
+ {
+  "question": "W którym kierunku biegnie trakt handlowy z Agarakar do Meredith?",
+  "answer": "zachód"
+ },
+ {
+  "question": "Jaki jest najsilniejszy chowaniec na arenie zwykłej?",
+  "answer": "Olifant"
+ },
+ {
+  "question": "Kto był redaktorem gazety orodlińskiej w pierwszej erze Orodlinu?",
+  "answer": "Naczelny"
+ },
+ {
+  "question": "Kto napisał pradawny i ceniony [u]Podręcznik dyplomacji[/u]?",
+  "answer": "Eldurvin"
+ },
+ {
+  "question": "Jak nazywała się maskotka klanu Tallamaris Elrquel?",
+  "answer": "Nauren Tew"
+ },
+ {
+  "question": "Dintel to to jej bliźniacza siostra. O kim mowa?",
+  "answer": "Meltis"
+ },
+ {
+  "question": "Kogo czci większość krasnoludów i gnomów?",
+  "answer": "Gulgard"
+ },
+ {
+  "question": "Posiadając postać na 7 poziomie, o ile sztuk złota powiększy się Twoja sakiewka, gdy przepracujesz w Podziemnej Wartowni za swoją całą dzienną energię?",
+  "answer": "3276"
+ },
+ {
+  "question": "Pod jakim krasnoludem można w Agarakar dobrze zjeść?",
+  "answer": "pijanym"
+ },
+ {
+  "question": "Jak nazywała się grupa taneczna założona przez dwóch sławnych Khazadów z Agarakar?",
+  "answer": "Gibkie Krasie"
+ },
+ {
+  "question": "Ile smoków otrzymał Donar od Yarpana do obrony swojej oblężonej twierdzy?",
+  "answer": "2"
+ },
+ {
+  "question": "Ten mech, ten dający błękitną poświatę, ten który raczyłeś zgnieść opierając dłoń o ścianę, wiesz co to jest, co tak bezmyślnie niszczysz?",
+  "answer": "nutari"
+ },
+ {
+  "question": "Kto napisał dzieło [i]Opisanie miast północy[/i]?",
+  "answer": "Thauryk Rudobrody"
+ },
+ {
+  "question": "Co jest tajemnicą wytrzymałości Wrót Grubera? Podaj nazwę materiału.",
+  "answer": "meteoryt"
+ },
+ {
+  "question": "Za sprawą jakiego materiału Wrota Grubera odbiły [i]Zaklęcie Tarana[/i]? Podaj jego nazwę.",
+  "answer": "mithril"
+ },
+ {
+  "question": "Co zajmuje centralną część dzielnicy mieszkalnej w Meredith?",
+  "answer": "Świątynia"
+ },
+ {
+  "question": "Podaj nazwę rangi której ikonką jest pergamin.",
+  "answer": "Radny"
+ },
+ {
+  "question": "Czy funkcja bibliotekarzy zalicza się do funkcji porządkowych?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Ile bram posiada Zamek Namiestnika w Agarakar? (liczbowo)",
+  "answer": "3"
+ },
+ {
+  "question": "Jaką nazwę nosi lokacja, w której można odpocząć płacąc określoną sumę pieniędzy?",
+  "answer": "Przytułek"
+ },
+ {
+  "question": "Jaki jest maksymalny czas zamrożenia konta? Podaj w dniach (liczbowo).",
+  "answer": "21"
+ },
+ {
+  "question": "Czy można zdjąć immunitet?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Ile maksymalnie znaków może mieć opis widoczny pod imieniem gracza (pokaż/ukryj opisy)? (liczbowo)",
+  "answer": "25"
+ },
+ {
+  "question": "Podaj nazwę dzielnicy w Agarakar, w której znajduje się Płatnerz.",
+  "answer": "Targ"
+ },
+ {
+  "question": "Jaki (procentowo) zysk daje lokata na 7 dni w krasnoludzkim banku?",
+  "answer": "10%"
+ },
+ {
+  "question": "Jak się nazywa kategoria na forum wewnętrznym, w której można realizować się fabularnie?",
+  "answer": "Komnata Biesiad"
+ },
+ {
+  "question": "Ile energii wydasz jeśli będziesz chciał wysuszyć zioła na 10 paczek nasion? (liczbowo)",
+  "answer": "2"
+ },
+ {
+  "question": "Jak nazywa się silnie trujący bluszcz, który rośnie na stokach Gór Migotliwych?",
+  "answer": "dynallca"
+ },
+ {
+  "question": "Co przedstawia na liście mieszkańców Królestwa znak odróżniający karczmarza?",
+  "answer": "Kufel"
+ },
+ {
+  "question": "Jak się nazywał brat Karsertha?",
+  "answer": "Veldorn"
+ },
+ {
+  "question": "Ile kosztuje plan wykucia Tarczy turniejowej?",
+  "answer": "2048000"
+ },
+ {
+  "question": "Ile trzeba posiadać sztuk złota aby wysłać geologa na jeden dzień na poszukiwanie rudy cynku?",
+  "answer": "1000"
+ },
+ {
+  "question": "Straszna krasnalka, ruda jak miedź, po Chochli Bojowej ją poznasz. Imię jej...",
+  "answer": "Uglisia"
+ },
+ {
+  "question": "Ongi bohater krainy Vallheru, na Króla przez lud wyniesiony, do Orodlinu lud swój poprowadził. Imię jego...",
+  "answer": "Storm"
+ },
+ {
+  "question": "Niecni magowie, siłę swą czerpią z dusz zmarłych wbrew odwiecznym prawom natury. Elfy zwały ich...",
+  "answer": "necromanyi"
+ },
+ {
+  "question": "Niegdyś pośród Potężnych, wygnana z ich siedziby za zdradę, Pani Iluzji, imię jej znają głównie szpiedzy, kuglarze i skrytobójcy. Brzmi ono...",
+  "answer": "Anea"
+ },
+ {
+  "question": "Najgłośniejsza część dumnego miasta krasnoludów, pośród Gór Migotliwych położonego. Z niej słychać uderzenia młotów, hałas hut, stąd rozchodzą się liczne kopalnie. Ta część Agarakar zowie się...",
+  "answer": "Podziemia"
+ },
+ {
+  "question": "Srebro w walce z likantropem ci pomoże, lecz gdy oręż zawiedzie, jednym tylko zielu twa nadzieja. To ziele to...",
+  "answer": "tojad"
+ },
+ {
+  "question": "Z przodu ptak, z tyłu kot, ostre szpony,\nostry dziób, stwór ten to jest...",
+  "answer": "Gryf"
+ },
+ {
+  "question": "Same kości, nędzne gnaty\nOdziane w zgniłe szmaty,\nNa Arenie takich wiele,\nPotwór ten to...",
+  "answer": "szkielet"
+ },
+ {
+  "question": "Mag potężny, lecz nazwany Szalonym, przypisuje mu się stworzenie licznych kreatur, które zalały Królestwo. Imię jego...",
+  "answer": "Haeldarmir"
+ },
+ {
+  "question": "Nie mają nawet stopy, a jednak, to ich jest najwięcej we wszystkich miastach. Nie ważą nawet funta, a jednak ich apetyt nieraz był przyczyną klęski głodu. Istota ta zowie się...",
+  "answer": "szczur"
+ },
+ {
+  "question": "Ile smoków apokalipsy siało zniszczenie podczas zagłady 3 ery Wastelandu?",
+  "answer": "3"
+ },
+ {
+  "question": "Kto został oskarżony o zniesławienie przez klan Bractwo Krwawych Kruków?",
+  "answer": "Gorasul"
+ },
+ {
+  "question": "Jak nazywał się książę Elionu pod przywództwem którego poprowadził swoje wojska w słynnej bitwie o równinę Ledios?",
+  "answer": "Elurfion Elrinius"
+ },
+ {
+  "question": "Przy jakiej wiosce obozowały wojska księstwa Elionu dzień przed bitwą o równinę Ledios?",
+  "answer": "Kaseloth"
+ },
+ {
+  "question": "Jak nazywał się żołnierz elitarnej piechoty wojsk eliońskich?",
+  "answer": "Eslin"
+ },
+ {
+  "question": "Kto był przywódcą elitarnej piechoty w bitwie o Ledios?",
+  "answer": "Elrys"
+ },
+ {
+  "question": "Kto był naocznym świadkiem bitwy pod Ledios i opisał dla potomnych całe to wydarzenie?",
+  "answer": "Nistreth Elrinius"
+ },
+ {
+  "question": "Kto dowodził elitarnym elfim oddziałem kawalerii podczas bitwy ze Smokami o Wasteland?",
+  "answer": "Atticus"
+ },
+ {
+  "question": "Kto jest autorem bajki o miłości dziewczyny do pewnego magicznego jeziora?",
+  "answer": "Marcus Yoto"
+ },
+ {
+  "question": "Autor krótkiego wiersza miłosnego, bardzo popularnego wśród wiejskich podlotków.",
+  "answer": "Nali Grindel"
+ },
+ {
+  "question": "Co jest najlepszym atutem ludzi?",
+  "answer": "Wszechstronność"
+ },
+ {
+  "question": "Która z ras jest uznawana za najbardziej ekscentryczną z uwagi na swoją różnorodność?",
+  "answer": "człowiek"
+ },
+ {
+  "question": "Ile za 1 Astralny Punkt człowiek otrzyma do siły woli?",
+  "answer": "2.5"
+ },
+ {
+  "question": "Ile za 1 Astralny Punkt elf otrzyma do siły?",
+  "answer": "2"
+ },
+ {
+  "question": "Co jest najlepszym atutem krasnoludów?",
+  "answer": "siła"
+ },
+ {
+  "question": "Przedstawiciel jakiej rasy zwykło zwać się „małymi ludźmi”?",
+  "answer": "hobbit"
+ },
+ {
+  "question": "Alternatywna nazwa osobnika rasy jaszczuroludzi?",
+  "answer": "reptilon"
+ },
+ {
+  "question": "Co jest największą dumą każdego jaszczuroczłeka?",
+  "answer": "ogon"
+ },
+ {
+  "question": "Ile za 1 Astralny Punkt gadoczłek otrzyma do zręczności?",
+  "answer": "2.6"
+ },
+ {
+  "question": "Który bóg posiada wielkie płomienne skrzydła?",
+  "answer": "Tartus"
+ },
+ {
+  "question": "Kim jest ten, którego Jaszczuroludzie i krasnoludowie nazywają bogiem ciemności?",
+  "answer": "Tartus"
+ },
+ {
+  "question": "Jaką profesję szczególnymi względami obdarza Pan Ognia?",
+  "answer": "Hutnictwo"
+ },
+ {
+  "question": "Co prócz wież strażniczych broni dostępu do pieczary Agarakar?",
+  "answer": "Katapulty"
+ },
+ {
+  "question": "Ile głównych bram strzeże wejścia do Meredith?",
+  "answer": "3"
+ },
+ {
+  "question": "Co blokuje wejście do portu Meredith w razie zagrożenia?",
+  "answer": "żelazny łańcuch"
+ },
+ {
+  "question": "Przyrost wytrzymałości za 1 AP zwiększony dla wojownika wynosi?",
+  "answer": "0.15"
+ },
+ {
+  "question": "Jakiej płci jest osoba otwierająca Ci drzwi do schroniska w Meredith?",
+  "answer": "kobieta"
+ },
+ {
+  "question": "Jakiej rasy jest osoba przyjmująca gości w szulerni w Meredith?",
+  "answer": "gnom"
+ },
+ {
+  "question": "Jakiego koloru są włosy elfa siedzącego w kanałach Meredith?",
+  "answer": "siwy"
+ },
+ {
+  "question": "Przedmiot, na którym redaktor Głosu Orodlinu liczy budżet kolejnych wydań?",
+  "answer": "liczydło"
+ },
+ {
+  "question": "Jakiej rasy jest istota witająca Cię w Magicznej Wieży w Meredith?",
+  "answer": "elf"
+ },
+ {
+  "question": "Ile drzwi wiedzie do pracowni alchemicznej w Meredith?",
+  "answer": "2"
+ },
+ {
+  "question": "Jaki jest kolor okładki Świętej Księgi w świątyni w Meredith?",
+  "answer": "brązowy"
+ },
+ {
+  "question": "Jaki budynek w Meredith ma trzy różnokolorowe wieże?",
+  "answer": "Arena walk"
+ },
+ {
+  "question": "Jaki jest główny budulec Areny Walk w Meredith?",
+  "answer": "kamień"
+ },
+ {
+  "question": "Jaki materiał służył do wykonania tablicy, na której umieszcza się osiągnięcia najlepszych mieszkańców Orodlinu?",
+  "answer": "Kryształ"
+ },
+ {
+  "question": "Perła architektury. Budynek, którego widok zapiera dech w piersiach. Świadczy on o wielkiej potędze Orodlinu. Mam na myśli oczywiście pałac. Zdobią go strzeliste wieże. Ile ich jest?",
+  "answer": "7"
+ },
+ {
+  "question": "Kto uaktualnia tablice najlepszych osiągnięć mieszkańców Orodlin?",
+  "answer": "arcymag"
+ },
+ {
+  "question": "Jak nazywa się wielki budynek wykonany z białego marmuru o strzelistym dachu wspartym na wielu pozłacanych kolumnach?",
+  "answer": "hala chwały"
+ },
+ {
+  "question": "Jaka normalna broń miedziana posiada większy bonus do ataku: Ciężki Korbacz czy Katana?",
+  "answer": "katana"
+ },
+ {
+  "question": "Jaka normalna broń miedziana posiada większy bonus do ataku: Scimitar czy Pałasz?",
+  "answer": "pałasz"
+ },
+ {
+  "question": "Jakiej rasy jest sprzedawca sprzedający broń w Meredith?",
+  "answer": "elf"
+ },
+ {
+  "question": "Jak ma na imię sprzedawca zbroi w Meredith?",
+  "answer": "Brodu"
+ },
+ {
+  "question": "Cecha regenerowana przez miksturę z Nutari?",
+  "answer": "mana"
+ },
+ {
+  "question": "Co regeneruje mikstura z Illani?",
+  "answer": "punkty życia"
+ },
+ {
+  "question": "Co zwykli popijać magowie organizujący podróże, czekając na chętnych do podróży?",
+  "answer": "wino"
+ },
+ {
+  "question": "Jakiej rasy jest osoba sprzedająca pozwolenie na wyrąb drzew?",
+  "answer": "gnom"
+ },
+ {
+  "question": "Jakie drzewo rośnie najrzadziej w krainie Orodlin?",
+  "answer": "wiąz"
+ },
+ {
+  "question": "Podaj gatunek drewna, który wymaga obróbce cieplnej, by można było z niego zrobić łuk.",
+  "answer": "leszczyna"
+ },
+ {
+  "question": "Kto wydał dekret na mocy którego wszyscy mieszkańcy Orodlin mogą korzystać z podziemie Agarakar?",
+  "answer": "Horran"
+ },
+ {
+  "question": "Ile stóp wysokości ma główna hala w podziemiach Agarakar? (liczbowo)",
+  "answer": "300"
+ },
+ {
+  "question": "Jaki metal pozostawiony długo na powietrzu pokrywa się zielonkawym nalotem?",
+  "answer": "miedź"
+ },
+ {
+  "question": "Jak miał na imię odkrywca stopu brązu?",
+  "answer": "Haron"
+ },
+ {
+  "question": "Jaki stop metalu jest najbardziej kowalny?",
+  "answer": "brąz"
+ },
+ {
+  "question": "Jaki stop metalu ma właściwości uszlachetniające?",
+  "answer": "mosiądz"
+ },
+ {
+  "question": "Który stop metalu brudzi przy dotyku?",
+  "answer": "żelazo"
+ },
+ {
+  "question": "Ak nazywa się specjalne surowce i pigmenty do wyrobu stali?",
+  "answer": "topniki"
+ },
+ {
+  "question": "Jakiej rasy jest Wielki Mistrz kowalstwa?",
+  "answer": "gnom"
+ },
+ {
+  "question": "Jaka kopalina jest często wydobywana tuż przy samej powierzchni?",
+  "answer": "Ruda miedzi"
+ },
+ {
+  "question": "Ruda tego metalu ma postać proszku. Jaki to metal?",
+  "answer": "cynk"
+ },
+ {
+  "question": "Ruda tego metalu występuje tylko w jednym miejscu w całym Orodlinie. Jaki to metal?",
+  "answer": "cyna"
+ },
+ {
+  "question": "Jak nazywa się najbardziej cenna odmiana rudy żelaza?",
+  "answer": "hematyt"
+ },
+ {
+  "question": "Na obszarze jakich gór występuje ruda żelaza?",
+  "answer": "Heimeroth"
+ },
+ {
+  "question": "Jaki rodzaj węgla jest najczęściej stosowany w piecach hutniczych?",
+  "answer": "kamienny"
+ },
+ {
+  "question": "Kto może wchodzić w skład strażnicy strzegących wrót do Opuszczonego Szybu?",
+  "answer": "krasnolud"
+ },
+ {
+  "question": "Który z minerałów jest bardzo twardy a zarazem bardzo lekki?",
+  "answer": "adamantium"
+ },
+ {
+  "question": "Co jest podstawowym składnikiem magicznej i astralnej biżuterii?",
+  "answer": "adamantium"
+ },
+ {
+  "question": "Jaki minerał często zawiera w sobie dusze pradawnych istot?",
+  "answer": "kryształ"
+ },
+ {
+  "question": "Jaki minerał jest najbardziej zróżnicowany pod względem łupliwości i twardości?",
+  "answer": "kryształ"
+ },
+ {
+  "question": "Co cennego wygląda pozornie jak grudka rudy?",
+  "answer": "meteoryt"
+ },
+ {
+  "question": "Ile przedmiotów można pomieścić w jednej szafie?",
+  "answer": "100"
+ },
+ {
+  "question": "Jakiej rasy jest osoba otwierająca Ci drzwi w schronisku w Agarakar?",
+  "answer": "człowiek"
+ },
+ {
+  "question": "Ile rodzajów premii może posiadać dowódca strażnicy?",
+  "answer": "5"
+ },
+ {
+  "question": "Jaka roślina posiada żółte kwiaty?",
+  "answer": "illani"
+ },
+ {
+  "question": "Jak nazywa się popularne zioło o długiej cienkiej łodyżce?",
+  "answer": "illani"
+ },
+ {
+  "question": "Najbardziej wytrzymał na warunki atmosferyczne zioło hodowlane to?",
+  "answer": "illanias"
+ },
+ {
+  "question": "Jaka roślina posiada grube mięsiste liście?",
+  "answer": "illanias"
+ },
+ {
+  "question": "Która z ziół rośnie na konarach drzew?",
+  "answer": "nutari"
+ },
+ {
+  "question": "Najbardziej trująca roślina w Orodlinie to?",
+  "answer": "dynallca"
+ },
+ {
+  "question": "Jaka roślina oplata się wokół skał?",
+  "answer": "dynallca"
+ },
+ {
+  "question": "Ile energii kosztuje suszenie paczki nasion?",
+  "answer": "0.2"
+ },
+ {
+  "question": "Czy weterani podczas ataków strażnicy mogą zginąć?",
+  "answer": "tak"
+ },
+ {
+  "question": "Ile sztuk złota otrzymasz zabierając całe złoto ze skarbca strażnicy, w której jest 888 sztuk?",
+  "answer": "444"
+ },
+ {
+  "question": "Co jest potrzebne, prócz złota i sosny, do rozbudowania strażnicy?",
+  "answer": "mithril"
+ },
+ {
+  "question": "Co jest potrzebne, prócz złota i meteorytu, do wybudowania legowisk bestii?",
+  "answer": "kryształ"
+ },
+ {
+  "question": "Co jest potrzebne, prócz złota i meteorytu, do wybudowania kwater weteranów?",
+  "answer": "adamantium"
+ },
+ {
+  "question": "Ile sztuk złota kosztuje jedna katapulta?",
+  "answer": "35"
+ },
+ {
+  "question": "Ile sztuk złota kosztuje jeden łucznik w strażnicy?",
+  "answer": "25"
+ },
+ {
+  "question": "Ile różnych flag powiewa na Zamku Namiestnika?",
+  "answer": "3"
+ },
+ {
+  "question": "Co pierwsze ujrzy wędrowiec przekraczający bramy Agarakaru?",
+  "answer": "koszary"
+ },
+ {
+  "question": "Ile pasm ma trakt wiodący do podziemnego miasta?",
+  "answer": "2"
+ },
+ {
+  "question": "Jak nazywa się inaczej Agarakar?",
+  "answer": "Krwawe Miasto"
+ },
+ {
+  "question": "Co znajduje się w najczystszej uliczce na targu?",
+  "answer": "Apteka"
+ },
+ {
+  "question": "Świątynia ku czci tego Boga jest najwyższa w Agarakar. Jakie to Bóstwo?",
+  "answer": "Artus"
+ },
+ {
+  "question": "Przedstawiciel jakiej rasy przekłada stabilność nad wyglądem domu?",
+  "answer": "jaszczuroczłek"
+ },
+ {
+  "question": "Jaki potwór żyje w kanałach, ściekach, piwnicach i budzi odrazę wśród ludzi i elfów?",
+  "answer": "szczur"
+ },
+ {
+  "question": "Który z potworów jest niski, pokraczny, o skórze o odcieniu od szarej do zielonej z pokancerowana twarzą?",
+  "answer": "goblin"
+ },
+ {
+  "question": "Który z potworów jest tchórzliwy i płochliwy, atakujący tylko słabszego lub wtedy gdy maja przewagę liczebną, i nad wyraz pazerny na złoto?",
+  "answer": "goblin"
+ },
+ {
+  "question": "Jaki potwór jest drobnej budowy, nie przekraczający 4 stóp wysokości i o psim pysku?",
+  "answer": "kobold"
+ },
+ {
+  "question": "Można go czasem spotkać w mieście jako niewolnika lub służącego? Jaki to potwór?",
+  "answer": "kobold"
+ },
+ {
+  "question": "Jaki potwór jest najczęściej średniego wzrostu, krępy o zielonkawo szarej, grubej, szorstkiej i odpornej na zimno skórze?",
+  "answer": "ork"
+ },
+ {
+  "question": "Który z potworów potrafi posługiwać się wszelkiego rodzaju bronią, nosi ciężkie pancerze i w walce wpada w szal bojowy?",
+  "answer": "ork"
+ },
+ {
+  "question": "Jaki potwór posiada możliwość zmiany kształtu do trzech form i jest wrażliwy na srebro?",
+  "answer": "szczurołak"
+ },
+ {
+  "question": "Który potwór posiada twardą, miejscami pokrytą małymi łuskami skórę, zabarwienia brązowego lub rzadziej ciemnozielonego?",
+  "answer": "hobgoblin"
+ },
+ {
+  "question": "Jaki potwór uznawany jest za doskonalszą wersje goblina?",
+  "answer": "hobgoblin"
+ },
+ {
+  "question": "Jaka broń najczęściej znajduje się w dłoni krasnoludzkiego gwardzisty?",
+  "answer": "halabarda"
+ },
+ {
+  "question": "Jaki potwór uznawany jest za najbardziej cuchnącego ze wszystkich?",
+  "answer": "gnoll"
+ },
+ {
+  "question": "Jaki potwór lubi nurzać się we krwi i ma przeraźliwy chichot?",
+  "answer": "gnoll"
+ },
+ {
+  "question": "Co to za potwór: w połowie ork w połowie ogr?",
+  "answer": "ogrylion"
+ },
+ {
+  "question": "Jaki potwor ma około 7 stóp wzrostu, muskularna posturę, potężne szczeki z wystającymi kłami, zielonkawą skórę i małe oczy?",
+  "answer": "ogrylion"
+ },
+ {
+  "question": "Co za potwor ma 9 stóp wzrostu, jest masywny, boi się ognia i słońca i sieje postrach w wodzie?",
+  "answer": "trol jaskiniowy"
+ },
+ {
+  "question": "Jaki potwór jest często mylony z trolami i orkami?",
+  "answer": "ogr"
+ },
+ {
+  "question": "Który z potworów ma około 10 stóp wysokości, skórę koloru szarego bądź ceglastego?",
+  "answer": "ogr"
+ },
+ {
+  "question": "Jaki stwór posiada niezbyt twarzowy świński ryj, często pokiereszowany licznymi bliznami lub kolczykami?",
+  "answer": "orog"
+ },
+ {
+  "question": "Jaki potwór posiada gęste futro na grzbiecie, potrafi doskonale walczyć wręcz, często przewodzi orczym lub goblińskim hordom?",
+  "answer": "orog"
+ },
+ {
+  "question": "Jaki stwór przypomina skrzyżowanie chomika i demona?",
+  "answer": "zimny mefit"
+ },
+ {
+  "question": "Jakie monstrum posiada martwe ciało jednak nieznana siła trymy go przy „życiu”?",
+  "answer": "szkielet"
+ },
+ {
+  "question": "Nie je, nie pije a chodzi i bije?",
+  "answer": "szkielet"
+ },
+ {
+  "question": "Jaki potwór istnieje tylko po to by zemścić się na swoim zabójcy?",
+  "answer": "bezgłowy rycerz"
+ },
+ {
+  "question": "Jaki potwór jest pozbawiony włosów, o różnej wysokości ciała, posiadający długi zwinny język służący do wysysania szpiku z kości?",
+  "answer": "ghul"
+ },
+ {
+  "question": "Jaki potwór ma szarosiwą skórę, wychudzoną sylwetkę, bardzo ostre zęby, brudne, zainfekowane pazury długie na cal?",
+  "answer": "ghul"
+ },
+ {
+  "question": "Kto wiąże dusze zmarłego ze światem żywych?",
+  "answer": "nekromanta"
+ },
+ {
+  "question": "Kto czerpie moc z zaklętych dusz śmiertelników?",
+  "answer": "nekromanta"
+ },
+ {
+  "question": "Jaki potwór paraliżuje trucizną ofiarę, zmiękcza i rozpuszcza wnętrze ciała ofiary?",
+  "answer": "olbrzymi pająk"
+ },
+ {
+  "question": "Jaki potwór ma chitynowy pancerz, 4 pary odnóży, silne szczęki i kolce jadowe?",
+  "answer": "olbrzymi pająk"
+ },
+ {
+  "question": "Jaki potwór odpowiada na zew księżyca?",
+  "answer": "wilkołak"
+ },
+ {
+  "question": "Jak mówi się inaczej na wilkołaka?",
+  "answer": "likantrop"
+ },
+ {
+  "question": "Jaki stwór ma około 2-3 metry wysokości, zbudowany bardzo mocno o ciele pokrytym lodem i śniegiem?",
+  "answer": "wendigo"
+ },
+ {
+  "question": "Jaki stwór pożerając serca i wnętrzności swojej ofiary nabiera jej cech?",
+  "answer": "wendigo"
+ },
+ {
+  "question": "Po zmieszaniu krwi pewnego stwora i ofiary, ofiara staje się taka jak potwór. O kim mowa?",
+  "answer": "wampir"
+ },
+ {
+  "question": "Jaki potwór potrafi przybrać gazową postać, opanować szczury wilki i nietoperze?",
+  "answer": "wampir"
+ },
+ {
+  "question": "Jaki potwor został stworzony przez czarnoksiężnika Agara?",
+  "answer": "obserwator"
+ },
+ {
+  "question": "Jaki stwór potrafi walczyć wzrokiem?",
+  "answer": "obserwator"
+ },
+ {
+  "question": "Głowa tego potwora przypomina pysk sfinksa lub zielonogrzywego lwa i jest otoczona grzywą kłaków. Co to za stwór?",
+  "answer": "lassaukaur"
+ },
+ {
+  "question": "Który potwór ma dwie silnie umięśnione nogi, czasem mackę na plecach, potrafi atakować ogonem. Mierzy około 4 metrów.",
+  "answer": "lassaukaur"
+ },
+ {
+  "question": "Jaki potwór może zmienić się we wszystko co tylko zechce jeśli jest odpowiednio duży?",
+  "answer": "złudna bestia"
+ },
+ {
+  "question": "Jaki potwór odżywia się duszami ludzi i zwierząt?",
+  "answer": "złudna bestia"
+ },
+ {
+  "question": "Jaki stwór unieruchamia swą ofiarę siecią lub hipnozą?",
+  "answer": "ettercap"
+ },
+ {
+  "question": "Jaki potwór posiada parę żuwaczek, ośmioro oczu, i osiem kończyn?",
+  "answer": "ettercap"
+ },
+ {
+  "question": "Jaki stwór jest pierwotną esencją stworzenia i potrafi przybierać humanoidalna postać z ognia?",
+  "answer": "żywiołak ognia"
+ },
+ {
+  "question": "Kto według legendy opanował magię żywiołów?",
+  "answer": "assivillas"
+ },
+ {
+  "question": "Jaki potwór żyje samotnie bądź w małych grupkach w górach i bywa mylony z olbrzymem?",
+  "answer": "trol górski"
+ },
+ {
+  "question": "Z ilu rodzajów materiałów można wykonać golema zgodnie z ustawą magów to regulującą?",
+  "answer": "4"
+ },
+ {
+  "question": "Podaj materiał z jakiego jest wykonany najsłabszy golem.",
+  "answer": "glina"
+ },
+ {
+  "question": "Jaki potwór zaniepokojony wydaje z siebie dźwięk podobny do syczenia węża?",
+  "answer": "niedźwieżuk"
+ },
+ {
+  "question": "Jaki stwór lubi wilgotne tereny, w dzień zagrzebany głęboko w ziemi i boi się ognia?",
+  "answer": "niedźwieżuk"
+ },
+ {
+  "question": "Jego nadejście poprzedza pojawienie się mgły. Jaki to stwór?",
+  "answer": "zmora"
+ },
+ {
+  "question": "Jaki potwór atakuje we mgle i nie ma oczu?",
+  "answer": "zmora"
+ },
+ {
+  "question": "Czy golemy czują zapachy?",
+  "answer": "Tak"
+ },
+ {
+  "question": "Jaki stwór ma kościste ciało a raczej same kości powleczone skóra w łuski?",
+  "answer": "piekielny pies"
+ },
+ {
+  "question": "Jaki potwór gryząc zadaje ból jakby zęby miał jak rozżarzone gwoździe i jego ugryzienie może powodować trwały paraliż miejsca ugryzienia?",
+  "answer": "piekielny pies"
+ },
+ {
+  "question": "Jaki potwór podobnie jak wampir wysysa krew z ciała ofiary?",
+  "answer": "ekkimu"
+ },
+ {
+  "question": "Jaki potwór przypomina kształtem wielką, lepką i gęstą amebę?",
+  "answer": "ekkimu"
+ },
+ {
+  "question": "Jaki stwór zawiera w sobie magie potrzebną do jego stworzenia, która powoduje odbijanie zaklęć w niego rzuconych?",
+  "answer": "golem"
+ },
+ {
+  "question": "Jaki potwór jest niebywale piękny i w walce narzuca swoją wole innym?",
+  "answer": "sukub"
+ },
+ {
+  "question": "Jak nazywa się męska odmiana Sukkuba?",
+  "answer": "inkub"
+ },
+ {
+  "question": "Jaki potwór potrafi wydzielać trujące i odurzające substancje?",
+  "answer": "smoczy żuk"
+ },
+ {
+  "question": "Jaki potwór wyglądem przypomina wielkiego chrząszcza, jest bardzo szybki i wytrzymały, a niekiedy potrafi latać?",
+  "answer": "smoczy żuk"
+ },
+ {
+  "question": "Jaki potwór według niektórych jest wypaczeniem woli Illuminati?",
+  "answer": "golem"
+ },
+ {
+  "question": "Jaki potwór w walce używa magicznego skowytu?",
+  "answer": "widmowy pies"
+ },
+ {
+  "question": "Jakie stwór lubuje się w gromadzeniu magicznych artefaktów?",
+  "answer": "dżin"
+ },
+ {
+  "question": "Jaki potwór pochodzi z wyższych planów astralnych, posiada odporność na ataki fizyczne, magiczne i mentalne?",
+  "answer": "dżin"
+ },
+ {
+  "question": "Z czasem staje się nim nekromanta po śmierci. O kim mowa?",
+  "answer": "lich"
+ },
+ {
+  "question": "Jak się nazywa stwór, którego dusza zamknięta jest w klejnocie?",
+  "answer": "lich"
+ },
+ {
+  "question": "Jaki potwór objawia się jako mgła w której widać czerwone ślepia?",
+  "answer": "mroczne widmo"
+ },
+ {
+  "question": "Jaki potwór potrafi mamić umysły swoich ofiar, opanowywać ich ciała atakować czarem Tchnienie Śmierci?",
+  "answer": "mroczne widmo"
+ },
+ {
+  "question": "Jaki potwór wygląda podobnie jak człowiek, jest chudy, ma szarą skórę, oczy czerwone?",
+  "answer": "szary rozpruwacz"
+ },
+ {
+  "question": "Który stwór żyje na bagnach, ma pysk podobny do wężowego bez nosa, pazury i zęby długie na cal?",
+  "answer": "szary rozpruwacz"
+ },
+ {
+  "question": "Który potwór żyje w leśnych ostępach, jest ma wielki apetyt, jest włochaty i uznaje się go za bezrozumne zwierzę choć jest humanoidalny?",
+  "answer": "alaghi"
+ },
+ {
+  "question": "Jaki potwór prowadzi koczowniczy tryb życia, w walce używa pazurów i zębów, czasem je korzonki i jagody?",
+  "answer": "alaghi"
+ },
+ {
+  "question": "Jaki demon ma jarzące się złote oczy?",
+  "answer": "kyton"
+ },
+ {
+  "question": "Jaki potwór jest cały ubrany w łańcuchy?",
+  "answer": "kyton"
+ },
+ {
+  "question": "Jaki potwór wyglądem przypomina krzak róży?",
+  "answer": "vintaru"
+ },
+ {
+  "question": "Jak nazywa się potwór, którego by zabić, trzeba go odciąć od korzeni i szybko spalić?",
+  "answer": "vintaru"
+ },
+ {
+  "question": "Jaki stwór potrafi zmieniać dowolnie kształty a jego naturalna forma ocieka śluzem?",
+  "answer": "mimik"
+ },
+ {
+  "question": "Który potwór posiada 5 czerwonych oczu, szczęki do odgryzania ludziom głowy i chude kończyny z ostrymi szponami?",
+  "answer": "mimik"
+ },
+ {
+  "question": "Potwory przywiódł do królestwa Haeldarmir Szalony, które teraz zamieszkują bagna. Co czym mowa?",
+  "answer": "Hydra"
+ },
+ {
+  "question": "Który potwór ma trzy, pięć siedem a czasem i dziewięć głów?",
+  "answer": "Hydra"
+ },
+ {
+  "question": "Jaki potwór ma ciało lwa i twarz kobiety?",
+  "answer": "sfinks"
+ },
+ {
+  "question": "Jaki potwór przed zabiciem swojej ofiary zadaje jej zagadkę od której zależy jej życie?",
+  "answer": "sfinks"
+ },
+ {
+  "question": "Który z potworów nad wyraz lubi gorzałkę?",
+  "answer": "gigant"
+ },
+ {
+  "question": "Jaki potwór jest ogromnych gabarytów, walczy za pomocą maczugi zrobionej z wyrwanego drzewa?",
+  "answer": "gigant"
+ },
+ {
+  "question": "Jaki potwór wyglądem przypomina smoka ale jest niezdarne, brudne i cuchnie?",
+  "answer": "jabberwock"
+ },
+ {
+  "question": "Jaki potwór ma skrzydła jak u nietoperza zielonego koloru, łapy jak żaby, pazury wielkości i sierpów a do tego strasznie cuchnie?",
+  "answer": "jabberwock"
+ },
+ {
+  "question": "Gdy znajdziesz się w centrum dzielnicy mieszkalnej Meredith, a będziesz chciał udać się do pracowni alchemicznej, gdzie pójdziesz? Podaj nazwę kierunku.",
+  "answer": "Zachód"
+ },
+ {
+  "question": "Jaki potwór ma około 13 stóp wysokości i jedno oko?",
+  "answer": "cyklop"
+ },
+ {
+  "question": "Jaki potwór wyglądem przypomina giganta ale jest słabszy i głupszy?",
+  "answer": "cyklop"
+ },
+ {
+  "question": "Zamienia się w go smok, który nie chce udać się na wieczny spoczynek, gdy nadejdzie jego czas. O czym mowa?",
+  "answer": "dracolicha"
+ },
+ {
+  "question": "Jaka istota pochodzi z miast unoszących się w chmurach?",
+  "answer": "Tytan"
+ },
+ {
+  "question": "Jaka istota jest ogromnych gabarytów, posiada zdolności magiczne i umiejętności inżynierii na wysokim poziomie?",
+  "answer": "Tytan"
+ },
+ {
+  "question": "Jaki stwór pochodzi z Lodowego Pustkowia i ma nawet 100 stop długości?",
+  "answer": "Lodowy Smok"
+ },
+ {
+  "question": "Jaki potwór ma pokrytą lodem skórę a jego oddech mrozi przeciwników?",
+  "answer": "Lodowy Smok"
+ },
+ {
+  "question": "Jak nazywa się dziesięciometrowy wąż, pokryty różnokolorowymi piórami?",
+  "answer": "couatl"
+ },
+ {
+  "question": "Jaki stwór jest podobno echem prastarego boga Quetzalcoatla?",
+  "answer": "couatl"
+ },
+ {
+  "question": "Jaki stwór występuje na bagnach Meredith i Agarakar, poluje nocą, boi się światła i zagrzebuje się w błocie?",
+  "answer": "królewska hydra"
+ },
+ {
+  "question": "Potwora tego można przywołać slowami „Ahyee Shruub Sheocotath Eiye’sharihh Nhaiyhah”. Jaki to stwór?",
+  "answer": "widmowy smok"
+ },
+ {
+  "question": "Jaki potwór jest istota całkowicie niematerialną, emanuje poświatą, pozbawiony jest inteligencji oraz wspomnień?",
+  "answer": "Widmowy Smok"
+ },
+ {
+  "question": "Jaki potwór jest długi na 30 stóp, ma opalizującą łuskę w kolorze młodych liści?",
+  "answer": "Zielony Smok"
+ },
+ {
+  "question": "Jaki stwór żyje wysoko w górskich lasach, i ceni nad złoto piękne przedmioty?",
+  "answer": "Zielony Smok"
+ },
+ {
+  "question": "Zamieni się w niego rycerz, który zwróci się z czcią ku Aazhaaraelhowi. O kim mowa?",
+  "answer": "Mroczny Paladyn"
+ },
+ {
+  "question": "Jaki stwór może żyć ponad 5000 lat, jest koloru rubinowego i gromadzi złoto?",
+  "answer": "Czerwony Smok"
+ },
+ {
+  "question": "Jaki potwór jest z natury tyranem, dumny, próżny, kapryśny i o wielkim intelekcie. Żyje samotnie a w pary łączy się tylko na kilka tygodni?",
+  "answer": "Czerwony Smok"
+ },
+ {
+  "question": "Jak nazywa się najpotężniejsza znana wszystkim istota materialna?",
+  "answer": "Czarny Smok"
+ },
+ {
+  "question": "Dzielnica mieszkalna Meredith jest przepełniona różnymi instytucjami. W samym jej centrum stoi ważny budynek. Czy wiesz podróżniku jaki?",
+  "answer": "świątynia"
+ },
+ {
+  "question": "Kto dowodził wojskami księstwa Elionu w bitwie o Ledios?",
+  "answer": "Elurfion Elrinius"
+ },
+ {
+  "question": "Broń, którą władał Elrys w bitwie o Ledios?",
+  "answer": "topór"
+ },
+ {
+  "question": "Broń jaką posługiwał się Nistreth w bitwie o Ledios?",
+  "answer": "lanca"
+ },
+ {
+  "question": "Co zabiło Atticusa w bitwie o Wasteland?",
+  "answer": "smok"
+ },
+ {
+  "question": "Jak brzmiało imię człowieka, który sprowokował bitwę o Wasteland?",
+  "answer": "Likeanes"
+ },
+ {
+  "question": "Z tego medium byli wykonani Jeźdźcy Apokalipsy. Co to za substancja?",
+  "answer": "magma"
+ },
+ {
+  "question": "Strażnicy jakiego miasta nosili skórzane zbroje, na których wygrawerowany był czerwony smok na biało-niebieskim tle?",
+  "answer": "jirdaan"
+ },
+ {
+  "question": "Jak nazywa się święta broń Orków?",
+  "answer": "hush aroom"
+ },
+ {
+  "question": "W której Erze Słońca narodził się Aramoth? (liczbowo)",
+  "answer": "3"
+ },
+ {
+  "question": "Ile plemion żyło w dawnych czasach w Aralii?",
+  "answer": "4"
+ },
+ {
+  "question": "Jak nazywał się wampir, który porwał kowala Balixa?",
+  "answer": "Tremere"
+ },
+ {
+  "question": "Jak miał na imię słynny żeglarz urodzony w zamku Venore Ardchela?",
+  "answer": "Ternim"
+ },
+ {
+  "question": "Bronią, którą posługiwał się Arronax?",
+  "answer": "topór"
+ },
+ {
+  "question": "Jaki przydomek nosił Ceandric z Eyd?",
+  "answer": "Smokobój"
+ },
+ {
+  "question": "Jak miał na imię pierwszy przywódca klanu Tallamaris?",
+  "answer": "Dellas"
+ },
+ {
+  "question": "Jak miał na imię młody krasnolud, który był uznany za słabszego od swojego brata Drako?",
+  "answer": "Uldo"
+ },
+ {
+  "question": "Jak miała na imię elfia księżniczka, która swą urodą urzekła elfa Eola?",
+  "answer": "Aradhela"
+ },
+ {
+  "question": "Jak nazywała się osada, z której pochodził zielarz Korghan Silna Dłoń?",
+  "answer": "Northhaven"
+ },
+ {
+  "question": "Co jest atutem Sokoła?",
+  "answer": "szybkość"
+ },
+ {
+  "question": "Ile dni trzeba gonić sokoła by go zmęczyć i zabrać?",
+  "answer": "3"
+ },
+ {
+  "question": "Jakie stworzenie potrafi kopulować z każdym innym stworzeniem?",
+  "answer": "zmutowany żądlak"
+ },
+ {
+  "question": "Co jest atutem Jelenia?",
+  "answer": "szybkość"
+ },
+ {
+  "question": "Jaki zwierzę ciałem nie przekracza 9 stóp, w kłębie 5, wazy około 700 funtów, sierść posiada krótka o barwie rudej bądź brązowej?",
+  "answer": "jeleń"
+ },
+ {
+  "question": "Ja zapewne wiesz, największe miasta budowane są nad wodą, czy to morzem, czy też rzeką. Sprzyja to handlowi, co zresztą widać po Meredith, naszej stolicy. Miasto to nie tylko leży nad morzem, ale i u ujścia największej rzeki krainy Orodlin. Głupio mi pytać o oczywiste rzeczy, ale proszę byś podał nazwę tej rzeki.",
+  "answer": "ismara"
+ },
+ {
+  "question": "Jakie młode zwierze ma skórę kropkami białymi pokryte które z wiekiem znikają?",
+  "answer": "jeleń"
+ },
+ {
+  "question": "Jakie zwierze pluje jadem w oczy przeciwnika?",
+  "answer": "pustynny wąż"
+ },
+ {
+  "question": "Jakie zwierzę z uwagi na małe ciało wygląda niepozornie choć jest bardzo agresywne, żywi się mniejszymi od siebie ssakami i płazami. Ciężko je wypatrzeć?",
+  "answer": "pustynny wąż"
+ },
+ {
+  "question": "„A oczy jego bystre i nieomylne, a szpony szybkie i śmiercionośne... niczym Śmierć, w czasie zarazy...” Jakie to zwierze?",
+  "answer": "wielki orzeł"
+ },
+ {
+  "question": "Oczy jego znane są z doskonałości ostrego widzenia, dostrzegające nawet najmniejszy ruch z oddali. Kto to?",
+  "answer": "wielki orzeł"
+ },
+ {
+  "question": "Jaki stwór posiada 30stóp wielkości i uzbrojony jest w nogogłaszczki?",
+  "answer": "Wielki skorpion"
+ },
+ {
+  "question": "Nosi swe młode na grzbiecie do czasu pierwszego linienia. Jakie to stworzenie?",
+  "answer": "Wielki Skorpion"
+ },
+ {
+  "question": "Jeżdżą na nich Tuaregowie. O czym mowa?",
+  "answer": "Olbrzymi jaszczur"
+ },
+ {
+  "question": "Jaki stwór żyje na pustyni, ciężko go dostrzec na piasku a oczy ma czarne jak węgle?",
+  "answer": "Olbrzymi jaszczur"
+ },
+ {
+  "question": "Jaki stwór osiąga od 1.5 do 2.5 metra długości i do 1.5 metra wysokości, oraz od 150 do 600kg masy i posiada gęstą sierść w odcieniach brązu?",
+  "answer": "niedźwiedź"
+ },
+ {
+  "question": "Co jest atutem niedźwiedzia?",
+  "answer": "obrona"
+ },
+ {
+  "question": "Jakie zwierze dożywa do 35lat, odżywia się padliną, małymi gryzoniami, rybami a czasem pokarmem roślinnym?",
+  "answer": "niedźwiedź"
+ },
+ {
+  "question": "Jakie zwierze ma czarno-pomarańczowe futro?",
+  "answer": "tygrys"
+ },
+ {
+  "question": "Co jest atutem tygrysa?",
+  "answer": "atak"
+ },
+ {
+  "question": "Jakie zwierzę ma dziesięć stóp długości, cztery wysokości, wagę ponad sześć setek funtów, wielkie pazury, olbrzymią prędkość, kły wprost stworzone do wyrywania kawałów mięsa?",
+  "answer": "tygrys"
+ },
+ {
+  "question": "Jaki stwór ma najlepszą ze wszystkich umiejętność regeneracji ran?",
+  "answer": "Hydra"
+ },
+ {
+  "question": "Niektórzy hodowcy upuszczają jej krew, by smarować groty strzał. Co to za bestia?",
+  "answer": "Hydra"
+ },
+ {
+  "question": "Futro jakiego chowańca jest najbardziej pożądane na materiał do szala czy innej części ubioru?",
+  "answer": "łasica"
+ },
+ {
+  "question": "Jak nazywa się stado wilków?",
+  "answer": "wataha"
+ },
+ {
+  "question": "Jakie zwierze może uznać człowieka za członka stada?",
+  "answer": "wilk"
+ },
+ {
+  "question": "Jakie zwierzę ma do dziesięciu stóp długości, wysoki jest na stóp siedem, a ważyć potrafi nawet dwa tysiące funtów a do tego ma rogi?",
+  "answer": "bizon"
+ },
+ {
+  "question": "Co jest atutem Bizona?",
+  "answer": "obrona"
+ },
+ {
+  "question": "Jakie zwierzę jest potężne i wielkie z ogromnym rogiem koło nosa?",
+  "answer": "nosorożec"
+ },
+ {
+  "question": "Meredith, piękna stolica naszego królestwa i warownia zarazem. Miasto do zdobycia wręcz niemożliwe, ani morzem, ani lądem. By wejść do niego wystarczy przekroczyć bramę. I tu, poszukiwaczy przygód, pojawia się pytanie. Ile bram prowadzi lądem do stolicy, podaj proszę liczbę.",
+  "answer": "3"
+ },
+ {
+  "question": "Co jest atutem nosorożca?",
+  "answer": "obrona"
+ },
+ {
+  "question": "Jakie zwierzę ma kopyta zakończone dużymi pazurami, tłuste cielsko pokryte grubą warstwą twardej skóry i było wykorzystywane do obrony strażnic?",
+  "answer": "nosorożec"
+ },
+ {
+  "question": "Po jego śmierci, według elfich przekazów, drzewa płaczą. Co to za zwierze?",
+  "answer": "Pegaz"
+ },
+ {
+  "question": "Wypicie krwi tego zwierzęcia ma według legendy dawać nieśmiertelność.",
+  "answer": "Pegaz"
+ },
+ {
+  "question": "Zwierzę to pada często ofiarą kłusowników ze względu na swoje skrzydła.",
+  "answer": "Pegaz"
+ },
+ {
+  "question": "Stwora tego nie powinno się pytać, czy można się na nim przejechać z uwagi na konsekwencję drażnienia go tym obraźliwym pytaniem?",
+  "answer": "Centaur"
+ },
+ {
+  "question": "Jaki stwór wygląda jakby koniowi ucięto głowę z karkiem i przyczepiono w to miejsce człowieka?",
+  "answer": "Centaur"
+ },
+ {
+  "question": "Arena, na której walczy centaur?",
+  "answer": "magiczna"
+ },
+ {
+  "question": "Mówi się o nich, że to jedne z najmądrzejszych na świecie, szlachetne i praworządne? Co to za zwierzę?",
+  "answer": "Jednorożec"
+ },
+ {
+  "question": "Według legendy na na jego grzbiecie jechać tylko dziewica o czystym sercu.",
+  "answer": "Jednorożec"
+ },
+ {
+  "question": "Arena, na jakiej walczy jednorożec to...",
+  "answer": "magiczna"
+ },
+ {
+  "question": "Jak nazywał się pierwszy Kronikarz Orodlinu?",
+  "answer": "Hviske"
+ },
+ {
+  "question": "Jakie drzewo ma liście o sercowatym kształcie?",
+  "answer": "wiąz"
+ },
+ {
+  "question": "Kto w 1 erze pokonał Strażnika Skarbu?",
+  "answer": "Sleszomir"
+ },
+ {
+  "question": "W jakim mieście wykupuje się licencję na wyrąb lasu?",
+  "answer": "Meredith"
+ },
+ {
+  "question": "Jak nazywa się Bogini Rzemiosła?",
+  "answer": "Yala"
+ },
+ {
+  "question": "W którym mieście są najlepsze warunki do uprawy Illanias?",
+  "answer": "Agarakar"
+ },
+ {
+  "question": "Podaj ilość energii, która jest potrzebna, aby odbyć pieszą podróż do wybranego przez siebie miejsca.",
+  "answer": "5"
+ },
+ {
+  "question": "Jak nazywa się tajemnicze Bóstwo, które jest patronem myśliwych?",
+  "answer": "Unrod"
+ },
+ {
+  "question": "Czy osoba z immunitetem może pokonać Strażnika Skarbu?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Podaj nazwę zioła, z którego wyrabiane są mikstury regenerujące manę.",
+  "answer": "nutari"
+ },
+ {
+  "question": "Czy w Magicznej Wieży można nabyć miksturę regenerującą życie?",
+  "answer": "Nie"
+ },
+ {
+  "question": "Spojrzenie w oczy jakiej istocie zamieniało, według legendy w kamień. Co to za stwór?",
+  "answer": "Gorgona"
+ },
+ {
+  "question": "Jaki stwór zamiast włosów ma jadowite węże?",
+  "answer": "Gorgona"
+ },
+ {
+  "question": "Jaki stwór ma złote skrzydła i miedziane szpony?",
+  "answer": "Gorgona"
+ },
+ {
+  "question": "Pewien zbrojmistrz ma 100 mieczy z miedzi i ze stali. Jeśli weźmiesz 3 dowolne to tylko jeden może być ze stali. Ile mieczy z miedzi ma zbrojmistrz?",
+  "answer": "99"
+ },
+ {
+  "question": "Na arenie walczyło 17 golemów. Wszystkie oprócz 9-ciu zginęło. Ile golemów zostało?",
+  "answer": "9"
+ },
+ {
+  "question": "W tawernie jest pięciu wojowników. Każdy z nich jest albo kłamcą albo prawdomównym. Karczmarz zapytał każdego „ilu kłamców jest wśród was?”. Padły kolejne odpowiedzi: „jeden\", \"dwóch\", \"trzech\", \"czterech\", \"pięciu\". Ilu kłamców jest w karczmie? (liczbowo)",
+  "answer": "4"
+ },
+ {
+  "question": "Krasnolud Simrod waży 75kg i pół krasnoluda Simroda. Ile kg waży Simrod?",
+  "answer": "150"
+ },
+ {
+  "question": "Co to:\nCoś przed czym nic w świecie nie uciecze,\nCo gnie żelazo przegryza miecze\nPozera ptaki zwierzęta ziele\nnajtwardszy kamień w mąkę miele\nkrólów nie szczędzi rozwala mury\nponiża nawet najwyższe góry?",
+  "answer": "czas"
+ },
+ {
+  "question": "Korzeni nie widziało niczyje oko, a przecież to coś sięga bardzo wysoko od drzew wybujało wspanialej, chociaż nie rośnie wcale...",
+  "answer": "góra"
+ },
+ {
+  "question": "Jaki potwor wyglądem przypomina lwa, skorpiona i orła?",
+  "answer": "mantikora"
+ },
+ {
+  "question": "Dzikie czarnoskóre plemię ludzi oddaje cześć sprowadzając mu ludzi na pożarcie. Co to za stwór?",
+  "answer": "mantikora"
+ },
+ {
+  "question": "Arena na której walczy Mantikora?",
+  "answer": "magiczna"
+ },
+ {
+  "question": "Jaki stwór ma cielsko jak baryła, cztery ciężkie racice, niskie czoło, ryj ruchliwy i kły jak szable?",
+  "answer": "dzik"
+ },
+ {
+  "question": "Jaki stwór je żołędzie, korzonki, bulwy, a czasem gryzonie czy nawet padlinę?",
+  "answer": "dzik"
+ },
+ {
+  "question": "Co jest atutem dzika?",
+  "answer": "obrona"
+ },
+ {
+  "question": "Do czego dodają premię szaty?",
+  "answer": "mana"
+ },
+ {
+  "question": "O ile procent zwiększona jest siła czaru przy użyciu różdżki arcymaga?",
+  "answer": "200"
+ },
+ {
+  "question": "O ile procent zwiększona jest mana przy użyciu szaty mądrości?",
+  "answer": "150"
+ },
+ {
+  "question": "Jaki poziom należy mieć by móc używać szaty maga?",
+  "answer": "40"
+ },
+ {
+  "question": "Jaki poziom należy mieć by móc używać różdżki magii?",
+  "answer": "60"
+ },
+ {
+  "question": "Jak nazywa się najpotężniejszy czar bojowy?",
+  "answer": "Armagedon"
+ },
+ {
+  "question": "Z ilu gatunków drewna wykonuje się łuk wzmocniony?",
+  "answer": "2"
+ },
+ {
+  "question": "Jaki poziom należy mieć by móc użyć bardzo silną truciznę z Nutari?",
+  "answer": "60"
+ },
+ {
+  "question": "Ile brył cyny potrzeba by wytopić brąz?",
+  "answer": "1"
+ },
+ {
+  "question": "Le Bryl węgla należy użyć by wytopić stal?",
+  "answer": "7"
+ },
+ {
+  "question": "Ile punktów energii kosztuje adoracja?",
+  "answer": "6"
+ },
+ {
+  "question": "Ile punktów wiary kosztuje trwały bonus do umiejętności?",
+  "answer": "300"
+ },
+ {
+  "question": "Ile punktów wiary potrzeba by elf dostał premię do siły woli?",
+  "answer": "10"
+ },
+ {
+  "question": "Ile punktów wiary potrzeba by hobbit dostał premię do hodowli?",
+  "answer": "7"
+ },
+ {
+  "question": "Ile sztuk złota potrzeba by teleportować się ze stajni?",
+  "answer": "5000"
+ },
+ {
+  "question": "Jakie zwierzę jest trzymane w gospodarstwach wiejskich w celu walki z gryzoniami?",
+  "answer": "szablozębna łasica"
+ },
+ {
+  "question": "Jaki humanoid jest zmorą każdej kasy społecznej?",
+  "answer": "chochlik"
+ },
+ {
+  "question": "Jaki stwór ma chude kończyny, wielkooki pysk i ciało poddane demonicznym deformacjom?",
+  "answer": "chochlik"
+ },
+ {
+  "question": "Ile punktów życia ma Krenshar?",
+  "answer": "190"
+ },
+ {
+  "question": "Jaki stwór potrafi zwijać skórę ze swojej głowy?",
+  "answer": "Krenshar"
+ },
+ {
+  "question": "Jak nazywa się większą i agresywniejszą wersją orka?",
+  "answer": "zielony ork"
+ },
+ {
+  "question": "Jaki stwór nosi przy sobie mieszek złota?",
+  "answer": "utopiec"
+ },
+ {
+  "question": "Jaki stwór ubrany jest w gustowny kubraczek?",
+  "answer": "utopiec"
+ },
+ {
+  "question": "Jaki stwór powstaje z blasku księżyca?",
+  "answer": "Nocny wilk"
+ },
+ {
+  "question": "Jak elfy nazywają nocne wilki?",
+  "answer": "illyri"
+ },
+ {
+  "question": "Jaki stwór jest najszybszym biegaczem w krainie Orodlin?",
+  "answer": "leśny gepard"
+ },
+ {
+  "question": "Jaki stwór ma żółte futro, ciemne plamy, wysoki na dwie, trzy stopy a długi na cztery?",
+  "answer": "Lampart"
+ },
+ {
+  "question": "Tawerna w Agarakar... miejsce w którym zawsze znajdziesz ciekawe towarzystwo i trunek znakomity. Pod krasnoludem się znajduję. Ale właśnie... jakim? Proszę cie o podanie przymiotnika, na greckie „i”, to jest „y” kończącego się, a odpowiadającego na pytanie „jaki?”. Przymiotnika określającego krasnoluda, rzecz jasna.",
+  "answer": "pijany"
+ },
+ {
+  "question": "Jakie stwór ma parę nóg zakończonych kopytami i baranie rogi?",
+  "answer": "Satyr"
+ },
+ {
+  "question": "Jaki stwór gra na wiklinowych fujarkach?",
+  "answer": "Satyr"
+ },
+ {
+  "question": "Jak nazywa się odmiana wilka długości dziesięciu stóp?",
+  "answer": "Worg"
+ },
+ {
+  "question": "Jak nazywa się lew który ma wampirzą krew?",
+  "answer": "czarnogrzywy lew"
+ },
+ {
+  "question": "Jaki stwór wygląda jak malutki smok z motylimi skrzydłami?",
+  "answer": "pseudosmok"
+ },
+ {
+  "question": "Jaki stwór ma ciało pokryte kosmatym pancerzem, z wyglądu jak skóra niedźwiedzia, ale o twardości pancerza smoczego żuka?",
+  "answer": "Aranea"
+ },
+ {
+  "question": "Ile odnóży ma Aranea?",
+  "answer": "8"
+ },
+ {
+  "question": "Jaki upiór potrafi postarzeć otoczenie?",
+  "answer": "Allip"
+ },
+ {
+  "question": "Jaki stwór ma gibkie ciało, mocne mięśnie, sierpowate pazury, mocno uzębioną szczękę i bezszelestnie się porusza?",
+  "answer": "tygrys bengalski"
+ },
+ {
+  "question": "Jaki stwór przypomina goryla o podwójnej ilości ramion?",
+  "answer": "białogrzywy girallon"
+ },
+ {
+  "question": "Jaki stwór przypomina rumaka z kruczymi skrzydłami?",
+  "answer": "czarny pegaz"
+ },
+ {
+  "question": "Jak nazywa się istota mylona z żywiołakiem powietrza?",
+  "answer": "stuchacz"
+ },
+ {
+  "question": "Kto wyrabia maści i smarowidła na różne choroby i jest posądzony o stworzenie tychże chorób?",
+  "answer": "leśna wiedźma"
+ },
+ {
+  "question": "Czym należy karmić ognistą wywernę, by wyrosła?",
+  "answer": "Żywiołak ognia"
+ },
+ {
+  "question": "Co przypomina skrzyżowanie kraba z skorpionem?",
+  "answer": "chuul"
+ },
+ {
+  "question": "Jaki stwór z wyglądu przypomina Mantikorę, ale z usposobienia jest jej zaprzeczeniem?",
+  "answer": "lammasu"
+ },
+ {
+  "question": "Jaki stwór ma ciało lwa, twarz człowieka i nienawidzi zła?",
+  "answer": "lammasu"
+ },
+ {
+  "question": "Jaki stwór przypomina kota o błoniastych skrzydłach i zielonych oczach?",
+  "answer": "beschalor"
+ },
+ {
+  "question": "Co powstanie jeśli psa utopić we krwi trojga dzieci, zmieszaną z moczem powieszonego kozła, a następnie zakopać w miejscu, którego ma pilnować?",
+  "answer": "mroczny mastiff"
+ },
+ {
+  "question": "Jaki poziom ma mroczny mastiff?",
+  "answer": "190"
+ },
+ {
+  "question": "Jaki stwór przypomina żabę chodzącą na dwóch nogach, uzbrojoną w dzidę i łuk?",
+  "answer": "zielony slaad"
+ },
+ {
+  "question": "Jaki stwór przypomina żabę, pluje kwasem, a kilkustopowym językiem potrafi urwać głowę konia?",
+  "answer": "zielony slaad"
+ },
+ {
+  "question": "Jaki gad ma siedem, osiem stóp wysokości. Czarną skórę, ogniście czerwone oczy i żyłki płomieni, którymi istota jest pokryta?",
+  "answer": "salamandra"
+ },
+ {
+  "question": "Jaką klasę reprezentowali są wszyscy dotychczasowi bohaterowie Wastelandu?",
+  "answer": "mag"
+ },
+ {
+  "question": "W którym dniu pierwszej ery Sleszomir pożegnał się ze stanowiskiem radnego?",
+  "answer": "298"
+ },
+ {
+  "question": "Co jest najlepszym pokarmem Ekkimu?",
+  "answer": "krew"
+ },
+ {
+  "question": "Ile punktów życia ma Niedźwieżuk?",
+  "answer": "4250"
+ },
+ {
+  "question": "Jaka jest główna broń Licha?",
+  "answer": "czary"
+ },
+ {
+  "question": "Podaj imię Veldorna oznaczające mściciela.",
+  "answer": "Merreneal"
+ },
+ {
+  "question": "Kto był autorem „Wywiadu z Obywatelem”, zamieszczonego w pierwszym wydaniu Vallweeka?",
+  "answer": "Dark Lady"
+ },
+ {
+  "question": "Kto jest autorem wiersza „O tych, co zniszczyli ogórkowo?”",
+  "answer": "Chojny"
+ },
+ {
+  "question": "Podróżniku miły, proszę ciebie, abyś w myślach wyobraził sobie miasto Agarakar, miejsce miłe każdemu krasnoludowi i gnomowi. Jak wiesz zapewne, jest ono podzielone. Pragnę abyś podał mi liczbę określającą ilość części na które zostało podzielone.",
+  "answer": "2"
+ },
+ {
+  "question": "Miasto Meredith, morska przystań. Wiesz podróżniku na pewno, że graniczy ono z morzem. Chcę sprawdzić, czy wiesz z której strony morze otacza to miasto. Podaj po prostu kierunek, a będę szczęśliwy.",
+  "answer": "Północ"
+ },
+ {
+  "question": "Arena walk... kompleks miły wojownikowi. Budynek zaprawdę ciekawy, którego symbolem są wieże pokryte różnymi metalami. Powiedz jaki to metal pokrywa drugą wieżę areny walk.",
+  "answer": "Srebro"
+ },
+ {
+  "question": "Ach... loteria. Fortuna kołem się toczy, a czuwa nad wszystkim ladacznica. Jednak nie jest ona zwyczajna. Posiada bowiem pewną ilość... hmm... cyców. Podał liczbę określającą ich ilość.",
+  "answer": "1"
+ }
+]

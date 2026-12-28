@@ -383,7 +383,8 @@
   "isFunctional": false,
   "sort": 17,
   "permissions": [
-   "omitUserLimit"
+   "omitUserLimit",
+   "heroStuff"
   ]
  },
  {

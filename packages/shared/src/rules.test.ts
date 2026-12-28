@@ -38,6 +38,13 @@ describe('parseAmount', () => {
     ['', null],
     ['abc', null],
   ])('%s → %s', (text, value) => expect(parseAmount(text)).toBe(value))
+
+  it.each([
+    ['0,5', 0.5],
+    ['1.7', 1.5],
+    ['0,2', 0],
+    ['1k', 1000],
+  ])('%s z krokiem 0,5 → %s', (text, value) => expect(parseAmount(text, 0.5)).toBe(value))
 })
 
 describe('doświadczenie', () => {
