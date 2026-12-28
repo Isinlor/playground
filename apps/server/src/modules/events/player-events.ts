@@ -5,14 +5,8 @@ import { rng } from '../../core/rng.ts'
 import { players } from '../../core/schema.ts'
 import type { Tx } from '../../db/client.ts'
 import { coreOwners, giveWildCore, weakenCore } from '../cores/service.ts'
-import {
-  flood,
-  harvestDay,
-  playersWithDeposits,
-  playersWithFields,
-  richVein,
-  shaftCollapse,
-} from '../gathering/service.ts'
+import { farmFields } from '../gathering/schema.ts'
+import { flood, harvestDay, playersWithDeposits, richVein, shaftCollapse } from '../gathering/service.ts'
 import { goblinRaid, playersWithOutposts, royalGrant } from '../outposts/service.ts'
 
 /** Zdarzenia, które raz dotykają wylosowanych graczy. */
@@ -38,26 +32,29 @@ function draw(ids: Iterable<number>, limit: number): number[] {
 const everyone = async (tx: Tx): Promise<number[]> =>
   (await tx.select({ id: players.id }).from(players)).map(({ id }) => id)
 
+/** Właściciel każdej z upraw; kto ma ich kilka, ten ma więcej losów i może zostać wybrany kilka razy. */
+const sowers = async (tx: Tx): Promise<number[]> =>
+  (await tx.select({ id: farmFields.playerId }).from(farmFields)).map(({ id }) => id)
+
 /**
  * Losuje ofiary spośród `eligible` i wywołuje na nich `affect`. Górną granicę liczby ofiar wyznacza
  * liczba wszystkich graczy: dobre zdarzenia mogą objąć każdego, złe najwyżej połowę krainy.
+ * Zwraca liczbę wylosowanych, także tych, którym nic się nie stało.
  */
 async function strike(
   tx: Tx,
   eligible: (tx: Tx) => Promise<number[]>,
-  affect: (tx: Tx, playerId: number) => Promise<boolean>,
+  affect: (tx: Tx, playerId: number) => Promise<unknown>,
   reach: 'all' | 'half',
 ): Promise<number> {
   const population = (await everyone(tx)).length
   const most = Math.max(1, reach === 'all' ? population : Math.floor(population / 2))
-  let affected = 0
-  for (const playerId of draw(await eligible(tx), rng.int(1, most))) {
-    if (await affect(tx, playerId)) affected++
-  }
-  return affected
+  const drawn = draw(await eligible(tx), rng.int(1, most))
+  for (const playerId of drawn) await affect(tx, playerId)
+  return drawn.length
 }
 
-async function newborn(tx: Tx, playerId: number): Promise<boolean> {
+async function newborn(tx: Tx, playerId: number): Promise<void> {
   const species = await giveWildCore(tx, playerId, rng.int(1, NEWBORN_SPECIES))
   await addLog(
     tx,
@@ -66,19 +63,17 @@ async function newborn(tx: Tx, playerId: number): Promise<boolean> {
       'Nowy pupilek został umieszczony w zagrodzie chowańców.',
     'event',
   )
-  return true
 }
 
 /** Zmienia stan konta w banku o kilka procent. */
 const bankShare =
   (sign: 1 | -1, describe: (percent: number, gold: string) => string) =>
-  async (tx: Tx, playerId: number): Promise<boolean> => {
+  async (tx: Tx, playerId: number): Promise<void> => {
     const player = await lockPlayer(tx, playerId)
     const percent = rng.int(1, MAX_BANK_PERCENT)
     const gold = Math.floor((player.row.bank * percent) / 100)
     await player.update({ bank: player.row.bank + sign * gold })
     await player.log(describe(percent, formatNumber(gold)), 'event')
-    return true
   }
 const taxRefund = bankShare(
   1,
@@ -104,17 +99,17 @@ async function familiarIllness(tx: Tx): Promise<number> {
       'event',
     )
   }
-  return worried.size
+  return sick.length
 }
 
-/** Każde zdarzenie zwraca liczbę graczy, których objęło. */
+/** Każde zdarzenie zwraca liczbę graczy (a zaraza: chowańców), których objęło. */
 export const PLAYER_EVENTS = {
-  harvest_day: (tx) => strike(tx, playersWithFields, harvestDay, 'all'),
+  harvest_day: (tx) => strike(tx, sowers, harvestDay, 'all'),
   familiar_mating: (tx) => strike(tx, everyone, newborn, 'all'),
   tax_ref: (tx) => strike(tx, everyone, taxRefund, 'all'),
   rich_minerals: (tx) => strike(tx, playersWithDeposits, richVein, 'all'),
   king_grand: (tx) => strike(tx, playersWithOutposts, royalGrant, 'all'),
-  flood: (tx) => strike(tx, playersWithFields, flood, 'half'),
+  flood: (tx) => strike(tx, sowers, flood, 'half'),
   cave_in_player: (tx) => strike(tx, playersWithDeposits, shaftCollapse, 'half'),
   goblin_attack: (tx) => strike(tx, playersWithOutposts, goblinRaid, 'half'),
   familiar_illness: familiarIllness,
