@@ -1,12 +1,26 @@
 import { and, eq, gt, isNotNull, ne, sql } from 'drizzle-orm'
 import { db, type Tx } from '../db/client.ts'
-import { items, players } from './schema.ts'
+import { items, jailSentences, players } from './schema.ts'
 import { bumpSetting, setSetting } from './settings.ts'
 
 export type ResetKind = 'small' | 'main'
 
-/** Maksymalny zapas energii: 77 dziennych przydziałów. */
+/** Maksymalny zapas energii: 77 przydziałów. */
 export const ENERGY_CAP = 77
+
+/** W celi zdrowie wraca znacznie wolniej, a odrobinę energii dostaje tylko ten, kto może obmyślać ucieczkę. */
+async function restorePrisoners(tx: Tx): Promise<void> {
+  await tx
+    .update(players)
+    .set({ hp: sql`round(${players.hp} + ${players.maxHp} / 4.0)` })
+    .from(jailSentences)
+    .where(eq(jailSentences.playerId, players.id))
+  await tx
+    .update(players)
+    .set({ energy: sql`round((${players.energy} + ${players.maxEnergy} / 5)::numeric, 2)` })
+    .from(jailSentences)
+    .where(and(eq(jailSentences.playerId, players.id), jailSentences.canEscape))
+}
 
 async function restorePlayers(tx: Tx): Promise<void> {
   // Mana maga: (inteligencja + siła woli + pierścienie) × premia szaty.
@@ -31,10 +45,7 @@ async function restorePlayers(tx: Tx): Promise<void> {
     where q.id = p.id`)
   await tx
     .update(players)
-    .set({
-      energy: sql`least(${players.energy} + ${players.maxEnergy}, ${ENERGY_CAP} * ${players.maxEnergy})`,
-      hp: players.maxHp,
-    })
+    .set({ energy: sql`${players.energy} + ${players.maxEnergy}`, hp: players.maxHp })
     .where(
       and(
         ne(players.location, 'jail'),
@@ -43,10 +54,16 @@ async function restorePlayers(tx: Tx): Promise<void> {
         isNotNull(players.class),
       ),
     )
+  await restorePrisoners(tx)
+  // Błogosławieństwo podnosi zdrowie ponad zwykłe maksimum, ale nie sumuje się z poprzednim resetem.
+  await tx.update(players).set({
+    hp: sql`least(${players.hp}, ${players.maxHp}) + case when ${players.blessing} = 'hp' then ${players.blessingValue} else 0 end`,
+  })
+  // Świeża postać bez klasy nie ma przydziału, więc zostaje jej energia na start.
   await tx
     .update(players)
-    .set({ hp: sql`${players.hp} + ${players.blessingValue}` })
-    .where(eq(players.blessing, 'hp'))
+    .set({ energy: sql`least(${players.energy}, ${ENERGY_CAP} * ${players.maxEnergy})` })
+    .where(ne(players.maxEnergy, 0))
   await tx
     .update(players)
     .set({ faith: sql`${players.faith} + 2` })

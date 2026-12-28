@@ -1,3 +1,4 @@
+import './character.ts'
 import './cores.ts'
 import './equipment.ts'
 import './growth.ts'

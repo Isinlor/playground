@@ -26,26 +26,25 @@ const FIRST_LOTTERY = { ticketPrice: 500, resetsLeft: RESETS_BETWEEN_DRAWS }
 /** O tyle resetów odsuwa się losowanie, gdy sprzedano za mało losów. */
 const POSTPONEMENT = 10
 const REMINDER_AT = 10
-/** Części puli, w procentach: pierwsze miejsce, drugie i dwa trzecie. */
-const PRIZE_PERCENTS = [50, 30, 10, 10]
+/** Części puli: pierwsze miejsce, drugie i dwa trzecie. */
+const PRIZE_SHARES = [0.5, 0.3, 0.1, 0.1]
 /** Losuje się spośród numerów o jedną dziesiątą szerszych niż sprzedane, więc część wygranych przepada. */
-const NUMBER_POOL_PERCENT = 110
+const NUMBER_POOL = 1.1
 
-const percentOf = (value: number, percent: number) => Math.ceil((value * percent) / 100)
 const nextTicketPrice = (price: number) => Math.round((price * 6) / 5 / 100) * 100
 
-function drawNumbers(highest: number): number[] {
+function drawNumbers(sold: number): number[] {
   const drawn = new Set<number>()
-  while (drawn.size < PRIZE_PERCENTS.length) drawn.add(rng.int(1, percentOf(highest, NUMBER_POOL_PERCENT)))
+  while (drawn.size < PRIZE_SHARES.length) drawn.add(rng.int(1, Math.ceil(sold * NUMBER_POOL)))
   return [...drawn]
 }
 
 type Lottery = typeof lotteries.$inferSelect
-async function drawLottery(tx: Tx, lottery: Lottery, sold: number, highest: number): Promise<void> {
+async function drawLottery(tx: Tx, lottery: Lottery, sold: number): Promise<void> {
   const pool = lottery.carriedOver + sold * lottery.ticketPrice
   let carriedOver = 0
-  for (const [index, number] of drawNumbers(highest).entries()) {
-    const gold = percentOf(pool, PRIZE_PERCENTS[index]!)
+  for (const [index, number] of drawNumbers(sold).entries()) {
+    const gold = Math.ceil(pool * PRIZE_SHARES[index]!)
     const [coupon] = await tx
       .select({ playerId: lotteryCoupons.playerId })
       .from(lotteryCoupons)
@@ -85,13 +84,15 @@ async function drawLottery(tx: Tx, lottery: Lottery, sold: number, highest: numb
 async function advanceLottery(tx: Tx): Promise<void> {
   const [open] = await openLottery(tx).for('update')
   const lottery = open!
-  let resetsLeft = lottery.resetsLeft - 1
+  const resetsLeft = lottery.resetsLeft - 1
   if (resetsLeft <= 0) {
-    const { sold, highest } = await couponStats(tx, lottery.id)
-    if (sold >= PRIZE_PERCENTS.length) return drawLottery(tx, lottery, sold, highest)
-    resetsLeft = POSTPONEMENT
+    const { sold } = await couponStats(tx, lottery.id)
+    if (sold >= PRIZE_SHARES.length) return drawLottery(tx, lottery, sold)
   }
-  await tx.update(lotteries).set({ resetsLeft }).where(eq(lotteries.id, lottery.id))
+  await tx
+    .update(lotteries)
+    .set({ resetsLeft: resetsLeft <= 0 ? POSTPONEMENT : resetsLeft })
+    .where(eq(lotteries.id, lottery.id))
   if (resetsLeft === REMINDER_AT) await markNew(tx, 'lottery')
 }
 

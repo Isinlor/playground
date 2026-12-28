@@ -334,10 +334,8 @@ export class LegacyPlayer {
   constructor(
     readonly id: number,
     readonly name: string,
+    readonly email = `parity${id}@example.test`,
   ) {}
-  get email(): string {
-    return `parity${this.id}@example.test`
-  }
 
   // --- żądania ---
   async #fetch(path: string, form?: Record<string, string | number>): Promise<string> {
@@ -668,7 +666,7 @@ export class LegacyPlayer {
         ),
         race: flip(RACE)[player.rasa!]!,
         class: flip(CLASS)[player.klasa!]!,
-        gender: player.gender === 'F' ? 'female' : 'male',
+        gender: { F: 'female', M: 'male' }[player.gender!],
         deity: player.deity ? flip(DEITY)[player.deity]! : null,
         homeland: places[player.homeland!]!,
         location: places[player.miejsce!]!,
