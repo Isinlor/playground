@@ -15,7 +15,7 @@ const hireMercenaries = useAction((api) => api.tribes.headquarters.hireMercenari
   onSuccess: () => (mercenaries.value = null),
 })
 const affordable = (gold: number, mithril: number) =>
-  Math.min(Math.floor(gold / MERCENARY_COST.gold), Math.floor(mithril / MERCENARY_COST.mithril))
+  Math.ceil(Math.min(gold / MERCENARY_COST.gold, mithril / MERCENARY_COST.mithril))
 </script>
 
 <template>
@@ -49,8 +49,7 @@ const affordable = (gold: number, mithril: number) =>
       <PageSection title="Najemnicy">
         <p>
           Posiadasz <strong>{{ formatNumber(data.mercenaries) }}</strong>
-          {{ plural(data.mercenaries, 'najemnika', 'najemników', 'najemników') }}, w tym
-          <strong>{{ formatNumber(data.freeMercenaries) }}</strong> skoszarowanych. Armie złożone z najemników i członków
+          {{ plural(data.mercenaries, 'najemnika', 'najemników', 'najemników') }}. Armie złożone z najemników i członków
           klanu mogą być wysyłane do ataku lub wsparcia obrony sojusznika. Na wyszkolenie jednego najemnika potrzeba
           {{ MERCENARY_COST.gold }} sztuk złota i {{ MERCENARY_COST.mithril }} mithrilu, a potem trzeba go jeszcze
           uzbroić...

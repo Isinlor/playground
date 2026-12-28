@@ -1,6 +1,8 @@
 import type { AstralKind, ItemType, PotionType, Resource, Stat, Town } from '@orodlin/shared'
 import { createPool, type Pool } from 'mariadb'
 import {
+  type AstralPiece,
+  type AstralPlan,
   BASE_PLAYER,
   type Craft,
   type Deposit,
@@ -8,14 +10,15 @@ import {
   type FullPlayer,
   type Herb,
   type ItemState,
+  type PotionState,
   type State,
 } from './state.ts'
 
 /** Oryginalna gra w PHP: rozmawia z nią przeglądarkowymi żądaniami, a stan ustawia i czyta w MySQL. */
 
-const HOST = process.env.LEGACY_HOST ?? '172.18.0.2'
+export const legacyHost = process.env.LEGACY_HOST ?? '172.18.0.2'
 export const legacyDb: Pool = createPool({
-  host: HOST,
+  host: legacyHost,
   user: 'root',
   database: 'orodlin',
   charset: 'utf8',
@@ -27,6 +30,7 @@ export const legacyDb: Pool = createPool({
   connectionLimit: 8,
 })
 type Loose = Record<string, unknown>
+type Row = Record<string, never>
 const quote = (value: unknown): string =>
   typeof value === 'number'
     ? String(value)
@@ -38,7 +42,7 @@ export async function legacyRows<T = Loose>(sql: string): Promise<T[]> {
   return legacyDb.query<T[]>(sql)
 }
 export const legacyRun = (sql: string) => legacyDb.query(sql)
-const insert = (table: string, row: Loose) =>
+export const insert = (table: string, row: Loose) =>
   `INSERT INTO \`${table}\` (${Object.keys(row)
     .map((key) => `\`${key}\``)
     .join(',')}) VALUES (${Object.values(row).map(quote).join(',')})`
@@ -99,7 +103,7 @@ const ITEM_TYPE = {
   cape: 'C',
   ring: 'I',
 } satisfies Record<ItemType, string>
-const POTION_TYPE = { healing: 'H', mana: 'M', poison: 'P', antidote: 'A' } satisfies Record<
+export const POTION_TYPE = { healing: 'H', mana: 'M', poison: 'P', antidote: 'A' } satisfies Record<
   PotionType,
   string
 >
@@ -201,9 +205,9 @@ const HERB: Partial<Record<Resource, string>> = {
   nutari_seeds: 'nutari_seeds',
   dynallca_seeds: 'dynallca_seeds',
 }
-/** Nazwa surowca w PHP. */
-export const legacyResource = (resource: Resource): string =>
-  resource === 'mithril' ? 'mithril' : (MINERAL[resource] ?? HERB[resource]!)
+/** Nazwy surowców w PHP; tak samo nazywają się kolumny w `tribe_resources`. */
+export const RESOURCE_COLUMN = { mithril: 'mithril', ...MINERAL, ...HERB } as Record<Resource, string>
+export const legacyResource = (resource: Resource): string => RESOURCE_COLUMN[resource]
 const PLAN_TABLE: Record<Craft, string> = {
   smithy: 'smith',
   sawmill: 'mill',
@@ -256,9 +260,10 @@ const OWNED = [
   ['trained_stats', 'id'],
   ['log', 'owner'],
   ['jail', 'prisoner'],
+  ['players_to_tribes', 'player_id'],
 ] as const
 
-const equipmentRow = (owner: number, item: ItemState): Loose => ({
+export const equipmentRow = (owner: number, item: ItemState): Loose => ({
   owner,
   name: item.name,
   type: ITEM_TYPE[item.type],
@@ -281,6 +286,49 @@ const equipmentRow = (owner: number, item: ItemState): Loose => ({
   lang: 'pl',
 })
 
+const readItem = (row: Row): ItemState => ({
+  name: row.name!,
+  type: flip(ITEM_TYPE)[row.type!]!,
+  power: row.power,
+  minLevel: row.minlev,
+  agilityPenalty: row.zr,
+  speedBonus: row.szyb,
+  durability: row.wt,
+  maxDurability: row.maxwt,
+  value: row.cost,
+  repairCost: row.repair,
+  magic: row.magic === 'Y',
+  twoHanded: row.twohand === 'Y',
+  reinforced: row.wzmocnienie === 'Y',
+  poison: row.poison,
+  poisonKind: row.ptype ? flip(POISON)[row.ptype]! : null,
+  amount: row.amount,
+  place: row.status === 'E' ? 'equipped' : 'backpack',
+})
+const readPotion = (row: Row): PotionState => ({
+  name: row.name!,
+  type: flip(POTION_TYPE)[row.type!]!,
+  effect: row.efect!,
+  power: row.power!,
+  amount: row.amount!,
+})
+const readPiece = (row: Row): AstralPiece => ({
+  kind: String(row.type)[0] as AstralKind,
+  tier: Number(String(row.type).slice(1)),
+  piece: row.number!,
+  amount: row.amount!,
+})
+const readAstralPlan = (row: Row): AstralPlan => ({
+  kind: String(row.name)[0] as AstralKind,
+  tier: Number(String(row.name).slice(1)) - 1,
+  amount: row.amount!,
+})
+/** Rzeczy leżące w klanie; jego zbrojownia nie pamięta wartości przedmiotów. */
+export const readTribeItem = (row: Loose) => readItem({ ...row, cost: 1, status: 'U' } as unknown as Row)
+export const readTribePotion = (row: Loose) => readPotion(row as Row)
+export const readTribePiece = (row: Loose) => readPiece(row as Row)
+export const readTribePlan = (row: Loose) => readAstralPlan(row as Row)
+
 // --- gracz -----------------------------------------------------------------------------------------
 const AGENT = 'parity'
 export class LegacyPlayer {
@@ -295,7 +343,7 @@ export class LegacyPlayer {
 
   // --- żądania ---
   async #fetch(path: string, form?: Record<string, string | number>): Promise<string> {
-    const response = await fetch(`http://${HOST}/${path}`, {
+    const response = await fetch(`http://${legacyHost}/${path}`, {
       method: form ? 'POST' : 'GET',
       redirect: 'manual',
       headers: {
@@ -544,9 +592,6 @@ export class LegacyPlayer {
     ]
     if (!player) throw new Error(`Brak gracza ${id} w PHP`)
     const places = flip(LOCATION)
-    const itemTypes = flip(ITEM_TYPE)
-    const potionTypes = flip(POTION_TYPE)
-    const poisons = flip(POISON)
     const stats = flip(STAT_COLUMN)
     const stock = (columns: Partial<Record<Resource, string>>, row: Record<string, never> | undefined) =>
       Object.fromEntries(Object.entries(columns).map(([key, column]) => [key, row?.[column] ?? 0]))
@@ -568,32 +613,8 @@ export class LegacyPlayer {
         ...stock(MINERAL, minerals),
         ...stock(HERB, herbs),
       },
-      items: equipment!.map((row) => ({
-        name: row.name!,
-        type: itemTypes[row.type!]!,
-        power: row.power,
-        minLevel: row.minlev,
-        agilityPenalty: row.zr,
-        speedBonus: row.szyb,
-        durability: row.wt,
-        maxDurability: row.maxwt,
-        value: row.cost,
-        repairCost: row.repair,
-        magic: row.magic === 'Y',
-        twoHanded: row.twohand === 'Y',
-        reinforced: row.wzmocnienie === 'Y',
-        poison: row.poison,
-        poisonKind: row.ptype ? poisons[row.ptype]! : null,
-        amount: row.amount,
-        place: row.status === 'E' ? 'equipped' : 'backpack',
-      })),
-      potions: potions!.map((row) => ({
-        name: row.name!,
-        type: potionTypes[row.type!]!,
-        effect: row.efect!,
-        power: row.power!,
-        amount: row.amount!,
-      })),
+      items: equipment!.map(readItem),
+      potions: potions!.map(readPotion),
       spells: spells!.map((row) => ({ name: row.nazwa!, equipped: row.status === 'E' })),
       plans: plans!.map((row) => ({ craft: row.craft!, name: row.name! })),
       works: works!.map((row) => ({
@@ -630,17 +651,8 @@ export class LegacyPlayer {
       trained: trained
         ? Object.fromEntries(Object.entries(stats).map(([column, stat]) => [stat, trained[column] ?? 0]))
         : {},
-      pieces: pieces!.map((row) => ({
-        kind: String(row.type)[0] as AstralKind,
-        tier: Number(String(row.type).slice(1)),
-        piece: row.number!,
-        amount: row.amount!,
-      })),
-      astralPlans: astralPlans!.map((row) => ({
-        kind: String(row.name)[0] as AstralKind,
-        tier: Number(String(row.name).slice(1)) - 1,
-        amount: row.amount!,
-      })),
+      pieces: pieces!.map(readPiece),
+      astralPlans: astralPlans!.map(readAstralPlan),
     }
   }
 }

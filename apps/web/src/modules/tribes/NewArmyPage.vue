@@ -37,7 +37,7 @@ const MISSIONS = Object.entries(ARMY_MISSIONS).map(([value, label]) => ({
       label="Wolne siły"
       :items="[
         { label: 'Wolni dowódcy', value: data.freeGenerals },
-        { label: 'Wolni najemnicy', value: formatNumber(data.freeMercenaries) },
+        { label: 'Najemnicy', value: formatNumber(data.mercenaries) },
         { label: 'Broń w magazynie', value: formatNumber(data.weapons) },
       ]"
     />
@@ -50,14 +50,14 @@ const MISSIONS = Object.entries(ARMY_MISSIONS).map(([value, label]) => ({
         v-model="mercenaries"
         name="mercenaries"
         label="Ilość najemników"
-        :max="Math.min(data.freeMercenaries, data.weapons)"
+        :max="Math.min(data.mercenaries, data.weapons)"
       />
       <TextField
         v-model="name"
         name="name"
         label="Nazwa armii"
         hint="Widoczna w podsumowaniach bitew."
-        :maxlength="40"
+        :maxlength="20"
       />
       <TextField
         v-model="password"

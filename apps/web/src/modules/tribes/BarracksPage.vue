@@ -18,8 +18,8 @@ const occupied = computed(
 <template>
   <TribePage v-slot="{ data }" title="Koszary" :query="barracks">
     <p>
-      Poniżej znajduje się lista członków Twojego klanu z uwzględnieniem ich przydatności w walce klanowej. Skoszarowany
-      klanowicz bierze udział w obronie klanu i wspiera jego wyprawy wojenne.
+      Poniżej znajduje się lista członków Twojego klanu z uwzględnieniem ich przydatności w walce klanowej. Do
+      obrony i na wyprawy klanu ruszają wszyscy, także ci, których nie ma w koszarach.
     </p>
     <p>Zajęte miejsca: <strong>{{ occupied }}</strong> z {{ data.places }}.</p>
     <div v-if="data.canManage" class="actions">

@@ -43,7 +43,9 @@ export class ModernPlayer {
       result?: { data: { message?: string } }
       error?: { message: string }
     }
-    if (response.status >= 500) throw new Error(`${path}: ${body.error?.message} (${response.status})`)
+    // Odmowa gry ma własny tekst; każda inna to błąd serwera albo literówka w scenariuszu.
+    if (response.status >= 500 || body.error?.message.startsWith('Coś poszło nie tak'))
+      throw new Error(`${path}: ${body.error?.message} (${response.status})`)
     if (body.error) return { ok: false, message: body.error.message }
     return { ok: true, message: body.result?.data?.message ?? '', data: body.result?.data }
   }
@@ -58,7 +60,12 @@ export class ModernPlayer {
   // --- stan ---
   async create(): Promise<void> {
     const email = `${this.name.toLowerCase().replaceAll(/[^a-z0-9]/g, '')}@example.test`
-    await modernDb.delete(schema.players).where(eq(schema.players.email, email))
+    const [old] = await modernDb.select().from(schema.players).where(eq(schema.players.email, email))
+    if (old) {
+      // Przywódcy klanu nie da się usunąć przed jego klanem.
+      await modernDb.delete(schema.tribes).where(eq(schema.tribes.ownerId, old.id))
+      await modernDb.delete(schema.players).where(eq(schema.players.id, old.id))
+    }
     const player = await createPlayer(modernDb, {
       name: this.name,
       email,
@@ -99,6 +106,7 @@ export class ModernPlayer {
         [schema.encounters, schema.encounters.playerId],
         [schema.jailSentences, schema.jailSentences.playerId],
         [schema.logEntries, schema.logEntries.playerId],
+        [schema.tribeMembers, schema.tribeMembers.playerId],
       ] as const) {
         await tx.delete(table).where(eq(owner, id))
       }

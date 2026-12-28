@@ -1,5 +1,5 @@
 import { ASTRAL_COMPONENT_KINDS, ASTRAL_MACHINE, tribeLink } from '@orodlin/shared'
-import { eq, gt, or, sql } from 'drizzle-orm'
+import { asc, eq } from 'drizzle-orm'
 import type { ModuleHooks } from '../../core/hooks.ts'
 import { takeAstral } from '../../core/inventory.ts'
 import { tribes } from '../../core/schema.ts'
@@ -9,17 +9,17 @@ import { markNew } from '../../core/visits.ts'
 import type { Tx } from '../../db/client.ts'
 import { publishUpdate } from '../news/service.ts'
 import { addTribeOfFame } from '../pages/service.ts'
-import { hasMachineComponents } from './astral.ts'
 import { tribeAstral } from './schema.ts'
 import { activeMemberIds } from './service.ts'
 
-/** Pierwszy klan, który zgromadzi całą energię i ma komplet części, kończy machinę tej ery. */
-async function completeMachine(tx: Tx, tribeId: number): Promise<boolean> {
-  if (!(await hasMachineComponents(tx, tribeId))) return false
-  for (const kind of ASTRAL_COMPONENT_KINDS) {
-    for (const [tier, amount] of ASTRAL_MACHINE.components[kind].entries()) {
-      await takeAstral(tx, { tribeId }, { kind, tier, piece: 0 }, amount)
-    }
+/**
+ * Klan, który zgromadził całą energię, kończy machinę tej ery. Z komponentów zużywają się tylko magiczne
+ * składniki, a ich liczbę wyznacza miejsce klanu na liście budujących.
+ */
+async function completeMachine(tx: Tx, tribeId: number, place: number): Promise<void> {
+  const kind = ASTRAL_COMPONENT_KINDS[place]
+  for (const [tier, amount] of (kind ? ASTRAL_MACHINE.components[kind] : []).entries()) {
+    await takeAstral(tx, { tribeId }, { kind: 'C', tier, piece: 0 }, amount)
   }
   const [tribe] = await tx
     .select({ id: tribes.id, name: tribes.name })
@@ -36,24 +36,26 @@ async function completeMachine(tx: Tx, tribeId: number): Promise<boolean> {
       'Sława bohaterom!',
     ].join('\n'),
   })
-  return true
 }
 
-/** Energia przeznaczona w ciągu dnia wchodzi do machin. */
+/** Energia przeznaczona w ciągu dnia wchodzi do machin klanów, które mają komplet komponentów. */
 async function buildMachines(tx: Tx): Promise<void> {
   if ((await getSetting(tx, 'astralTribeId')) !== null) return
   const machines = await tx
-    .update(tribeAstral)
-    .set({
-      machineUsed: sql`least(${tribeAstral.machineUsed} + ${tribeAstral.machineDirected}, ${ASTRAL_MACHINE.energy})`,
-      machineDirected: 0,
-    })
-    .where(or(gt(tribeAstral.machineDirected, 0), gt(tribeAstral.machineUsed, 0)))
-    .returning()
-  const ready = machines
-    .filter((machine) => machine.machineUsed >= ASTRAL_MACHINE.energy)
-    .sort((a, b) => a.tribeId - b.tribeId)
-  for (const { tribeId } of ready) if (await completeMachine(tx, tribeId)) return
+    .select()
+    .from(tribeAstral)
+    .where(eq(tribeAstral.machineReady, true))
+    .orderBy(asc(tribeAstral.tribeId))
+  for (const [place, { tribeId, machineUsed, machineDirected }] of machines.entries()) {
+    const used = machineUsed + machineDirected
+    const finished = used >= ASTRAL_MACHINE.energy
+    if (finished) await completeMachine(tx, tribeId, place)
+    await tx
+      .update(tribeAstral)
+      .set({ machineUsed: used, machineDirected: 0 })
+      .where(eq(tribeAstral.tribeId, tribeId))
+    if (finished) return
+  }
 }
 
 export const hooks: ModuleHooks = {

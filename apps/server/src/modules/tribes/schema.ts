@@ -41,7 +41,7 @@ export const tribeArmies = pgTable(
     index('tribe_armies_tribe_idx').on(t.tribeId),
     index('tribe_armies_target_idx').on(t.targetTribeId),
     check('tribe_armies_target_check', sql`${t.tribeId} <> ${t.targetTribeId}`),
-    check('tribe_armies_mercenaries_check', sql`${t.mercenaries} > 0`),
+    check('tribe_armies_mercenaries_check', sql`${t.mercenaries} >= 0`),
   ],
 )
 export type TribeArmy = typeof tribeArmies.$inferSelect
@@ -76,6 +76,8 @@ export const tribeAstral = pgTable(
     machineUsed: integer('machine_used').notNull().default(0),
     /** Energia przeznaczona dzisiaj; wejdzie do machiny przy głównym resecie. */
     machineDirected: integer('machine_directed').notNull().default(0),
+    /** Czy przy ostatniej wpłacie albo wydaniu elementów klan miał komplet komponentów. */
+    machineReady: boolean('machine_ready').notNull().default(false),
   },
   (t) => [
     check('tribe_astral_safe_check', sql`${t.safeLevel} between 0 and 3`),

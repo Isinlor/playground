@@ -30,14 +30,15 @@ export function memberStrength(player: {
   agility: number
 }): Strength {
   const mage = player.class === 'mage'
-  const worth = (stat: number) => Math.round(player.level * (stat + player.agility / 2))
+  const worth = (stat: number) => player.level * (stat + player.agility / 2)
   return {
     attack: worth(mage ? player.intelligence : player.strength),
     defence: worth(mage ? player.willpower : player.endurance),
   }
 }
 
-export async function fighters(tx: Executor, tribeId: number, onlyBarracks: boolean) {
+/** Do walki klanów stają wszyscy klanowicze; pobyt w koszarach niczego nie zmienia. */
+export async function fighters(tx: Executor, tribeId: number) {
   const rows = await tx
     .select({
       id: players.id,
@@ -52,13 +53,7 @@ export async function fighters(tx: Executor, tribeId: number, onlyBarracks: bool
     })
     .from(tribeMembers)
     .innerJoin(players, eq(players.id, tribeMembers.playerId))
-    .where(
-      and(
-        eq(tribeMembers.tribeId, tribeId),
-        eq(tribeMembers.active, true),
-        onlyBarracks ? eq(tribeMembers.inBarracks, true) : undefined,
-      ),
-    )
+    .where(and(eq(tribeMembers.tribeId, tribeId), eq(tribeMembers.active, true)))
     .orderBy(asc(tribeMembers.joinedAt), asc(players.id))
   return rows.map(({ id, class: playerClass, level, inBarracks, ...stats }) => ({
     id,
@@ -153,11 +148,19 @@ export async function freeGear(tx: Executor, tribeId: number): Promise<GearPile[
     .orderBy(desc(tribeGear.power))
 }
 
-/** Najlepsze sztuki dla `count` najemników: ile ich jest i jaką mają łączną siłę. */
-export function bestGear(piles: readonly GearPile[], type: GearType, count: number) {
+/**
+ * Sztuki dla `count` najemników: ile ich jest i jaką mają łączną siłę. Na wyprawę idzie najlepszy
+ * sprzęt, a obrońcy siedziby biorą najgorszy.
+ */
+export function pickGear(
+  piles: readonly GearPile[],
+  type: GearType,
+  count: number,
+  quality: 'best' | 'worst',
+) {
   const taken: GearPile[] = []
   let left = count
-  for (const pile of piles) {
+  for (const pile of quality === 'best' ? piles : piles.toReversed()) {
     if (pile.type !== type || left === 0) continue
     const amount = Math.min(pile.amount, left)
     taken.push({ ...pile, amount })
@@ -223,13 +226,6 @@ async function buildingLevels(tx: Executor, tribeId: number): Promise<BuildingLe
   return Object.fromEntries(rows.map((row) => [row.type, row.amount]))
 }
 
-/** Ilu najemników zostało w domu. */
-export async function freeMercenaries(tx: Executor, tribeId: number): Promise<number> {
-  const [tribe] = await tx.select({ total: tribes.mercenaries }).from(tribes).where(eq(tribes.id, tribeId))
-  const away = (await armiesOf(tx, tribeId)).reduce((sum, army) => sum + army.mercenaries, 0)
-  return Math.max(0, (tribe?.total ?? 0) - away)
-}
-
 /** Sojusznicze armie, które dotarły bronić klanu. */
 export const defendingArmies = (tx: Executor, tribeId: number): Promise<TribeArmy[]> =>
   tx
@@ -245,21 +241,29 @@ export const defendingArmies = (tx: Executor, tribeId: number): Promise<TribeArm
     )
     .orderBy(asc(tribeArmies.id))
 
-/** Wszystkie siły, które liczyłyby się, gdyby klan właśnie został zaatakowany. */
+/**
+ * Wszystkie siły, które liczyłyby się, gdyby klan właśnie został zaatakowany. Najemnicy wysłani w pole
+ * bronią też domu, a klanowicze sojusznika wnoszą do obrony swoją siłę ataku.
+ */
 export async function defenceOverview(tx: Executor, tribeId: number) {
-  const members = await fighters(tx, tribeId, true)
+  const members = await fighters(tx, tribeId)
   const gear = await freeGear(tx, tribeId)
+  const [tribe] = await tx
+    .select({ mercenaries: tribes.mercenaries })
+    .from(tribes)
+    .where(eq(tribes.id, tribeId))
   // Najemnik bez broni nie walczy.
-  const mercenaries = Math.min(await freeMercenaries(tx, tribeId), gearCount(gear, 'weapon'))
+  const mercenaries = Math.min(tribe!.mercenaries, gearCount(gear, 'weapon'))
   const equipment = Object.fromEntries(
     GEAR_TYPES.map((type) => {
-      const { count, power } = bestGear(gear, type, mercenaries)
+      const { count, power } = pickGear(gear, type, mercenaries, 'worst')
       return [type, { count, power: type === 'weapon' ? power * 2 : power }]
     }),
   ) as Record<GearType, { count: number; power: number }>
   const allies = []
   for (const army of await defendingArmies(tx, tribeId)) {
-    allies.push({ army, support: addUp(await fighters(tx, army.tribeId, true)) })
+    const support = addUp(await fighters(tx, army.tribeId))
+    allies.push({ army, support: { attack: support.defence, defence: support.attack } })
   }
   const bonus = fortificationBonus(await buildingLevels(tx, tribeId))
   const own = addUp(members)
@@ -275,6 +279,6 @@ export async function defenceOverview(tx: Executor, tribeId: number) {
     mercenaries: { count: mercenaries, equipment },
     allies,
     bonus,
-    total: { attack: base.attack, defence: Math.round((base.defence * (100 + percent)) / 100) },
+    total: { attack: base.attack, defence: (base.defence * (100 + percent)) / 100 },
   }
 }

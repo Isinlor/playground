@@ -7,19 +7,18 @@ import {
   plural,
   tribeLink,
 } from '@orodlin/shared'
-import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, ne, sql } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
-import { addAstral, takeAstral } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
 import { astralPieces, tribes } from '../../core/schema.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import {
   addUp,
   armyStatus,
-  bestGear,
   defenceOverview,
   fighters,
   freeGear,
+  pickGear,
   settleReturned,
   takeGear,
 } from './military.ts'
@@ -88,108 +87,110 @@ async function sendHome(tx: Tx, armies: readonly TribeArmy[]): Promise<void> {
     )
 }
 
-const loseMercenaries = (tx: Tx, tribeId: number, count: number) =>
-  tx
-    .update(tribes)
-    .set({ mercenaries: sql`greatest(${tribes.mercenaries} - ${count}, 0)` })
-    .where(eq(tribes.id, tribeId))
-
-/** Rozbita armia przepada razem ze sprzętem i najemnikami. */
-async function destroyArmies(tx: Tx, armies: readonly TribeArmy[]): Promise<void> {
-  for (const army of armies) {
-    await tx.delete(tribeArmies).where(eq(tribeArmies.id, army.id))
-    await loseMercenaries(tx, army.tribeId, army.mercenaries)
-  }
-}
+/** Rozbita armia przepada razem ze sprzętem; najęci ludzie nadal liczą się klanowi. */
+const destroyArmies = (tx: Tx, armies: readonly TribeArmy[]) =>
+  tx.delete(tribeArmies).where(
+    inArray(
+      tribeArmies.id,
+      armies.map((army) => army.id),
+    ),
+  )
 
 /** Giną najemnicy, którzy bronili siedziby, a z nimi ich uzbrojenie. */
 async function killGarrison(tx: Tx, tribeId: number, mercenaries: number): Promise<void> {
   if (!mercenaries) return
   const gear = await freeGear(tx, tribeId)
-  for (const type of GEAR_TYPES) await takeGear(tx, tribeId, bestGear(gear, type, mercenaries).taken)
-  await loseMercenaries(tx, tribeId, mercenaries)
+  for (const type of GEAR_TYPES) await takeGear(tx, tribeId, pickGear(gear, type, mercenaries, 'worst').taken)
+  await tx
+    .update(tribes)
+    .set({ mercenaries: sql`${tribes.mercenaries} - ${mercenaries}` })
+    .where(eq(tribes.id, tribeId))
 }
 
-/** Rabuje 5-15% każdego dobra i dzieli łup według udziału w sile ataku. */
-async function plunder(tx: Tx, victimId: number, [leader, ...allies]: readonly [Side, ...Side[]]) {
+/**
+ * Rabuje 5-15% każdego dobra. Sojusznik dostaje tyle, ile jego armia i klanowicze znaczą wobec siły
+ * wszystkich armii i klanowiczów dowódcy, a dowódca resztę.
+ */
+async function plunder(tx: Tx, victimId: number, leader: Side, allies: readonly Side[]) {
   const stock = await tribeStock(tx, victimId)
-  const total = leader.attack + allies.reduce((sum, ally) => sum + ally.attack, 0)
+  const total = leader.attack + allies.reduce((sum, { army }) => sum + army.attack, 0)
+  const ratios = allies.map(({ attack }) => attack / total)
+  const allied = ratios.reduce((sum, ratio) => sum + ratio, 0)
+  // Silni klanowicze sojuszników mogliby dostać razem więcej, niż zrabowano.
+  const scale = Math.max(1, allied)
   const lost: TribeCost = {}
-  const shares = new Map<number, TribeCost>([leader, ...allies].map(({ army }) => [army.tribeId, {}]))
+  const won: TribeCost = {}
   for (const goods of TRIBE_GOODS) {
     if (stock[goods] < MIN_LOOTABLE) continue
-    const loot = Math.floor((stock[goods] * rng.int(5, 15)) / 100)
-    if (!loot || !(await takeFromTribe(tx, victimId, goods, loot))) continue
-    lost[goods] = loot
-    let rest = loot
-    for (const ally of allies) {
-      const share = Math.floor((loot * ally.attack) / total)
-      shares.get(ally.army.tribeId)![goods] = share
-      await giveToTribe(tx, ally.army.tribeId, goods, share)
-      rest -= share
+    const percent = rng.int(5, 15)
+    lost[goods] = Math.trunc((stock[goods] * percent) / 100)
+    won[goods] = Math.trunc(((stock[goods] * percent) / 100) * (1 - allied / scale))
+    await takeFromTribe(tx, victimId, goods, lost[goods])
+    await giveToTribe(tx, leader.army.tribeId, goods, won[goods])
+    for (const [i, { army }] of allies.entries()) {
+      const share = Math.trunc((stock[goods] * percent * (ratios[i]! / scale)) / 100)
+      await giveToTribe(tx, army.tribeId, goods, share)
     }
-    shares.get(leader.army.tribeId)![goods] = rest
-    await giveToTribe(tx, leader.army.tribeId, goods, rest)
   }
-  return { lost, shares }
+  return { lost, won }
 }
 
-/** Szczęśliwy zwycięzca zabiera też coś z magazynu astralnego. */
+/** Szczęśliwy zwycięzca zabiera też cały stos elementów astralnych, o ile sam takich nie ma. */
 async function plunderAstral(tx: Tx, victimId: number, winnerId: number) {
-  const stored = (kinds: readonly AstralKind[]) =>
+  const stored = (tribeId: number, kinds: readonly AstralKind[]) =>
     tx
       .select()
       .from(astralPieces)
-      .where(and(eq(astralPieces.tribeId, victimId), inArray(astralPieces.kind, [...kinds])))
-      .orderBy(asc(astralPieces.kind), asc(astralPieces.tier), asc(astralPieces.piece))
-  const steal = async ({ kind, tier, piece }: { kind: AstralKind; tier: number; piece: number }) => {
-    const taken = await takeAstral(tx, { tribeId: victimId }, { kind, tier, piece })
-    if (taken) await addAstral(tx, { tribeId: winnerId }, { kind, tier, piece })
-    return taken ? 1 : 0
+      .where(and(eq(astralPieces.tribeId, tribeId), inArray(astralPieces.kind, [...kinds])))
+      .orderBy(asc(astralPieces.id))
+  const steal = async (row: typeof astralPieces.$inferSelect) => {
+    const same = (await stored(winnerId, [row.kind])).some(
+      ({ tier, piece }) => tier === row.tier && piece === row.piece,
+    )
+    if (same) return 0
+    await tx.update(astralPieces).set({ tribeId: winnerId }).where(eq(astralPieces.id, row.id))
+    return row.amount
   }
   let pieces = 0
   let components = 0
   const [pieceRoll, componentRoll, luckyRoll] = [rng.int(1, 100), rng.int(1, 100), rng.int(1, 100)]
-  const ownedPieces = await stored(ASTRAL_PLAN_KINDS)
+  const ownedPieces = await stored(victimId, ASTRAL_PLAN_KINDS)
   if (pieceRoll > 50 && ownedPieces.length) pieces += await steal(rng.pick(ownedPieces))
-  const ownedComponents = await stored(ASTRAL_COMPONENT_KINDS)
+  const ownedComponents = await stored(victimId, ASTRAL_COMPONENT_KINDS)
   if (componentRoll <= 15 && ownedComponents.length) components += await steal(rng.pick(ownedComponents))
   if (luckyRoll <= 3) {
-    for (const piece of await stored(ASTRAL_PLAN_KINDS)) {
-      if (rng.int(1, 100) <= 5) pieces += await steal(piece)
+    for (const stack of await stored(victimId, ASTRAL_PLAN_KINDS)) {
+      if (rng.int(1, 100) <= 5) pieces += await steal(stack)
     }
   }
   return [
     pieces &&
       `${pieces} ${plural(pieces, 'fragment astralny', 'fragmenty astralne', 'fragmentów astralnych')}`,
-    components && `${components} komponent astralny`,
+    components &&
+      `${components} ${plural(components, 'komponent astralny', 'komponenty astralne', 'komponentów astralnych')}`,
   ].filter(Boolean) as string[]
 }
 
-/** Najeźdźcy niszczą też część energii przeznaczonej dziś na astralną machinę. */
+/**
+ * Najeźdźcy niszczą też 1-150 energii przeznaczonej dziś na astralną machinę. Gdy jest jej mniej, niż
+ * chcieli zniszczyć, cała ocaleje.
+ */
 async function drainMachine(tx: Tx, victimId: number): Promise<number> {
-  const [machine] = await tx.select().from(tribeAstral).where(eq(tribeAstral.tribeId, victimId)).for('update')
-  if (!machine?.machineDirected) return 0
-  const lost = Math.min(rng.int(1, 150), machine.machineDirected)
-  await tx
+  const lost = rng.int(1, 150)
+  const drained = await tx
     .update(tribeAstral)
-    .set({ machineDirected: machine.machineDirected - lost })
-    .where(eq(tribeAstral.tribeId, victimId))
-  return lost
+    .set({ machineDirected: sql`${tribeAstral.machineDirected} - ${lost}` })
+    .where(and(eq(tribeAstral.tribeId, victimId), gte(tribeAstral.machineDirected, lost)))
+    .returning()
+  return drained.length ? lost : 0
 }
-
-const countResult = (tx: Tx, tribeId: number, column: 'wins' | 'losses') =>
-  tx
-    .update(tribes)
-    .set({ [column]: sql`${tribes[column]} + 1` })
-    .where(eq(tribes.id, tribeId))
 
 const spoils = (heading: string, parts: string[]): string => {
   const list = parts.filter(Boolean)
   return list.length ? ` ${heading}: ${list.join(', ')}.` : ''
 }
 
-/** Szturm na siedzibę klanu: armia dowódcy, armie sojuszników i skoszarowani klanowicze razem. */
+/** Szturm na siedzibę klanu: armia dowódcy ze wszystkimi klanowiczami i armie sojuszników. */
 export async function storm(
   tx: Tx,
   actor: Actor,
@@ -203,64 +204,56 @@ export async function storm(
 
   const sideOf = async (one: TribeArmy): Promise<Side> => ({
     army: one,
-    attack: one.attack + addUp(await fighters(tx, one.tribeId, true)).attack,
+    attack: one.attack + addUp(await fighters(tx, one.tribeId)).attack,
   })
-  const sides: [Side, ...Side[]] = [await sideOf(army)]
-  for (const ally of allied) sides.push(await sideOf(ally))
+  const leader = await sideOf(army)
   const garrison = await defenceOverview(tx, victimId)
-  const attack = (sides.reduce((sum, side) => sum + side.attack, 0) * rng.int(90, 110)) / 100
+  const force = leader.attack + allied.reduce((sum, ally) => sum + ally.attack, 0)
+  const attack = (force * rng.int(90, 110)) / 100
   const defence = (garrison.total.defence * rng.int(90, 110)) / 100
 
-  const attackerLink = tribeLink(names.get(army.tribeId)!)
   const opening = `Twój klan zaatakował klan ${tribeLink(names.get(victimId)!)} z rozkazu ${playerTag(actor)}`
-  const defenderOpening = `Twój klan został zaatakowany przez ${attackerLink}`
-  const tell = (tribeId: number, body: string) =>
-    notifyTribe(tx, tribeId, 'headquartersManage', body, { category: 'fight' })
+  const defenderOpening = `Twój klan został zaatakowany przez ${tribeLink(names.get(army.tribeId)!)}`
+  const tell = async (mine: string, theirs: string) => {
+    await notifyTribe(tx, victimId, 'headquartersManage', theirs, { category: 'fight' })
+    await notifyTribe(tx, army.tribeId, 'headquartersManage', mine, { category: 'fight' })
+  }
 
   if (attack === defence) {
     await sendHome(tx, armies)
     const draw = 'Walka nie została rozstrzygnięta, a obydwie armie rozeszły się bez strat.'
-    for (const { tribeId } of armies) await tell(tribeId, `${opening}. ${draw}`)
-    await tell(victimId, `${defenderOpening}. ${draw}`)
-    return { message: `${opening}. ${draw}`, tone: 'info' }
+    const message = `${opening}. ${draw}`
+    await tell(message, `${defenderOpening}. ${draw}`)
+    return { message, tone: 'info' }
   }
 
   if (attack < defence) {
     await destroyArmies(tx, armies)
-    for (const { tribeId } of armies) await countResult(tx, tribeId, 'losses')
-    await countResult(tx, victimId, 'wins')
     const message = `${opening} i przegrał. Wasze wojska rozpierzchły się, a uczestnicy wyprawy padli martwi.`
-    for (const { tribeId } of armies) await tell(tribeId, message)
-    await tell(victimId, `${defenderOpening} i wygrał.`)
+    await tell(message, `${defenderOpening} i wygrał.`)
     return { message, tone: 'danger' }
   }
 
   await killGarrison(tx, victimId, garrison.mercenaries.count)
-  const fallen = garrison.allies.map((ally) => ally.army)
-  await destroyArmies(tx, fallen)
-  const { lost, shares } = await plunder(tx, victimId, sides)
+  if (garrison.allies.length) {
+    await destroyArmies(
+      tx,
+      garrison.allies.map((ally) => ally.army),
+    )
+  }
+  const { lost, won } = await plunder(tx, victimId, leader, await Promise.all(allied.map(sideOf)))
   const astral = await plunderAstral(tx, victimId, army.tribeId)
   const energy = await drainMachine(tx, victimId)
   await sendHome(tx, armies)
-  for (const { tribeId } of armies) await countResult(tx, tribeId, 'wins')
-  await countResult(tx, victimId, 'losses')
 
-  const lootOf = (tribeId: number) =>
-    spoils('Zebrane łupy', [describeGoods(shares.get(tribeId)!), ...(tribeId === army.tribeId ? astral : [])])
-  for (const { tribeId } of armies) await tell(tribeId, `${opening} i wygrał.${lootOf(tribeId)}`)
+  const message = `${opening} i wygrał.${spoils('Zebrane łupy', [describeGoods(won), ...astral])}`
   await tell(
-    victimId,
+    message,
     `${defenderOpening} i przegrał.${spoils('Tracicie', [
       describeGoods(lost),
       ...astral,
       energy ? `${energy} energii przeznaczonej na budowę astralnej machiny` : '',
     ])}`,
   )
-  for (const ally of fallen) {
-    await tell(
-      ally.tribeId,
-      `Wasza armia broniąca klanu ${tribeLink(names.get(victimId)!)} została rozbita przez ${attackerLink}.`,
-    )
-  }
-  return { message: `${opening} i wygrał.${lootOf(army.tribeId)}`, tone: 'success' }
+  return { message, tone: 'success' }
 }

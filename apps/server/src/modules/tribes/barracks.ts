@@ -1,17 +1,16 @@
-import { BARRACKS_PLACES_PER_LEVEL, playerTag, plural, rules } from '@orodlin/shared'
+import { BARRACKS_PLACES_PER_LEVEL, plural, rules } from '@orodlin/shared'
 import { and, asc, count, eq, inArray, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail } from '../../core/errors.ts'
 import { ownItem, removeItem } from '../../core/inventory.ts'
 import { playerRefs } from '../../core/player-ref.ts'
-import { items, tribeMembers } from '../../core/schema.ts'
+import { items, tribeBuildings, tribeMembers } from '../../core/schema.ts'
 import { done, router } from '../../core/trpc.ts'
-import type { Tx } from '../../db/client.ts'
+import type { Executor, Tx } from '../../db/client.ts'
 import { publicClass } from '../character/service.ts'
 import { buildingAction, buildingPage } from './access.ts'
 import { fighters, freeGear, storeGear } from './military.ts'
 import { GEAR_TYPES, type GearType } from './schema.ts'
-import { notifyTribe } from './service.ts'
 
 const chosenMembers = z.object({
   playerIds: z.array(rules.id).min(1, 'Zaznacz przynajmniej jednego klanowicza.').max(1000),
@@ -31,20 +30,29 @@ async function moveMembers(tx: Tx, tribeId: number, playerIds: number[], inBarra
     )
     .returning({ playerId: tribeMembers.playerId })
 }
+/** Podczas rozbudowy koszar ich ostatnie skrzydło stoi puste. */
+async function barracksPlaces(tx: Executor, tribeId: number): Promise<number> {
+  const [row] = await tx
+    .select()
+    .from(tribeBuildings)
+    .where(and(eq(tribeBuildings.tribeId, tribeId), eq(tribeBuildings.type, 'barracks')))
+  const level = row ? row.amount - (row.finished ? 0 : 1) : 0
+  return level * BARRACKS_PLACES_PER_LEVEL
+}
 const members = (total: number) => `${total} ${plural(total, 'klanowicza', 'klanowiczów', 'klanowiczów')}`
 
-/** Koszary: którzy klanowicze biorą udział w walkach klanów. */
+/** Koszary: lista gotowych do walki; w bitwie klanów i tak biorą udział wszyscy klanowicze. */
 export const barracksRouter = router({
   overview: buildingPage('barracks').query(async ({ ctx }) => {
     const { membership, db } = ctx
-    const roster = await fighters(db, membership.tribeId, false)
+    const roster = await fighters(db, membership.tribeId)
     const refs = await playerRefs(
       db,
       roster.map((member) => member.id),
     )
     return {
       canManage: membership.can('barracksManage'),
-      places: ctx.buildingLevel * BARRACKS_PLACES_PER_LEVEL,
+      places: await barracksPlaces(db, membership.tribeId),
       members: await Promise.all(
         roster.map(async (member) => ({
           ...member,
@@ -58,7 +66,7 @@ export const barracksRouter = router({
   add: buildingAction('barracks')
     .input(chosenMembers)
     .mutation(async ({ ctx, input }) => {
-      const { actor, tx, membership } = ctx
+      const { tx, membership } = ctx
       membership.require('barracksManage')
       const moved = await moveMembers(tx, membership.tribeId, input.playerIds, true)
       if (!moved.length) fail('Zaznaczeni klanowicze są już w koszarach.')
@@ -66,31 +74,19 @@ export const barracksRouter = router({
         .select({ total: count() })
         .from(tribeMembers)
         .where(and(eq(tribeMembers.tribeId, membership.tribeId), eq(tribeMembers.inBarracks, true)))
-      if (occupied!.total > ctx.buildingLevel * BARRACKS_PLACES_PER_LEVEL) {
+      if (occupied!.total > (await barracksPlaces(tx, membership.tribeId))) {
         fail('Koszary nie pomieszczą więcej graczy.')
       }
-      await notifyTribe(
-        tx,
-        membership.tribeId,
-        'barracksManage',
-        `Gracz ${playerTag(actor)} skierował do koszar ${members(moved.length)}.`,
-      )
       return done(`Skierowałeś do koszar ${members(moved.length)}.`)
     }),
 
   remove: buildingAction('barracks')
     .input(chosenMembers)
     .mutation(async ({ ctx, input }) => {
-      const { actor, tx, membership } = ctx
+      const { tx, membership } = ctx
       membership.require('barracksManage')
       const moved = await moveMembers(tx, membership.tribeId, input.playerIds, false)
       if (!moved.length) fail('Zaznaczonych klanowiczów nie ma w koszarach.')
-      await notifyTribe(
-        tx,
-        membership.tribeId,
-        'barracksManage',
-        `Gracz ${playerTag(actor)} zwolnił z koszar ${members(moved.length)}.`,
-      )
       return done(`Zwolniłeś z koszar ${members(moved.length)}.`)
     }),
 })
@@ -125,10 +121,11 @@ export const storageRouter = router({
       for (const { itemId, amount } of input.items) {
         const item = await ownItem(tx, actor.id, itemId, 'backpack')
         if (!isGear(item.type)) return fail('Najemnicy nie przyjmą takiego przedmiotu.')
-        await removeItem(tx, item, amount)
+        const given = Math.min(amount, item.amount)
+        await removeItem(tx, item, given)
         // Dla najemnika liczy się tylko poziom przedmiotu, nie jego siła.
-        await storeGear(tx, membership.tribeId, item.type, item.minLevel, amount)
-        total += amount
+        await storeGear(tx, membership.tribeId, item.type, item.minLevel, given)
+        total += given
       }
       return done(`Przekazałeś najemnikom ${total} ${plural(total, 'sztukę', 'sztuki', 'sztuk')} uzbrojenia.`)
     }),

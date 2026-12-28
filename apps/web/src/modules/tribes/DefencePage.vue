@@ -19,7 +19,7 @@ const pieces = (count: number) => `sztuk ${formatNumber(count)}`
 const rows = (data: Defence) => [
   {
     group: 'Siły klanowe',
-    name: `Skoszarowani klanowicze (${data.members.count})`,
+    name: `Klanowicze (${data.members.count})`,
     attack: formatNumber(data.members.attack),
     defence: formatNumber(data.members.defence),
   },

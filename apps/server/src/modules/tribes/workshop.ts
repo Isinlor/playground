@@ -5,7 +5,7 @@ import {
   TRIBE_BUILDINGS,
   type TribeBuildingType,
 } from '@orodlin/shared'
-import { and, eq, sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail } from '../../core/errors.ts'
 import { tribeBuildings } from '../../core/schema.ts'
@@ -84,24 +84,29 @@ export const workshopRouter = router({
       return done(`Rozpocząłeś budowę: ${info.label}.`)
     }),
 
-  /** Każdy klanowicz może pracować; nadmiar energii ponad potrzeby zostaje przy nim. */
+  /**
+   * Każdy klanowicz może pracować; nadmiar energii ponad potrzeby zostaje przy nim. Robotnicy pracują
+   * naraz dla wszystkich klanów: ten sam budynek posuwa się (albo kończy) w każdym, który go ma.
+   */
   work: memberAction.input(building.extend({ energy: rules.amount })).mutation(async ({ ctx, input }) => {
     const { actor, tx, membership } = ctx
     const { tribeId } = membership
     const info = TRIBE_BUILDINGS[input.type]
     const site = (await buildingsOf(tx, tribeId)).get(input.type)
     if (!site || site.finished) return fail('Ten budynek nie jest w trakcie budowy.')
-    const energy = Math.min(input.energy, site.energyNeeded)
-    await actor.spendEnergy(energy, 'Nie masz wystarczającej ilości energii.')
-    const finished = energy === site.energyNeeded
+    if (actor.row.energy < input.energy) fail('Nie masz wystarczającej ilości energii.')
+    const finished = input.energy >= site.energyNeeded
+    // Praca innych klanów mogła zejść poniżej zera; wtedy wystarczy przyjść i zamknąć budowę.
+    const energy = finished ? Math.max(0, site.energyNeeded) : input.energy
+    await actor.spendEnergy(energy)
     await tx
       .update(tribeBuildings)
-      .set({
-        energyNeeded: site.energyNeeded - energy,
-        finished,
-        amount: sql`${tribeBuildings.amount} + ${finished ? 1 : 0}`,
-      })
-      .where(and(eq(tribeBuildings.tribeId, tribeId), eq(tribeBuildings.type, input.type)))
+      .set(
+        finished
+          ? { energyNeeded: 0, finished, amount: sql`${tribeBuildings.amount} + 1` }
+          : { energyNeeded: sql`${tribeBuildings.energyNeeded} - ${energy}` },
+      )
+      .where(eq(tribeBuildings.type, input.type))
     const exp = Math.ceil((energy * actor.row.level) / 3)
     const promotion = await actor.gainExp(exp)
     await notifyTribe(

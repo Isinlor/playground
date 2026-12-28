@@ -68,26 +68,38 @@ async function belongings(tx: Executor, owner: Owner) {
   }
 }
 
-/** Czy klan ma komplet komponentów potrzebnych do budowy machiny. */
-export async function hasMachineComponents(tx: Executor, tribeId: number): Promise<boolean> {
+/**
+ * Sprawdza komplet komponentów machiny. Dzieje się to tylko przy wpłacie i wydaniu elementów, więc
+ * raz zebrany komplet pozwala budować dalej, nawet gdy część zabierze złodziej albo wróg.
+ */
+async function checkMachineComponents(tx: Tx, tribeId: number): Promise<void> {
   const owned = await tx
     .select()
     .from(astralPieces)
     .where(and(eq(astralPieces.tribeId, tribeId), inArray(astralPieces.kind, [...ASTRAL_COMPONENT_KINDS])))
   const amountOf = (kind: AstralKind, tier: number) =>
     owned.find((row) => row.kind === kind && row.tier === tier)?.amount ?? 0
-  return ASTRAL_COMPONENT_KINDS.every((kind: AstralComponentKind) =>
+  const machineReady = ASTRAL_COMPONENT_KINDS.every((kind: AstralComponentKind) =>
     ASTRAL_MACHINE.components[kind].every((needed, tier) => amountOf(kind, tier) >= needed),
   )
+  await tx
+    .insert(tribeAstral)
+    .values({ tribeId, machineReady })
+    .onConflictDoUpdate({ target: tribeAstral.tribeId, set: { machineReady } })
 }
 
 async function machineOf(tx: Executor, tribeId: number) {
   const [row] = await tx.select().from(tribeAstral).where(eq(tribeAstral.tribeId, tribeId))
-  return { used: row?.machineUsed ?? 0, directed: row?.machineDirected ?? 0 }
-}
-async function machineObstacle(tx: Executor, tribeId: number): Promise<string | null> {
-  if ((await getSetting(tx, 'astralTribeId')) !== null) return ALREADY_BUILT
-  return (await hasMachineComponents(tx, tribeId)) ? null : NO_COMPONENTS
+  return {
+    used: row?.machineUsed ?? 0,
+    directed: row?.machineDirected ?? 0,
+    obstacle:
+      (await getSetting(tx, 'astralTribeId')) !== null
+        ? ALREADY_BUILT
+        : row?.machineReady
+          ? null
+          : NO_COMPONENTS,
+  }
 }
 
 /** Darowizna klanowicza: powiadamia opiekunów magazynu astralnego. */
@@ -162,11 +174,7 @@ export const astralRouter = router({
       tribe: await belongings(db, { tribeId }),
       mine: await belongings(db, { ownerId: me.id }),
       safe: { level, next: TRIBE_SAFE_COSTS[level] ?? null },
-      machine: {
-        ...machine,
-        percent: astralMachinePercent(machine.used),
-        obstacle: await machineObstacle(db, tribeId),
-      },
+      machine: { ...machine, percent: astralMachinePercent(machine.used) },
       energy: me.energy,
     }
   }),
@@ -188,6 +196,7 @@ export const astralRouter = router({
     const { amount, ...key } = input
     if (!(await takeAstral(tx, { ownerId: actor.id }, key, amount))) fail(NOT_ENOUGH)
     await addAstral(tx, { tribeId: membership.tribeId }, key, amount)
+    await checkMachineComponents(tx, membership.tribeId)
     return recordDonation(actor, membership, pieceName(key, amount))
   }),
 
@@ -210,6 +219,7 @@ export const astralRouter = router({
           ? await moveAllPlans(tx, from, to)
           : await moveAllPieces(tx, from, to, HOARDS[input.what].kinds)
       if (!moved) fail('Nie masz nic do przekazania!')
+      if (input.what !== 'plans') await checkMachineComponents(tx, membership.tribeId)
       const label = input.what === 'plans' ? 'wszystkie swoje kompletne plany' : HOARDS[input.what].label
       return recordDonation(actor, membership, label)
     }),
@@ -223,6 +233,7 @@ export const astralRouter = router({
       const to = await anyPlayer(tx, playerId)
       if (!(await takeAstral(tx, { tribeId: membership.tribeId }, key, amount))) fail(TRIBE_NOT_ENOUGH)
       await addAstral(tx, { ownerId: to.id }, key, amount)
+      await checkMachineComponents(tx, membership.tribeId)
       return recordGift(actor, membership, to, pieceName(key, amount))
     }),
 
@@ -255,9 +266,8 @@ export const astralRouter = router({
   buildMachine: act.input(z.object({ energy: rules.amount })).mutation(async ({ ctx, input }) => {
     const { actor, tx, membership } = ctx
     const { tribeId } = membership
-    const obstacle = await machineObstacle(tx, tribeId)
+    const { used, directed, obstacle } = await machineOf(tx, tribeId)
     if (obstacle) fail(obstacle)
-    const { used, directed } = await machineOf(tx, tribeId)
     if (directed + input.energy > ASTRAL_MACHINE.dailyEnergy) {
       fail('W sumie klan nie może przeznaczyć więcej niż 1000 energii w ciągu jednego dnia!')
     }

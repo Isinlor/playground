@@ -14,9 +14,8 @@ const give = useAction((api) => api.tribes.drugstore.give)
 <template>
   <TribePage v-slot="{ data }" title="Apteka klanowa" :query="drugstore">
     <p>
-      Witaj w aptece klanu. Tutaj są składowane mikstury należące do klanu. Każdy członek klanu może ofiarować klanowi
-      jakąś miksturę, ale tylko przywódca lub osoba upoważniona przez niego może darować daną miksturę członkom swojego
-      klanu.
+      Witaj w aptece klanu. Tutaj są składowane mikstury należące do klanu. Dokładać do nich i rozdawać je członkom
+      klanu może tylko przywódca lub osoba przez niego upoważniona.
     </p>
     <PageSection title="Mikstury klanu">
       <DataTable
@@ -27,7 +26,7 @@ const give = useAction((api) => api.tribes.drugstore.give)
           { key: 'effect', label: 'Efekt' },
           { key: 'power', label: 'Moc', numeric: true, sortable: true },
           { key: 'amount', label: 'Ilość', numeric: true, sortable: true },
-          ...(data.canGive ? [{ key: 'give', label: '' }] : []),
+          { key: 'give', label: '' },
         ]"
         :rows="data.potions"
         :row-key="(potion) => potion.id"

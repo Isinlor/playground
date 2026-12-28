@@ -24,17 +24,22 @@ import {
   addUp,
   armiesOf,
   armyStatus,
-  bestGear,
   defenceOverview,
   freeGear,
-  freeMercenaries,
   gearCount,
+  pickGear,
   settleReturned,
   takeGear,
 } from './military.ts'
-import { GEAR_TYPES, type TribeArmy, tribeArmies, tribeGear } from './schema.ts'
+import { GEAR_TYPES, type GearType, type TribeArmy, tribeArmies, tribeGear } from './schema.ts'
 import { notifyTribe } from './service.ts'
-import { payFromTribe, takeFromTribe, tribeStock } from './stock.ts'
+import { takeFromTribe, tribeStock } from './stock.ts'
+
+/** Granice z kolumn dawnej bazy: liczniejsza albo silniejsza armia liczy się jak ta. */
+const MAX_ARMY = { mercenaries: 255, strength: 65_535 }
+const MAX_GENERALS = 127
+/** Tyle wyrusza, gdy klanu nie stać na armię. */
+const SCOUTS = { mercenaries: 1, attack: 1, defence: 1 }
 
 const hqPage = buildingPage('headquarters').use(({ ctx, next }) => {
   ctx.membership.require('headquartersManage')
@@ -76,7 +81,6 @@ export const headquartersRouter = router({
       generals: tribe.generals,
       nextGeneral: generalCost(tribe.generals),
       mercenaries: tribe.mercenaries,
-      freeMercenaries: await freeMercenaries(ctx.db, tribeId),
       gold: stock.gold,
       mithril: stock.mithril,
     }
@@ -89,7 +93,7 @@ export const headquartersRouter = router({
       const { actor, tx, membership } = ctx
       const { tribeId, tribe } = membership
       let hired = 0
-      while (hired < input.amount) {
+      while (hired < input.amount && tribe.generals + hired < MAX_GENERALS) {
         const cost = generalCost(tribe.generals + hired)
         const stock = await tribeStock(tx, tribeId)
         if (stock.gold < cost.gold || stock.mithril < cost.mithril) break
@@ -111,18 +115,20 @@ export const headquartersRouter = router({
       return done(`Zaciągnąłeś dowódców: ${hired}.`)
     }),
 
+  /** Za resztkę złota i mithrilu przychodzi jeszcze jeden najemnik, o ile starcza choć na pół zaciągu. */
   hireMercenaries: hqAction.input(z.object({ amount: rules.amount })).mutation(async ({ ctx, input }) => {
     const { actor, tx, membership } = ctx
     const { tribeId } = membership
     const stock = await tribeStock(tx, tribeId)
-    const hired = Math.min(
+    const paid = Math.min(
       input.amount,
-      Math.floor(stock.gold / MERCENARY_COST.gold),
-      Math.floor(stock.mithril / MERCENARY_COST.mithril),
+      stock.gold / MERCENARY_COST.gold,
+      stock.mithril / MERCENARY_COST.mithril,
     )
-    if (!hired) fail('Klan nie ma dość złota i mithrilu, by zaciągnąć najemnika.')
-    await takeFromTribe(tx, tribeId, 'gold', hired * MERCENARY_COST.gold)
-    await takeFromTribe(tx, tribeId, 'mithril', hired * MERCENARY_COST.mithril)
+    if (!paid) fail('Klan nie ma dość złota i mithrilu, by zaciągnąć najemnika.')
+    const hired = Math.round(paid)
+    await takeFromTribe(tx, tribeId, 'gold', Math.trunc(paid * MERCENARY_COST.gold))
+    await takeFromTribe(tx, tribeId, 'mithril', Math.trunc(paid * MERCENARY_COST.mithril))
     await tx
       .update(tribes)
       .set({ mercenaries: sql`${tribes.mercenaries} + ${hired}` })
@@ -185,7 +191,7 @@ export const headquartersRouter = router({
     const others = await ctx.db.select({ id: tribes.id, name: tribes.name }).from(tribes).orderBy(tribes.id)
     return {
       freeGenerals: Math.max(0, tribe.generals - (await armiesOf(ctx.db, tribeId)).length),
-      freeMercenaries: await freeMercenaries(ctx.db, tribeId),
+      mercenaries: tribe.mercenaries,
       weapons: gearCount(await freeGear(ctx.db, tribeId), 'weapon'),
       targets: others.filter(({ id }) => id !== tribeId),
     }
@@ -195,14 +201,14 @@ export const headquartersRouter = router({
     .input(
       z.object({
         mercenaries: rules.amount,
-        name: rules.text(40, 'Nazwa armii'),
+        name: rules.text(20, 'Nazwa armii'),
         password: z.string().trim().max(60).default(''),
         targetTribeId: rules.id,
         mission: z.enum(Object.keys(ARMY_MISSIONS) as [ArmyMission, ...ArmyMission[]]),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { actor, tx, membership } = ctx
+      const { tx, membership } = ctx
       const { tribeId, tribe } = membership
       if (input.targetTribeId === tribeId) fail('Nie możesz wysłać armii do własnego klanu.')
       const target = must(
@@ -211,22 +217,14 @@ export const headquartersRouter = router({
       )
       const armies = await armiesOf(tx, tribeId)
       if (armies.length >= tribe.generals) fail('Nie posiadasz odpowiedniej liczby generałów.')
-      if (armies.some((army) => army.targetTribeId === target.id && army.mission === input.mission)) {
+      const isThere = (army: TribeArmy) =>
+        !army.returning && army.targetTribeId === target.id && army.mission === input.mission
+      if (armies.some(isThere)) {
         fail('Tylko jedna twoja armia może stacjonować w tym klanie lub go atakować.')
       }
       const gear = await freeGear(tx, tribeId)
       const weapons = gearCount(gear, 'weapon')
       if (!weapons) fail('Nie posiadasz broni, aby stworzyć armię.')
-      const mercenaries = Math.min(input.mercenaries, await freeMercenaries(tx, tribeId), weapons)
-      if (!mercenaries) fail('Nie masz wolnych najemników.')
-
-      const size = armySize(mercenaries)
-      const short = (what: string) => `Nie posiadasz wystarczającej ilości ${what}, aby wysłać armię!`
-      await payFromTribe(tx, tribeId, { gold: ARMY_GOLD_PER_MERCENARY * mercenaries }, short('złota'))
-      await payFromTribe(tx, tribeId, { mithril: size.mithril }, short('mithrilu'))
-
-      const equipment = GEAR_TYPES.map((type) => ({ type, ...bestGear(gear, type, mercenaries) }))
-      const power = (type: string) => equipment.find((part) => part.type === type)!.power
       const [army] = await tx
         .insert(tribeArmies)
         .values({
@@ -235,25 +233,43 @@ export const headquartersRouter = router({
           name: input.name,
           password: input.password || `${input.name}${rng.int(1, 100)}`,
           mission: input.mission,
-          mercenaries,
-          attack: mercenaries + power('weapon'),
-          defence: mercenaries + power('armor') + power('helmet') + power('shield') + power('legs'),
+          ...SCOUTS,
           arrivesAt: new Date(Date.now() + ARMY_TRAVEL_SECONDS * 1000),
         })
         .returning()
-      for (const { taken } of equipment) {
+
+      const mercenaries = Math.min(input.mercenaries, tribe.mercenaries, weapons)
+      const size = armySize(mercenaries)
+      const short = (what: string) =>
+        done(
+          `Nie posiadasz wystarczającej ilości ${what}, aby wysłać armię! Do klanu ${tribeLink(target)} wyruszył tylko zwiadowca.`,
+          { tone: 'danger' as const },
+        )
+      if (!(await takeFromTribe(tx, tribeId, 'gold', ARMY_GOLD_PER_MERCENARY * mercenaries))) {
+        return short('złota')
+      }
+      if (!(await takeFromTribe(tx, tribeId, 'mithril', size.mithril))) return short('mithrilu')
+
+      // Do siły armii liczy się cały wolny sprzęt klanu, choć najemnicy zabiorą tylko najlepsze sztuki.
+      const power = (...types: GearType[]) =>
+        gear.reduce((sum, pile) => sum + (types.includes(pile.type) ? pile.power * pile.amount : 0), 0)
+      await tx
+        .update(tribeArmies)
+        .set({
+          mercenaries: Math.min(mercenaries, MAX_ARMY.mercenaries),
+          attack: Math.min(mercenaries + power('weapon'), MAX_ARMY.strength),
+          defence: Math.min(mercenaries + power('armor', 'helmet', 'shield', 'legs'), MAX_ARMY.strength),
+        })
+        .where(eq(tribeArmies.id, army!.id))
+      for (const type of GEAR_TYPES) {
+        const { taken } = pickGear(gear, type, mercenaries, 'best')
         if (!taken.length) continue
         await takeGear(tx, tribeId, taken)
         await tx.insert(tribeGear).values(taken.map((pile) => ({ ...pile, tribeId, armyId: army!.id })))
       }
-      const name = escapeBBCode(input.name)
-      await notifyTribe(
-        tx,
-        tribeId,
-        'headquartersManage',
-        `Gracz ${playerTag(actor)} wysłał armię [b]${name}[/b] (${mercenaries} najemników) do klanu ${tribeLink(target)}: ${ARMY_MISSIONS[input.mission].toLowerCase()}.`,
+      return done(
+        `Stworzyłeś nową armię: ${escapeBBCode(input.name)} (${size.label}, ${mercenaries} najemników).`,
       )
-      return done(`Stworzyłeś nową armię: ${name} (${size.label}, ${mercenaries} najemników).`)
     }),
 
   retreat: hqAction.input(z.object({ armyId: rules.id })).mutation(async ({ ctx, input }) => {

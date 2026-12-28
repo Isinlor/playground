@@ -23,7 +23,8 @@ import { tribeAstral } from './schema.ts'
 import { activeMemberIds } from './service.ts'
 
 export const tribeName = rules.text(40, 'Nazwa klanu')
-export const tribeTag = rules.text(TRIBE_TAG_LENGTH, 'Tag klanowy')
+/** Klan może obyć się bez tagu, byle inny klan nie był już bez niego. */
+export const tribeTag = z.string().trim().max(TRIBE_TAG_LENGTH, 'Tag klanowy jest zbyt długi')
 const NO_SUCH_TRIBE = 'Nie ma takiego klanu.'
 
 async function tribeCount(tx: Executor): Promise<number> {
