@@ -17,11 +17,10 @@ import { itemCatalog, items, players } from '../../core/schema.ts'
 import { getSetting } from '../../core/settings.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
 import { addBuildPoints } from '../houses/service.ts'
+import { spendValars, valarsOf } from '../pages/service.ts'
 import { addReputation } from '../players/service.ts'
 import { exchange, exchangeRates, OFFERS, type Offer } from './exchange.ts'
 import { metalInName } from './metallurgy.ts'
-import { premiumPoints } from './schema.ts'
-import { premiumPointsOf } from './service.ts'
 
 const RENAME_PRICE = 50
 const MAX_NAME = 25
@@ -36,7 +35,6 @@ const RENAMEABLE = [
   'legs',
 ] as const satisfies readonly ItemType[]
 const RESERVED = ['Admin', 'Staff']
-const NOT_ENOUGH = 'Nie masz wystarczająco dużo Valarów, aby to zrobić!'
 
 const newName = z
   .string()
@@ -48,15 +46,6 @@ const newName = z
       (rules.itemName.safeParse(name).success || rules.characterName.safeParse(name).success),
     'Zły format nazwy!',
   )
-
-async function pay(actor: Actor, points: number): Promise<void> {
-  const paid = await actor.tx
-    .update(premiumPoints)
-    .set({ balance: sql`${premiumPoints.balance} - ${points}` })
-    .where(and(eq(premiumPoints.playerId, actor.id), sql`${premiumPoints.balance} >= ${points}`))
-    .returning()
-  if (!paid.length) fail(NOT_ENOUGH)
-}
 
 const OFFER_LABELS: Record<Offer, [string, string, string]> = {
   gold: ['sztukę złota', 'sztuki złota', 'sztuk złota'],
@@ -102,7 +91,7 @@ async function requireFreeName(actor: Actor, name: string): Promise<void> {
 export const premiumRouter = router({
   overview: page.query(async ({ ctx: { db, me } }) => {
     const rates = exchangeRates(me.level, await getSetting(db, 'day'))
-    const points = await premiumPointsOf(db, me.id)
+    const points = await valarsOf(db, me.id)
     return {
       points,
       offers: OFFERS.map((offer) => ({
@@ -132,7 +121,7 @@ export const premiumRouter = router({
           'Wybrałeś za mało Valarów do wymiany. Valary wymieniamy tylko w całości, nie dzielimy ich na części.',
         )
       }
-      await pay(actor, spent)
+      await spendValars(tx, actor.id, spent)
       await grant[input.offer](actor, gained)
       return done(
         `Wymieniłeś [b]${formatNumber(spent)}[/b] ${plural(spent, 'Valara', 'Valary', 'Valarów')} ` +
@@ -153,7 +142,7 @@ export const premiumRouter = router({
         fail(`Ten przedmiot nie zawiera surowca: ${RESOURCE_LABELS[metal]}.`)
       }
       await requireFreeName(actor, name)
-      await pay(actor, RENAME_PRICE)
+      await spendValars(tx, actor.id, RENAME_PRICE)
       const spec = await removeItem(tx, item)
       await addItem(tx, { ownerId: actor.id }, { ...spec, name })
       return done(`Zmieniłeś nazwę przedmiotu na: [b]${escapeBBCode(name)}[/b].`)

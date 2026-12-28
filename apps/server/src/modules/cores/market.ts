@@ -11,7 +11,7 @@ import type { Tx } from '../../db/client.ts'
 import { chanceLabel, coreCrimeEnergy, coreCrimeOdds } from '../rogue/service.ts'
 import { assassinateCore } from './crime.ts'
 import { coreSpecies, cores } from './schema.ts'
-import { type Core, coreTag, lockCores, selectCores } from './service.ts'
+import { type Core, coreTag, lockCores, selectCores, withdrawCores } from './service.ts'
 
 const act = action.meta({ at: 'town' })
 const offer = { coreId: rules.id, price: rules.amount }
@@ -129,12 +129,7 @@ export const coreMarketRouter = router({
   }),
 
   withdrawAll: act.mutation(async ({ ctx }) => {
-    const withdrawn = await ctx.tx
-      .update(cores)
-      .set({ status: 'idle', price: null })
-      .where(and(eq(cores.ownerId, ctx.actor.id), eq(cores.status, 'market')))
-      .returning({ id: cores.id })
-    if (!withdrawn.length) fail('Nie masz na rynku żadnych ofert.')
+    if (!(await withdrawCores(ctx.tx, ctx.actor.id))) fail('Nie masz na rynku żadnych ofert.')
     return done('Wycofałeś wszystkie swoje oferty.')
   }),
 

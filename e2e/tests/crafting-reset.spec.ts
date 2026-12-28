@@ -1,6 +1,6 @@
 import { bumpStatistic } from '@orodlin/server/core/statistics'
 import { hooks } from '@orodlin/server/modules/crafting/hooks'
-import { awardPremiumPoints, premiumPointsOf } from '@orodlin/server/modules/crafting/service'
+import { addValars, valarsOf } from '@orodlin/server/modules/pages/service'
 import { eq } from 'drizzle-orm'
 import { givePlans } from '../support/crafting.ts'
 import { expect, test } from '../support/fixtures.ts'
@@ -20,7 +20,7 @@ test('restart postaci odbiera plany, hutę i licencje, ale nie Valary', async ({
   })
   await game.db.insert(smelters).values({ playerId: hero.id, level: 3 })
   await game.db.insert(lumberLicences).values({ playerId: hero.id, level: 2 })
-  await awardPremiumPoints(game.db, hero.id, 7)
+  await addValars(game.db, hero.id, 7)
   await bumpStatistic(game.db, hero.id, 'astralComponentsCreated', 2)
   await bumpStatistic(game.db, hero.id, 'astralComponentsCreated')
 
@@ -33,7 +33,7 @@ test('restart postaci odbiera plany, hutę i licencje, ale nie Valary', async ({
   await hero.set({ location: 'altara' })
   await hero.goto('/tartak/licencje')
   await expect(hero.page.getByText('Najpierw kup poprzednią')).toHaveCount(3)
-  expect(await premiumPointsOf(game.db, hero.id)).toEqual({ balance: 7, era: 7, total: 7 })
+  expect(await valarsOf(game.db, hero.id)).toEqual({ balance: 7, era: 7, ever: 7 })
   const statistics = await game.db
     .select()
     .from(playerStatistics)

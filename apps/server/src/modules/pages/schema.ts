@@ -1,4 +1,5 @@
-import { integer, pgTable, text } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { check, integer, pgTable, text } from 'drizzle-orm/pg-core'
 import { authorRef, createdAt, id, playerRef } from '../../core/schema.ts'
 
 export const TEAM_ROLES = ['head', 'graphics', 'code', 'help'] as const
@@ -41,9 +42,14 @@ export const donators = pgTable('donators', {
 })
 
 /** Valary: punkty za głosowanie na grę w toplistach. */
-export const valars = pgTable('valars', {
-  playerId: playerRef().primaryKey(),
-  balance: integer('balance').notNull().default(0),
-  era: integer('era').notNull().default(0),
-  ever: integer('ever').notNull().default(0),
-})
+export const valars = pgTable(
+  'valars',
+  {
+    playerId: playerRef().primaryKey(),
+    /** Do wymiany / zebrane w tej erze / zebrane we wszystkich erach. */
+    balance: integer('balance').notNull().default(0),
+    era: integer('era').notNull().default(0),
+    ever: integer('ever').notNull().default(0),
+  },
+  (t) => [check('valars_balance_check', sql`${t.balance} >= 0`)],
+)

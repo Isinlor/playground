@@ -167,6 +167,8 @@ export const players = pgTable(
     corePass: boolean('core_pass').notNull().default(false),
     /** Czy dziś już odpoczywał w domu. */
     restedAtHome: boolean('rested_at_home').notNull().default(false),
+    /** Śpi w domu albo w przytułku: wylogowany, dopóki nie zaloguje się ponownie. */
+    asleep: boolean('asleep').notNull().default(false),
   },
   (t) => [
     uniqueIndex('players_name_unique').on(sql`lower(${t.name})`),

@@ -42,7 +42,9 @@ export const bankRouter = router({
 - `page` daje `ctx.me`, `ctx.db`, `ctx.permissions`. Zapytanie niczego nie zmienia.
 - `action` otwiera transakcję i blokuje wiersz gracza (`FOR UPDATE`). `ctx.actor` ma metody `pay`, `earn`,
   `spendEnergy`, `take`, `give`, `raise`, `gainExp`, `log`, `update`. Rzucony błąd cofa wszystko.
-- Drugiego gracza wczytuje się przez `lockPlayer` / `lockPlayers`. Gdy wystarczy mu coś dodać, użyj `giveGold`,
+- Drugiego gracza wczytuje się przez `lockPlayer` / `lockPlayers`. Akcja, która zmienia obu graczy, podaje w `meta.locks`
+  nazwę pola z numerem drugiego (`meta({ locks: 'playerId' })`): obaj zostają wtedy zablokowani w stałej kolejności,
+  zanim akcja się zacznie, więc dwóch atakujących się nawzajem graczy nie zakleszczy bazy. Gdy wystarczy mu coś dodać, użyj `giveGold`,
   `giveResource`, `addItem`: nie wymagają blokady.
 - Warunki wstępne podaje `meta`: `at`, `can`, `staffAnywhere`, `alive`, `during`, `incomplete` (opis w `core/trpc.ts`).
 - Odmowa to `fail('…')`, `forbid()`, `notFound()` albo `must(wartość, '…')`.
@@ -60,10 +62,58 @@ Klient trzyma sortowanie, stronę i filtry w `useListing`, przekazuje `listing.i
 Zakup wysyła cenę, którą gracz widział, a serwer odmawia, gdy sprzedawca ją w tym czasie zmienił.
 Przykład: `modules/cores/market.ts` i `CoreMarketPage.vue`.
 
+Rynki przedmiotów, pierścieni, minerałów, ziół, mikstur i elementów astralnych to jeden kram (`modules/market/stall.ts`).
+Każdy rynek opisuje obiektem `Stall`, skąd towar się bierze, dokąd wraca i jak się nazywa, a `stallActions` tworzy z tego
+wystawienie, dołożenie, zmianę ceny, wycofanie, zakup i kradzież. Stronę rysuje wspólny `MarketPage.vue`.
+Kradzieże wykonuje `commitTheft` z `modules/rogue/service.ts`: miejsce kradzieży podaje szansę, łup i wyrok.
+
 ### Przebiegi wieloetapowe
 
 Walka turowa, wyprawa i zadanie zapisują stan w tabeli `encounters` (`saveEncounter`, `endEncounter`). Dopóki trwa
 przebieg, inne akcje są odrzucane, chyba że mają `meta.during` z jego rodzajem. Klient pokazuje wtedy odnośnik powrotny.
+
+### Walka
+
+Silnik (`modules/combat/engine.ts`) nie zna bazy: dostaje zdjęcia uczestników, rozgrywa ciosy przez `rng` i zwraca ich
+nowy stan oraz opis w BBCode. Zapisem skutków (życie, mana, zużycie, umiejętności, łup, śmierć) zajmują się trzy tryby
+walki. Inne moduły korzystają tylko z `modules/combat/service.ts`:
+
+```ts
+// 1. Przeciwnicy: z okolicy i poziomu, z listy numerów albo wymyśleni na miejscu (`MonsterSpec`).
+const range = { location: actor.row.location, minLevel: 5, maxLevel: 12 }
+const enemies = await pickMonsters(tx, actor.row, range, { count: 3, mixed: true })
+
+// 2a. Cała walka od razu. Wynik i zdobycze są już zapisane; energię pobiera wywołujący.
+const { outcome, summary, report } = await quickFight(actor, enemies, { repeat: 1, statLoss: true })
+
+// 2b. Walka turowa na stronie `/walka`. Po niej gracz wraca na `returnTo`…
+return done('Potwór staje ci na drodze!', { goto: await startTurnFight(actor, enemies, { returnTo: '/gory' }) })
+
+// …albo historię ciągnie moduł, który walkę rozpoczął (rejestracja raz, na poziomie pliku z routerem).
+onFightEnd('portal', async (actor, { outcome, data, foes }) => {
+  if (outcome !== 'victory') return { goto: '/miasto' }
+  await saveEncounter(actor.tx, actor.id, { kind: 'portal', path: '/portal', state: nextRoom(data) })
+  return { message: 'Droga wolna.', goto: '/portal' }
+})
+await startTurnFight(actor, enemies, { returnTo: '/portal', origin: 'portal', data: { room: 3 } })
+```
+
+- `outcome` to `victory`, `defeat`, `draw` (po 24 rundach) albo, tylko w walce turowej, `escape`.
+- `startTurnFight` zapisuje przebieg `fight` w miejscu dotychczasowego, więc własny stan trzeba przekazać w `data`
+  (JSON). Funkcja z `onFightEnd` działa w transakcji akcji „Dalej”, gdy gracz zamyka opis walki; przebiegu `fight` już
+  wtedy nie ma. Skutki walki, także śmierć, zapisały się wcześniej, z ostatnim ciosem.
+- Zasady (`FightRules`) można zmienić dla obu trybów: `criticals`, `statLoss` (śmierć odbiera część cechy), `rewards`
+  (złoto i doświadczenie), a w walce turowej także `maxRounds: null` (walka do końca).
+- Obok siebie stojące te same `MonsterSpec` tworzą w szybkiej walce stado ze wspólnym życiem. W walce turowej każdy
+  potwór jest osobnym celem.
+- `escapeBeforeFight(actor, enemies)` rozstrzyga ucieczkę, zanim walka się zacznie; po nieudanej trzeba ją rozpocząć.
+- `duel(actor, defenderId)` to pojedynek graczy z wszystkimi odmowami, łupem i wpisami w obu dziennikach. Akcja, która
+  go wywołuje, musi mieć `meta.locks`.
+- `healingCost`, `pricePerHp`, `resurrect` i `drinkPotion` zwracają cenę lub gotowy komunikat i rzucają odmowy.
+- Błogosławieństwo bojowe wyczerpuje się w pierwszej walce, a rzemieślnicze czeka na swoje rzemiosło.
+- Zdarzenia świata (`blood_frenzy`, `magic_breakthrough`, `antimagic_field`, `rusty_weapons`) działają w każdym trybie.
+
+W testach kolejność rzutów jest stała. Gotowe zestawy (`summoned`, `strike`, `punch`…) są w `e2e/support/combat.ts`.
 
 ### Resety
 

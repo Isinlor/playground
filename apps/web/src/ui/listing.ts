@@ -14,10 +14,13 @@ import { computed, reactive, ref, type UnwrapNestedRefs } from 'vue'
 export function useListing<Sort extends string, Filters extends object>(
   initialSort: Sort,
   emptyFilters: () => Filters,
+  /** Filtry narzucone z góry, np. z adresu strony; „Resetuj” je zdejmuje. */
+  initialFilters: Partial<Filters> = {},
 ) {
   const query = ref({ sort: initialSort as string, descending: false, page: 1 })
-  const applied = ref(emptyFilters())
-  const filters = ref(emptyFilters())
+  const startingFilters = (): Filters => ({ ...emptyFilters(), ...initialFilters })
+  const applied = ref(startingFilters())
+  const filters = ref(startingFilters())
 
   const sort = computed({
     get: () => ({ key: query.value.sort, descending: query.value.descending }),

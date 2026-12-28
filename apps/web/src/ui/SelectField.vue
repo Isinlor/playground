@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string | number | boolean | null">
+import { watch } from 'vue'
 import FieldShell from './FieldShell.vue'
 import { type FieldProps, useField } from './form'
 
@@ -9,6 +10,14 @@ const props = defineProps<
   }
 >()
 const model = defineModel<T | null>({ required: true })
+// Wybrana pozycja mogła zniknąć, np. gracz właśnie wydał ostatnią sztukę.
+watch(
+  () => props.options.map((option) => option.value),
+  (values, previous) => {
+    const chosen = model.value
+    if (chosen !== null && previous.includes(chosen) && !values.includes(chosen)) model.value = null
+  },
+)
 const { id, error, attrs } = useField(props)
 const groups = () => [...new Set(props.options.map((option) => option.group))]
 </script>

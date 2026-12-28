@@ -197,6 +197,7 @@ textarea.input {
   .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   tbody tr:hover {
     background: var(--surface);
@@ -220,6 +221,57 @@ textarea.input {
   th[aria-sort="descending"] button::after {
     content: " ↓";
     opacity: 1;
+  }
+}
+
+/* Szeroka tabela na telefonie: każdy wiersz jest kartą, a nagłówek zostaje przyciskami sortowania. */
+@media (width <= 40rem) {
+  .table.cards {
+    &,
+    tbody {
+      display: block;
+    }
+    thead tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.5rem;
+    }
+    th {
+      display: none;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      &.sortable {
+        display: block;
+      }
+    }
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+      margin-bottom: 0.5rem;
+      padding: 0.35rem 0;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    td {
+      border: 0;
+      text-align: left;
+      overflow-wrap: anywhere;
+      &:first-child,
+      &[data-label=""] {
+        grid-column: 1 / -1;
+      }
+      &:first-child {
+        font-weight: 700;
+      }
+      &:not(:first-child, [data-label=""])::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    }
   }
 }
 
