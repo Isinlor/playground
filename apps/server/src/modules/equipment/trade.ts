@@ -5,7 +5,7 @@ import { equippedItems } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
 import { addItem, ownItem, removeItem } from '../../core/inventory.ts'
 import { type Item, items, potions } from '../../core/schema.ts'
-import { QUIVER } from './arrows.ts'
+import { addArrows, countArrows, QUIVER, spareArrows } from './arrows.ts'
 import { potionPrice } from './potions.ts'
 
 /** Przedmioty sprzedawane razem jednym przyciskiem. */
@@ -26,17 +26,31 @@ const UNREPAIRABLE: readonly ItemType[] = ['arrows', 'staff', 'cape', 'ring']
 export const needsRepair = (item: Item): boolean =>
   item.durability < item.maxDurability && !UNREPAIRABLE.includes(item.type)
 
-/** Cena skupu całego stosu. Strzały wycenia się na sztuki. */
-export function sellPrice(item: Pick<Item, 'type' | 'value' | 'amount' | 'durability'>): number {
-  const pieces = item.type === 'arrows' ? (item.amount * item.durability) / QUIVER : item.amount
-  return Math.max(1, Math.ceil(pieces * item.value))
-}
+type Priced = Pick<Item, 'type' | 'value' | 'amount' | 'durability'>
+/** Cena skupu kilku stosów naraz. Strzały wycenia się na sztuki. */
+const groupPrice = (stacks: readonly Priced[]): number =>
+  Math.ceil(
+    stacks.reduce(
+      (sum, item) =>
+        sum + (item.type === 'arrows' ? (item.amount * item.durability) / QUIVER : item.amount) * item.value,
+      0,
+    ),
+  )
+/** Cena skupu jednego stosu; za byle co kupiec daje jedną sztukę złota. */
+export const sellPrice = (item: Priced): number => Math.max(1, groupPrice([item]))
 
+/** Sprzedaje cały stos, a ze strzał wszystkie tego samego rodzaju. */
 export async function sellItem(actor: Actor, itemId: number): Promise<{ item: Item; price: number }> {
-  const item = await ownItem(actor.tx, actor.id, itemId)
+  const { tx, id } = actor
+  const item = await ownItem(tx, id, itemId)
   if (item.place !== 'backpack') fail('Sprzedawać można jedynie sprzęt z plecaka!')
-  const price = sellPrice(item)
-  await actor.tx.delete(items).where(eq(items.id, item.id))
+  let { amount, durability } = item
+  if (item.type === 'arrows') {
+    amount = 1
+    durability = countArrows(await spareArrows(tx, id, item))
+    await addArrows(tx, id, item, -durability)
+  } else await removeItem(tx, item, amount)
+  const price = sellPrice({ ...item, amount, durability })
   await actor.earn(price)
   return { item, price }
 }
@@ -63,7 +77,7 @@ export async function sellGroup(actor: Actor, group: BackpackGroup): Promise<num
       sold.map((item) => item.id),
     ),
   )
-  const price = sold.reduce((sum, item) => sum + sellPrice(item), 0)
+  const price = groupPrice(sold)
   await actor.earn(price)
   return price
 }
@@ -80,23 +94,32 @@ export async function repairItem(actor: Actor, itemId: number): Promise<Item> {
   await actor.pay(item.repairCost)
   if (item.place === 'equipped') {
     await tx.update(items).set({ durability: item.maxDurability }).where(eq(items.id, item.id))
-  } else {
-    const spec = await removeItem(tx, item)
-    await addItem(tx, { ownerId: id }, { ...spec, durability: item.maxDurability })
+    return item
   }
+  const spec = { ...(await removeItem(tx, item)), durability: item.maxDurability, reinforced: false }
+  // Naprawiona sztuka dołącza do sprawnych, a jeśli ich nie ma, przestaje być wzmocniona.
+  await addItem(tx, { ownerId: id }, spec, {
+    ignoring: ['reinforced'],
+    fits: (stack) => stack.repairCost === item.repairCost,
+  })
   return item
 }
 
-/** Naprawia wszystko, co gracz ma na sobie. Zwraca koszt. */
-export async function repairWorn(actor: Actor): Promise<number> {
-  const damaged = (await equippedItems(actor.tx, actor.id)).filter(needsRepair)
+/** Naprawia po kolei wszystko, co gracz ma na sobie, dopóki starcza mu złota. */
+export async function repairWorn(actor: Actor): Promise<{ cost: number; left: number }> {
+  const damaged = (await equippedItems(actor.tx, actor.id)).filter(needsRepair).sort((a, b) => a.id - b.id)
   if (!damaged.length) fail('Żaden z używanych przedmiotów nie wymaga naprawy.')
-  const cost = damaged.reduce((sum, item) => sum + item.repairCost, 0)
-  await actor.pay(cost)
+  let cost = 0
+  let repaired = 0
   for (const item of damaged) {
+    if (item.repairCost > actor.row.gold) break
+    await actor.pay(item.repairCost)
     await actor.tx.update(items).set({ durability: item.maxDurability }).where(eq(items.id, item.id))
+    cost += item.repairCost
+    repaired++
   }
-  return cost
+  if (!repaired) fail('Nie masz tyle złota.')
+  return { cost, left: damaged.length - repaired }
 }
 
 /** Sprzedaje wszystkie mikstury. Zwraca zapłatę. */

@@ -1,8 +1,8 @@
-import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNull, sql } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
 import { addItem, addPotion, type NewItem } from '../../core/inventory.ts'
-import { itemCatalog, potionCatalog } from '../../core/schema.ts'
+import { itemCatalog, potionCatalog, potions } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import { addArrows, QUIVER } from './arrows.ts'
 import { ringStock } from './schema.ts'
@@ -81,7 +81,14 @@ export async function buyPotion(actor: Actor, id: number, amount: number) {
     .update(potionCatalog)
     .set({ stock: potion.stock - amount })
     .where(eq(potionCatalog.id, id))
-  await addPotion(tx, { ownerId: actor.id }, potion, amount)
+  // Aptekarz dolewa do flakonu o tej samej nazwie, więc kupiona mikstura przejmuje jego moc.
+  const [flask] = await tx
+    .select()
+    .from(potions)
+    .where(and(eq(potions.ownerId, actor.id), eq(potions.name, potion.name), isNull(potions.marketPrice)))
+    .orderBy(asc(potions.id))
+    .limit(1)
+  await addPotion(tx, { ownerId: actor.id }, flask ?? potion, amount)
   return { potion, price }
 }
 
