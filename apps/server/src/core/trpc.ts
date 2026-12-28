@@ -15,9 +15,6 @@ import { playerFromRequest } from './session.ts'
 import { getSettings } from './settings.ts'
 import { getEncounter } from './world.ts'
 
-// Domyślne komunikaty walidacji trafiają do gracza, więc muszą być po polsku.
-z.config(z.locales.pl())
-
 /** Deklaratywne warunki, które muszą być spełnione, by wykonać akcję lub otworzyć stronę. */
 export interface ProcedureMeta {
   /** Gdzie trzeba być: w dowolnym mieście albo w konkretnym miejscu. */

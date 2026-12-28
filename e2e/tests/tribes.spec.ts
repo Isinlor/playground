@@ -102,7 +102,7 @@ test('odejście z klanu i przekazanie przywództwa', async ({ game }) => {
   const member = await clan.join()
   const { leader } = clan
   await leader.goto('/moj-klan/akcje')
-  await leader.act('Przekaż przywództwo', 'To pole nie może być puste', { confirm: true })
+  await leader.act('Przekaż przywództwo', 'Wypełnij to pole.', { confirm: true })
   await leader.page.getByLabel('Nowy przywódca').selectOption({ label: member.name })
   await leader.act('Przekaż przywództwo', 'Nowym przywódcą klanu został', { confirm: true })
   expect((await clan.row()).ownerId).toBe(member.id)
