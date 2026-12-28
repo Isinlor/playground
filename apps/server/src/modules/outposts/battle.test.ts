@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Force, fightRound, forceStrength, moralePercent } from './battle.ts'
+import { dismissUnpaid, extraTurns } from './hooks.ts'
 
 const force = (patch: Partial<Force> = {}): Force => ({
   size: 1,
@@ -57,11 +58,12 @@ describe('forceStrength', () => {
 })
 
 describe('moralePercent', () => {
-  it('rośnie dzięki weteranom i spada przez bestie wroga', () => {
+  it('rośnie dzięki weteranom i po śmierci bestii wroga, a żywe bestie nie straszą', () => {
     expect(moralePercent(force(), force())).toBe(0)
     expect(moralePercent(force({ morale: 10 }), force())).toBe(1)
     expect(moralePercent(force({ veterans: [veteran(1), veteran(2)] }), force())).toBe(4)
-    expect(moralePercent(force(), force({ beasts: [beast(1, 30)] }))).toBe(-3)
+    expect(moralePercent(force(), force({ beasts: [beast(1, 30)] }))).toBe(0)
+    expect(moralePercent(force(), force({ relief: 30 }))).toBe(3)
   })
   it('ma granice, a zmęczenie zawsze osłabia', () => {
     expect(moralePercent(force({ morale: 5000 }), force())).toBe(80)
@@ -100,12 +102,13 @@ describe('fightRound', () => {
   it('w jednym starciu giną najwyżej trzy bestie i trzech weteranów', () => {
     const attacker = force({
       warriors: 10,
-      beasts: [1, 2, 3, 4].map((id) => beast(id)),
+      beasts: [1, 2, 3, 4].map((id) => beast(id, 6)),
       veterans: [veteran(1), veteran(2)],
     })
     const round = fightRound(attacker, force({ archers: 10 }), rolls(0, 0, 1, 5, 1, 1, 1, 2, 1))
     expect(round.attacker.lost.beasts.map(({ id }) => id)).toEqual([1, 2, 3])
     expect(round.attacker.force.beasts.map(({ id }) => id)).toEqual([4])
+    expect(round.attacker.force.relief).toBe(18)
     expect(round.attacker.lost.veterans.map(({ id }) => id)).toEqual([2])
   })
 
@@ -113,5 +116,22 @@ describe('fightRound', () => {
     const round = fightRound(force(), force(), rolls(0, 0, 0, 0))
     expect(round).toMatchObject({ attack: 0, defence: 0, attackerWon: false })
     expect(round.attacker.leadership).toBeCloseTo(0.01)
+  })
+})
+
+describe('resety', () => {
+  it('każde potrojenie dwóch setek żołnierzy to jeden dodatkowy Punkt Akcji', () => {
+    expect([0, 199, 200, 599, 600, 1799, 1800].map(extraTurns)).toEqual([0, 0, 1, 1, 2, 2, 3])
+  })
+  it('bez żołdu najpierw odchodzą piechurzy, potem machiny, a na końcu łucznicy', () => {
+    const army = { warriors: 10, archers: 10, catapults: 5, barricades: 5 }
+    expect(dismissUnpaid(army, 0)).toEqual(army)
+    expect(dismissUnpaid(army, 45)).toEqual({ ...army, warriors: 5 })
+    expect(dismissUnpaid(army, 90 + 15 + 5 + 18)).toEqual({
+      warriors: 0,
+      archers: 8,
+      catapults: 0,
+      barricades: 0,
+    })
   })
 })

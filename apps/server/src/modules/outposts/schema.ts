@@ -70,7 +70,7 @@ export const outpostBeasts = pgTable(
     name: text('name').notNull(),
     attack: integer('attack').notNull(),
     defence: integer('defence').notNull(),
-    /** O tyle bestia obniża morale przeciwnika. */
+    /** O tyle śmierć bestii podnosi morale przeciwnika. */
     morale: integer('morale').notNull(),
   },
   (t) => [index('outpost_beasts_player_idx').on(t.playerId)],

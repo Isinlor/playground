@@ -40,7 +40,7 @@ const army = (data: State) => [
     ? [
         {
           label: 'Bestie',
-          value: `łączna siła: ${data.beasts.attack}, obrona: ${data.beasts.defence}, kara do morale przeciwnika: ${data.beasts.morale}`,
+          value: `łączna siła: ${data.beasts.attack}, obrona: ${data.beasts.defence}, po ich śmierci morale przeciwnika wzrośnie o ${data.beasts.morale}`,
         },
       ]
     : []),

@@ -1,4 +1,4 @@
-import { coreRow, giveCore } from '../support/cores.ts'
+import { coresOf, giveCore } from '../support/cores.ts'
 import { expect, test } from '../support/fixtures.ts'
 import { buildOutpost, outpostOf } from '../support/outposts.ts'
 import { journalOf } from '../support/tribes.ts'
@@ -29,7 +29,7 @@ test('żołd wypłacany raz dziennie', async ({ game }) => {
   expect(await journalOf(game, poor.id)).toContain('nieopłaceni żołnierze opuszczają cię!')
 })
 
-test('pusta strażnica niszczeje, a bestie wracają na polanę', async ({ game }) => {
+test('pusta strażnica niszczeje, a bestie przepadają razem z nią', async ({ game }) => {
   const hero = await game.play()
   await buildOutpost(game, hero.id, { size: 2, gold: 1000, lairs: 1 })
   const { id: coreId } = await giveCore(game, hero, { status: 'outpost' })
@@ -43,7 +43,7 @@ test('pusta strażnica niszczeje, a bestie wracają na polanę', async ({ game }
   await game.reset('main')
   expect(await outpostOf(game, hero.id)).toBeNull()
   expect(await journalOf(game, hero.id)).toContain('popadła w ruinę')
-  expect(await coreRow(game, coreId)).toMatchObject({ status: 'idle' })
+  expect(await coresOf(game, hero)).toHaveLength(0)
   await hero.goto('/straznica')
   await expect(hero.page.getByRole('button', { name: 'Kupuję' })).toBeVisible()
 })

@@ -1,5 +1,6 @@
 import { type VeteranSlot, veteranPower } from '@orodlin/shared'
 import { asc, eq, inArray } from 'drizzle-orm'
+import type { Actor } from '../../core/actor.ts'
 import { must } from '../../core/errors.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import { recallCore, removeCores } from '../cores/service.ts'
@@ -26,7 +27,18 @@ export async function updateOutpost(
   playerId: number,
   patch: Partial<Omit<Outpost, 'playerId'>>,
 ): Promise<void> {
-  await tx.update(outposts).set(patch).where(eq(outposts.playerId, playerId))
+  const { turns } = patch
+  await tx
+    .update(outposts)
+    // Setne części Punktów Akcji muszą się dodawać dokładnie, bo o wyprawie decyduje próg pełnego punktu.
+    .set(turns === undefined ? patch : { ...patch, turns: Math.round(turns * 100) / 100 })
+    .where(eq(outposts.playerId, playerId))
+}
+
+/** Dowodzenie ma dwa miejsca po przecinku, a nauka z jednego dnia liczy się z dokładnością do trzech. */
+export async function learnLeadership(actor: Actor, gain: number): Promise<void> {
+  const learned = Math.round(gain * 1000) / 1000
+  await actor.update({ leadership: Math.round((actor.row.leadership + learned) * 100) / 100 })
 }
 
 export const beastsOf = (tx: Executor, playerId: number) =>
@@ -75,7 +87,15 @@ export async function forceOf(tx: Executor, outpost: Outpost): Promise<Force> {
   }
 }
 
-/** Strażnica znika; chowańce wracają na polanę właściciela. */
+/** Chowańce, które siedziały w strażnicy, przepadają razem z nią. */
+export async function razeOutpost(tx: Tx, playerId: number): Promise<void> {
+  await removeCores(
+    tx,
+    (await beastsOf(tx, playerId)).map(({ coreId }) => coreId),
+  )
+  await tx.delete(outposts).where(eq(outposts.playerId, playerId))
+}
+/** Właściciel zaczyna od nowa: strażnica znika, a chowańce wracają na polanę. */
 export async function removeOutpost(tx: Tx, playerId: number): Promise<void> {
   for (const beast of await beastsOf(tx, playerId)) await recallCore(tx, beast.coreId)
   await tx.delete(outposts).where(eq(outposts.playerId, playerId))

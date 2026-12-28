@@ -207,6 +207,7 @@ export async function tribeOf(tx: Executor, playerId: number): Promise<number | 
     .where(and(eq(tribeMembers.playerId, playerId), eq(tribeMembers.active, true)))
   return row?.tribeId ?? null
 }
+/** Czy klan ma ukończony budynek; zniżkę u uzdrowiciela daje już sam plac budowy lecznicy. */
 export async function tribeHasBuilding(tx: Executor, tribeId: number, type: string): Promise<boolean> {
   const [row] = await tx
     .select({ type: tribeBuildings.type })
@@ -215,7 +216,7 @@ export async function tribeHasBuilding(tx: Executor, tribeId: number, type: stri
       and(
         eq(tribeBuildings.tribeId, tribeId),
         eq(tribeBuildings.type, type),
-        eq(tribeBuildings.finished, true),
+        type === 'feldsher' ? undefined : eq(tribeBuildings.finished, true),
       ),
     )
   return row !== undefined

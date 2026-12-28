@@ -77,9 +77,11 @@ async function run(scenario: Scenario): Promise<void> {
         const [page, outcome] = await Promise.all([
           // Strona, która się przewróciła, też jest odmową; zdradza to dopiero nietknięty stan.
           scenario.refused || scenario.crashes
-            ? scenario.legacy(pair.legacy).catch((error: Error) => (scenario.refused ? String(error) : error))
-            : scenario.legacy(pair.legacy),
-          scenario.modern(pair.modern),
+            ? scenario
+                .legacy(pair.legacy, pair)
+                .catch((error: Error) => (scenario.refused ? String(error) : error))
+            : scenario.legacy(pair.legacy, pair),
+          scenario.modern(pair.modern, pair),
         ])
         if (page instanceof Error) {
           if (++crashed > trials) throw page

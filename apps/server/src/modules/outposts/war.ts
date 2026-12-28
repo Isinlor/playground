@@ -10,17 +10,17 @@ import {
   playerTag,
   plural,
 } from '@orodlin/shared'
-import { inArray } from 'drizzle-orm'
-import { type Actor, lockPlayer } from '../../core/actor.ts'
+import { eq, inArray } from 'drizzle-orm'
+import { type Actor, lockPlayer, tribeOf } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
 import { addLog } from '../../core/log.ts'
 import { rng } from '../../core/rng.ts'
+import { tribeMembers } from '../../core/schema.ts'
 import type { Tx } from '../../db/client.ts'
 import { removeCores } from '../cores/service.ts'
-import { isSameTribe } from '../tribes/service.ts'
 import { type Casualties, fightRound, type RoundResult } from './battle.ts'
 import { outpostBeasts, outpostVeterans } from './schema.ts'
-import { forceOf, lockOutpost, updateOutpost } from './service.ts'
+import { forceOf, learnLeadership, lockOutpost, updateOutpost } from './service.ts'
 
 async function bury(tx: Tx, { beasts, veterans }: Casualties): Promise<void> {
   if (beasts.length) {
@@ -76,6 +76,13 @@ function report(role: Role, opening: string, rounds: readonly RoundResult[], end
   return lines.join('\n')
 }
 
+/** Klanu nie wolno atakować, a kandydata chroni już samo podanie. */
+async function isProtectedBy(tx: Tx, tribeId: number | null, playerId: number): Promise<boolean> {
+  if (tribeId === null) return false
+  const [member] = await tx.select().from(tribeMembers).where(eq(tribeMembers.playerId, playerId))
+  return member?.tribeId === tribeId
+}
+
 /** Wyprawa na cudzą strażnicę: do trzech starć, dopóki starcza sił i wolno atakować. */
 export async function raid(tx: Tx, actor: Actor, targetId: number, times: number) {
   const mine = await lockOutpost(tx, actor.id)
@@ -84,7 +91,8 @@ export async function raid(tx: Tx, actor: Actor, targetId: number, times: number
   if (targetId === actor.id) fail('Nie możesz zaatakować własnej strażnicy.')
   const enemy = await lockPlayer(tx, targetId, 'Nie ma takiego gracza!')
   const theirs = await lockOutpost(tx, targetId, 'Ten gracz nie posiada strażnicy.')
-  if (await isSameTribe(tx, actor.id, targetId)) fail('Nie możesz atakować strażnicy sojusznika!')
+  if (await isProtectedBy(tx, await tribeOf(tx, actor.id), targetId))
+    fail('Nie możesz atakować strażnicy sojusznika!')
   if (theirs.attacks >= OUTPOST_ATTACKS_PER_RESET) {
     fail(`Jedna strażnica może być zaatakowana tylko ${OUTPOST_ATTACKS_PER_RESET} razy na reset!`)
   }
@@ -123,8 +131,8 @@ export async function raid(tx: Tx, actor: Actor, targetId: number, times: number
   await updateOutpost(tx, actor.id, { ...state(attacker), turns: mine.turns - fought })
   await updateOutpost(tx, targetId, { ...state(defender), attacks: theirs.attacks + fought })
   const learned = (role: Role) => rounds.reduce((sum, round) => sum + round[role].leadership, 0)
-  await actor.raise('leadership', learned('attacker'))
-  await enemy.raise('leadership', learned('defender'))
+  await learnLeadership(actor, learned('attacker'))
+  await learnLeadership(enemy, learned('defender'))
 
   const often = `${fought} ${plural(fought, 'raz', 'razy', 'razy')}`
   await addLog(

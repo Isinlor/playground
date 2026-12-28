@@ -12,7 +12,7 @@ const STATS = [
   { key: 'name', label: 'Imię', sortable: true },
   { key: 'attack', label: 'Atak', numeric: true, sortable: true },
   { key: 'defence', label: 'Obrona', numeric: true, sortable: true },
-  { key: 'morale', label: 'Kara do morale wroga', numeric: true, sortable: true },
+  { key: 'morale', label: 'Wzrost morale wroga po śmierci', numeric: true, sortable: true },
 ]
 </script>
 

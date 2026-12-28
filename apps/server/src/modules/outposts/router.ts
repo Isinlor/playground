@@ -4,6 +4,7 @@ import {
   beastStats,
   type CharacterClass,
   escapeBBCode,
+  formatDecimal,
   formatNumber,
   improvementCost,
   isWorthyTarget,
@@ -45,7 +46,15 @@ import type { Tx } from '../../db/client.ts'
 import { cores } from '../cores/schema.ts'
 import { coreLabel, recallCore, selectCores, stationCore } from '../cores/service.ts'
 import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
-import { beastsOf, findOutpost, lockOutpost, requireOutpost, updateOutpost, veteransOf } from './service.ts'
+import {
+  beastsOf,
+  findOutpost,
+  learnLeadership,
+  lockOutpost,
+  requireOutpost,
+  updateOutpost,
+  veteransOf,
+} from './service.ts'
 import { raid } from './war.ts'
 
 const NOT_ENOUGH_GOLD = 'Nie masz tyle sztuk złota!'
@@ -186,25 +195,26 @@ export const outpostsRouter = router({
     }),
 
   taxes: livePage.query(({ ctx }) => ({
-    turns: Math.floor(ctx.outpost.turns),
+    turns: ctx.outpost.turns,
     soldiers: ctx.outpost.warriors + ctx.outpost.archers,
   })),
 
   collectTaxes: liveAction.input(z.object({ times: rules.amount })).mutation(async ({ ctx, input }) => {
     const { actor, tx, outpost } = ctx
-    const times = Math.min(input.times, Math.floor(outpost.turns))
-    if (times < 1) fail('Poczekaj do następnego resetu.')
+    if (outpost.turns < 1) fail('Poczekaj do następnego resetu.')
+    // Ułamek punktu też wysyła żołnierzy, a za naukę i punkty płaci się tylko tym ułamkiem.
+    const times = Math.min(input.times, outpost.turns)
     const soldiers = outpost.warriors + outpost.archers
     if (!soldiers) fail('Nie masz żołnierzy, aby zbierali podatki!')
     const limit = taxRollLimit(outpost.size)
     let perSoldier = 0
     for (let i = 0; i < times; i++) perSoldier += rng.int(1, limit)
-    const gold = Math.ceil((perSoldier * soldiers * (100 + outpost.taxBonus)) / 100)
+    const gold = Math.ceil(perSoldier * (soldiers * (1 + outpost.taxBonus / 100)))
     await updateOutpost(tx, actor.id, { gold: outpost.gold + gold, turns: outpost.turns - times })
     const experience = times / 100
-    await actor.raise('leadership', experience)
+    await learnLeadership(actor, experience)
     return done(
-      `Twoi żołnierze wyruszyli po daniny z wiosek (razy: ${times}) i zebrali w ten sposób ${formatNumber(gold)} sztuk złota. Uzyskałeś bonus ${String(experience).replace('.', ',')} do umiejętności dowodzenia.`,
+      `Twoi żołnierze wyruszyli po daniny z wiosek (razy: ${formatDecimal(times)}) i zebrali w ten sposób ${formatNumber(gold)} sztuk złota. Uzyskałeś bonus ${String(experience).replace('.', ',')} do umiejętności dowodzenia.`,
     )
   }),
 
@@ -212,21 +222,23 @@ export const outpostsRouter = router({
 
   deposit: liveAction.input(z.object({ amount: rules.amount })).mutation(async ({ ctx, input }) => {
     const { actor, tx, outpost } = ctx
-    await actor.pay(input.amount, NOT_ENOUGH_GOLD)
-    await updateOutpost(tx, actor.id, { gold: outpost.gold + input.amount })
-    return done(`Dodałeś ${formatNumber(input.amount)} sztuk złota do strażnicy.`)
+    const amount = Math.min(input.amount, actor.row.gold)
+    if (amount <= 0) fail(NOT_ENOUGH_GOLD)
+    await actor.pay(amount)
+    await updateOutpost(tx, actor.id, { gold: outpost.gold + amount })
+    return done(`Dodałeś ${formatNumber(amount)} sztuk złota do strażnicy.`)
   }),
 
   /** Za dwie sztuki złota ze strażnicy dostaje się jedną do ręki. */
   withdraw: liveAction.input(z.object({ amount: rules.amount })).mutation(async ({ ctx, input }) => {
     const { actor, tx, outpost } = ctx
-    if (input.amount > outpost.gold) fail(NOT_ENOUGH_GOLD)
-    const inHand = Math.floor(input.amount / 2)
-    if (!inHand) fail('Za jedną sztukę złota ze strażnicy nie dostaniesz nic do ręki.')
-    await updateOutpost(tx, actor.id, { gold: outpost.gold - input.amount })
+    const amount = Math.min(input.amount, outpost.gold)
+    if (!amount) fail(NOT_ENOUGH_GOLD)
+    const inHand = Math.floor(amount / 2)
+    await updateOutpost(tx, actor.id, { gold: outpost.gold - amount })
     await actor.earn(inHand)
     return done(
-      `Zamieniłeś ${formatNumber(input.amount)} sztuk złota ze strażnicy na ${formatNumber(inHand)} sztuk złota do ręki.`,
+      `Zamieniłeś ${formatNumber(amount)} sztuk złota ze strażnicy na ${formatNumber(inHand)} sztuk złota do ręki.`,
     )
   }),
 
@@ -274,7 +286,10 @@ export const outpostsRouter = router({
       return done(`${IMPROVED[kind]} ${next} (+${by}). Zapłaciłeś: ${describeCost(cost)}.`)
     }),
 
-  /** Zamówienie realizowane po kolei, dopóki starcza miejsca i złota w skarbcu. */
+  /**
+   * Zamówienie realizowane po kolei, dopóki starcza miejsca i złota w skarbcu. Machiny, dla których w
+   * zmniejszonej strażnicy nie ma już miejsca, kupiec zabiera i oddaje za nie pełną cenę.
+   */
   hire: liveAction
     .input(
       z.object({
@@ -286,7 +301,6 @@ export const outpostsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { actor, tx, outpost } = ctx
-      const free = freePlaces(outpost)
       const patch: Partial<Record<OutpostUnit, number>> = {}
       const bought: string[] = []
       let { gold } = outpost
@@ -294,15 +308,15 @@ export const outpostsRouter = router({
         let left = places
         for (const unit of units) {
           const { price, label } = OUTPOST_UNITS[unit]
-          const count = Math.min(input[unit], left, Math.floor(gold / price))
-          left -= count
+          const count = Math.max(-outpost[unit], Math.min(input[unit], left, Math.floor(gold / price)))
+          left = Math.max(left - count, 0)
           gold -= count * price
           patch[unit] = outpost[unit] + count
           bought.push(`${formatNumber(count)} ${label}`)
         }
       }
-      order(OUTPOST_TROOPS, free.troops)
-      order(OUTPOST_MACHINES, free.machines)
+      order(OUTPOST_TROOPS, freePlaces(outpost).troops)
+      order(OUTPOST_MACHINES, machinePlaces(outpost.size) - outpost.barricades - outpost.catapults)
       const spent = outpost.gold - gold
       if (!spent) fail('Brakuje złota w skarbcu strażnicy lub miejsca na takie wojska.')
       await updateOutpost(tx, actor.id, { ...patch, gold })
@@ -419,7 +433,7 @@ export const outpostsRouter = router({
     await tx.insert(outpostBeasts).values({ playerId: actor.id, coreId: core.id, name, ...stats })
     await updateOutpost(tx, actor.id, { gold: outpost.gold - price })
     return done(
-      `Dodałeś bestię: [b]${escapeBBCode(name)}[/b] o sile ${stats.attack} i obronie ${stats.defence}. Wydałeś na to ${price} sztuk złota. Bestia redukuje morale przeciwnika o ${stats.morale}.`,
+      `Dodałeś bestię: [b]${escapeBBCode(name)}[/b] o sile ${stats.attack} i obronie ${stats.defence}. Wydałeś na to ${price} sztuk złota. Jej śmierć w bitwie podniesie morale przeciwnika o ${stats.morale}.`,
     )
   }),
 

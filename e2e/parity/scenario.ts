@@ -10,8 +10,8 @@ export interface Scenario {
   trials?: number
   /** Dodatkowe przygotowanie świata przed każdą próbą. */
   before?: (players: Pair) => Promise<unknown>
-  legacy: (player: LegacyPlayer) => Promise<unknown>
-  modern: (player: ModernPlayer) => Promise<unknown>
+  legacy: (player: LegacyPlayer, pair: Pair) => Promise<unknown>
+  modern: (player: ModernPlayer, pair: Pair) => Promise<unknown>
   /** Dodatkowe cechy świata do porównania, np. stan klanu; oglądane przed akcją i po niej. */
   extra?: (players: Pair) => Promise<Extra>
   /** Dlaczego strona PHP czasem kończy się błędem; takie próby są powtarzane, a nie porównywane. */

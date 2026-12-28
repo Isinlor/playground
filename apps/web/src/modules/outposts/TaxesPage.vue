@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDecimal } from '@orodlin/shared'
 import { ref } from 'vue'
 import { useAction, useGameQuery } from '@/lib/query'
 import { ActionForm, AmountField, GamePage, RichText, StatList } from '@/ui'
@@ -17,12 +18,12 @@ const collect = useAction((api) => api.outposts.collectTaxes, { onSuccess: () =>
     <StatList
       label="Poborca"
       :items="[
-        { label: 'Posiadane Punkty Akcji', value: data.turns },
+        { label: 'Posiadane Punkty Akcji', value: formatDecimal(data.turns) },
         { label: 'Żołnierzy', value: data.soldiers },
       ]"
     />
     <ActionForm inline :action="collect" :input="{ times }" submit="Wyślij żołnierzy">
-      <AmountField v-model="times" name="times" label="Ile razy do wiosek" :max="data.turns" />
+      <AmountField v-model="times" name="times" label="Ile razy do wiosek" :max="Math.ceil(data.turns)" />
     </ActionForm>
   </GamePage>
 </template>

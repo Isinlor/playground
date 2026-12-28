@@ -19,6 +19,8 @@ export interface Force extends OutpostArmy {
   lossesBonus: number
   beasts: (Special & { coreId: number; morale: number })[]
   veterans: Special[]
+  /** O tyle śmierć własnych bestii w tej wyprawie podniosła na duchu przeciwnika. */
+  relief?: number
 }
 export interface Casualties {
   units: OutpostArmy
@@ -64,10 +66,9 @@ export function forceStrength(force: Force, roll: Roll): { attack: number; defen
   }
 }
 
-/** Procentowa premia lub kara za morale i zmęczenie. */
+/** Procentowa premia lub kara za morale i zmęczenie. Żywe bestie nikogo nie straszą, dopiero martwe cieszą wroga. */
 export function moralePercent(force: Force, enemy: Force): number {
-  const fear = enemy.beasts.reduce((sum, beast) => sum + beast.morale, 0)
-  const morale = force.morale + VETERAN_MORALE * force.veterans.length - fear
+  const morale = force.morale + VETERAN_MORALE * force.veterans.length + (enemy.relief ?? 0)
   let percent = 0
   if (morale > 0) percent = Math.min(Math.floor(morale / 15) + 1, 80)
   if (morale < 0) percent = Math.max(Math.floor(morale / 15) - 1, -75)
@@ -118,7 +119,7 @@ export function fightRound(attacker: Force, defender: Force, roll: Roll): RoundR
   let attackerLosses = ((lossPercent(theirs.defence) + 1.5) * (100 - attacker.lossesBonus)) / 100
   let defenderLosses = (lossPercent(mine.attack) * (100 - defender.lossesBonus)) / 100
 
-  const spirited = (power: number, percent: number) => Math.max(0, Math.trunc(power * (1 + percent / 100)))
+  const spirited = (power: number, percent: number) => Math.trunc(power * (1 + percent / 100))
   const attack = spirited(mine.attack, moralePercent(attacker, defender))
   const defence = spirited(theirs.defence, moralePercent(defender, attacker))
   const attackerWon = attack > defence
@@ -128,7 +129,8 @@ export function fightRound(attacker: Force, defender: Force, roll: Roll): RoundR
   const attackerLost = casualties(attacker, attackerLosses, false)
   const defenderLost = casualties(defender, defenderLosses, true)
 
-  const evenness = 1 - Math.abs(attack - defence) / Math.max(attack + defence, 1)
+  // Różnicę sił po uwzględnieniu morale odnosi się do sił sprzed niego.
+  const evenness = 1 - Math.abs(attack - defence) / clash
   const leadership = Math.max((evenness * (scale / 5 + (attacker.size + defender.size) / 50)) / 75, 0.01)
   const ransom = Math.round((attackerWon ? defender : attacker).gold / 10)
   const prize = ransom + 20 * unitCount(attackerLost) + 30 * unitCount(defenderLost)
@@ -151,6 +153,7 @@ export function fightRound(attacker: Force, defender: Force, roll: Roll): RoundR
         morale: round1(force.morale + (won ? 0.5 : -0.3)),
         fatigue: Math.min(MAX_FATIGUE, force.fatigue + FATIGUE_PER_FIGHT),
         beasts: force.beasts.filter((beast) => !beasts.includes(beast)),
+        relief: beasts.reduce((sum, beast) => sum + beast.morale, force.relief ?? 0),
         veterans: force.veterans.filter((veteran) => !veterans.includes(veteran)),
       },
     }

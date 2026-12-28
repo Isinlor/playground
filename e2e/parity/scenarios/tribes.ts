@@ -147,50 +147,20 @@ for (const [label, name, tag] of [
   })
 }
 
-const join: Pick<Scenario, 'legacy' | 'modern' | 'before' | 'extra'> = {
-  before: async (pair) => {
-    const leader = await companion(pair)
-    await place(leader)
-    await tribeOf(pair).put({}, [{ pair: leader }])
-  },
-  legacy: () => Promise.resolve(),
-  modern: () => Promise.resolve(),
-  extra: clanAndLeader,
-}
-/** Formularze potrzebują numeru klanu, a ten zna dopiero para graczy. */
-const withPair = (
-  run: (pair: Pair) => { legacy: () => Promise<unknown>; modern: () => Promise<unknown> },
-): Pick<Scenario, 'legacy' | 'modern'> & { before: (pair: Pair) => void } => {
-  const pairs = new Map<unknown, Pair>()
-  return {
-    before: (pair) => {
-      pairs.set(pair.legacy, pair)
-      pairs.set(pair.modern, pair)
-    },
-    legacy: (player) => run(pairs.get(player)!).legacy(),
-    modern: (player) => run(pairs.get(player)!).modern(),
-  }
-}
 /** Scenariusz, którego akcje dotyczą innych postaci albo klanów z tej samej pary. */
 function clanScenario({
-  before,
   run,
   ...rest
 }: Omit<Scenario, 'legacy' | 'modern' | 'state'> & {
   state?: Scenario['state']
   run: (pair: Pair) => { legacy: () => Promise<unknown>; modern: () => Promise<unknown> }
 }) {
-  const bound = withPair(run)
   scenario({
     state: {},
     extra: clan,
     ...rest,
-    legacy: bound.legacy,
-    modern: bound.modern,
-    before: async (pair) => {
-      bound.before(pair)
-      await before?.(pair)
-    },
+    legacy: (_, pair) => run(pair).legacy(),
+    modern: (_, pair) => run(pair).modern(),
   })
 }
 const other = new WeakMap<Pair, Pair>()
@@ -205,7 +175,7 @@ const remember = async (pair: Pair, nth = 1, state = {}) => {
 
 clanScenario({
   name: 'klan: podanie o przyjęcie',
-  before: join.before,
+  before: async (pair) => tribeOf(pair).put({}, [{ pair: await remember(pair) }]),
   extra: clanAndLeader,
   run: (pair) => ({
     legacy: () => pair.legacy.open('tribes.php?action=clanlist', { join_id: tribeOf(pair).legacyId }),
@@ -1536,7 +1506,8 @@ const wage =
     await place(general, { player: strong })
     await place(defender, { player: { level: 2, endurance: 16.5, agility: 9 } })
     await place(mateOfDefender, { player: { level: 4, class: 'mage', willpower: 11.25, agility: 6 } })
-    await place(helper, { player: { ...strong, strength: 34 } })
+    // Silniejszy sojusznik dostawałby w PHP więcej, niż zrabowano, i cała strona kończyła się błędem.
+    await place(helper, { player: { ...strong, strength: 10 } })
     await place(guardian, { player: { level: 3, strength: 12, agility: 4, endurance: 40 } })
     await enemy(pair).put({ ...RICH, ...victim }, [
       { pair: defender, grants: ALL_NOTIFY },
