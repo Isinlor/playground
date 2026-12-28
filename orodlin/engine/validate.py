@@ -1,4 +1,4 @@
-"""Compares the simulator with the real game: duels, hunting fights and how long it takes to meet somebody.
+"""Compares the simulator with the real game: duels, hunting, walking and the crafts.
 Run on a scratch server (setup.sh start): players 2, 3 and 4 are given whatever each test needs."""
 import math
 import os
@@ -99,6 +99,34 @@ def walk(p, place, steps, weak):
     print(f"walking: {place}  {energy:.0f} energy, {met} meetings, {energy / max(1, met):.2f} energy each", flush=True)
 
 
+def cycle(name, p, agi, spd, end, int_, wis, magic, level, hp, n):
+    """The whole hunting loop at the beach: walk, run from the weak ones, fight, rest. The level and the attributes never change."""
+    out = subprocess.run([SIM, "cycle"] + [str(x) for x in (level, agi, spd, end, int_, wis, magic, hp)], capture_output=True, text=True, check=True).stdout.split()
+    prey, bar = set(out[4:]), 50
+    setup(p, level, (1, agi, spd, end, int_, wis), hp, int_ + wis, magic, spell=100, staff=100, town="beach")
+    spell = sql(f"select id from czary where gracz={p.id} and typ='B' and status='E'")[0][0]
+    p.set(**dict(p.full, energy=bar))
+    used, exp, won, lost, fights, have = 0, [], 0, 0, 0, bar
+    while fights < 2 * n:
+        mana, health = p.read("pm", "hp")
+        if mana < min(int_ + wis, 5200):
+            p.post("rest.php?akcja=all", amount=math.ceil((int_ + wis - mana) / (5 * level)))
+        p.post("explore.php?action=beach", amount=int(min(p.read("energy"), 40)))
+        met = int(p.read("fight"))
+        if met:
+            p.get("explore.php?step=battle&type=N" if str(met) in prey else "explore.php?step=run")
+            while p.read("fight") and p.read("hp") > 0:
+                p.post("explore.php?step=battle", action="cast", castspell=spell, monster=0)
+        energy, e, lv, health = p.read("energy", "exp", "level", "hp")
+        e += sum(round(k * k * math.log(math.e + (k - 1) / 100) * 50) for k in range(level, int(lv)))
+        used, fights, won, lost = used + bar - energy, fights + (str(met) in prey), won + (e > 100), lost + (health <= 0)
+        exp.append(e)
+        p.set(**{k: v for k, v in p.base.items() if k != "miejsce"}, energy=bar, exp=0, ap=0, fight=0, hp=hp if health < hp * .75 else health)
+    m, se = mean(exp)
+    k = 100 / used
+    compare(name, fights, [("exp per energy", m * len(exp) / used, se * len(exp) / used), ("won per 100", won * k, math.sqrt(won) * k), ("lost per 100", lost * k, math.sqrt(lost + 1) * k)], [float(x) for x in out[1:4]])
+
+
 def craft(name, p, what, level, skill, energy, n, labels, run):
     """Mining, logging and jewellery by the gnome; run(p) does it once and returns the yields."""
     want = sim("craft", what, level, skill, energy)
@@ -147,7 +175,7 @@ if __name__ == "__main__":
     mage, h1, h2 = Player(2), Player(3), Player(4)
     sql("update players set klasa='Mag', rasa='Hobbit' where id=2; update players set klasa='Rzemieślnik' where id in (3,4)")
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 60
-    what = sys.argv[2:] or ["duel", "hunt", "walk", "craft"]
+    what = sys.argv[2:] or ["duel", "hunt", "walk", "cycle", "craft"]
     H20 = dict(level=20, stats=(150, 60, 3, 45, 3, 3), hp=135, mana=6)
     H40 = dict(level=40, stats=(400, 120, 3, 90, 3, 3), hp=260, mana=6)
     M20 = dict(level=20, stats=(3, 40, 5, 30, 300, 250), hp=140, mana=550, magic=20)
@@ -164,8 +192,13 @@ if __name__ == "__main__":
         hunt("L180 at the beach, L100 mage", mage, dict(level=100, stats=(3, 230, 1, 56, 3700, 3200), hp=710, mana=6900, magic=900, spell=100, staff=100, town="beach"), 41, n)
         hunt("L230 at the beach, L125 mage", mage, dict(level=125, stats=(3, 200, 1, 36, 4300, 6000), hp=880, mana=10300, magic=2200, spell=100, staff=100, town="beach"), 51, n)
     if "walk" in what:
+        setup(mage, 40, (3, 60, 5, 60, 800, 600), 290, 1400)
         for place in ("cave", "beach"):
             walk(mage, place, 1500, 0)
+    if "cycle" in what:
+        cycle("hunting loop, L109 mage", mage, 420, 73, 87, 3905, 4153, 1219, 109, 560, n)
+        cycle("hunting loop, L128 mage", mage, 416, 69, 84, 5312, 5450, 1950, 128, 680, n)
+        cycle("hunting loop, L146 mage", mage, 416, 68, 83, 6836, 6818, 2750, 146, 800, n)
     if "craft" in what:
         sql("update players set rasa='Gnom' where id=4")
         craft("L50 gnome mines 200 energy", h2, "mine", 50, 100, 200, n, ("mithril", "adamantium", "crystal", "skill"), mined(200, 100))

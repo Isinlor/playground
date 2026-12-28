@@ -48,13 +48,41 @@ def swapped_guardian(p):
     town(p)
 
 
+def rich_goblins(p):
+    """A fight by turns that is left open stays in the session, and later quick fights are against that monster, whoever is met."""
+    import validate
+    validate.setup(p, 130, (1, 417, 70, 85, 5400, 5600), 700, 11000, 2000, spell=100, staff=100, town="beach")
+    p.set(**p.full)
+    p.login()
+    met = 0
+    while met != 51:                                                  # a Cyclops, level 230
+        while p.read("fight"):
+            p.get("explore.php?step=run")
+        p.login()
+        p.set(energy=100, hp=700)
+        p.post("explore.php?action=beach", amount=40)
+        met = int(p.read("fight"))
+    p.get("explore.php?step=battle")
+    p.get("explore.php?step=battle&type=N")
+    paid = []
+    while len(paid) < 12:
+        p.set(energy=100, exp=0, level=130, ap=0, max_hp=700, hp=700, pm=11000)
+        p.post("explore.php?action=beach", amount=40)
+        met = int(p.read("fight"))
+        if met:
+            p.get("explore.php?step=battle&type=N")
+            paid.append((int(sql(f"select level from monsters where id={met}")[0][0]), int(p.read("exp"))))
+    print("after an open fight against a Cyclops: (level of the monster met, experience paid)", paid)
+    town(p)
+
+
 def whole_game():
     """Three new accounts look for 10 maps with all their energy, one gets them all, walks through the portal and
     takes the reward without a fight. Needs a fresh server; only page requests, time moves with the game's resets."""
     import argparse
     import random
     from play import Game
-    g = Game(argparse.Namespace(verbose=False, file=os.path.join(os.path.dirname(os.path.abspath(__file__)), "../strategies/best.txt"), log=None, gift=0, hands=0, days=9))
+    g = Game(argparse.Namespace(verbose=False, file=os.path.join(os.path.dirname(os.path.abspath(__file__)), "../strategies/best.txt"), log=None, gift=0, hands=0, days=9, resume=False))
     hours, day, k = (0, 8, 10, 12, 14, 16, 18, 20, 21, 22, 23), 0, random.randrange(11)
     start = hours[k]
     while True:
@@ -92,7 +120,9 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["whole_game"]:
         whole_game()
         sys.exit()
-    todo = sys.argv[2:] or ["free_fights", "portal", "swapped_guardian"]
+    todo = sys.argv[2:] or ["free_fights", "portal", "swapped_guardian", "rich_goblins"]
     who = Player(int(sys.argv[1]) if len(sys.argv) > 1 else 3)
+    if not who.read("klasa"):
+        who.create("dwarf", "warrior")
     for name in todo:
         globals()[name](who)

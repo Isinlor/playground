@@ -36,7 +36,7 @@ static Strategy load(const std::string& f) {
 static void save(const std::string& f, const Strategy& s, const std::string& note) {
     std::ofstream o(f); o << "# " << note << "\nplayers = " << players(s) << "\n"; for (size_t i = 0; i < s.x.size(); i++) { char t[200]; snprintf(t, sizeof t, "%-10s = %-9.4g # %s\n", params()[i].name, s.x[i], params()[i].help); o << t; }
 }
-static Options options(const Args& a) { Options o; o.maxDays = int(a.num("max-days", o.maxDays)); o.firstDay = int(a.num("first-day", 1)); o.hands = int(a.num("hands", o.hands)); o.clickSeconds = a.num("click", o.clickSeconds); o.house = !a.has("no-house"); o.duels = !a.has("no-duels"); return o; }
+static Options options(const Args& a) { Options o; o.maxDays = int(a.num("max-days", o.maxDays)); o.firstDay = int(a.num("first-day", 1)); o.firstReset = int(a.num("first-reset", 0)); o.hands = int(a.num("hands", o.hands)); o.clickSeconds = a.num("click", o.clickSeconds); o.house = !a.has("no-house"); o.duels = !a.has("no-duels"); return o; }
 
 static double RISK = 0;                                               // > 0: slow games count exponentially more
 static double summary(const std::vector<double>& d) { double t = 0; for (double v : d) t += RISK > 0 ? std::exp((v - 100) / RISK) : v; return RISK > 0 ? 100 + RISK * std::log(t / d.size()) : t / d.size(); }
@@ -89,6 +89,17 @@ void craftTest(const std::string& what, int level, double skill, int e) {
     puts("");
 }
 
+// Hunting at a level that never changes: predicted experience per energy, the same played out, won and lost fights per 100 energy, monsters worth a fight.
+void cycleTest(const std::vector<double>& v, int gear) {              // level agi spd end int wis magic hp
+    Strategy z; setPlayers(z, "hobbit mage, human artisan, gnome artisan"); World w(z, Options(), 1); auto& p = w.P[0]; auto put = [&] {
+        p.level = int(v[0]); p.st[AGI] = v[1]; p.st[SPD] = v[2]; p.st[END] = v[3]; p.st[INT] = v[4]; p.st[WIS] = v[5]; p.magic = v[6]; p.maxHp = v[7]; if (p.hp <= 0 || p.hp > p.maxHp) p.hp = p.maxHp; p.exp = 0; p.ap = 0; };
+    put(); p.hp = p.maxHp; p.mana = v[4] + v[5]; p.age = 9; w.bank = 1e9; w.bLevel = w.staff = gear; for (auto& k : SPELLS) if (k.level == gear) w.obr = k.obr;
+    w.stale = true; const auto h = w.hunting(); double used = 0, won = 0, lost = 0, e = 0;
+    while (used < 4e5) { p.energy = 100; const double q = w.res.exp["hunting"]; const int d = w.res.deaths; w.hunt(); used += 100 - p.energy; const double g = w.res.exp["hunting"] - q; e += g; won += g > 3; lost += w.res.deaths - d; put(); }
+    printf("%.6g %.6g %.4g %.4g", h.rate, e / used, won / used * 100, lost / used * 100); for (auto& y : h.prey) if (y.take) printf(" %d", y.id);
+    puts("");
+}
+
 int main(int argc, char** argv) try {
     Args a(argc, argv); std::string cmd = a.pos.empty() ? "help" : a.pos[0], file = a.pos.size() > 1 ? a.pos[1] : "default";
     RISK = a.num("risk", 0); THREADS = int(a.num("threads", THREADS)); Options o = options(a);
@@ -116,5 +127,8 @@ int main(int argc, char** argv) try {
         if (cmd == "duel") { Person y = person(); w.tryDuel(x, y, int(a.num("bow", 1)), a.has("fed"), 1, n); } else w.tryHunt(x, int(a.num("spell", 1)), int(a.num("staff", 0)), int(a.num("monster", 131)), n);
     } else if (cmd == "craft") {                                      // craft mine|chop|blanks|ring LEVEL SKILL ENERGY: average yields of a gnome
         craftTest(a.pos.at(1), atoi(a.pos.at(2).c_str()), atof(a.pos.at(3).c_str()), atoi(a.pos.at(4).c_str()));
+    } else if (cmd == "cycle") {                                      // for engine/validate.py
+        std::vector<double> v; for (size_t i = 1; i < a.pos.size(); i++) v.push_back(atof(a.pos[i].c_str()));
+        cycleTest(v, int(a.num("gear", 100)));
     } else puts("run|compare|optimize FILE");
 } catch (std::exception& e) { fprintf(stderr, "%s\n", e.what()); return 1; }

@@ -101,9 +101,13 @@ class Account:
     def do(self, path, **data):
         page = self.request(path, data or None)
         if "logout.php" not in page:
-            if self.game.verbose:
-                print("  logged out:", self.id, path, message(page)[:300], flush=True)
-            self.login()
+            if "quest-container" in page:                             # an adventure interrupts everything until it is played or given up
+                self.request("quest.php?action=end")
+                self.game.count("adventures given up")
+            else:
+                if self.game.verbose:
+                    print("  logged out:", self.id, path, message(page)[:300], flush=True)
+                self.login()
             page = self.request(path, data or None)
         if self.game.verbose:
             print(f"  {self.id} {path} {data or ''} -> {message(page)[-200:]}", flush=True)
@@ -171,8 +175,9 @@ class Account:
                 self.trip = {HOME: "powrot", "Las": "las", ELVES: "city2", MOUNTAINS: "gory"}.get(place, "city3")
                 if place == "Las" and self.miejsce == PIRATES:
                     self.trip = "powrot"
-                self.how = "teleport" if self.game.gold > 200000 else "caravan"
-                self.purse(6000 if self.how == "teleport" else 1200)
+                stranded = self.miejsce in ("Las", MOUNTAINS) and self.credits < 6000
+                self.how = "teleport" if self.game.gold > 200000 and not stranded else "caravan"
+                0 if stranded else self.purse(20000 if place in ("Las", MOUNTAINS) else 6000 if self.how == "teleport" else 1200)   # there is no bank out there
                 self.do(f"travel.php?akcja={self.trip}&step={self.how}")
         raise RuntimeError(f"player {self.id} cannot get from {self.miejsce} to {place}")
 
@@ -284,7 +289,7 @@ class Game:
         text = open(args.file).read()
         team = re.search(r"players\s*=\s*([^#\n]*)", text)[1].split(",")
         self.p = [Account(self, i) for i in (2, 3, 4)]
-        last = json.loads(open(args.log).read().splitlines()[-1]) if args.resume else dict(day=0, hands=0, deaths=0, paid=0, minutes=0)
+        last = json.load(open(args.log + ".now")) if args.resume else dict(day=1, reset=0, hands=0, deaths=0, paid=0, minutes=0, clicks=[0, 0, 0])
         for a, who in [] if args.resume else zip(self.p, team):
             race, cls = who.split()
             a.do("quest.php?action=end")
@@ -298,7 +303,9 @@ class Game:
             a.do("house.php?action=land&step=buy")
         if args.gift:                                                 # only to try out the later stages quickly
             self.db.rows(f"update players set bank={args.gift} where id=4")
-        self.day, self.resets, self.hands, self.deaths, self.paid = last["day"] + 1, last["day"] * 11, last["hands"], last["deaths"], last.get("paid", 0)
+        self.day, self.today, self.hands, self.deaths, self.paid = last["day"], last["reset"], last["hands"], last["deaths"], last["paid"]
+        for a, n in zip(self.p, last["clicks"]):
+            a.clicks += n
         self.t0, self.log = time.time() - 60 * last["minutes"], open(args.log, "a" if args.resume else "w") if args.log else None
         self.counts = {}
         q = "select poziom,id,cena from czary where gracz=0 and typ='{}'"
@@ -324,7 +331,7 @@ class Game:
         out += [self.gold, self.pot(), int(self.db.one(f"select ifnull(max(poziom),0) from czary where gracz={m} and typ='O'")), int(self.db.one(f"select ifnull(max(minlev),0) from equipment where owner={m} and type='T'"))]
         for a in (self.p[0], self.p[2]):
             r = self.db.rows(f"select build,points,bedroom from houses where owner={a.id} and location='{HOME}'")
-            out += [int(r[0][0]), int(r[0][1]), int(r[0][2] == "Y")] if r else [0, 2 * self.resets + 10, 0]
+            out += [int(r[0][0]), int(r[0][1]), int(r[0][2] == "Y")] if r else [0, 2 * (11 * (self.day - 1) + self.today) + 10, 0]
         for k in ("mithril", "pine", "adamantium", "crystal", "meteor"):
             out.append(sum(a.owned(k) for a in self.p) + float(self.db.one(f"select amount from warehouse where reset=1 and mineral='{k}'", 0)))
         out.append(int(self.db.one(f"select ifnull(sum(amount),0) from equipment where owner={self.p[2].id} and type='I' and status='U' and name='pierścień'")))
@@ -338,12 +345,15 @@ class Game:
     def reset(self, kind):
         subprocess.run(["php5.6", "-d", "date.timezone=UTC", "-d", "short_open_tag=1", "reset.php", "reset" if kind == "main" else "revive"], cwd=os.path.join(DIR, "game/bin"),
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        self.resets += 1
+        self.today += 1
         for a in self.p:
             a.sync()
         if kind == "main":
             self.report()
-            self.day += 1
+            self.day, self.today = self.day + 1, 0
+        if self.log:                                                  # where --resume goes on
+            with open(self.args.log + ".now", "w") as f:
+                json.dump(dict(day=self.day, reset=self.today, hands=self.hands, deaths=self.deaths, paid=self.paid, minutes=(time.time() - self.t0) / 60, clicks=[a.clicks for a in self.p]), f)
 
     def report(self):
         a = self.p
@@ -698,7 +708,7 @@ class Game:
                 break
             hp, tired, cap, m.pm = int(s[1]), float(s[2]), float(s[3]), float(pm[1])
             low = hp < m.max_hp - 50                              # single hits reach 125, a potion restores 50
-            if tired > cap - 25:
+            if tired > 0 and tired + 5 >= 1.5 * cap:                  # beyond 1.5 times the endurance the armour is gone; a dodge costs 1
                 act = dict(action="rest")
             elif low and heal:
                 act = dict(action="drink", potion2=heal[0][0])
@@ -731,7 +741,7 @@ class Game:
         return ("won" if won else "lost") + str(n)
 
     def play(self):
-        brain = subprocess.Popen([OSIM, "play", self.args.file, "--hands", str(self.args.hands), "--max-days", str(self.args.days), "--first-day", str(self.day)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        brain = subprocess.Popen([OSIM, "play", self.args.file, "--hands", str(self.args.hands), "--max-days", str(self.args.days), "--first-day", str(self.day), "--first-reset", str(self.today)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         names = {"spells": self.buy_spells}
         for line in brain.stdout:
             cmd, *args = line.split()
@@ -761,6 +771,6 @@ if __name__ == "__main__":
     q.add_argument("--days", type=int, default=200)
     q.add_argument("--gift", type=int, default=0, help="start with this much gold (for tests)")
     q.add_argument("--log")
-    q.add_argument("--resume", action="store_true", help="go on after the last day in the log")
+    q.add_argument("--resume", action="store_true", help="go on where the log of an interrupted game ends")
     q.add_argument("--verbose", action="store_true")
     Game(q.parse_args()).play()

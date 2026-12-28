@@ -27,7 +27,7 @@ fi
 mkdir -p "$DIR"/{sess,log,cache/adodb,cache/smarty,avatars}
 # Only the surroundings change, never a rule: settings file, a memcache that remembers nothing, no git calls.
 sed -e "s|^\(log_file\|our_logs_file\|multi_suspects_log_file\|change_name_log_file\)=.*|\1=$DIR/log/\1|" \
-    -e "s|^host=localhost|host=127.0.0.1:$DBPORT|" -e 's|^database=.*|database=orodlin|' -e 's|^user=vagrant|user=orodlin|' \
+    -e "s/^host=\(localhost\|127\.0\.0\.1:[0-9]*\)/host=127.0.0.1:$DBPORT/" -e 's|^database=.*|database=orodlin|' -e 's|^user=vagrant|user=orodlin|' \
     -e 's|^password=$|password=orodlin|' -e "s|^url=http.*|url=http://127.0.0.1/|" -e 's|^hash_algo=.*|hash_algo=1|' -e 's|^bcrypt_cost=.*|bcrypt_cost=4|' \
     -e "s|^avatars_root=.*|avatars_root=$DIR/avatars|" -e "s|^static_root=.*|static_root=$DIR/game/static|" -e "s|^font_root=.*|font_root=$DIR/game/fonts|" \
     -e "s|/data/cache|$DIR/cache|" "$DIR/game/etc/orodlin.conf" > "$DIR/orodlin.conf"

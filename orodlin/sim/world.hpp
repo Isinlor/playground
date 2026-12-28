@@ -58,7 +58,7 @@ struct Strategy {
 };
 
 // A click takes a second: a day has room for 20,000 hands of blackjack (4.3 clicks each); playing ends when the bank is full.
-struct Options { int maxDays = 200, hands = 20000, firstDay = 1; double clickSeconds = 1, rich = 3e8; bool house = true, duels = true, log = false; };
+struct Options { int maxDays = 200, hands = 20000, firstDay = 1, firstReset = 0; double clickSeconds = 1, rich = 3e8; bool house = true, duels = true, log = false; };
 
 struct Person {
     int race = 0, cls = 0, level = 1, age = 1, maps = 0;
@@ -91,13 +91,13 @@ public:
     Result run() {
         static const int H[] = {0, 8, 10, 12, 14, 16, 18, 20, 21, 22, 23};
         if (live) send("state");
-        for (day = opt.firstDay; day <= opt.maxDays; day++) for (int k = 0; k < 11; k++) {
+        for (day = opt.firstDay; day <= opt.maxDays; day++) for (int k = day == opt.firstDay ? opt.firstReset : 0; k < 11; k++) {
             hour = H[k];
-            if (day > opt.firstDay || k) reset(k == 0);
-            shop(); act(); casino((k < 10 ? H[k + 1] : 24) - hour);
+            if (day > opt.firstDay || k > opt.firstReset) reset(k == 0);
+            shop(); const bool won = act(); if (!won) casino((k < 10 ? H[k + 1] : 24) - hour);
             if (opt.log && k == 10) logDay();
             if (live && k == 10) { std::fputs(out.str().c_str(), stderr); out.str(""); }
-            if (guardian()) { res.won = true; res.level = P[0].level; res.bank = bank; return res; }
+            if (won) { res.won = true; res.level = P[0].level; res.bank = bank; return res; }
         }
         res.days = opt.maxDays + (150 - std::min(150, P[0].level)) * .5; res.level = P[0].level; res.bank = bank; return res;
     }
@@ -159,7 +159,7 @@ private:
             auto at = [&](int g) { return S.x[g * 5 + k] * (1 - q) + S.x[g * 5 + k + 1] * q; };
             w[WIS] = 1; w[INT] = at(0); w[AGI] = at(1); w[SPD] = at(2); w[END] = at(3);
             const bool wise = p.st[WIS] >= wisWanted(), clever = p.st[INT] + ring() >= intWanted();
-            if (wise || clever) { for (auto& v : w) v = 0; w[!wise ? WIS : !clever ? INT : AGI] = 1; }
+            if (wise || clever) { for (auto& v : w) v = 0; w[!wise ? WIS : !clever ? INT : p.st[END] < 30 ? END : AGI] = 1; }
         } else { w[STR] = 1; w[AGI] = hagi; w[END] = hend; w[SPD] = hspd; }
         double s = 0; for (double v : w) s += v;
         if (live) {
@@ -228,7 +228,7 @@ private:
             }
             if (!b) { if (p >= 50 && top > 13000) bank -= 13000, p -= 50, b = 1, mithril -= 70, pine -= 200; }
             else if (!bedroom[h]) { if (p >= 50 && top > 28000) bank -= 28000, p -= 50, bedroom[h] = true, mithril -= 50, pine -= 100; }
-            else for (double c = 0; p >= 20 && (c += b * 15680.) < top && mithril >= 20 * b && pine >= 20 * b;) bank -= b * 15680., mithril -= 15 * b + 5, pine -= 20 * b, p -= 20, b++;
+            else for (double c = 0; p >= 20 && (c += b * 15680.) < top && mithril >= 20 * b && pine >= 20 * b;) bank -= b * 15680., mithril -= 20 * b, pine -= 20 * b, p -= 20, b++;
         }
     }
 
@@ -381,7 +381,7 @@ private:
         auto& p = P[i]; if (now() >= SET("landfill") && bank > P[2].level * 3000) return false; const int keep = i == 2 ? 2 : 0; if (p.energy < 1 + keep || p.hp <= 0) return false;      // the gambler needs energy for the caravans
         double e = std::floor(p.energy) - keep; if (now() >= SET("landfill")) e = std::min(e, 50.); if (live) { send("landfill %d %.0f", i, e); return true; } p.energy -= e; bank += e * (25 + 2 * p.level); if (!i) res.energy["landfill"] += e; return true;
     }
-    friend void craftTest(const std::string&, int, double, int);
+    friend void craftTest(const std::string&, int, double, int); friend void cycleTest(const std::vector<double>&, int);
     // ---- mithril and pine for the house, rings of intelligence for the mage
     static constexpr int PLANS[] = {5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90, 100};
     static constexpr double PLANBONUS[] = {5, 17, 29, 46, 63, 91, 137, 183, 231, 279, 329, 379, 431};
@@ -492,27 +492,28 @@ private:
         if (h > 0 && p.energy > 3 && (!follow || h >= huntShare * 7.5 * p.level)) { hunt(); return true; }
         return false;
     }
-    void act() { for (int guard = 0; guard < 200000; guard++) { bool a = helper(1), b = helper(2), c = mageStep(); if (!a && !b && !c) break; } }
+    bool act() { for (int guard = 0; guard < 200000; guard++) { if (guardian()) return true; bool a = helper(1), b = helper(2), c = mageStep(); if (!a && !b && !c) break; } return false; }
 
     // ---- the Guardian: 100,000 health, 25,000 in everything, five blows a round
     bool guardian() {
-        auto& p = P[0]; const int L = p.level, R = 10 * L; if (L < 100 || bLevel < 100 || staff < 100 || p.st[WIS] < wisWanted() || p.st[INT] + ring() < intWanted()) return false;
+        auto& p = P[0]; const int L = p.level, R = 10 * L; if (L < 100 || p.energy < 16 || bLevel < 100 || staff < 100 || p.st[WIS] < wisWanted() || p.st[INT] + ring() < intWanted()) return false;
         for (int i : {1, 2}) { int n = std::min(10 - p.maps, P[i].maps); if (n > 0) { if (live) send("give %d %d", i, n); else p.maps += n, P[i].maps -= n; } }
         if (p.maps < 10) { if (live) { while (p.energy > 5 && p.maps < 10) send("maps 0 5"); } else while (p.energy > 5 && p.maps < 10) { p.energy -= 5; res.energy["maps"] += 5; if (r.u() < 5 / 38.3) p.maps++; } if (p.maps < 10) return false; }
         const double x = std::max(0., 25000 - (p.st[END] + 2 * (p.st[WIS] + 6 * L) + 10 * L)), y = 25005 - 2 * (p.st[INT] + ring()) - 10 * L, land = p.st[AGI] + p.magic;
         const double hit = .98 * std::clamp(std::ceil(100 * land / (land + 25000)) - 1, 4., 96.) / 100, blows = 4.8;
         double blow = 0, var = 0, cut = 0; for (int k = 1; k <= R; k++) { const double d = std::max(1., x + 5 - k); blow += d; var += d * d; cut += std::max(1., std::floor(k - y)); }
         blow /= R; cut /= R; var = blows * (var / R - blow * blow);
-        // A round is one action: a spell, or a potion of 50 health or 100 mana. The shops get 25 of each a reset.
+        // A round is one action: a spell, a potion of 50 health or 100 mana, or a rest that takes a tenth of the endurance off the tiredness. One
+        // blow in 25 is dodged, which tires by 1, and beyond 1.5 times the endurance the armour is gone. The shops get 25 of each potion a reset.
         const double hp = blows * blow, castMana = std::max(1., std::ceil(200 - p.magic / 100)), mana = blows * std::max(1., std::ceil(50 - p.magic / 50));
-        const double c = (1 - hp / 48 - mana / 100) / (1 + castMana / 100), casts = 1e5 / (cut * hit), rounds = std::max(casts, casts / c - (p.st[INT] + p.st[WIS]) / 100);
-        const double heals = rounds * hp / 48, manas = std::max(0., rounds - casts - heals), stock = 280 * day;
-        if (c < .05 || heals > stock || manas > stock || 300 * (heals + manas) > bank || std::exp(-2 * (48 - hp) * p.maxHp / var) > 1e-7) return false;    // a run of heavy hits must not outpace the potions
+        const double rest = 2 / std::max(1., p.st[END]), c = (1 - hp / 48 - mana / 100 - rest) / (1 + castMana / 100), casts = 1e5 / (cut * hit), rounds = std::max(casts, casts / c - (p.st[INT] + p.st[WIS]) / 100);
+        const double heals = rounds * hp / 48, manas = std::max(0., rounds * (1 - rest) - casts - heals), stock = 280 * day;
+        if (p.st[END] < 5 || c < .05 || heals > stock || manas > stock || 300 * (heals + manas) > bank || std::exp(-2 * (48 - hp) * p.maxHp / var) > 1e-7) return false;    // a run of heavy hits must not outpace the potions
         if (live) {                                                   // answers "won <rounds>" or "lost <rounds>"
             const std::string a = send("guardian %.0f %.0f", heals, manas); res.fightClicks = std::atof(a.c_str() + (a[0] == 'w' ? 3 : 4));
             res.days = now() + res.fightClicks * opt.clickSeconds / 86400; return a[0] == 'w';
         }
-        bank -= 300 * (heals + manas); res.fightClicks = rounds; res.days = now() + (p.energy < 15 ? 15 / (11 * p.maxE) : 0) + rounds * opt.clickSeconds / 86400;
+        bank -= 300 * (heals + manas); res.fightClicks = rounds; res.days = now() + rounds * opt.clickSeconds / 86400;
         if (opt.log) { char t[300]; snprintf(t, sizeof t, "Guardian: a blow costs %.1f health, a spell hits in %.0f%% and does %.0f; %.0f rounds: %.0f spells, %.0f potions of health, %.0f of mana\n", blow, hit * 100, cut, rounds, casts, heals, manas); res.log = out.str() + t; }
         return true;
     }
