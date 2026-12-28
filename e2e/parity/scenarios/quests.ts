@@ -2,6 +2,7 @@ import type { LegacyPlayer } from '../legacy.ts'
 import type { ModernPlayer } from '../modern.ts'
 import {
   awaitQuests,
+  forgetQuests,
   leaveQuest,
   meetQuest,
   type QuestId,
@@ -35,6 +36,7 @@ for (const [name, player, logins, refused] of [
     before: (pair) => awaitQuests(pair, SEWER_QUESTS, logins),
     ...exploreSewers,
     extra: questProgress,
+    after: forgetQuests,
     refused,
   })
 }
@@ -54,6 +56,7 @@ for (const [name, player, logins, starts] of [
     before: (pair) => awaitQuests(pair, ['first-steps'], logins),
     ...look,
     extra: questProgress,
+    after: forgetQuests,
     refused: !starts,
   })
 }
@@ -71,6 +74,7 @@ for (const [name, logins, link] of [
     },
     modern: (player) => player.act('quests.start', { quest: 'tutorial' }),
     extra: questProgress,
+    after: forgetQuests,
   })
 }
 
@@ -102,6 +106,7 @@ for (const [name, quest, options = [], trials] of TALES) {
       return leaveQuest(player)
     },
     extra: questProgress,
+    after: forgetQuests,
   })
 }
 
@@ -127,5 +132,6 @@ for (const [name, quest, pages] of [
       return leaveQuest(player)
     },
     extra: questProgress,
+    after: forgetQuests,
   })
 }

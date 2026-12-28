@@ -149,13 +149,23 @@ interface FightState {
 }
 /** Numery, pod którymi PHP zapisuje przeciwników spoza tabeli potworów. */
 const SPECIAL_FOES: Record<string, number> = { Bandyta: 99999, 'Strażnik Skarbu': 999 }
-/** Co zatrzymało graczy w drodze: potwór na niej, trwająca walka albo strażnik Mostu Śmierci. */
-export async function interruptions({ legacy, modern }: Pair, page = '') {
+/**
+ * Co zatrzymało graczy w drodze: potwór na niej, trwająca walka albo strażnik Mostu Śmierci. Liczebność
+ * bandy, życie wrogów i strażnika widać w PHP tylko na stronie, więc bez niej nie ma ich z czym porównać.
+ */
+export async function interruptions({ legacy, modern }: Pair, page?: string) {
   const [row] = await legacyRows<{ fight: number }>(`SELECT fight FROM players WHERE id=${legacy.id}`)
   const encounter = await getEncounter(modernDb, modern.id)
   const old: Record<string, number> = {}
   const now: Record<string, number> = {}
   if (row!.fight) old[`potwór ${row!.fight}`] = 1
+  if (encounter?.kind === 'meeting') now[`potwór ${(encounter.state as MeetingState).foe.id}`] = 1
+  if (encounter?.kind === 'fight') {
+    const [foe] = (encounter.state as FightState).foes
+    now[`potwór ${foe!.monsterId ?? SPECIAL_FOES[foe!.name]}`] = 1
+  }
+  if (page === undefined) return { legacy: old, modern: now }
+
   const band = /Pirat \((\d)\)/.exec(page)
   if (band) old[`piratów ${band[1]}`] = 1
   const foes = [...page.matchAll(/<option value="\d" ?(?:selected)?>[^<]+ \d+ [^:<]+: (\d+)<\/option>/g)]
@@ -166,12 +176,10 @@ export async function interruptions({ legacy, modern }: Pair, page = '') {
   if (page.includes('step=first')) old['strażnik mostu'] = 1
   if (encounter?.kind === 'meeting') {
     const { foe, count } = encounter.state as MeetingState
-    now[`potwór ${foe.id}`] = 1
-    if (foe.id === 131) now[`piratów ${count}`] = 1
+    if (foe.id === PIRATE) now[`piratów ${count}`] = 1
   }
   if (encounter?.kind === 'fight') {
     const { foes } = encounter.state as FightState
-    now[`potwór ${foes[0]!.monsterId ?? SPECIAL_FOES[foes[0]!.name]}`] = 1
     now['wrogów w walce'] = foes.length
     now['życie wrogów'] = foes.reduce((sum, { hp }) => sum + hp, 0)
   }

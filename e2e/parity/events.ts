@@ -151,9 +151,12 @@ export const strikeLegacy = (name: PlayerEvent) =>
   legacyPhp(`RandEventsPlayers::lunch_${LEGACY_PLAYER_EVENTS[name]}();`)
 export const strikeModern = (name: PlayerEvent) => modernDb.transaction((tx) => PLAYER_EVENTS[name](tx))
 
+export async function forgetFates(): Promise<void> {
+  await legacyRun('UPDATE randevents_stats SET hitTimesEver=0')
+  await modernDb.delete(schema.worldEventLog)
+}
 /** Los `days` razy decyduje o zdarzeniu; za każdym razem trwają tylko zdarzenia `active`. */
 export async function fateLegacy(days: number, active: ActiveEvent[]): Promise<void> {
-  await legacyRun('UPDATE randevents_stats SET hitTimesEver=0')
   await legacyPhp(`
     for ($day = 0; $day < ${days}; $day++) {
       foreach (explode(';', ${JSON.stringify(startLegacyEvents(active))}) as $sql) $db -> Execute($sql);
@@ -161,7 +164,6 @@ export async function fateLegacy(days: number, active: ActiveEvent[]): Promise<v
     }`)
 }
 export async function fateModern(days: number, active: ActiveEvent[]): Promise<void> {
-  await modernDb.delete(schema.worldEventLog)
   for (let day = 0; day < days; day++) {
     await setModernEvents(active)
     await modernDb.transaction(tryFate)

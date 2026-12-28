@@ -25,7 +25,11 @@ const remember = async (player: LegacyPlayer, page: Promise<string>): Promise<st
   pages.set(player, await page)
   return page
 }
-const met = (pair: Pair) => interruptions(pair, pages.get(pair.legacy))
+const met = (pair: Pair) => {
+  const page = pages.get(pair.legacy)
+  pages.delete(pair.legacy)
+  return interruptions(pair, page)
+}
 const calm = async () => {
   await setTreasure()
   await setEvents()

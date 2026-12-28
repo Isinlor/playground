@@ -66,9 +66,8 @@ const takenLegacy = async ({ id }: LegacyPlayer): Promise<string[]> =>
   (await legacyRows<{ quest: string }>(`SELECT quest FROM taken_quests WHERE player_id=${id}`)).map(
     ({ quest }) => quest,
   )
-/** Która przygoda się toczy, a które z oczekiwanych są już zakończone; na koniec sprząta po scenariuszu. */
-export async function questProgress(pair: Pair) {
-  const { legacy, modern } = pair
+/** Która przygoda się toczy, a które z oczekiwanych są już zakończone. */
+export async function questProgress({ legacy, modern }: Pair) {
   const encounter = await getEncounter(modernDb, modern.id)
   const taken = await modernDb
     .select({ quest: schema.takenQuests.quest })
@@ -88,7 +87,7 @@ export async function questProgress(pair: Pair) {
   const running = await legacyPhp(
     `session_id('${legacy.session}'); session_start(); echo '[' . @$_SESSION['questDispatch']['name'] . ']';`,
   )
-  const progress = {
+  return {
     legacy: describe(
       known.find(([, file]) => running.includes(`[${file}]`))?.[0],
       known.filter(([, file]) => finished.includes(file)).map(([quest]) => quest),
@@ -98,8 +97,6 @@ export async function questProgress(pair: Pair) {
       taken.map(({ quest }) => quest),
     ),
   }
-  await forgetQuests(pair)
-  return progress
 }
 
 /** Wciąga obu graczy w przygodę, jakby właśnie na nią natrafili. */

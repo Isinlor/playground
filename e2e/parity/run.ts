@@ -45,6 +45,18 @@ for (let i = 0; i < Number(options.workers); i++) {
 
 const failures: string[] = []
 const isOutcome = (value: unknown): value is Outcome => typeof value === 'object' && !!value && 'ok' in value
+/** Stan gracza w obu grach razem z dodatkowymi cechami świata, o które prosi scenariusz. */
+async function look(scenario: Scenario, pair: Pair): Promise<{ legacy: Flat; modern: Flat }> {
+  const sides = {
+    legacy: flatten(await pair.legacy.take()),
+    modern: flatten(await pair.modern.take()),
+  }
+  const extra = await scenario.extra?.(pair)
+  for (const side of ['legacy', 'modern'] as const) {
+    for (const [key, value] of Object.entries(extra?.[side] ?? {})) if (value) sides[side].set(key, value)
+  }
+  return sides
+}
 async function run(scenario: Scenario): Promise<void> {
   const state: State = { ...EMPTY, ...scenario.state, player: { ...BASE_PLAYER, ...scenario.state.player } }
   const trials = scenario.trials ? Number(options.trials ?? scenario.trials) : 1
@@ -60,23 +72,17 @@ async function run(scenario: Scenario): Promise<void> {
       while (left-- > 0) {
         await Promise.all([pair.legacy.put(state), pair.modern.put(state)])
         await scenario.before?.(pair)
-        start ??= {
-          legacy: flatten(await pair.legacy.take()),
-          modern: flatten(await pair.modern.take()),
-        }
+        start ??= await look(scenario, pair)
         const [page, outcome] = await Promise.all([
           scenario.legacy(pair.legacy),
           scenario.modern(pair.modern),
         ])
         said ||= typeof page === 'string' ? page : ''
         if (isOutcome(outcome)) answer ||= `${outcome.ok ? 'zgoda' : 'odmowa'}: ${outcome.message}`
-        const after = [flatten(await pair.legacy.take()), flatten(await pair.modern.take())] as const
-        const extra = await scenario.extra?.(pair)
-        for (const [i, side] of (['legacy', 'modern'] as const).entries()) {
-          for (const [key, value] of Object.entries(extra?.[side] ?? {})) if (value) after[i]!.set(key, value)
-        }
-        legacy.push(after[0])
-        modern.push(after[1])
+        const after = await look(scenario, pair)
+        await scenario.after?.(pair)
+        legacy.push(after.legacy)
+        modern.push(after.modern)
       }
     }),
   )
