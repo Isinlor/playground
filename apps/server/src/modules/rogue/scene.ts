@@ -1,4 +1,3 @@
-import type { Stat } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { type Actor, lockPlayer, tribeOf } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
@@ -7,8 +6,8 @@ import type { Executor } from '../../db/client.ts'
 import { safeLevel } from '../bank/service.ts'
 import { sleepingPlayers } from '../houses/service.ts'
 import {
+  type CrimeStats,
   type CrimeWeather,
-  crimeRefusal,
   crimeStats,
   crimeWeather,
   firstRefusal,
@@ -21,8 +20,8 @@ export interface Scene {
   rogue: Player
   victim: Player
   /** Cechy z premią ekwipunku i błogosławieństw. */
-  rogueStats: Record<Stat, number>
-  victimStats: Record<Stat, number>
+  rogueStats: CrimeStats
+  victimStats: CrimeStats
   asleep: boolean
   sameTribe: boolean
   /** Poziom zabezpieczeń skrytki bankowej ofiary. */
@@ -70,11 +69,9 @@ export type Harm = 'okradać' | 'zabijać' | 'szpiegować'
 
 /** Przeszkody wspólne dla wszystkich przestępstw przeciw graczom. */
 export const victimRefusal = (
-  { rogue, victim, sameTribe }: Pick<Scene, 'rogue' | 'victim' | 'sameTribe'>,
+  { victim, sameTribe }: Pick<Scene, 'victim' | 'sameTribe'>,
   harm: Harm,
-  energy: number,
 ): string | null =>
-  crimeRefusal(rogue, energy) ??
   firstRefusal(
     [victim.frozenDays > 0, `Nie możesz ${harm} tego gracza, ponieważ jego konto jest zablokowane.`],
     [sameTribe, `Nie możesz ${harm} członków swojego klanu!`],

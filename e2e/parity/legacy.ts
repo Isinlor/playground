@@ -74,6 +74,7 @@ const CLASS = {
   rogue: 'rogue',
   artisan: 'Rzemieślnik',
 }
+const GENDER = { male: 'M', female: 'F' }
 const DEITY = {
   tartus: 'Tartus',
   anea: 'Anea',
@@ -420,7 +421,7 @@ export class LegacyPlayer {
     const row: Loose = {
       rasa: RACE[p.race],
       klasa: CLASS[p.class],
-      gender: p.gender === 'female' ? 'F' : 'M',
+      gender: GENDER[p.gender],
       deity: p.deity && DEITY[p.deity],
       homeland: LOCATION[p.homeland],
       miejsce: LOCATION[p.location],
@@ -446,6 +447,8 @@ export class LegacyPlayer {
     const sql = [
       `UPDATE players SET ${assign(row)} WHERE id=${id}`,
       `UPDATE minerals SET ${assign(stock(MINERAL))} WHERE id=${id}`,
+      // Karny reset postaci kasuje w PHP cały wiersz z ziołami.
+      `INSERT IGNORE INTO herbs (id) VALUES (${id})`,
       `UPDATE herbs SET ${assign(stock(HERB))} WHERE id=${id}`,
       ...OWNED.map(([table, owner]) => `DELETE FROM \`${table}\` WHERE \`${owner}\`=${id}`),
       `DELETE FROM astral WHERE owner=${id} AND location='V'`,
@@ -610,7 +613,7 @@ export class LegacyPlayer {
         ),
         race: flip(RACE)[player.rasa!]!,
         class: flip(CLASS)[player.klasa!]!,
-        gender: player.gender === 'F' ? 'female' : 'male',
+        gender: flip(GENDER)[player.gender!]!,
         deity: player.deity ? flip(DEITY)[player.deity]! : null,
         homeland: places[player.homeland!]!,
         location: places[player.miejsce!]!,

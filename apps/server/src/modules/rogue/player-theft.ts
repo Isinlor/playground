@@ -1,22 +1,24 @@
-import { isTown, playerTag } from '@orodlin/shared'
+import { isTown, type Location } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
-import { addLog } from '../../core/log.ts'
 import { rng } from '../../core/rng.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
-import { arrestRogue } from './arrest.ts'
-import { firstRefusal } from './common.ts'
+import { arrestRogue, beatUpRogue } from './arrest.ts'
+import { crimeRefusal, firstRefusal } from './common.ts'
 import { BURGLARS, BURGLARY_GOODS, type BurglaryGoods, lootPurse } from './player-loot.ts'
 import { approach, type Scene, victimRefusal } from './scene.ts'
-import { commitTheft, repeatedTheftChance } from './theft.ts'
+import { commitTheft, fading, repeatedTheftChance } from './theft.ts'
 
 /** Kradzież kieszonkowa i włamania do skrytek innych graczy. */
 
 const MAX_CHANCE = 95
 /** Od takiej przewagi złodziejstwa nad poziomem ofiary włamywacz sam wybiera, co wyniesie. */
 const CHOICE_ADVANTAGE = 50
-/** Szansa włamania przy kolejnych poziomach zabezpieczeń skrytki. */
-const SAFE_FACTORS = [1, 0.7, 0.5, 0.2, 0.1, 0.05, 0.03] as const
+/**
+ * O ile zmniejszają szansę włamania kolejne poziomy zabezpieczeń skrytki. Ochrona jest złudna:
+ * najtańszy zamek pomaga najbardziej, a żaden nie odstrasza choćby co dziesiątego włamywacza.
+ */
+const SAFE_PROTECTION = [0, ...[0.7, 0.5, 0.2, 0.1, 0.05, 0.03].map((part) => 2 ** (part - 1) / 10)] as const
 const SLEEPER_FACTOR = 2
 const DEAD_FACTOR = 1.25
 const IMMUNITY_PER_LEVEL = 25
@@ -33,34 +35,38 @@ export function pickpocketChance(scene: Scene): number {
   chance = ((asleep ? SLEEPER_FACTOR : 1) * chance) / 2 ** thefts
   if (victim.immune) chance -= IMMUNITY_PER_LEVEL * victim.level
   if (victim.hp <= 0) chance *= DEAD_FACTOR
-  return repeatedTheftChance(chance, thefts, MAX_CHANCE, weather)
+  return repeatedTheftChance(chance, thefts, fading(MAX_CHANCE, thefts), weather)
 }
 
 export function burglaryChance({ rogue, rogueStats, safeLevel, thefts, weather }: Scene): number {
   const finesse = 2 * (rogueStats.agility * rogueStats.intelligence) ** (1 / 3)
-  const chance = ((10 + finesse + 1.2 * rogue.robbery) / rogue.level) * SAFE_FACTORS[safeLevel]!
-  return repeatedTheftChance(chance / 2 ** thefts, thefts, MAX_CHANCE, weather)
+  const chance = ((10 + finesse + 1.2 * rogue.robbery) / rogue.level) * (1 - SAFE_PROTECTION[safeLevel]!)
+  return repeatedTheftChance(chance / 2 ** thefts, thefts, fading(MAX_CHANCE, thefts), weather)
 }
 
 export const canChooseLoot = ({ rogue, victim }: Pick<Scene, 'rogue' | 'victim'>): boolean =>
   rogue.robbery / victim.level > CHOICE_ADVANTAGE
 
 export const pickpocketRefusal = (scene: Scene): string | null =>
-  victimRefusal(scene, 'okradać', pickpocketEnergy(scene.victim.level)) ??
+  crimeRefusal(scene.rogue, pickpocketEnergy(scene.victim.level)) ??
+  victimRefusal(scene, 'okradać') ??
   firstRefusal([
     scene.rogue.location !== scene.victim.location,
     'Nie możesz okradać gracza, który nie jest w tej samej lokacji co Ty!',
   ])
 export const burglaryRefusal = (scene: Scene): string | null =>
-  victimRefusal(scene, 'okradać', burglaryEnergy(scene.victim.level)) ??
+  crimeRefusal(scene.rogue, burglaryEnergy(scene.victim.level)) ??
+  victimRefusal(scene, 'okradać') ??
   firstRefusal([!isTown(scene.rogue.location), 'Do cudzej skrytki włamiesz się tylko w mieście.'])
 
 const PICKPOCKET_SENTENCE = { levelsPerReset: 10, max: 10 }
+/** W celi uczy dopiero łomot, a w Pirackiej Przystani wpadka nikogo nie obchodzi. */
+const pickpocketLesson = (location: Location, victimLevel: number): number | null =>
+  location === 'town3' ? null : location === 'jail' ? 0 : Math.ceil(victimLevel / 5) / 100
 const BURGLARY_SENTENCE = { levelsPerReset: 5, max: 20 }
 export const pickpocketBail = (level: number, victimLevel: number): number =>
   2000 * (level + Math.max(0, level - victimLevel))
 export const burglaryBail = (level: number): number => 100 * level ** 2 + 5000
-const CELLMATE_LESSON = 0.001
 
 const MIRROR = {
   pickpocket:
@@ -72,21 +78,7 @@ const MIRROR = {
 /** Kieszonkowiec przyłapany w celi dostaje łomot, w pirackiej wiosce nikt się nim nie przejmuje, a w innych miejscach trafia do lochów. */
 async function caughtPickpocket(actor: Actor, { victim }: Scene): Promise<ActionResult> {
   const { level, location } = actor.row
-  if (location === 'jail') {
-    await actor.update({ hp: 0 })
-    await addLog(
-      actor.tx,
-      victim.id,
-      `Kiedy siedziałeś sobie spokojnie w celi, poczułeś nagle, że Twój współokator grzebie Ci przy sakiewce. To ${playerTag(actor)}!`,
-      'rogue',
-    )
-    return done(
-      'Próbowałeś okraść współwięźnia, ale niestety nie udało Ci się. Dostałeś za to porządny łomot.',
-      {
-        tone: 'danger',
-      },
-    )
-  }
+  if (location === 'jail') return beatUpRogue(actor, victim.id)
   if (location === 'town3') {
     return done(
       'Zostałeś złapany, lecz żaden strażnik nie zainteresował się tym faktem. Jedyną karą, jaką dostałeś, jest wstyd za brak profesjonalizmu.',
@@ -118,7 +110,7 @@ export async function pickpocket(actor: Actor, victimId: number): Promise<Action
     offence: { kind: 'player_theft', targetId: victimId },
     loot: () => lootPurse(actor, scene),
     failure: {
-      robbery: scene.rogue.location === 'jail' ? CELLMATE_LESSON : Math.ceil(level / 5) / 100,
+      robbery: pickpocketLesson(scene.rogue.location, level),
       caught: () => caughtPickpocket(actor, scene),
     },
   })
@@ -133,7 +125,6 @@ export async function burgle(
   const scene = await approach(actor, victimId, MIRROR.burglary)
   const refusal = burglaryRefusal(scene)
   if (refusal) fail(refusal)
-  if (goods && !canChooseLoot(scene)) fail('Za słabo znasz się na złodziejskim fachu, by wybierać sobie łup.')
   const { victim } = scene
   const { level } = actor.row
   return commitTheft(actor, {
@@ -141,7 +132,7 @@ export async function burgle(
     chance: burglaryChance(scene),
     victimId,
     offence: { kind: 'player_theft', targetId: victimId },
-    loot: () => BURGLARS[goods ?? rng.pick(BURGLARY_GOODS)](actor, scene),
+    loot: () => BURGLARS[(canChooseLoot(scene) && goods) || rng.pick(BURGLARY_GOODS)](actor, scene),
     failure: {
       robbery: victim.level / 250,
       caught: () =>

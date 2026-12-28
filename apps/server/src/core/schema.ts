@@ -114,6 +114,7 @@ export const players = pgTable(
     hp: integer('hp').notNull().default(15),
     maxHp: integer('max_hp').notNull().default(15),
     mana: integer('mana').notNull().default(6),
+    /** Wyprawa na astralny plan może zostawić dług energii, dlatego wartość bywa ujemna. */
     energy: doublePrecision('energy').notNull().default(50),
     maxEnergy: doublePrecision('max_energy').notNull().default(0),
     /** Złoto w sakiewce. Może spaść poniżej zera tylko w wyniku grzywny. */
@@ -177,7 +178,6 @@ export const players = pgTable(
     index('players_last_seen_idx').on(t.lastSeenAt),
     index('players_location_idx').on(t.location),
     check('players_hp_check', sql`${t.hp} >= 0`),
-    check('players_energy_check', sql`${t.energy} >= 0`),
     check('players_bank_check', sql`${t.bank} >= 0`),
   ],
 )
@@ -570,8 +570,8 @@ export const jailSentences = pgTable('jail_sentences', {
   baseDuration: integer('base_duration').notNull(),
   /** Kaucja, za którą ktoś może wykupić więźnia. */
   bail: money('bail').notNull().default(0),
-  /** Miasto, do którego gracz wraca po odsiadce. */
-  returnTo: text('return_to').$type<Location>().notNull(),
+  /** Gdzie wpadł więzień; od tego zależy miasto, w którym wyjdzie na wolność. */
+  arrestedAt: text('arrested_at').$type<Location>().notNull(),
   canEscape: boolean('can_escape').notNull().default(false),
   escapeAttempts: integer('escape_attempts').notNull().default(0),
   createdAt: createdAt(),

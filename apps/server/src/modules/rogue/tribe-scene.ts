@@ -1,11 +1,12 @@
 import type { Stat } from '@orodlin/shared'
-import { and, eq } from 'drizzle-orm'
+import { and, asc, eq } from 'drizzle-orm'
 import { type Actor, tribeOf } from '../../core/actor.ts'
 import { must } from '../../core/errors.ts'
 import { type Player, players, type Tribe, tribeMembers, tribes } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import { tribeSafeLevel } from '../tribes/service.ts'
 import {
+  type CrimeStats,
   type CrimeWeather,
   crimeRefusal,
   crimeStats,
@@ -25,13 +26,18 @@ type Member = Pick<Player, 'level' | (typeof THEFT_SENSES)[number] | (typeof ESP
 /** Suma poziomów i cech strażników klanu. */
 export type Guards<S extends Stat = Stat> = Record<'level' | S, number>
 
-/** Zlicza pięciu klanowiczów o najwyższej sumie wskazanych cech. */
+/**
+ * Zlicza pięciu klanowiczów o najwyższej sumie wskazanych cech. Z kilku o dokładnie takiej samej
+ * sumie na warcie staje tylko jeden: ten, który stoi najwyżej na liście.
+ */
 export function guardsOf<S extends (typeof THEFT_SENSES | typeof ESPIONAGE_SENSES)[number]>(
   members: readonly Member[],
   senses: readonly S[],
 ): Guards<S> {
-  const keenness = (member: Member) => senses.reduce((sum, sense) => sum + member[sense], 0)
-  const guards = members.toSorted((a, b) => keenness(b) - keenness(a)).slice(0, GUARDS)
+  const keenness = (member: Member) =>
+    Math.round(senses.reduce((sum, sense) => sum + member[sense], 0) * 1000)
+  const unlike = new Map(members.toReversed().map((member) => [keenness(member), member]))
+  const guards = [...unlike.values()].sort((a, b) => keenness(b) - keenness(a)).slice(0, GUARDS)
   const total = (key: 'level' | S) => guards.reduce((sum, guard) => sum + guard[key], 0)
   return Object.fromEntries((['level', ...senses] as const).map((key) => [key, total(key)])) as Guards<S>
 }
@@ -39,7 +45,7 @@ export function guardsOf<S extends (typeof THEFT_SENSES | typeof ESPIONAGE_SENSE
 /** Łotrzyk, upatrzony klan i wszystko, od czego zależą szanse przestępstwa. */
 export interface TribeScene {
   rogue: Player
-  rogueStats: Record<Stat, number>
+  rogueStats: CrimeStats
   tribe: Pick<Tribe, 'id' | 'name' | 'ownerId'>
   isOwn: boolean
   members: number
@@ -65,6 +71,7 @@ async function describeScene(tx: Executor, rogue: Player, tribe: Tribe): Promise
     .from(tribeMembers)
     .innerJoin(players, eq(players.id, tribeMembers.playerId))
     .where(and(eq(tribeMembers.tribeId, tribe.id), eq(tribeMembers.active, true)))
+    .orderBy(asc(tribeMembers.joinedAt), asc(players.id))
   const attempts = async (kind: OffenceKind) =>
     (await offencesAgainst(tx, rogue.id, kind, [tribe.id])).get(tribe.id) ?? 0
   return {
@@ -94,9 +101,9 @@ export async function approachTribe({ tx, row }: Actor, tribeId: number): Promis
   return describeScene(tx, row, must(tribe, NO_SUCH_TRIBE))
 }
 
-/** Trud przestępstwa rośnie z poziomem strażników; energię liczy się co do setnych, więc nic nie jest za darmo. */
+/** Za dwa poziomy strażników rośnie o jedną setną trud przestępstwa; połówki zaokrąglają się w górę. */
 export const guardedEnergy = (base: number, { level }: Pick<Guards, 'level'>): number =>
-  Math.round((base + level / 200) * 100) / 100
+  (base * 100 + Math.ceil(level / 2)) / 100
 
 /** Przeszkody wspólne dla wszystkich przestępstw przeciw klanom. */
 export const tribeRefusal = (

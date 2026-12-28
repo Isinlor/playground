@@ -225,7 +225,8 @@ export function stallActions<T extends OfferTable, Spec extends object, Thing ex
       return robStall(actor, offer, stall.haul, stall.label(stall.spec(offer)), async (amount) => {
         await keeping.takeDown(tx, offer, amount)
         const spec = stall.spec(offer)
-        await stall.give(tx, actor.id, stall.haul.disguise?.(spec) ?? spec, amount)
+        const taken = stall.haul.size === 'spill' ? 1 : amount
+        await stall.give(tx, actor.id, stall.haul.disguise?.(spec) ?? spec, taken)
       })
     }),
   }

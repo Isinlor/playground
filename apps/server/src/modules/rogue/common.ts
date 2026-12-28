@@ -1,7 +1,7 @@
-import { type Location, STATS, type Stat } from '@orodlin/shared'
+import type { Location } from '@orodlin/shared'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
-import { effectiveStats, equippedItems } from '../../core/bonuses.ts'
+import { equippedItems, ringStat } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
 import type { Player } from '../../core/schema.ts'
 import { activeEvent } from '../../core/world.ts'
@@ -21,17 +21,34 @@ export function chanceLabel(chance: number): string {
   return 'bułka z masłem'
 }
 
-const isStat = (value: string | null): value is Stat => STATS.some((stat) => stat === value)
+/** Cechy, od których zależy powodzenie przestępstw. */
+const CRIME_STATS = ['intelligence', 'speed', 'agility', 'willpower'] as const
+export type CrimeStat = (typeof CRIME_STATS)[number]
+export type CrimeStats = Record<CrimeStat, number>
+const isCrimeStat = (key: string | null): key is CrimeStat => CRIME_STATS.some((stat) => stat === key)
 
-/** Cechy łotrzyka z premią ekwipunku i błogosławieństwa. */
-export async function crimeStats(tx: Executor, player: Player): Promise<Record<Stat, number>> {
-  const stats = effectiveStats(player, await equippedItems(tx, player.id))
-  if (isStat(player.blessing)) stats[player.blessing] += player.blessingValue
+/** Cechy łotrzyka albo jego ofiary. Tarcza ani broń w przestępstwie nie przeszkadzają i nie pomagają. */
+export async function crimeStats(tx: Executor, player: Player): Promise<CrimeStats> {
+  const { intelligence, speed, agility, willpower, blessing, blessingValue } = player
+  const stats: CrimeStats = { intelligence, speed, agility, willpower }
+  const equipped = await equippedItems(tx, player.id)
+  for (const ring of equipped.filter(({ type }) => type === 'ring')) {
+    const stat = ringStat(ring.name)
+    if (isCrimeStat(stat)) stats[stat] += ring.power
+  }
+  // Błogosławieństwo, które nie dotyczy żadnej z tych cech, wyostrza umysł.
+  if (blessingValue > 0) stats[isCrimeStat(blessing) ? blessing : 'intelligence'] += blessingValue
+  const penalties = equipped
+    .filter(({ type }) => type === 'armor' || type === 'legs')
+    .map(({ agilityPenalty }) => agilityPenalty)
+  for (const penalty of penalties.sort((a, b) => a - b)) {
+    stats.agility -= penalty < 0 ? penalty : (stats.agility * penalty) / 100
+  }
   return stats
 }
-/** Udana akcja zużywa błogosławieństwo, które ją wspomogło. */
+/** Udana akcja zużywa każde błogosławieństwo, bo każde ją wspomogło. */
 export async function spendCrimeBlessing(actor: Actor): Promise<void> {
-  if (isStat(actor.row.blessing)) await actor.update({ blessing: null, blessingValue: 0 })
+  if (actor.row.blessingValue > 0) await actor.update({ blessing: null, blessingValue: 0 })
 }
 
 /** Mnożnik szansy każdej akcji łotrzyka podczas zaćmienia słońca. */
@@ -44,20 +61,26 @@ export async function eclipseFactor(tx: Executor): Promise<number> {
 export const firstRefusal = (...obstacles: readonly (readonly [boolean, string])[]): string | null =>
   obstacles.find(([stands]) => stands)?.[1] ?? null
 
-/** Dlaczego gracz nie może teraz popełnić żadnego przestępstwa, które wymaga tyle energii. */
-export const crimeRefusal = (player: Player, energy: number): string | null =>
+/** Dlaczego gracz nie może teraz działać jako łotrzyk; tyle samo energii potrzebuje każda próba. */
+export const rogueRefusal = (player: Player, energy: number): string | null =>
   firstRefusal(
     [player.class !== 'rogue', 'Tylko łotrzyk potrafi takie rzeczy.'],
     [player.hp <= 0, 'Nie możesz wykonać tej czynności, jesteś martwy!'],
-    [player.immune, 'Nie możesz wykonać tej czynności, posiadasz immunitet!'],
     [player.energy < energy, 'Jesteś zbyt zmęczony, odpocznij!'],
   )
+/** To samo dla czynów, do których immunitet odbiera prawo; szpiegować innych graczy wolno mimo niego. */
+export const crimeRefusal = (player: Player, energy: number): string | null =>
+  firstRefusal([player.immune, 'Nie możesz wykonać tej czynności, posiadasz immunitet!']) ??
+  rogueRefusal(player, energy)
 
-/** Odmawia, gdy gracz nie jest łotrzykiem albo nie może teraz popełnić przestępstwa; pobiera energię. */
+/** Pobiera energię bez pytania, czy jej wystarczy: łotrzyk może nadwerężyć siły i skończyć na minusie. */
+export const drainEnergy = (actor: Actor, energy: number): Promise<void> =>
+  actor.update({ energy: Math.round((actor.row.energy - energy) * 100) / 100 })
+/** Odmawia, gdy gracz nie może teraz popełnić przestępstwa; w przeciwnym razie pobiera energię. */
 export async function beginCrime(actor: Actor, energy: number): Promise<void> {
   const refusal = crimeRefusal(actor.row, energy)
   if (refusal) fail(refusal)
-  await actor.spendEnergy(energy)
+  await drainEnergy(actor, energy)
 }
 
 /** Mnożniki zdarzeń świata: wzmożone patrole w danym miejscu i zaćmienie słońca. */

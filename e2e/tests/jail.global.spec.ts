@@ -20,7 +20,7 @@ test('reset skraca wyrok, leczy ćwierć zdrowia, a łotrzykowi dodaje trochę e
     blessing: 'hp',
     blessingValue: 4,
   })
-  await lockUp(game, debtor, { duration: 1, canEscape: false, returnTo: 'ardulith' })
+  await lockUp(game, debtor, { duration: 1, canEscape: false, arrestedAt: 'ardulith' })
   const greedy = await game.play({ class: 'rogue', energy: 770, maxEnergy: 10 })
   await lockUp(game, greedy, { duration: 5 })
   await rogue.goto('/lochy')

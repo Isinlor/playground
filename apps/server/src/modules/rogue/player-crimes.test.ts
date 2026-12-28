@@ -7,7 +7,7 @@ import { factsLearned, learnSome } from './espionage.ts'
 import { playerEspionageChance } from './player-espionage.ts'
 import { burglaryChance, canChooseLoot, pickpocketBail, pickpocketChance } from './player-theft.ts'
 import type { Scene } from './scene.ts'
-import { repeatedTheftChance } from './theft.ts'
+import { fading, repeatedTheftChance } from './theft.ts'
 
 const stats = (value: number): Record<Stat, number> => ({
   strength: value,
@@ -46,12 +46,12 @@ test('kradzież kieszonkowa: czujność ofiary, sen, śmierć i immunitet', () =
   expect(pickpocketChance(scene({ thefts: 1 }))).toBe(28)
 })
 
-test('włamanie: każdy poziom zabezpieczeń skrytki naprawdę chroni', () => {
+test('włamanie: zabezpieczenia skrytki prawie nie chronią, a lepsze nie pomagają bardziej', () => {
   const master = { rogue: { level: 1, robbery: 20 } }
   // 10 + 2 * 10,08 + 24 = 54,16
   expect(burglaryChance(scene(master))).toBe(54)
   const levels = [0, 1, 2, 3, 4, 5, 6].map((safeLevel) => burglaryChance(scene({ ...master, safeLevel })))
-  expect(levels).toEqual([54, 38, 27, 11, 5, 5, 5])
+  expect(levels).toEqual([54, 50, 50, 51, 51, 51, 51])
   expect(burglaryChance(scene({ rogue: { level: 10 } }))).toBe(5)
 })
 
@@ -62,7 +62,7 @@ test('łup wybiera tylko łotrzyk, który pięćdziesiąt razy przerasta ofiarę
 
 test('powtarzane kradzieże: granice, patrole i zaćmienie', () => {
   expect(repeatedTheftChance(200, 0, 95, CALM)).toBe(95)
-  expect(repeatedTheftChance(200, 2, 95, CALM)).toBe(42)
+  expect(repeatedTheftChance(200, 2, fading(95, 2), CALM)).toBe(42)
   expect(repeatedTheftChance(-10, 0, 95, CALM)).toBe(5)
   expect(repeatedTheftChance(-10, 7, 95, CALM)).toBe(0)
   expect(repeatedTheftChance(40, 0, 95, { patrols: 0.5, eclipse: 1 })).toBe(20)

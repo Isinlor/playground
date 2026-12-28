@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import type { Player } from '../../core/schema.ts'
 import { outpostEspionageChance, outpostEspionageEnergy, outpostEspionageExp } from './outposts.ts'
 import { tribeEspionageChance, tribeEspionageEnergy } from './tribe-espionage.ts'
-import { guardsOf, type TribeScene } from './tribe-scene.ts'
+import { guardedEnergy, guardsOf, type TribeScene } from './tribe-scene.ts'
 import { canChooseStore, storeChance, treasuryChance, tribeTheftEnergy } from './tribe-theft.ts'
 
 const stats = (value: number): Record<Stat, number> => ({
@@ -32,14 +32,15 @@ const scene = ({ rogue, ...rest }: Setup = {}): TribeScene => ({
   ...rest,
 })
 
+const member = (level: number, sense: number, willpower = 0) => ({
+  level,
+  intelligence: sense,
+  speed: sense,
+  agility: sense,
+  willpower,
+})
+
 test('klanu pilnuje pięciu najbystrzejszych, innych przy skarbcu, a innych przy sekretach', () => {
-  const member = (level: number, sense: number, willpower = 0) => ({
-    level,
-    intelligence: sense,
-    speed: sense,
-    agility: sense,
-    willpower,
-  })
   const members = [member(1, 1, 500), ...[2, 3, 4, 5, 6].map((sense) => member(10, sense))]
   expect(guardsOf(members, ['intelligence', 'speed', 'agility'])).toEqual({
     level: 50,
@@ -48,6 +49,16 @@ test('klanu pilnuje pięciu najbystrzejszych, innych przy skarbcu, a innych przy
     agility: 20,
   })
   expect(guardsOf(members, ['intelligence', 'willpower'])).toMatchObject({ level: 41, willpower: 500 })
+})
+
+test('z kilku równie bystrych klanowiczów na warcie staje tylko pierwszy', () => {
+  const members = [member(7, 4), member(30, 4), member(2, 9)]
+  expect(guardsOf(members, ['intelligence', 'speed', 'agility'])).toMatchObject({ level: 9, agility: 13 })
+})
+
+test('energia rośnie o setną za każde rozpoczęte dwa poziomy strażników', () => {
+  const energies = [1, 2, 3, 11].map((level) => guardedEnergy(1, { level }))
+  expect(energies).toEqual([1.01, 1.01, 1.02, 1.06])
 })
 
 test('włamanie do skarbca: strażnicy, liczba klanowiczów i powtórki', () => {

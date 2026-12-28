@@ -1,4 +1,4 @@
-import type { Location, WorldEvent } from '@orodlin/shared'
+import type { Location, Town, WorldEvent } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import type { Executor, Tx } from '../db/client.ts'
 import type { Actor } from './actor.ts'
@@ -39,44 +39,46 @@ export async function activeEvent(tx: Executor, name: WorldEvent): Promise<Activ
   }
 }
 
-/** Osadza gracza w lochach. Kolejny wyrok dodaje się do trwającego. */
+/** Osadza gracza w lochach. Kolejny wyrok wydłuża tylko trwający; o ucieczce i jej karze decyduje pierwszy. */
 export async function imprison(
   tx: Tx,
   actor: Actor,
-  sentence: { verdict: string; duration: number; bail: number; canEscape?: boolean },
+  sentence: {
+    verdict: string
+    duration: number
+    bail: number
+    canEscape?: boolean
+    /** Najmniejsza kara, którą więzień dostanie za nieudaną ucieczkę. */
+    baseDuration?: number
+  },
 ): Promise<void> {
-  const returnTo: Location =
-    actor.row.location === 'mountains' || actor.row.location === 'ardulith' ? 'ardulith' : 'altara'
+  const { verdict, duration, bail, canEscape = false, baseDuration = 0 } = sentence
   const [current] = await tx.select().from(jailSentences).where(eq(jailSentences.playerId, actor.id))
   if (current) {
     await tx
       .update(jailSentences)
-      .set({
-        verdict: sentence.verdict,
-        duration: current.duration + sentence.duration,
-        baseDuration: current.baseDuration + sentence.duration,
-        bail: current.bail + sentence.bail,
-        canEscape: sentence.canEscape ?? current.canEscape,
-      })
+      .set({ verdict, duration: current.duration + duration, bail: current.bail + bail })
       .where(eq(jailSentences.playerId, actor.id))
   } else {
     await tx.insert(jailSentences).values({
       playerId: actor.id,
-      verdict: sentence.verdict,
-      duration: sentence.duration,
-      baseDuration: sentence.duration,
-      bail: sentence.bail,
-      canEscape: sentence.canEscape ?? false,
-      returnTo,
+      verdict,
+      duration,
+      baseDuration,
+      bail,
+      canEscape,
+      arrestedAt: actor.row.location,
     })
   }
   await endEncounter(tx, actor.id)
   await actor.update({ location: 'jail' })
 }
 
-export async function releaseFromJail(tx: Tx, actor: Actor): Promise<void> {
-  const [row] = await tx.delete(jailSentences).where(eq(jailSentences.playerId, actor.id)).returning()
-  await actor.update({ location: row?.returnTo ?? 'altara' })
+/** Więzień wychodzi w mieście najbliższym miejscu, w którym wpadł, chyba że wskazano inne. */
+export async function releaseFromJail(tx: Tx, actor: Actor, to?: Town): Promise<void> {
+  const [sentence] = await tx.delete(jailSentences).where(eq(jailSentences.playerId, actor.id)).returning()
+  const nearArdulith = sentence?.arrestedAt === 'ardulith' || sentence?.arrestedAt === 'mountains'
+  await actor.update({ location: to ?? (nearArdulith ? 'ardulith' : 'altara') })
 }
 
 // --- przebiegi (walka turowa, wędrówka, zadanie) ---------------------------------

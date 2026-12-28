@@ -67,13 +67,17 @@ test('zapisywanie i kasowanie wpisów', async ({ game }) => {
   await expect(row('Stary')).toHaveCount(0)
   await expect(row('Ważny')).toHaveCount(1)
 
-  await hero.act('Wyczyść cały dziennik', 'Dziennik wyczyszczony', { confirm: true })
-  await expect(rows(hero)).toHaveCount(2)
   await hero.act('Nie zapisuj', 'Wpis nie jest już zapisany')
   await hero.page.getByRole('button', { name: 'Zaznacz wszystko' }).click()
   await hero.page.getByRole('button', { name: 'Odznacz wszystko' }).click()
   await hero.page.getByRole('button', { name: 'Odwróć zaznaczenie' }).click()
   await hero.act('Kasuj zaznaczone', 'Wybrane wpisy zostały wykasowane')
+  await expect(hero.page.getByText('Dziennik jest pusty')).toBeVisible()
+
+  await addLog(game.db, hero.id, 'Pamiątka')
+  await hero.page.reload()
+  await hero.act('Zapisz', 'Wpis zapisany')
+  await hero.act('Wyczyść cały dziennik', 'Dziennik wyczyszczony', { confirm: true })
   await expect(hero.page.getByText('Dziennik jest pusty')).toBeVisible()
 })
 

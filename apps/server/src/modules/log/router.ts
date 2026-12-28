@@ -115,11 +115,9 @@ export const logRouter = router({
     return done('Wykasowałeś stare wpisy.')
   }),
 
-  /** Zapisane wpisy przetrwają czyszczenie; po to się je zapisuje. */
+  /** Zapisanie chroni wpis tylko przed porządkami podczas resetu; to polecenie usuwa wszystko. */
   clear: act.mutation(async ({ ctx }) => {
-    await ctx.tx
-      .delete(logEntries)
-      .where(and(eq(logEntries.playerId, ctx.actor.id), eq(logEntries.saved, false)))
+    await ctx.tx.delete(logEntries).where(eq(logEntries.playerId, ctx.actor.id))
     return done('Dziennik wyczyszczony.')
   }),
 

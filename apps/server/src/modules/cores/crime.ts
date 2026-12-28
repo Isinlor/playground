@@ -14,6 +14,8 @@ import {
   coreCrimeEnergy,
   coreCrimeOdds,
   coreFactsLearned,
+  countOffence,
+  drainEnergy,
   spendCrimeBlessing,
 } from '../rogue/service.ts'
 import { type Core, coreTag, killCore, lockCores } from './service.ts'
@@ -79,8 +81,12 @@ async function attempt(
   const chanceOf = await coreCrimeOdds(actor.tx, actor.row)
   if (chanceOf(crime, { ...core, ownerEspionage: owner!.espionage }) >= rng.int(1, 100)) {
     await spendCrimeBlessing(actor)
-    return { energy, arrest: null }
+    // Droga powrotna mordercy męczy tak samo jak skradanie się, ale o niej nikt nie uprzedza.
+    if (crime === 'assassination') await drainEnergy(actor, energy)
+    return { energy: crime === 'assassination' ? 2 * energy : energy, arrest: null }
   }
+  // Właściciel przyłapanego szpiega ma się na baczności, jakby to jego samego szpiegowano.
+  if (crime === 'espionage') await countOffence(actor.tx, actor.id, 'player_espionage', core.ownerId)
   const bail =
     crime === 'espionage'
       ? ESPIONAGE_BAIL_PER_LEVEL * actor.row.level
@@ -119,7 +125,7 @@ export async function spyOnCore(actor: Actor, coreId: number): Promise<ActionRes
   await actor.raise('espionage', gain)
   if (arrest) return arrest
   const report = [`Chowaniec: ${coreTag(core)}`, ...facts].join('\n')
-  await actor.log(report, 'rogue')
+  await actor.log(report, 'espionage')
   const exp = core.speciesId * 5
   const promotion = await actor.gainExp(exp)
   return done(

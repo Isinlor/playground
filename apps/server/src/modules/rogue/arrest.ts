@@ -19,7 +19,7 @@ export async function jailRogue(
   const [record] = await tx.select().from(rogueEscapes).where(eq(rogueEscapes.playerId, actor.id))
   const penalty = record && record.rememberedResets > 0 ? record.unservedResets + 1 : 0
   const duration = sentence.duration + penalty
-  await imprison(tx, actor, { ...sentence, duration, canEscape: true })
+  await imprison(tx, actor, { ...sentence, duration, baseDuration: sentence.duration, canEscape: true })
   return duration
 }
 
@@ -47,4 +47,19 @@ export async function arrestRogue(actor: Actor, arrest: Arrest): Promise<ActionR
   )
   await addLog(actor.tx, victimId, notice(playerTag(actor)), 'rogue')
   return done(message, { tone: 'danger', goto: '/lochy' })
+}
+
+/** Czego uczy wpadka w celi. */
+const CELLMATE_LESSON = 0.001
+/** Kto wpadnie, siedząc już w lochach, nie dostaje nowego wyroku, tylko łomot. */
+export async function beatUpRogue(actor: Actor, victimId: number): Promise<ActionResult> {
+  await actor.raise('robbery', CELLMATE_LESSON)
+  await actor.update({ hp: 0 })
+  await addLog(
+    actor.tx,
+    victimId,
+    `Kiedy siedziałeś sobie spokojnie w celi, poczułeś nagle, że Twój współokator grzebie Ci przy sakiewce. To ${playerTag(actor)}!`,
+    'rogue',
+  )
+  return done('Niestety, nie udało Ci się. Dostałeś za to porządny łomot.', { tone: 'danger' })
 }

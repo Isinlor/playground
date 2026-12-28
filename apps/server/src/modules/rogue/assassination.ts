@@ -15,9 +15,8 @@ import { rng } from '../../core/rng.ts'
 import type { Player } from '../../core/schema.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
 import type { Executor } from '../../db/client.ts'
-import { isBusyFighting } from '../combat/service.ts'
 import { arrestRogue } from './arrest.ts'
-import { beginCrime, countOffence, firstRefusal, spendCrimeBlessing } from './common.ts'
+import { countOffence, crimeRefusal, drainEnergy, firstRefusal, spendCrimeBlessing } from './common.ts'
 import { approach, type Scene, victimRefusal } from './scene.ts'
 import { rogueOffences } from './schema.ts'
 
@@ -36,12 +35,10 @@ const MIN_SKILL = 0.01
 export const assassinationEnergy = ({ level, immune }: Pick<Player, 'level' | 'immune'>): number =>
   (1 + level / 2) * (immune ? IMMUNITY_ENERGY_FACTOR : 1)
 
-export function assassinationChance({
-  victim,
-  rogueStats: mine,
-  victimStats: theirs,
-  weather,
-}: Scene): number {
+export function assassinationChance(scene: Scene): number {
+  const { rogue, victim, rogueStats: mine, victimStats: theirs, weather } = scene
+  // Zamach ostatkiem sił nigdy się nie udaje.
+  if (rogue.energy === assassinationEnergy(victim)) return 0
   const reflexes = theirs.intelligence + theirs.speed + theirs.agility
   const protection = victim.immune ? IMMUNITY_PER_LEVEL * victim.level : 0
   const chance = (mine.intelligence + mine.speed + mine.agility) / victim.level - reflexes - protection
@@ -54,7 +51,8 @@ const worthyLevel = (level: number): number => Math.floor(1 + level / 2)
 export const assassinationRefusal = (scene: Scene): string | null => {
   const { rogue, victim, asleep } = scene
   return (
-    victimRefusal(scene, 'zabijać', assassinationEnergy(victim)) ??
+    crimeRefusal(rogue, assassinationEnergy(victim)) ??
+    victimRefusal(scene, 'zabijać') ??
     firstRefusal(
       [
         rogue.location !== victim.location || asleep || rogue.location === 'jail',
@@ -66,23 +64,22 @@ export const assassinationRefusal = (scene: Scene): string | null => {
   )
 }
 
-const round = (value: number): number => Math.round(value * 1000) / 1000
-/** Odejmuje punkty, ale nie schodzi poniżej `min` (ani nie podnosi wartości, która już tam była). */
+/** Odejmuje punkty; kto miał mniej niż `min`, zyskuje. */
 const weaken = (value: number, by: number, min: number): number =>
-  Math.max(Math.min(value, min), round(value - by))
+  Math.max(min, Math.round((value - by) * 1000) / 1000)
 
 /** Zabija ofiarę: traci ona część losowej cechy, a czasem także najlepszej umiejętności. Zwraca opis strat. */
 async function killPlayer(actor: Actor, victim: Player): Promise<string> {
   const dying = await lockPlayer(actor.tx, victim.id)
   const stat = rng.pick(STATS)
-  const lesserStat = weaken(victim[stat], victim.level / 20, MIN_STAT)
-  const losses = [`${formatDecimal(round(victim[stat] - lesserStat))} ${STAT_GENITIVE[stat]}`]
-  await dying.update({ hp: 0, [stat]: lesserStat })
+  const lostStat = victim.level / 20
+  const losses = [`${formatDecimal(lostStat)} ${STAT_GENITIVE[stat]}`]
+  await dying.update({ hp: 0, [stat]: weaken(victim[stat], lostStat, MIN_STAT) })
   if (rng.int(1, 5) <= 2) {
     const skill = SKILLS.reduce((best, next) => (victim[next] > victim[best] ? next : best))
-    const lesserSkill = weaken(victim[skill], victim.level / 100, MIN_SKILL)
-    losses.push(`${formatDecimal(round(victim[skill] - lesserSkill))} umiejętności „${SKILL_LABELS[skill]}”`)
-    await dying.update({ [skill]: lesserSkill })
+    const lostSkill = victim.level / 100
+    losses.push(`${formatDecimal(lostSkill)} umiejętności „${SKILL_LABELS[skill]}”`)
+    await dying.update({ [skill]: weaken(victim[skill], lostSkill, MIN_SKILL) })
   }
   return losses.join(' oraz ')
 }
@@ -93,13 +90,10 @@ export async function assassinate(actor: Actor, victimId: number): Promise<Actio
   const scene = await approach(actor, victimId, MIRROR)
   const refusal = assassinationRefusal(scene)
   if (refusal) fail(refusal)
-  if (await isBusyFighting(actor.tx, victimId)) {
-    fail('Nie możesz zabić tego gracza, ponieważ właśnie walczy z potworem.')
-  }
   const { victim } = scene
   const { level } = actor.row
   const energy = assassinationEnergy(victim)
-  await beginCrime(actor, energy)
+  await drainEnergy(actor, energy)
   if (rng.int(1, 100) > assassinationChance(scene)) {
     return arrestRogue(actor, {
       verdict: 'Próba skrytobójstwa',

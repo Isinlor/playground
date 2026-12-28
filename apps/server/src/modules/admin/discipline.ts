@@ -81,7 +81,7 @@ export const disciplineRouter = router({
       const { actor, tx } = ctx
       const prisoner = await subordinate(ctx, input.playerId)
       if (prisoner.row.location !== 'jail') fail('Ten gracz nie siedzi w lochach.')
-      await releaseFromJail(tx, prisoner)
+      await releaseFromJail(tx, prisoner, 'altara')
       await prisoner.log(
         `${playerTag(actor)} ${actor.gendered('uwolnił', 'uwolniła')} Cię z więzienia.`,
         'jail',

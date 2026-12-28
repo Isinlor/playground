@@ -5,7 +5,7 @@ import {
   RESOURCE_GROUPS,
   type Resource,
 } from '@orodlin/shared'
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { type Actor, lockPlayer } from '../../core/actor.ts'
 import { addItem, addPotion, removeItem, removePotion } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
@@ -13,7 +13,7 @@ import { items, potions } from '../../core/schema.ts'
 import { addArrows, QUIVER } from '../equipment/service.ts'
 import type { Scene } from './scene.ts'
 import { type Grip, HEAVY_GRIP, haulOf, type Loot, stolenItem, theftExp } from './theft.ts'
-import { grabAstral, openBoxes, pieceLesson } from './vault.ts'
+import { grabAstral, pieceLesson } from './vault.ts'
 
 /** Co łotrzyk wynosi z sakiewki i ze skrytki innego gracza. */
 
@@ -82,6 +82,17 @@ function boxLoot(actor: Actor, victimLevel: number, amount: number, goods: strin
 
 type Burglar = (actor: Actor, scene: Scene) => Promise<Loot>
 
+/** Włamywacz otwiera po omacku najwyżej `tries` skrzyń i poprzestaje na pierwszej niepustej. */
+function openBoxes(
+  candidates: readonly Resource[],
+  stock: Partial<Record<Resource, number>>,
+  tries: number,
+): Resource {
+  let found = rng.pick(candidates)
+  for (let box = 1; box < tries && !stock[found]; box++) found = rng.pick(candidates)
+  return found
+}
+
 const resourceBurglar =
   (candidates: readonly Resource[], tries: number): Burglar =>
   async (actor, { victim }) => {
@@ -132,16 +143,18 @@ async function lootEquipment(actor: Actor, { victim }: Scene): Promise<Loot> {
   }
 }
 
+/** Złodziej sięga do pierwszego stosu mikstur, choćby stał na targowisku; tłucze ich więcej, niż wynosi. */
 async function lootPotions(actor: Actor, { victim }: Scene): Promise<Loot> {
   const { tx, row } = actor
-  const shelf = await tx
+  const [stack] = await tx
     .select()
     .from(potions)
-    .where(and(eq(potions.ownerId, victim.id), isNull(potions.marketPrice)))
+    .where(eq(potions.ownerId, victim.id))
     .orderBy(asc(potions.id))
+    .limit(1)
     .for('update')
-  if (!shelf.length) return nothingThere(EMPTY_VAULT)
-  const spec = await removePotion(tx, rng.pick(shelf))
+  if (!stack) return nothingThere(EMPTY_VAULT)
+  const spec = await removePotion(tx, stack, haulOf(stack.amount, row.robbery))
   await addPotion(tx, { ownerId: actor.id }, spec)
   const name = `[b]${escapeBBCode(spec.name)}[/b]`
   return {

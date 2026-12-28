@@ -17,7 +17,7 @@ import { fail } from '../../core/errors.ts'
 import { rng } from '../../core/rng.ts'
 import { type Item, items, type Player } from '../../core/schema.ts'
 import type { Tx } from '../../db/client.ts'
-import { firstRefusal } from './common.ts'
+import { firstRefusal, rogueRefusal } from './common.ts'
 import { commitEspionage, cunning, factsLearned, learnSome, MAX_ESPIONAGES } from './espionage.ts'
 import { approach, type Scene, victimRefusal } from './scene.ts'
 
@@ -45,7 +45,8 @@ export function playerEspionageChance(scene: Scene): number {
 
 /** Przeszkody wspólne dla szpiegowania gracza i jego strażnicy, bo obie próby pamięta ta sama ofiara. */
 export const espionageRefusal = (scene: Scene, energy: number): string | null =>
-  victimRefusal(scene, 'szpiegować', energy) ??
+  rogueRefusal(scene.rogue, energy) ??
+  victimRefusal(scene, 'szpiegować') ??
   firstRefusal(
     [scene.rogue.location === 'jail', 'Nie możesz szpiegować, kiedy siedzisz za kratkami!'],
     [
@@ -128,15 +129,13 @@ export async function spyOnPlayer(actor: Actor, victimId: number, topic: Espiona
   const energy = playerEspionageEnergy(victim.level)
   const refusal = espionageRefusal(scene, energy)
   if (refusal) fail(refusal)
-  if (topic && !canChooseTopic(scene))
-    fail('Za słabo znasz się na szpiegostwie, by wybierać, czego się dowiesz.')
   const { level, espionage } = actor.row
   return commitEspionage(actor, {
     energy,
     chance: playerEspionageChance(scene),
     offence: { kind: 'player_espionage', targetId: victimId },
     investigate: async () => {
-      const facts = await INFORMANTS[topic ?? rng.pick(ESPIONAGE_TOPICS)](
+      const facts = await INFORMANTS[(canChooseTopic(scene) && topic) || rng.pick(ESPIONAGE_TOPICS)](
         actor.tx,
         victim,
         espionage / victim.level,

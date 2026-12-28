@@ -1,13 +1,21 @@
-import type { Stat } from '@orodlin/shared'
 import { inArray } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
+import { fail } from '../../core/errors.ts'
 import { type Player, players } from '../../core/schema.ts'
 import type { ActionResult } from '../../core/trpc.ts'
 import type { Executor } from '../../db/client.ts'
 import { sleepingPlayers } from '../houses/service.ts'
 import { arrestRogue } from './arrest.ts'
-import { type CrimeWeather, crimeStats, crimeWeather, offencesAgainst } from './common.ts'
-import { commitTheft, type Theft } from './theft.ts'
+import {
+  type CrimeStats,
+  type CrimeWeather,
+  crimeStats,
+  crimeWeather,
+  offencesAgainst,
+  rogueRefusal,
+} from './common.ts'
+import type { OffenceKind } from './schema.ts'
+import { commitTheft, fading, type Theft } from './theft.ts'
 
 /** Kradzieże z kramów na targowisku. */
 
@@ -26,7 +34,7 @@ export interface StallKeeper {
 }
 /** Szansa (w procentach) na okradzenie kramu; `times` to liczba prób u tego sprzedawcy od resetu. */
 export function stallTheftChance(
-  rogue: { stats: Record<Stat, number>; level: number; robbery: number },
+  rogue: { stats: CrimeStats; level: number; robbery: number },
   keeper: StallKeeper,
   times = 0,
   weather: CrimeWeather = { patrols: 1, eclipse: 1 },
@@ -36,7 +44,7 @@ export function stallTheftChance(
   let chance = ((keeper.asleep ? 2 : 1) * talent) / (3 * level) / 2 ** times
   if (keeper.immune) chance -= 25 * keeper.level
   if (keeper.hp <= 0) chance *= 1.25
-  const best = Math.min(chance * weather.patrols, STALL_CHANCE.max) * (2 / 3) ** times
+  const best = fading(Math.min(chance * weather.patrols, STALL_CHANCE.max), times)
   return Math.max(0, Math.round(Math.round(Math.max(STALL_CHANCE.min - times, best)) * weather.eclipse))
 }
 
@@ -64,21 +72,31 @@ export async function stallTheftOdds(
   )
 }
 
-/** Okrada kram gracza na dowolnym rynku; `loot` przenosi łup i opisuje go. */
+/** Tyle energii musi mieć każdy złodziej, choć doświadczony zużyje jej więcej i może skończyć na minusie. */
+const ENERGY_NEEDED = 5
+
+/**
+ * Okrada kram gracza na dowolnym rynku; `loot` przenosi łup i opisuje go, a `offence` to przestępstwo,
+ * które po udanej kradzieży zapamięta sprzedawca. Złodzieja nie powstrzymuje tu nawet jego własny immunitet.
+ */
 export async function stealFromStall(
   actor: Actor,
   keeperId: number,
   loot: Theft['loot'],
+  offence: OffenceKind = 'stall_theft',
 ): Promise<ActionResult> {
+  const refusal = rogueRefusal(actor.row, ENERGY_NEEDED)
+  if (refusal) fail(refusal)
   const { level } = actor.row
   const odds = await stallTheftOdds(actor.tx, actor.row, [keeperId])
   return commitTheft(actor, {
     energy: stallTheftEnergy(level),
     chance: odds.get(keeperId)!,
     victimId: keeperId,
-    offence: { kind: 'stall_theft', targetId: keeperId },
+    offence: { kind: offence, targetId: keeperId },
     loot,
     failure: {
+      kind: 'stall_theft',
       robbery: STALL_FAILURE_LESSON,
       caught: () =>
         arrestRogue(actor, {

@@ -2,6 +2,7 @@ import { rules } from '@orodlin/shared'
 import { z } from 'zod'
 import { action, page, router } from '../../core/trpc.ts'
 import { findOutpost } from '../outposts/service.ts'
+import { AT_TRIBES } from '../tribes/access.ts'
 import {
   assassinate,
   assassinationChance,
@@ -62,8 +63,7 @@ const tribe = z.object({ tribeId: rules.id })
 const player = z.object({ playerId: rules.id })
 /** Czyn przeciwko graczowi blokuje obu od razu, w stałej kolejności. */
 const againstPlayer = action.meta({ locks: 'playerId' })
-/** Siedziby klanów stoją w obu miastach, ale nie w Pirackiej Przystani. */
-const againstTribe = action.meta({ at: ['altara', 'ardulith'] })
+const againstTribe = action.meta(AT_TRIBES)
 
 export const rogueRouter = router({
   /** Co łotrzyk może zrobić temu graczowi; null dla innych klas i dla niego samego. */

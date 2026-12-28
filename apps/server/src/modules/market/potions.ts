@@ -49,7 +49,7 @@ export const potionsStall: Stall<typeof potions, NewPotion, number> = {
     await addPotion(tx, { ownerId: playerId }, spec, amount)
   },
   haul: {
-    size: 'share',
+    size: 'spill',
     success: (loot) => `${SNEAK} leżące opodal buteleczki. To Twój szczęśliwy dzień! Kradniesz: ${loot}.`,
     notice: (loot) =>
       `Kiedy przeglądałeś swoje towary na straganie, zauważyłeś, że brakuje mikstur. Ktoś prawdopodobnie Cię okradł! Ze stoiska zniknęły mikstury: ${loot}.`,

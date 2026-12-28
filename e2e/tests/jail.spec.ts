@@ -10,7 +10,7 @@ test('lista skazańców i wykupienie cudzej wolności', async ({ game }) => {
     duration: 23,
     bail: 5000,
     canEscape: false,
-    returnTo: 'ardulith',
+    arrestedAt: 'ardulith',
   })
   const friend = await game.play({ gold: 4999, gender: 'female' })
   await friend.goto('/lochy')
@@ -123,7 +123,7 @@ test('łotrzyk wykupuje się sam, o jedną czwartą drożej', async ({ game }) =
 
 test('udana ucieczka zużywa energię i błogosławieństwo, a straż ją pamięta', async ({ game }) => {
   const hero = await game.play({ ...ROGUE, energy: 10, agility: 500, blessing: 'agility', blessingValue: 5 })
-  await lockUp(game, hero, { duration: 9, returnTo: 'ardulith' })
+  await lockUp(game, hero, { duration: 9, arrestedAt: 'ardulith' })
   await hero.goto('/lochy')
   const cell = hero.section('Twój wyrok')
   await expect(hero.section('Co może więzień')).toContainText('Możesz próbować ucieczki, najwyżej dwa razy')

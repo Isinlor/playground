@@ -1,7 +1,6 @@
-import type { Stat } from '@orodlin/shared'
 import type { Player } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
-import { crimeStats, eclipseFactor } from './common.ts'
+import { type CrimeStats, crimeStats, eclipseFactor } from './common.ts'
 import { cunning } from './espionage.ts'
 
 /** Szpiegowanie i zabijanie chowańców innych graczy. */
@@ -24,7 +23,7 @@ const clamp = (value: number, min: number, max: number) => Math.round(Math.max(m
 /** Szansa (w procentach) na wyszpiegowanie lub zabicie chowańca innego gracza. */
 export function coreCrimeChance(
   crime: CoreCrime,
-  rogue: { stats: Record<Stat, number>; level: number; espionage: number },
+  rogue: { stats: CrimeStats; level: number; espionage: number },
   core: CoreTarget,
   eclipse = 1,
 ): number {

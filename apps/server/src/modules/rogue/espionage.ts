@@ -1,9 +1,9 @@
-import { formatDecimal, formatNumber, type Stat } from '@orodlin/shared'
+import { formatDecimal, formatNumber } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { rng } from '../../core/rng.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
 import { type Arrest, arrestRogue } from './arrest.ts'
-import { beginCrime, countOffence, spendCrimeBlessing } from './common.ts'
+import { type CrimeStats, countOffence, drainEnergy, spendCrimeBlessing } from './common.ts'
 import type { OffenceKind } from './schema.ts'
 
 /** Wspólny przebieg wywiadu: u graczy, w strażnicach i w klanach. */
@@ -12,10 +12,7 @@ import type { OffenceKind } from './schema.ts'
 export const MAX_ESPIONAGES = 3
 
 /** Spryt szpiega, od którego zaczyna się każdy wzór na szansę wywiadu. */
-export const cunning = ({
-  intelligence,
-  willpower,
-}: Pick<Record<Stat, number>, 'intelligence' | 'willpower'>) =>
+export const cunning = ({ intelligence, willpower }: Pick<CrimeStats, 'intelligence' | 'willpower'>) =>
   10 + 2 * (intelligence ** 2 * willpower) ** (1 / 4)
 
 export interface Intelligence {
@@ -34,11 +31,12 @@ export interface Espionage {
   failure: Omit<Arrest, 'charge' | 'verdict'> & { verdict?: string; gain: number }
 }
 
+/** Przebieg każdego wywiadu; warunki sprawdza wywołujący. */
 export async function commitEspionage(
   actor: Actor,
   { energy, chance, offence, investigate, failure }: Espionage,
 ): Promise<ActionResult & { report: string | null }> {
-  await beginCrime(actor, energy)
+  await drainEnergy(actor, energy)
   await countOffence(actor.tx, actor.id, offence.kind, offence.targetId)
   if (rng.int(1, 100) > chance) {
     await actor.raise('espionage', failure.gain)
@@ -47,7 +45,7 @@ export async function commitEspionage(
   }
   const { report, exp, gain } = await investigate()
   await spendCrimeBlessing(actor)
-  await actor.log(report, 'rogue')
+  await actor.log(report, 'espionage')
   await actor.raise('espionage', gain)
   const promotion = await actor.gainExp(exp)
   const summary =

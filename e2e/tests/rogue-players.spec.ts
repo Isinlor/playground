@@ -60,7 +60,7 @@ test('schwytany kieszonkowiec trafia do lochów i poznaje cenę powtórek', asyn
     duration: 2,
     bail: 60_000,
     canEscape: true,
-    returnTo: 'altara',
+    arrestedAt: 'altara',
   })
   // Porażka uczy niewiele, a błogosławieństwo czeka na lepszą okazję.
   expect(await rogue.row()).toMatchObject({

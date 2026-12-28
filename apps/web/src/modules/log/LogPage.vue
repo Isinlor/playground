@@ -163,7 +163,7 @@ const invert = (rows: readonly Entry[]) => {
         <ActionButton :action="deleteMany" :input="{ ids: checked }">Kasuj zaznaczone</ActionButton>
       </div>
       <PageSection title="Porządki">
-        <p class="muted">Zapisane wpisy znikną tylko wtedy, gdy zaznaczysz je i skasujesz.</p>
+        <p class="muted">Zapisane wpisy nie znikają z wiekiem; usuwa je dopiero skasowanie zaznaczonych albo wyczyszczenie całego dziennika.</p>
         <ActionForm :action="deleteOlder" :input="{ days }" submit="Kasuj" inline>
           <SelectField
             v-model="days"
@@ -176,7 +176,7 @@ const invert = (rows: readonly Entry[]) => {
             ]"
           />
           <template #extra>
-            <ActionButton :action="clear" variant="danger" confirm="Czy na pewno chcesz wyczyścić cały dziennik?">
+            <ActionButton :action="clear" variant="danger" confirm="Znikną także zapisane wpisy. Czy na pewno chcesz wyczyścić cały dziennik?">
               Wyczyść cały dziennik
             </ActionButton>
           </template>

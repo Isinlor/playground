@@ -4,7 +4,7 @@ import type { NewItem } from '../../core/inventory.ts'
 import { addLog } from '../../core/log.ts'
 import { rng } from '../../core/rng.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
-import { beginCrime, type CrimeWeather, countOffence, spendCrimeBlessing } from './common.ts'
+import { type CrimeWeather, countOffence, drainEnergy, spendCrimeBlessing } from './common.ts'
 import type { OffenceKind } from './schema.ts'
 
 /** U pasera skradziony przedmiot jest prawie nic niewart. */
@@ -29,14 +29,16 @@ export function haulShare(robbery: number, { worst, best }: Grip = LIGHT_GRIP): 
 export const haulOf = (stock: number, robbery: number, grip?: Grip): number =>
   Math.ceil(stock * haulShare(robbery, grip))
 
-/** Szansa kradzieży u ofiary, którą łotrzyk nachodził już `times` razy: coraz mniejsza, ale do piątej próby nigdy zerowa. */
+/** Z każdą próbą u tej samej ofiary szansa spada do dwóch trzecich poprzedniej. */
+export const fading = (value: number, times: number): number => value * (2 / 3) ** times
+/** Szansa kradzieży u ofiary, którą łotrzyk nachodził już `times` razy; do piątej próby nigdy zerowa. */
 export function repeatedTheftChance(
   chance: number,
   times: number,
   max: number,
   { patrols, eclipse }: CrimeWeather,
 ): number {
-  const likely = Math.min(chance * patrols, max * (2 / 3) ** times)
+  const likely = Math.min(chance * patrols, max)
   return Math.max(0, Math.round(Math.round(Math.max(5 - times, likely)) * eclipse))
 }
 
@@ -59,21 +61,35 @@ export interface Theft {
   victimId: number
   /** Dział dziennika, do którego trafi wpis okradzionego. */
   category?: LogCategory
-  /** Licznik powtórek, który rośnie bez względu na wynik; `targetId` to gracz albo klan. */
+  /** Licznik powtórek; `targetId` to gracz albo klan. */
   offence: { kind: OffenceKind; targetId: number }
   /** Zabiera łup ofierze i oddaje go łotrzykowi. Wywoływane tylko po udanym rzucie. */
   loot: () => Promise<Loot>
-  /** Co czeka łotrzyka, gdy go złapią (zwykle `arrestRogue`), oraz ile się na tym nauczy. */
-  failure: { robbery: number; caught: () => Promise<ActionResult> }
+  failure: Failure
 }
-/** Przebieg każdej kradzieży: energia, rzut, a potem łup albo lochy. */
+/**
+ * Co czeka łotrzyka, gdy go złapią (zwykle `arrestRogue`). Wpadka uczy złodziejstwa i zapada
+ * w pamięć ofierze, chyba że nikt się nią nie przejął.
+ */
+export interface Failure {
+  robbery: number | null
+  /** Co zapamięta ofiara, jeśli coś innego niż po udanej kradzieży. */
+  kind?: OffenceKind
+  caught: () => Promise<ActionResult>
+}
+/** Przebieg każdej kradzieży: energia, rzut, a potem łup albo lochy. Warunki sprawdza wywołujący. */
 export async function commitTheft(actor: Actor, theft: Theft): Promise<ActionResult> {
-  await beginCrime(actor, theft.energy)
-  await countOffence(actor.tx, actor.id, theft.offence.kind, theft.offence.targetId)
+  const { kind, targetId } = theft.offence
+  await drainEnergy(actor, theft.energy)
   if (rng.int(1, 100) > theft.chance) {
-    await actor.raise('robbery', theft.failure.robbery)
-    return theft.failure.caught()
+    const { robbery, caught } = theft.failure
+    if (robbery !== null) {
+      await countOffence(actor.tx, actor.id, theft.failure.kind ?? kind, targetId)
+      await actor.raise('robbery', robbery)
+    }
+    return caught()
   }
+  await countOffence(actor.tx, actor.id, kind, targetId)
   const { message, notice, exp, robbery } = await theft.loot()
   await addLog(actor.tx, theft.victimId, notice, theft.category ?? 'rogue')
   await spendCrimeBlessing(actor)

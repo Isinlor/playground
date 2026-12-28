@@ -8,7 +8,7 @@ test('dzienny reset usuwa stare wpisy, a wywiadowcze już po trzech dniach', asy
   const hero = await game.createPlayer()
   const age = { Świeży: 1, Stary: 22, Zapisany: 22, Wywiad: 4, 'Nowy wywiad': 2 }
   for (const body of Object.keys(age)) {
-    await addLog(game.db, hero.id, body, body.toLowerCase().includes('wywiad') ? 'rogue' : 'other')
+    await addLog(game.db, hero.id, body, body.toLowerCase().includes('wywiad') ? 'espionage' : 'other')
   }
   for (const [body, days] of Object.entries(age)) {
     await game.db

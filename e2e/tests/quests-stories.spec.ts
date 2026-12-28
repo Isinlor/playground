@@ -760,7 +760,7 @@ test('prophet: kłamstwo wobec strażników kończy się w lochach', async ({ ga
     verdict: 'Utrudnianie śledztwa w sprawie Proroka',
     duration: 5,
     bail: 7000,
-    returnTo: 'ardulith',
+    arrestedAt: 'ardulith',
   })
   expect((await hero.row()).location).toBe('jail')
   await follow(hero, [[NEXT, 'Wyjdziesz stąd za 5 resetów']])

@@ -26,7 +26,7 @@ export async function lockUp(game: Game, player: { id: number }, sentence: Parti
     duration: 4,
     baseDuration: 4,
     bail: 1001,
-    returnTo: 'altara',
+    arrestedAt: 'altara',
     canEscape: true,
     ...sentence,
   })

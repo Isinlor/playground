@@ -1,7 +1,7 @@
 import { formatNumber, playerTag, rules, TOWNS } from '@orodlin/shared'
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { type Actor, lockPlayer } from '../../core/actor.ts'
+import { lockPlayer } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
 import { playerRefs } from '../../core/player-ref.ts'
 import { jailSentences, type Player } from '../../core/schema.ts'
@@ -20,7 +20,7 @@ import {
 
 /** Wykupienie samego siebie jest droższe o jedną czwartą. */
 const OWN_BAIL = 1.25
-/** Wykupiony więzień wychodzi z celi co najmniej z taką częścią zdrowia. */
+/** Wykupiony więzień wychodzi z celi z taką częścią zdrowia, choćby wcześniej miał go więcej. */
 const HEALTH_ON_RELEASE = 1 / 4
 
 const atTheGate = { at: [...TOWNS, 'jail'] } as const
@@ -86,23 +86,19 @@ export const jailRouter = router({
           : 'Nie masz tylu sztuk złota przy sobie!',
       )
       const prisoner = own ? actor : await lockPlayer(tx, playerId)
-      await setFree(prisoner)
+      if (sentence.canEscape) await forgetEscape(tx, playerId)
+      await prisoner.update({ hp: Math.round(prisoner.row.maxHp * HEALTH_ON_RELEASE) })
+      await releaseFromJail(tx, prisoner)
       const paid = `${actor.gendered('Zapłaciłeś', 'Zapłaciłaś')} ${formatNumber(price)} sztuk złota kaucji`
-      if (own)
-        return done(`${paid} i ${actor.gendered('odzyskałeś', 'odzyskałaś')} wolność.`, { goto: '/miasto' })
+      // Dziennik zapisuje wpłatę zawsze, także gdy więzień wykupił się sam.
       await prisoner.log(
         `Gracz ${playerTag(actor)} ${actor.gendered('wpłacił', 'wpłaciła')} za Ciebie kaucję w lochach.`,
         'jail',
       )
+      if (own)
+        return done(`${paid} i ${actor.gendered('odzyskałeś', 'odzyskałaś')} wolność.`, { goto: '/miasto' })
       return done(`${paid} za gracza ${playerTag(prisoner)}.`)
     }),
 
   escape: action.meta({ at: 'jail' }).mutation(({ ctx }) => escapeFromJail(ctx.actor)),
 })
-
-async function setFree(prisoner: Actor): Promise<void> {
-  const { hp, maxHp } = prisoner.row
-  await forgetEscape(prisoner.tx, prisoner.id)
-  await prisoner.update({ hp: Math.max(hp, Math.ceil(maxHp * HEALTH_ON_RELEASE)) })
-  await releaseFromJail(prisoner.tx, prisoner)
-}

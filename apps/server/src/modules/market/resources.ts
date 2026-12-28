@@ -5,6 +5,7 @@ import { giveResource, resourcesOf } from '../../core/actor.ts'
 import { marketInput, marketPage } from '../../core/market.ts'
 import { players } from '../../core/schema.ts'
 import { page, router } from '../../core/trpc.ts'
+import type { OffenceKind } from '../rogue/service.ts'
 import {
   alphabetically,
   byLabel,
@@ -22,6 +23,7 @@ type Goods = { resource: Resource }
 /** Kram z workami: minerały albo zioła i nasiona. */
 const resourceStall = <R extends Resource>(
   resources: readonly R[],
+  offence?: OffenceKind,
 ): Stall<typeof resourceOffers, Goods, R> => ({
   table: resourceOffers,
   scope: inArray(resourceOffers.resource, resources),
@@ -35,6 +37,7 @@ const resourceStall = <R extends Resource>(
   give: (tx, playerId, { resource }, amount) => giveResource(tx, playerId, resource, amount),
   haul: {
     size: 'share',
+    offence,
     success: (loot) => `${SNEAK} leżący opodal worek. To Twój szczęśliwy dzień! Kradniesz: ${loot}.`,
     notice: (loot) =>
       `Kiedy przeglądałeś swoje towary na straganie, zauważyłeś, że brakuje jednego worka. Ktoś prawdopodobnie Cię okradł! Ze stoiska zniknął worek: ${loot}.`,
@@ -49,8 +52,8 @@ const SORTS = {
   seller: alphabetically(players.name),
 }
 
-function resourceMarket<const R extends Resource>(resources: readonly [R, ...R[]]) {
-  const stall = resourceStall(resources)
+function resourceMarket<const R extends Resource>(resources: readonly [R, ...R[]], offence?: OffenceKind) {
+  const stall = resourceStall(resources, offence)
   const listInput = marketInput(['newest', 'name', 'amount', 'price', 'seller'], {
     ...sellerFilter,
     resource: z.enum(resources).nullish(),
@@ -86,4 +89,5 @@ function resourceMarket<const R extends Resource>(resources: readonly [R, ...R[]
 }
 
 export const { stall: mineralsStall, market: mineralMarket } = resourceMarket(MINERALS)
-export const { stall: herbsStall, market: herbMarket } = resourceMarket(HERBS_AND_SEEDS)
+/** Okradziony zielarz ma się potem na baczności przed kieszonkowcami i włamywaczami, a nie przy swoim kramie. */
+export const { stall: herbsStall, market: herbMarket } = resourceMarket(HERBS_AND_SEEDS, 'player_theft')

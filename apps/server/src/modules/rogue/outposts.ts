@@ -15,9 +15,9 @@ import type { ActionResult } from '../../core/trpc.ts'
 import type { Executor } from '../../db/client.ts'
 import { type Outpost, outpostBeasts } from '../outposts/schema.ts'
 import { beastsOf, findOutpost, loseBeast, veteransOf } from '../outposts/service.ts'
-import { arrestRogue } from './arrest.ts'
+import { arrestRogue, beatUpRogue } from './arrest.ts'
 import { rewardAssassin } from './assassination.ts'
-import { beginCrime, crimeRefusal, firstRefusal } from './common.ts'
+import { crimeRefusal, drainEnergy, firstRefusal } from './common.ts'
 import { coreCrimeChance, coreCrimeEnergy } from './core-crimes.ts'
 import { commitEspionage, cunning, factsLearned, learnSome } from './espionage.ts'
 import { espionageRefusal, MIRROR } from './player-espionage.ts'
@@ -190,13 +190,9 @@ export function beastAssassinationChance(scene: Scene, beast: Beast): number {
     weather.eclipse,
   )
 }
-export const beastRefusal = ({ rogue, victim, sameTribe }: Scene, beast: Beast): string | null =>
+export const beastRefusal = ({ rogue, sameTribe }: Scene, beast: Beast): string | null =>
   crimeRefusal(rogue, beastAssassinationEnergy(beast)) ??
-  firstRefusal(
-    [victim.frozenDays > 0, 'Nie możesz zabić tej bestii, ponieważ konto jej właściciela jest zablokowane.'],
-    [sameTribe, 'Nie możesz zabijać bestii w strażnicach członków swojego klanu!'],
-    [rogue.location === 'jail', 'Nie możesz polować na bestie, kiedy siedzisz za kratkami!'],
-  )
+  firstRefusal([sameTribe, 'Nie możesz zabijać bestii w strażnicach członków swojego klanu!'])
 
 export async function assassinateBeast(
   actor: Actor,
@@ -211,8 +207,9 @@ export async function assassinateBeast(
   const refusal = beastRefusal(scene, beast)
   if (refusal) fail(refusal)
   const energy = beastAssassinationEnergy(beast)
-  await beginCrime(actor, energy)
+  await drainEnergy(actor, energy)
   if (rng.int(1, 100) > beastAssassinationChance(scene, beast)) {
+    if (actor.row.location === 'jail') return beatUpRogue(actor, ownerId)
     return arrestRogue(actor, {
       verdict: 'Próba skrytobójstwa bestii',
       charge: 'próbę skrytobójstwa',
@@ -225,6 +222,8 @@ export async function assassinateBeast(
         `Kiedy zajmowałeś się swoimi sprawami, dowódca strażnicy doniósł Ci, że ktoś próbował zabić jedną z Twoich bestii. Był to ${rogue}, który został wtrącony do lochów za skrytobójstwo.`,
     })
   }
+  // Droga powrotna męczy tak samo jak skradanie się, ale o niej nikt nie uprzedza.
+  await drainEnergy(actor, energy)
   await loseBeast(actor.tx, beast)
   await addLog(
     actor.tx,
@@ -235,6 +234,6 @@ export async function assassinateBeast(
   return rewardAssassin(
     actor,
     'Skradając się do strażnicy, podszedłeś niezauważenie do bestii i szybkim ruchem podciąłeś jej gardło. Szybko opuszczasz miejsce zbrodni, ciesząc się z wykonanego zadania!',
-    { energy, exp: BEAST_EXP_PER_SPECIES * speciesOf(beast) },
+    { energy: 2 * energy, exp: BEAST_EXP_PER_SPECIES * speciesOf(beast) },
   )
 }
