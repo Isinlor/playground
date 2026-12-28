@@ -691,10 +691,18 @@ export class LegacyPlayer {
   }
 }
 // --- świat -----------------------------------------------------------------------------------------
-/** Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). */
+const inContainer = (command: string) =>
+  promisify(execFile)('docker', ['exec', CONTAINER, 'sh', '-c', command], { maxBuffer: 2 ** 26 })
+
+/** Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). Wraca po nim pierwszy dzień ery. */
 export async function legacyReset(kind: 'small' | 'main'): Promise<void> {
-  const script = ['php', '-f', '/var/lib/orodlin/bin/reset.php', kind === 'main' ? 'reset' : 'revive']
-  await promisify(execFile)('docker', ['exec', CONTAINER, ...script], { maxBuffer: 2 ** 26 })
+  await inContainer(`php -f /var/lib/orodlin/bin/reset.php ${kind === 'main' ? 'reset' : 'revive'}`)
+  await setLegacyDay(1)
+}
+/** Dzień ery wpływa na ceny, a strony czytają go z pamięci podręcznej odświeżanej co cztery godziny. */
+async function setLegacyDay(day: number): Promise<void> {
+  await legacyRun(`UPDATE settings SET value='${day}' WHERE setting='day'`)
+  await inContainer('find /data/cache/adodb -name "*.cache" -delete')
 }
 /** Kończy trwające zdarzenia świata i zaczyna podane. */
 export async function setLegacyEvents(events: WorldEventState[]): Promise<void> {

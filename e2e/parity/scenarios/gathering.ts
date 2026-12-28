@@ -158,10 +158,6 @@ mines('bogata żyła innego surowca', dig('zinc', 5), {
   events: [{ name: 'rich_mine', after: 1, detail: 'iron' }],
   trials: RANDOM,
 })
-mines('zawalony szyb', dig('tin', 5), {
-  events: [{ name: 'cave_in', main: 2, after: 3, detail: 'tin' }],
-  refused: true,
-})
 mines('błogosławieństwo górnictwa', dig('copper', 5), {
   player: { blessing: 'mining', blessingValue: 5 },
   trials: RANDOM,

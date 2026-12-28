@@ -11,6 +11,7 @@ export const schema = await import('@orodlin/server/db/schema')
 const { createPlayer } = await import('@orodlin/server/core/new-player')
 const { issueSession, SESSION_COOKIE } = await import('@orodlin/server/core/session')
 const { runReset } = await import('@orodlin/server/core/resets')
+const { setSetting } = await import('@orodlin/server/core/settings')
 const { QUESTS } = await import('@orodlin/server/modules/quests/registry')
 
 const spellIds = new Map((await modernDb.select().from(schema.spells)).map(({ id, name }) => [name, id]))
@@ -293,7 +294,11 @@ export class ModernPlayer {
   }
 }
 // --- świat -----------------------------------------------------------------------------------------
-export { runReset as modernReset }
+/** Po resecie wraca pierwszy dzień ery, żeby ceny w scenariuszach nie zależały od liczby resetów. */
+export async function modernReset(kind: 'small' | 'main'): Promise<void> {
+  await runReset(kind)
+  await setSetting(modernDb, 'day', 1)
+}
 /** Kończy trwające zdarzenia świata i zaczyna podane. */
 export async function setModernEvents(events: WorldEventState[]): Promise<void> {
   const { worldEvents } = schema

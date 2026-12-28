@@ -35,6 +35,7 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 ## Rzemiosło i Valary
 
 - Huta podaje przy sztabkach tyle energii, ile naprawdę pobierze. Stara strona liczyła szacunek z innego wzoru niż samo wytapianie.
+- Kurs Valarów zmienia się od razu po głównym resecie. Stara wersja pamiętała poprzedni dzień ery nawet przez cztery godziny.
 - Zioła zbiera się tylko w mieście, w którym rosną. Stara wersja pilnowała tego na liście pól, ale nie przy samym zbiorze.
 
 ## Handel, sprzęt i domy
