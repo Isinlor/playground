@@ -32,7 +32,7 @@ const mail = ref({ subject: '', body: '' })
         @done="letter = { subject: '', body: '' }"
       >
         <SelectField v-model="audience" name="roleId" label="Do" :options="options" />
-        <TextField v-model="letter.subject" name="subject" label="Temat" :maxlength="100" />
+        <TextField v-model="letter.subject" name="subject" label="Temat" :maxlength="50" />
         <BBCodeField v-model="letter.body" name="body" label="Treść" :rows="8" :maxlength="20000" />
       </ActionForm>
     </PageSection>
