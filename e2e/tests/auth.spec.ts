@@ -153,7 +153,8 @@ test('rejestracja i logowanie przez Google', async ({ game }) => {
   await other.goto('/logowanie')
   await other.getByRole('link', { name: 'Wejdź przez Google' }).click()
   await approve(other, name, email)
-  await expect(other).toHaveURL('/zadanie')
+  // Kto poradnik już spotkał, tego przy następnym logowaniu czeka tylko kreator.
+  await expect(other).toHaveURL('/kreator-postaci')
   await expect(other.getByRole('heading', { name })).toBeVisible()
 })
 

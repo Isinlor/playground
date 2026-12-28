@@ -17,7 +17,7 @@ import { setEvents } from '../events.ts'
 import { type LegacyPlayer, legacyRows, legacyRun } from '../legacy.ts'
 import { type ModernPlayer, modernDb, schema } from '../modern.ts'
 import { type Pair, scenario } from '../scenario.ts'
-import { BASE_PLAYER, EMPTY, type State } from '../state.ts'
+import { BASE_PLAYER, EMPTY, type ItemState, type State } from '../state.ts'
 
 /** Ostatnia strona PHP: tylko ona mówi, ilu piratów stoi na drodze i czy czeka strażnik mostu. */
 const pages = new WeakMap<LegacyPlayer, string>()
@@ -267,6 +267,16 @@ const HERO = {
   hp: 9000,
   maxHp: 9000,
 }
+/** Gołymi pięściami nie dobije się nikogo przed końcem walki. */
+const SWORD: ItemState = {
+  name: 'Ostrze bohatera',
+  type: 'weapon',
+  power: 9000,
+  minLevel: 1,
+  durability: 5000,
+  maxDurability: 5000,
+  place: 'equipped',
+}
 const at = (ground: keyof typeof FIGHT_PAGES): Location => (ground === 'shaft' ? 'ardulith' : ground)
 
 for (const [ground, monster] of [
@@ -283,7 +293,7 @@ for (const [ground, monster] of [
   }
   scenario({
     name: `spotkanie: szybka walka wygrana, ${ground}`,
-    state: { player: { ...HERO, location: at(ground), energy: 50 } },
+    state: { player: { ...HERO, location: at(ground), energy: 50 }, items: [SWORD] },
     trials: 100,
     before: facing,
     legacy: (player) => player.open(`${page}.php?step=battle&type=N`),
@@ -332,7 +342,7 @@ for (const [ground, monster] of [
   })
   scenario({
     name: `spotkanie: walka turowa wygrana, ${ground}`,
-    state: { player: { ...HERO, location: at(ground), energy: 50 } },
+    state: { player: { ...HERO, location: at(ground), energy: 50 }, items: [SWORD] },
     trials: 60,
     before: async (pair) => {
       await pair.legacy.login()

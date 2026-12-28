@@ -145,7 +145,7 @@ interface MeetingState {
   count: number
 }
 interface FightState {
-  foes: { monsterId: number | null; name: string; hp: number }[]
+  foes: { spec: { id: number | null }; name: string; hp: number }[]
 }
 /** Numery, pod którymi PHP zapisuje przeciwników spoza tabeli potworów. */
 const SPECIAL_FOES: Record<string, number> = { Bandyta: 99999, 'Strażnik Skarbu': 999 }
@@ -162,7 +162,7 @@ export async function interruptions({ legacy, modern }: Pair, page?: string) {
   if (encounter?.kind === 'meeting') now[`potwór ${(encounter.state as MeetingState).foe.id}`] = 1
   if (encounter?.kind === 'fight') {
     const [foe] = (encounter.state as FightState).foes
-    now[`potwór ${foe!.monsterId ?? SPECIAL_FOES[foe!.name]}`] = 1
+    now[`potwór ${foe!.spec.id ?? SPECIAL_FOES[foe!.name]}`] = 1
   }
   if (page === undefined) return { legacy: old, modern: now }
 
