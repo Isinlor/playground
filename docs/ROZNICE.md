@@ -21,7 +21,7 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 - Usunięcie wpisu z dziennika naprawdę go usuwa, a wpisy zachowane przetrwają czyszczenie.
 - Karczmarz odpowiada na każde „Karczmarzu…”; czat pokazuje ostatnie 50 wypowiedzi.
 - Licznik odwiedzin profilu liczy tylko cudze wizyty. Po usunięciu konta małżonka zostaje wdowiec albo wdowa.
-- Polecenia graczy są tylko liczone. Stara wersja obiecywała za nie nagrodę, ale nigdy jej nie wypłacała.
+- Polecenia graczy są, tak jak dotąd, tylko liczone: stara wersja nie wypłacała za nie nagrody.
 
 ## Walka i magia
 

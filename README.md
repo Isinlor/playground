@@ -51,13 +51,13 @@ i wywołuj `pnpm --filter @orodlin/server cli reset small` albo `reset main`.
 
 ## Praca nad kodem
 
-| Polecenie          | Co robi                                                              |
-| ------------------ | -------------------------------------------------------------------- |
-| `pnpm lint`        | Biome: styl i błędy; `pnpm format` poprawia to, co się da            |
-| `pnpm typecheck`   | TypeScript we wszystkich pakietach                                   |
-| `pnpm test`        | testy jednostkowe zasad gry (Vitest)                                 |
+| Polecenie          | Co robi                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `pnpm lint`        | Biome: styl i błędy; `pnpm format` poprawia to, co się da                           |
+| `pnpm typecheck`   | TypeScript we wszystkich pakietach                                                  |
+| `pnpm test`        | testy jednostkowe zasad gry (Vitest)                                                |
 | `pnpm e2e`         | wszystkie testy Playwright; kończą się błędem, gdy którejś akcji nikt nie sprawdził |
-| `pnpm db:generate` | nowa migracja po zmianie tabel w `schema.ts`                         |
+| `pnpm db:generate` | nowa migracja po zmianie tabel w `schema.ts`                                        |
 
 Pojedyncze pliki testów uruchamia `pnpm --filter @orodlin/e2e e2e:only bank`. Testy same zakładają osobną bazę
 `orodlin_e2e_<port>` w PostgreSQL wskazanym przez `DATABASE_URL`.
