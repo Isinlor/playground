@@ -1,11 +1,14 @@
 import { STATS, type Stat } from '@orodlin/shared'
+import { eq } from 'drizzle-orm'
 import { effectiveStats, equippedItems, maxManaOf } from '../../core/bonuses.ts'
 import { mainRole } from '../../core/permissions.ts'
+import type { Player } from '../../core/schema.ts'
 import { page, router } from '../../core/trpc.ts'
 import { activeEvent } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { publicClass } from '../character/service.ts'
 import { valarsOf } from '../pages/service.ts'
+import { rogueEscapes } from '../rogue/schema.ts'
 import { blessingGenitive } from '../temple/rules.ts'
 import { deathsOf, membershipOf } from './profile.ts'
 import { rankPoints } from './rank-points.ts'
@@ -17,6 +20,19 @@ async function magicEvent(tx: Executor, location: string): Promise<'breakthrough
   if (breakthrough?.location === location) return 'breakthrough'
   const antimagic = await activeEvent(tx, 'antimagic_field')
   return antimagic?.location === location ? 'antimagic' : null
+}
+
+/** Ucieczki łotrzyka z lochów i to, jak długo straż będzie mu jeszcze pamiętać ostatnią. */
+async function escapesOf(tx: Executor, { id, location }: Player) {
+  const [record] = await tx.select().from(rogueEscapes).where(eq(rogueEscapes.playerId, id))
+  const { attempts, successes, rememberedResets, unservedResets } = record ?? {
+    attempts: 0,
+    successes: 0,
+    rememberedResets: 0,
+    unservedResets: 0,
+  }
+  const wanted = location !== 'jail' && rememberedResets > 0
+  return { attempts, successes, wanted: wanted ? { rememberedResets, unservedResets } : null }
 }
 
 export const statsRouter = router({
@@ -32,6 +48,7 @@ export const statsRouter = router({
       effective,
       maxMana: maxManaOf(me, equipped),
       disguise: me.class === 'rogue' ? await publicClass(db, me) : null,
+      escapes: me.class === 'rogue' ? await escapesOf(db, me) : null,
       blessingName: blessing && blessingGenitive(blessing),
       magicEvent: await magicEvent(db, me.location),
       rankPoints: rankPoints(me),

@@ -66,6 +66,23 @@ const character = computed(() => {
     { key: 'lastKilled', label: 'Ostatnio zabity', value: data.lastKilled?.name ?? NONE },
     { key: 'lastKilledBy', label: 'Ostatnio zabity przez', value: data.lastKilledBy?.name ?? NONE },
     { key: 'rankPoints', label: 'Punkty rankingowe', value: rankPointsLabel(data.rankPoints) },
+    ...(data.escapes
+      ? [
+          {
+            label: 'Ucieczki (udane/wszystkie)',
+            value: `${data.escapes.successes}/${data.escapes.attempts}`,
+          },
+        ]
+      : []),
+    ...(data.escapes?.wanted
+      ? [
+          {
+            label: 'Straż pamięta ucieczkę jeszcze przez (w resetach)',
+            value: data.escapes.wanted.rememberedResets,
+          },
+          { label: 'Ciążąca kara w resetach', value: data.escapes.wanted.unservedResets },
+        ]
+      : []),
   ]
 })
 const skills = computed(() => {

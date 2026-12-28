@@ -53,7 +53,7 @@ const ariaSort = (key: string) =>
 <template>
   <p v-if="!rows.length" class="empty">{{ empty ?? 'Nic tu nie ma.' }}</p>
   <div v-else class="table-wrap">
-    <table class="table" :class="{ cards: columns.length > 4 }" :aria-label="label">
+    <table class="table" :class="{ 'as-cards': columns.length > 4 }" :aria-label="label">
       <thead>
         <tr>
           <th v-for="column in columns" :key="column.key" scope="col" :class="{ num: column.numeric, sortable: column.sortable }" :aria-sort="ariaSort(column.key)">
