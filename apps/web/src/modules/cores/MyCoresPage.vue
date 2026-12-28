@@ -23,7 +23,7 @@ const recipient = ref<number | null>(null)
 const onSuccess = () => {
   selected.value = []
 }
-const free = useAction((api) => api.cores.free, { onSuccess })
+const free = useAction((api) => api.cores.freeSelected, { onSuccess })
 const movePen = useAction((api) => api.cores.movePen, { onSuccess })
 const pass = useAction((api) => api.cores.pass, { onSuccess })
 

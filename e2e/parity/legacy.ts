@@ -587,6 +587,9 @@ export class LegacyPlayer {
           status: core.status === 'outpost' ? 'N' : CORE_STATUS[core.status],
           inOutpost: core.status === 'outpost' ? 'Y' : 'N',
           prize: core.price ?? 0,
+          place: core.separatePen ? '1' : null,
+          wins: core.wins ?? 0,
+          loses: core.losses ?? 0,
         }),
       ),
     ]
@@ -795,6 +798,9 @@ export class LegacyPlayer {
         fights: row.fights!,
         status: row.inOutpost === 'Y' ? 'outpost' : flip(CORE_STATUS)[row.status!]!,
         price: row.status === 'S' ? row.prize! : null,
+        separatePen: row.place !== null,
+        wins: row.wins!,
+        losses: row.loses!,
       })),
     }
   }

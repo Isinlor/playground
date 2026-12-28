@@ -142,6 +142,10 @@ export interface CoreState {
   fights: number
   status: 'idle' | 'arena' | 'market' | 'outpost'
   price?: number | null
+  /** Trzymany w osobnej zagrodzie. */
+  separatePen?: boolean
+  wins?: number
+  losses?: number
 }
 
 export interface State {
@@ -340,7 +344,7 @@ export function flatten(state: State): Flat {
   for (const { speciesId, status, price, gender, ...core } of state.cores) {
     const key = `chowaniec ${speciesId} ${gender} ${status}${price ? ` po ${price}` : ''}`
     add(`${key} sztuk`, 1)
-    for (const [feature, value] of Object.entries(core)) add(`${key} ${feature}`, value)
+    for (const [feature, value] of Object.entries(core)) add(`${key} ${feature}`, Number(value))
   }
   return flat
 }

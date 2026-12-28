@@ -21,6 +21,7 @@ export const ASSASSINATION_LOSS = 0.025
 
 const MAX_CHANCE = 90
 const round3 = (value: number) => Math.round(value * 1000) / 1000
+const round2 = (value: number) => Math.round(value * 100) / 100
 export const statSum = (core: CoreStats): number => core.attack + core.defence + core.speed
 const percentRoll = (chance: number): boolean => rng.int(1, 100) <= chance
 
@@ -131,7 +132,7 @@ export function train(
   }
   return {
     gain: round3(gain),
-    breeding: round3(skill - breeding),
+    breeding: round2(skill - breeding),
     exp: Math.floor(successes * 0.5 * tier * tier),
   }
 }
@@ -158,18 +159,25 @@ export interface BreedingResult {
   breeding: number
   exp: number
 }
-/** Każda cecha młodego leży między cechami rodziców, pomniejszona o najwyżej jedną czwartą. */
+/**
+ * Losuje cechę młodego między cechami rodziców. Gdy ojciec jest lepszy od matki, młode nie zejdzie
+ * do jej poziomu: najsłabszy wynik jest o dwa punkty lepszy od niej.
+ */
+function between(male: number, female: number): number {
+  const [from, to] = [Math.trunc(male), Math.trunc(female)]
+  return from > to ? rng.int(Math.min(from, to + 2), from) : rng.int(from, to)
+}
+/** Cechy młodego pochodzą od rodziców, pomniejszone o najwyżej jedną czwartą. */
 export function breed(male: Parent, female: Parent, tier: number, breeding: number): BreedingResult {
   if (!percentRoll(breedingChance(tier, statSum(male) + statSum(female), breeding))) {
-    return { child: null, breeding: round3(0.01 * tier), exp: 0 }
+    return { child: null, breeding: round2(0.01 * tier), exp: 0 }
   }
-  const inherit = (stat: keyof Parent) =>
-    round3((rng.int(Math.trunc(male[stat]), Math.trunc(female[stat])) * rng.int(75, 100)) / 100)
+  const inherit = (stat: keyof Parent) => round3((between(male[stat], female[stat]) * rng.int(75, 100)) / 100)
   const stats = { attack: inherit('attack'), defence: inherit('defence'), speed: inherit('speed') }
   const hp = inherit('maxHp')
   return {
     child: { ...stats, hp, maxHp: hp, age: 0, gender: randomGender() },
-    breeding: round3(0.03 * tier),
+    breeding: round2(0.03 * tier),
     exp: tier * tier * 10,
   }
 }
@@ -214,13 +222,12 @@ export function fight(attacker: Fighter, defender: Fighter): FightResult {
   return { blows, hp, winner }
 }
 
-const MAGIC_ARENA_BONUS = 1.2
-/** Nagroda dla właściciela zwycięzcy. */
-export function fightReward(loser: CoreStats & Tiered): { gold: number; mithril: number } {
-  const bonus = loser.arena === 'magic' ? MAGIC_ARENA_BONUS : 1
+const VICTORY_BONUS = 1.2
+/** Nagroda dla właściciela zwycięzcy, taka sama na obu arenach. */
+export function fightReward(loser: CoreStats & Pick<CoreSpecies, 'tier'>): { gold: number; mithril: number } {
   return {
-    gold: Math.ceil((worth(loser) / 2) * bonus),
-    mithril: Math.floor((Math.sqrt(worth(loser)) / 3) * bonus),
+    gold: Math.ceil((worth(loser) / 2) * VICTORY_BONUS),
+    mithril: Math.floor((Math.sqrt(worth(loser)) / 3) * VICTORY_BONUS),
   }
 }
 /** Zwycięzca hartuje się: im wyższy stopień pokonanego gatunku, tym więcej maksymalnego życia. */

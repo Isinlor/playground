@@ -138,6 +138,9 @@ export async function assassinateCore(actor: Actor, coreId: number, scene: Scene
   const core = await targetOf(actor.tx, coreId, scene)
   const { energy, arrest } = await attempt(actor, 'assassination', core, scene)
   if (arrest) return arrest
+  // Ucieczka z miejsca zbrodni kosztuje drugie tyle co sam zamach, ale nikt nie pada ze zmęczenia.
+  const flight = Math.min(energy, actor.row.energy)
+  await actor.spendEnergy(flight)
   await killCore(actor.tx, core)
   await addLog(
     actor.tx,
@@ -148,6 +151,6 @@ export async function assassinateCore(actor: Actor, coreId: number, scene: Scene
   const exp = core.speciesId * 100
   const promotion = await actor.gainExp(exp)
   return done(
-    `Skradając się ${SCENES[scene].along}, podszedłeś niezauważenie do chowańca i szybkim ruchem podciąłeś mu gardło. Szybko opuszczasz miejsce zbrodni, ciesząc się z wykonanego zadania!\nNa skrytobójstwo zużyłeś energii: ${formatNumber(energy)} i otrzymałeś ${formatNumber(exp)} PD.${promotion ? `\n${promotion}` : ''}`,
+    `Skradając się ${SCENES[scene].along}, podszedłeś niezauważenie do chowańca i szybkim ruchem podciąłeś mu gardło. Szybko opuszczasz miejsce zbrodni, ciesząc się z wykonanego zadania!\nNa skrytobójstwo zużyłeś energii: ${formatNumber(energy + flight)} i otrzymałeś ${formatNumber(exp)} PD.${promotion ? `\n${promotion}` : ''}`,
   )
 }

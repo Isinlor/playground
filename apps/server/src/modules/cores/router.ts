@@ -105,14 +105,12 @@ function describeCores(list: readonly Core[]): string {
     .join(', ')
 }
 
-async function ownCores(actor: Actor, ids: readonly number[], refusal: string, idleOnly: boolean) {
+/** Te spośród zaznaczonych chowańców, które należą do gracza i odpoczywają na polanie. */
+async function idleCores(actor: Actor, ids: readonly number[]): Promise<Core[]> {
   const locked = [...(await lockCores(actor.tx, ids)).values()]
-  const usable = locked.filter(
-    (core) => core.ownerId === actor.id && (idleOnly ? core.status === 'idle' : core.status !== 'outpost'),
-  )
-  if (usable.length < new Set(ids).size) fail(refusal)
-  return usable
+  return locked.filter((core) => core.ownerId === actor.id && core.status === 'idle')
 }
+const idsOf = (list: readonly Core[]) => list.map((core) => core.id)
 
 const species = {
   id: coreSpecies.id,
@@ -222,20 +220,26 @@ export const coresRouter = router({
     return done('Wypisałeś swojego chowańca z areny.')
   }),
 
-  free: act.input(z.object({ ids: many })).mutation(async ({ ctx, input }) => {
-    const freed = await ownCores(
-      ctx.actor,
-      input.ids,
-      'Możesz uwolnić tylko własne chowańce z polany.',
-      false,
-    )
-    await ctx.tx.delete(cores).where(inArray(cores.id, input.ids))
-    return done(`Uwolniłeś: ${describeCores(freed)}.`)
+  free: act.input(one).mutation(async ({ ctx, input }) => {
+    const core = await ownCore(ctx.actor, input.id)
+    await ctx.tx.delete(cores).where(eq(cores.id, core.id))
+    return done(`Uwolniłeś: ${describeCores([core])}.`)
   }),
 
+  // Zaznaczone chowańce, które akurat są na arenie albo na rynku, zostają tam, gdzie były.
+  freeSelected: act.input(z.object({ ids: many })).mutation(async ({ ctx, input }) => {
+    const freed = await idleCores(ctx.actor, input.ids)
+    if (!freed.length) fail('Uwolnić razem możesz tylko odpoczywające chowańce.')
+    await ctx.tx.delete(cores).where(inArray(cores.id, idsOf(freed)))
+    return done(`Uwolniłeś: ${describeCores(freed)}.`)
+  }),
   movePen: act.input(z.object({ ids: many, separate: z.boolean() })).mutation(async ({ ctx, input }) => {
-    const moved = await ownCores(ctx.actor, input.ids, 'Możesz przenosić tylko odpoczywające chowańce.', true)
-    await ctx.tx.update(cores).set({ separatePen: input.separate }).where(inArray(cores.id, input.ids))
+    const moved = await idleCores(ctx.actor, input.ids)
+    if (!moved.length) fail('Możesz przenosić tylko odpoczywające chowańce.')
+    await ctx.tx
+      .update(cores)
+      .set({ separatePen: input.separate })
+      .where(inArray(cores.id, idsOf(moved)))
     return done(`Przeniosłeś wybrane chowańce: ${describeCores(moved)}.`)
   }),
 
@@ -246,21 +250,18 @@ export const coresRouter = router({
         'Dajesz swojemu stajennemu kawałek pergaminu i każesz zaprowadzić chowańce pod wskazany adres. Ten, nie patrząc na świstek, zaczyna sprawnie wypuszczać zwierzęta z ich przegród i wyprowadza je przez bramę. Po chwili wraca wraz ze wszystkimi zwierzętami i zażenowany pokazuje wręczoną przez Ciebie kartkę, na której widnieje... Twój własny adres. Zaparzasz ziółka wspomagające koncentrację i próbujesz sobie przypomnieć, komu właściwie chciałeś wysłać te chowańce.',
       )
     }
-    const passed = await ownCores(
-      actor,
-      input.ids,
-      'Zrobiłeś coś nie tak podczas przekazywania chowańców. Usiądź spokojnie i sprawdź, czy wszystkie należą do Ciebie i czy odpoczywają: nie mogą być zapisane na arenę, wystawione na sprzedaż ani służyć w Strażnicy.',
-      true,
-    )
+    const passed = await idleCores(actor, input.ids)
+    if (passed.length < new Set(input.ids).size) {
+      fail(
+        'Zrobiłeś coś nie tak podczas przekazywania chowańców. Usiądź spokojnie i sprawdź, czy wszystkie należą do Ciebie i czy odpoczywają: nie mogą być zapisane na arenę, wystawione na sprzedaż ani służyć w Strażnicy.',
+      )
+    }
     const [found] = await tx
       .select({ id: players.id, name: players.name })
       .from(players)
       .where(eq(players.id, input.playerId))
     const recipient = must(found, 'Nie ma takiego gracza.')
-    await tx
-      .update(cores)
-      .set({ ownerId: recipient.id, separatePen: false })
-      .where(inArray(cores.id, input.ids))
+    await tx.update(cores).set({ ownerId: recipient.id }).where(inArray(cores.id, input.ids))
     const list = describeCores(passed)
     const message = `Przekazałeś następujące chowańce graczowi ${playerTag(recipient)}: ${list}.`
     await actor.log(message, 'cores')
@@ -354,6 +355,8 @@ export const coresRouter = router({
       }
       await charge(actor, cost, 'Nie stać Cię na taki trening.')
       const breeding = actor.row.breeding + (await useBlessing(actor, 'breeding', Number.POSITIVE_INFINITY))
+      // Trening pochłania uwagę hodowcy tak bardzo, że traci każde błogosławieństwo, także nieprzydatne.
+      await actor.update({ blessing: null, blessingValue: 0 })
       const result = train(core, input.stat, breeding, input.times)
       await updateCore(actor, core.id, { [input.stat]: core[input.stat] + result.gain })
       await actor.raise('breeding', result.breeding)

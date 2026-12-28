@@ -128,8 +128,13 @@ export const coreMarketRouter = router({
     return done('Wycofałeś ofertę sprzedaży chowańca.')
   }),
 
-  withdrawAll: act.mutation(async ({ ctx }) => {
-    if (!(await withdrawCores(ctx.tx, ctx.actor.id))) fail('Nie masz na rynku żadnych ofert.')
+  withdrawAll: act.mutation(async ({ ctx: { actor, tx } }) => {
+    await withdrawCores(tx, actor.id)
+    // Razem z ofertami do domu wracają też chowańce zapisane na arenę.
+    await tx
+      .update(cores)
+      .set({ status: 'idle' })
+      .where(and(eq(cores.ownerId, actor.id), eq(cores.status, 'arena')))
     return done('Wycofałeś wszystkie swoje oferty.')
   }),
 
@@ -148,7 +153,7 @@ export const coreMarketRouter = router({
     await giveGold(tx, core.ownerId, price)
     await tx
       .update(cores)
-      .set({ ownerId: actor.id, status: 'idle', price: null, separatePen: false })
+      .set({ ownerId: actor.id, status: 'idle', price: null })
       .where(eq(cores.id, core.id))
     await addLog(
       tx,

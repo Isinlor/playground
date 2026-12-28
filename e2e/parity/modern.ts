@@ -325,9 +325,7 @@ export class ModernPlayer {
         resetsLeft,
       })),
       bankSafe: safe?.level ?? 0,
-      cores: cores.map(
-        ({ id: _, ownerId: __, name: ___, separatePen: ____, wins: _____, losses: ______, ...core }) => core,
-      ),
+      cores: cores.map(({ id: _, ownerId: __, name: ___, ...core }) => core),
     }
   }
 }
