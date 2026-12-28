@@ -1,6 +1,6 @@
 import type { LegacyPlayer } from './legacy.ts'
 import type { ModernPlayer } from './modern.ts'
-import type { State } from './state.ts'
+import type { State, WorldEventState } from './state.ts'
 
 /** Jedna akcja wykonana w obu grach z tego samego stanu. */
 export interface Scenario {
@@ -8,6 +8,8 @@ export interface Scenario {
   state: Partial<State>
   /** Ile powtórzeń; akcje losowe potrzebują setek, żeby porównać rozkłady. */
   trials?: number
+  /** Zdarzenia świata, które trwają podczas scenariusza. */
+  events?: WorldEventState[]
   /** Dodatkowe przygotowanie świata przed każdą próbą. */
   before?: (players: Pair) => Promise<unknown>
   /** Sprzątanie po każdej próbie, np. po klanie, który znalazłby się w następnych scenariuszach. */

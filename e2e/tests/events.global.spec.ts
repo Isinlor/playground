@@ -265,9 +265,10 @@ test('zdarzenia na polach i w kopalniach trafiają tylko w tych, którzy je maj�
   expect(await strikeHero(game, hero, [BAD, 2], miners, [0, 20])).toContain('Straciłeś 20% zasobów miedzi')
   expect(await copper()).toBe(920)
 
-  // Los trafił na złoże, którego gracz nie ma: plotka jest, ale nikomu nic się nie stało.
-  await game.reset('main', [EVENTFUL, BAD, 3, 1, place(miners, hero.id), 1])
-  expect(await chronicled(game)).toMatchObject({ name: 'cave_in_player', players: 0 })
+  // Los trafił na złoże, którego gracz nie ma: dostaje wiadomość, ale nic nie traci.
+  expect(await strikeHero(game, hero, [BAD, 3], miners, [1, 20])).toContain('Straciłeś 20% zasobów cynku')
+  expect(await copper()).toBe(920)
+  expect(await chronicled(game)).toMatchObject({ name: 'cave_in_player', players: 1 })
 })
 
 test('łaska króla i najazd goblinów zmieniają Punkty Akcji strażnicy', async ({ game }) => {

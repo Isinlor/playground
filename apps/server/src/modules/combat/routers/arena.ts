@@ -10,7 +10,7 @@ import { sleepingPlayers } from '../../houses/service.ts'
 import { DUEL_MIN_AGE, duel, duelEnergy } from '../duel.ts'
 import type { MonsterSpec } from '../engine.ts'
 import { findMonster } from '../monsters.ts'
-import { MAX_REPEATS, type Outcome, quickFight } from '../quick-fight.ts'
+import { type Outcome, quickFight } from '../quick-fight.ts'
 import { startTurnFight } from '../turn-fight.ts'
 
 /** Tylu graczy naraz pokazuje lista przeciwników. */
@@ -119,7 +119,7 @@ export const arenaRouter = router({
   }),
 
   quickFight: fightMonsters
-    .input(z.object({ ...herd, repeat: rules.amount.max(MAX_REPEATS, `Najwyżej ${MAX_REPEATS} walk naraz`) }))
+    .input(z.object({ ...herd, repeat: rules.amount }))
     .mutation(async ({ ctx, input }) => {
       const { actor, tx } = ctx
       const { level } = await arenaMonster(tx, input.monsterId, actor.row.location)
@@ -143,6 +143,7 @@ export const arenaRouter = router({
     const goto = await startTurnFight(actor, repeated(spec, input.count), {
       returnTo: `/arena/potwory/${input.monsterId}`,
       rules: { statLoss: false },
+      pace: 'arena',
     })
     return done(`Wchodzisz na arenę. Przeciwnicy: ${formatNumber(input.count)}.`, { tone: 'info', goto })
   }),

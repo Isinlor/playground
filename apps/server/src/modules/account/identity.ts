@@ -1,4 +1,4 @@
-import { rules } from '@orodlin/shared'
+import { mysqlRound, rules } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail } from '../../core/errors.ts'
@@ -121,7 +121,7 @@ export const identityRouter = router({
   dropImmunity: action.mutation(async ({ ctx }) => {
     const { row } = ctx.actor
     if (!row.immune) fail('Nie posiadasz immunitetu!')
-    const weakened = (value: number) => Math.round(value * AFTER_IMMUNITY * 1000) / 1000
+    const weakened = (value: number) => mysqlRound(value * AFTER_IMMUNITY, 3)
     await ctx.actor.update({
       immune: false,
       strength: weakened(row.strength),

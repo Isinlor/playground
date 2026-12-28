@@ -1,7 +1,6 @@
 import { eq } from 'drizzle-orm'
-import { legacyRows, legacyRun } from '../legacy.ts'
-import { modernDb, schema } from '../modern.ts'
-import { legacyReset, modernReset } from '../resets.ts'
+import { legacyReset, legacyRows, legacyRun } from '../legacy.ts'
+import { modernDb, modernReset, schema } from '../modern.ts'
 import { type Scenario, scenario } from '../scenario.ts'
 import type { CoreState, FullPlayer, ItemState, State } from '../state.ts'
 
@@ -107,6 +106,7 @@ const fates: Fate[] = [
     player: { class: 'mage' },
     items: [worn('pierścień nowicjusza siły', 'ring', 9)],
   },
+  { label: 'połówka punktu many', player: { intelligence: 10.25, willpower: 10.25 } },
   { label: 'ateista', player: { deity: null } },
   { label: 'miksturze wskrzeszenia kończy się moc', player: { resurrectionCharm: 1 } },
   { label: 'błogosławieństwo zdrowia', player: { blessing: 'hp', blessingValue: 20 } },

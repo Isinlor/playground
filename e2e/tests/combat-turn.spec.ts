@@ -92,7 +92,8 @@ test('postawy bojowe z bronią i szał za dwa punkty akcji', async ({ game }) =>
 
 test('mag rzuca wybrany czar, a bez many zostają mu pięści', async ({ game }) => {
   const mage = await game.play({ ...TOUGH, class: 'mage', intelligence: 40, mana: 3, magic: 0 })
-  await learnSpell(game, mage, 16)
+  // Niewypały i ciosy krytyczne zdarzają się tylko temu, kto ma przygotowany jakiś czar bojowy.
+  await learnSpell(game, mage, 16, true)
   await learnSpell(game, mage, 12)
   await mage.goto('/arena/potwory/4')
   await mage.roll(...summoned(40, 10))
@@ -111,8 +112,13 @@ test('mag rzuca wybrany czar, a bez many zostają mu pięści', async ({ game })
   await mage.roll(1000, 1)
   await move(mage, 'Rzuć czar')
   await expect(mage.section('Ostatnie ciosy')).toContainText('nie udaje się opanować mocy')
-  await expect(mage.page.getByLabel('Atak czarem')).toHaveCount(0)
   expect((await mage.row()).mana).toBe(0)
+  await changeFight(game, mage, { points: 5 })
+  await mage.goto('/walka')
+  await mage.page.getByLabel('Atak czarem').selectOption({ label: 'Kamienny pocisk (moc 1)' })
+  await mage.roll(30, 1, 1, 1)
+  await move(mage, 'Rzuć czar')
+  await expect(mage.section('Ostatnie ciosy')).toContainText('atakuje')
 })
 
 test('mikstura, zmiana broni i nowy kołczan w trakcie walki', async ({ game }) => {

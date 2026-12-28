@@ -7,38 +7,36 @@ import { endEncounter, getEncounter, saveEncounter } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { drinkPotion, equipItem } from '../equipment/service.ts'
 import {
-  applyGains,
-  applyReward,
-  applyRingWear,
-  applyStatLoss,
   describeAftermath,
   describeWear,
+  learn,
+  mourn,
   newAftermath,
+  settle,
+  testRings,
 } from './aftermath.ts'
 import {
   attack,
   type Beast,
   DEFAULT_RULES,
+  enlist,
   escapes,
   extraTurns,
   type Fighter,
   type FightRules,
-  fullActionPoints,
+  type GearSlot,
+  groupSpoils,
   type MonsterSpec,
+  type Recruit,
   type Report,
-  refresh,
   type Stance,
-  spoils,
   summon,
+  takeGuard,
+  takeSpell,
+  takeStance,
+  wipedWeapon,
 } from './engine.ts'
-import {
-  type FighterState,
-  hpWithoutBlessing,
-  knownBattleSpells,
-  loadFighter,
-  saveFighter,
-  takeBlessing,
-} from './fighter.ts'
+import { knownBattleSpells, recruit, saveVitals, saveWear, wipePoison } from './fighter.ts'
 import { DEFEAT_PROSE, describeOutcome, listFoes, type Outcome } from './quick-fight.ts'
 
 export const FIGHT_KIND = 'fight'
@@ -57,13 +55,26 @@ export interface TurnFightResult {
   exp: number
   summary: string[]
 }
-export interface TurnFight extends FighterState {
+/** Miejsce gracza w kolejności ruchów. */
+const PLAYER = -1
+export interface TurnFight {
   foes: Beast[]
+  /**
+   * Tempo ustala się raz, na początku walki: kolejność w rundzie (numery z `foes`, od najszybszego,
+   * i `PLAYER`), liczba ciosów każdego potwora i liczba akcji gracza.
+   */
+  order: number[]
+  blows: number[]
+  actions: number
   round: number
   /** Akcje, które zostały graczowi w tej rundzie. */
   points: number
   /** Potwory (numery z `foes`), które w tej rundzie już atakowały. */
   acted: number[]
+  /** Postawa z ostatniego ciosu. Liczy się przy obronie przed pierwszym potworem, który po nim zaatakuje. */
+  guard: Exclude<Stance, 'normal'> | null
+  /** Zużyte punkty akcji: ciosy i uniki, ale nie otrzymane rany. */
+  exhaustion: number
   rules: FightRules
   gains: Fighter['gains']
   dodges: number
@@ -107,6 +118,56 @@ export interface TurnFightOptions {
   /** Dane dla tej funkcji; muszą dać się zapisać jako JSON. */
   data?: unknown
   rules?: Partial<FightRules>
+  /**
+   * Na arenie (`arena`) tempo potworów wynika z ich wzorca, a nie z formy dnia. W zadaniach (`quest`) najwolniejszy
+   * z walczących nie dochodzi do głosu: słabszy szybkością potwór tylko stoi, a zbyt powolny gracz tylko obrywa.
+   */
+  pace?: 'arena' | 'quest'
+}
+
+/** Gracz w trakcie jednej akcji: przed każdym ciosem i każdym atakiem potwora staje do walki od nowa. */
+interface Hero {
+  recruit: Recruit
+  hp: number
+  mana: number
+  wear: Partial<Record<GearSlot, number>>
+  /** Czy w tej akcji zrobił użytek z broni lub odpoczywał; tylko wtedy mogą pęknąć mu pierścienie. */
+  active: boolean
+}
+const heroOf = (recruit: Recruit): Hero => ({
+  recruit,
+  hp: recruit.hp,
+  mana: recruit.mana,
+  wear: {},
+  active: false,
+})
+/** Błogosławieństwo życia nie działa w walce turowej. */
+const ready = ({ recruit, hp, mana }: Hero): Fighter => ({ ...enlist({ ...recruit, mana }), hp })
+/** Zapamiętuje, co cios lub seria ataków zostawiły w graczu i na jego ekwipunku. */
+function remember(fight: TurnFight, hero: Hero, { hp, mana, exertion, wear }: Fighter): void {
+  hero.hp = Math.max(0, hp)
+  hero.mana = mana
+  fight.exhaustion += exertion
+  for (const [slot, points] of Object.entries(wear) as [GearSlot, number][]) {
+    hero.wear[slot] = (hero.wear[slot] ?? 0) + points
+  }
+}
+
+/** Przeciwnicy z szybkością, od której zależy tempo; jednakowe potwory nadążają za pierwszym z nich. */
+function gather(enemies: readonly MonsterSpec[], steadyPace: boolean): { foes: Beast[]; paces: number[] } {
+  const paceOf = new Map<MonsterSpec, number>()
+  const foes = enemies.map((spec) => {
+    const foe = summon(spec)
+    if (!paceOf.has(spec)) paceOf.set(spec, steadyPace ? foe.spec.speed : foe.values.speed)
+    return foe
+  })
+  const [spec] = enemies
+  if (spec?.pirate) {
+    // Każdy pirat z gromady ma tyle życia, ile powinni mieć wszyscy razem.
+    const hp = summon(spec).unitHp * enemies.length
+    for (const foe of foes) Object.assign(foe, { hp, unitHp: hp })
+  }
+  return { foes, paces: enemies.map((enemy) => paceOf.get(enemy)!) }
 }
 
 /**
@@ -116,22 +177,29 @@ export interface TurnFightOptions {
 export async function startTurnFight(
   actor: Actor,
   enemies: readonly MonsterSpec[],
-  { returnTo, origin, data = null, rules }: TurnFightOptions,
+  { returnTo, origin, data = null, rules, pace }: TurnFightOptions,
 ): Promise<string> {
   actor.requireAlive('Nie możesz walczyć, ponieważ jesteś martwy!')
   if (!enemies.length) throw new Error('startTurnFight: brak przeciwników')
   if (origin && !handlers.has(origin)) throw new Error(`startTurnFight: brak onFightEnd dla „${origin}”`)
-  const blessing = await takeBlessing(actor)
-  const fighter = await loadFighter(actor.tx, actor.row, { blessing })
+  const hero = heroOf(await recruit(actor.tx, actor.row))
+  const { speed } = ready(hero).stats
+  const { foes, paces } = gather(enemies, pace === 'arena')
+  const slower = paces.filter((one) => one <= speed).length
+  const order = foes.map((_, index) => index).sort((a, b) => paces[b]! - paces[a]!)
+  order.splice(foes.length - slower, 0, PLAYER)
+  if (pace === 'quest') order.pop()
+  const actions = 1 + extraTurns(speed, paces.at(-1)!)
   const fight: TurnFight = {
-    blessing,
-    staffRolls: fighter.staffRolls,
-    exhaustion: 0,
-    stance: 'normal',
-    foes: enemies.map((spec) => summon(spec)),
+    foes,
+    order,
+    blows: paces.map((one) => 1 + extraTurns(one, speed)),
+    actions,
     round: 1,
-    points: 0,
+    points: actions,
     acted: [],
+    guard: null,
+    exhaustion: 0,
     rules: { ...DEFAULT_RULES, ...rules },
     gains: { attack: 0, shooting: 0, magic: 0 },
     dodges: 0,
@@ -142,62 +210,45 @@ export async function startTurnFight(
     data,
     result: null,
   }
-  beginRound(fight, fighter, (line) => fight.log.push(line))
-  await conclude(
-    actor,
-    fight,
-    fighter,
-    advance(fight, fighter, (line) => fight.log.push(line)),
-  )
+  const outcome = advance(fight, hero, (line) => fight.log.push(line))
+  await conclude(actor, fight, hero, outcome)
   return FIGHT_PATH
 }
 
 // --- przebieg rund ---------------------------------------------------------------------------
 const isStanding = (foe: Beast) => foe.hp > 0
 
-function foesAttack(
-  fight: TurnFight,
-  fighter: Fighter,
-  report: Report,
-  joins: (foe: Beast) => boolean,
-): void {
-  const order = fight.foes
-    .map((foe, index) => ({ foe, index }))
-    .sort((a, b) => b.foe.values.speed - a.foe.values.speed)
-  for (const { foe, index } of order) {
-    if (!isStanding(foe) || fight.acted.includes(index) || !joins(foe)) continue
-    fight.acted.push(index)
-    const attacks = 1 + extraTurns(foe.values.speed, fighter.values.speed)
-    for (let i = 0; i < attacks && fighter.hp > 0; i++) {
-      rested(foe)
-      attack(foe, fighter, fight.rules, report)
-    }
+/** Jeden potwór wyprowadza wszystkie swoje ciosy w rundzie. */
+function foeAttacks(fight: TurnFight, hero: Hero, index: number, report: Report): void {
+  const defender = ready(hero)
+  defender.actionPoints -= fight.exhaustion
+  for (let i = 0; i < fight.blows[index]! && defender.hp > 0; i++) {
+    if (fight.guard) takeGuard(defender, fight.guard)
+    fight.guard = null
+    attack({ ...fight.foes[index]! }, defender, false, report)
   }
-}
-/** W walce turowej potwory się nie męczą. */
-const rested = (foe: Beast): void => {
-  foe.actionPoints = Math.max(1, foe.values.defence)
-}
-
-/** Szybsi od gracza atakują, zanim zdąży cokolwiek zrobić. */
-function beginRound(fight: TurnFight, fighter: Fighter, report: Report): void {
-  fight.acted = []
-  foesAttack(fight, fighter, report, (foe) => foe.values.speed > fighter.values.speed)
-  const fastest = Math.max(...fight.foes.filter(isStanding).map((foe) => foe.values.speed))
-  fight.points = 1 + extraTurns(fighter.values.speed, fastest)
+  fight.acted.push(index)
+  fight.dodges += defender.dodges
+  remember(fight, hero, defender)
 }
 
 /** Rozgrywa ruchy potworów aż do następnej decyzji gracza (null) albo końca walki. */
-function advance(fight: TurnFight, fighter: Fighter, report: Report): Outcome | null {
+function advance(fight: TurnFight, hero: Hero, report: Report): Outcome | null {
+  if (!fight.foes.some(isStanding)) return 'victory'
   for (;;) {
-    if (fighter.hp <= 0) return 'defeat'
-    if (!fight.foes.some(isStanding)) return 'victory'
-    if (fight.points > 0) return null
-    foesAttack(fight, fighter, report, () => true)
-    if (fighter.hp <= 0) return 'defeat'
-    if (fight.rules.maxRounds !== null && fight.round >= fight.rules.maxRounds) return 'draw'
+    for (const turn of fight.order) {
+      if (hero.hp <= 0) return 'defeat'
+      if (turn === PLAYER) {
+        if (fight.points > 0) return null
+      } else if (isStanding(fight.foes[turn]!) && !fight.acted.includes(turn)) {
+        foeAttacks(fight, hero, turn, report)
+      }
+    }
+    if (hero.hp <= 0) return 'defeat'
+    if (fight.round === fight.rules.maxRounds) return 'draw'
     fight.round++
-    beginRound(fight, fighter, report)
+    fight.points = fight.actions
+    fight.acted = []
   }
 }
 
@@ -205,33 +256,32 @@ function advance(fight: TurnFight, fighter: Fighter, report: Report): Outcome | 
 async function conclude(
   actor: Actor,
   fight: TurnFight,
-  fighter: Fighter,
+  hero: Hero,
   outcome: TurnFightOutcome | null,
   epilogue: { lines: string[]; exp: number; mourned?: boolean } = { lines: [], exp: 0 },
 ): Promise<ActionResult> {
-  if (outcome) fighter.hp = hpWithoutBlessing(fighter.hp, fight.blessing)
-  fight.log.push(...describeWear(await saveFighter(actor, fighter)))
-  fight.exhaustion = Math.max(0, fullActionPoints(fighter) - fighter.actionPoints)
-  for (const skill of ['attack', 'shooting', 'magic'] as const) fight.gains[skill] += fighter.gains[skill]
-  fight.dodges += fighter.dodges
+  const { gear, blessing, level, rings } = hero.recruit
+  fight.log.push(...describeWear(await saveWear(actor, { gear, wear: hero.wear })))
   fight.activeAt = new Date().toISOString()
   if (outcome) {
     const aftermath = newAftermath()
     const summary = [...epilogue.lines]
     if (outcome !== 'escape') summary.push(describeOutcome(actor, listFoes(fight.foes), outcome))
-    if (outcome === 'defeat') summary.push(DEFEAT_PROSE)
-    await applyGains(actor, aftermath, fight)
-    if (outcome === 'victory' && fight.rules.rewards) {
-      await applyReward(actor, aftermath, spoils(actor.row.level, fight.foes))
+    if (outcome === 'defeat') {
+      summary.push(DEFEAT_PROSE)
+      if (fight.rules.statLoss && !epilogue.mourned) mourn(aftermath, hero.recruit)
     }
-    const levelUp = await actor.gainExp(epilogue.exp)
-    if (levelUp) aftermath.levelUps.push(levelUp)
-    if (outcome === 'defeat' && fight.rules.statLoss && !epilogue.mourned)
-      await applyStatLoss(actor, aftermath)
-    await applyRingWear(actor, aftermath)
+    if (outcome === 'victory') Object.assign(aftermath, groupSpoils(level, fight.foes))
+    learn(aftermath, { ...fight, skills: { ...hero.recruit.skills } })
+    if (hero.active) testRings(aftermath, rings)
+    // Błogosławieństwo życia nic nie dało, ale po walce i tak odbiera to, co miało dać.
+    if (blessing?.kind === 'hp') hero.hp -= blessing.value
+    await actor.update({ blessing: null, blessingValue: 0 })
+    await settle(actor, { ...aftermath, exp: aftermath.exp + epilogue.exp })
     summary.push(...describeAftermath(actor, aftermath))
     fight.result = { outcome, gold: aftermath.gold, exp: aftermath.exp + epilogue.exp, summary }
   }
+  await saveVitals(actor, hero)
   await saveEncounter(actor.tx, actor.id, { kind: FIGHT_KIND, path: FIGHT_PATH, state: fight })
   // W trakcie walki o wszystkim mówi jej strona, więc komunikat pojawia się dopiero na końcu.
   return outcome ? { message: OUTCOME_FLASH[outcome], tone: outcomeTone(outcome) } : { message: '' }
@@ -260,7 +310,7 @@ export const actionCost = (action: FightAction): number =>
   action.type === 'weapon' || (action.type === 'attack' && action.stance === 'rage') ? 2 : 1
 
 /** Postawy dostępne przy obecnej broni i klasie. */
-export function allowedStances(fighter: Pick<Fighter, 'class' | 'gear'>): Stance[] {
+export function allowedStances(fighter: Pick<Recruit, 'class' | 'gear'>): Stance[] {
   const { weapon, bow } = fighter.gear
   if (fighter.class === 'artisan' || (!weapon && !bow)) return ['normal']
   const berserk = (fighter.class === 'warrior' || fighter.class === 'barbarian') && weapon
@@ -304,75 +354,80 @@ export async function actInFight(actor: Actor, action: FightAction): Promise<Act
   const report: Report = (line) => fight.log.push(line)
   const prepared = await prepare(actor, action)
   if (prepared) report(prepared)
-  fight.stance = action.type === 'attack' ? action.stance : 'normal'
-  const fighter = await loadFighter(actor.tx, actor.row, fight)
+  const hero = heroOf(await recruit(actor.tx, actor.row))
   fight.points -= cost
 
-  if (action.type === 'attack') {
-    if (!allowedStances(fighter).includes(action.stance)) fail('Nie potrafisz tak walczyć.')
-    const foe = targetOf(fight, action.target)
-    // Zwykły atak to broń lub pięści; czar rzuca się osobną akcją.
-    fighter.spells.battle = null
-    refresh(fighter)
-    rested(foe)
-    attack(fighter, foe, fight.rules, report)
-  }
-  if (action.type === 'cast') await castSpell(actor, fight, fighter, action, report)
+  if (action.type === 'attack' || action.type === 'cast') await strike(actor, fight, hero, action, report)
   if (action.type === 'rest') {
+    hero.active = true
     fight.points = 0
-    fighter.actionPoints = Math.min(
-      fullActionPoints(fighter),
-      fighter.actionPoints + fighter.stats.endurance * REST_PART,
-    )
+    fight.exhaustion = Math.max(0, fight.exhaustion - ready(hero).stats.endurance * REST_PART)
     report('Udało ci się nieco odpocząć.')
   }
   if (action.type === 'escape') {
     fight.points = 0
-    const escaped = tryToFlee(fight, fighter)
-    if (escaped) return conclude(actor, fight, fighter, 'escape', escaped)
+    const pursuer = pursuerIn(fight)
+    const speed = actor.row.speed
+    if (escapes({ level: actor.row.level, speed }, pursuer.values.hit, LUCKY_ESCAPES)) {
+      const exp = Math.ceil(fight.round === 1 ? pursuer.level / 10 : pursuer.exp / 100)
+      const from = `[b]${escapeBBCode(pursuer.name)}[/b]`
+      const lines = [`Udało ci się uciec przed: ${from}! Zdobywasz za to [b]${exp}[/b] PD.`]
+      return conclude(actor, fight, hero, 'escape', { lines, exp })
+    }
     report(`Nie udało ci się uciec przed: ${listFoes(fight.foes.filter(isStanding))}!`)
   }
-  return conclude(actor, fight, fighter, advance(fight, fighter, report))
+  return conclude(actor, fight, hero, advance(fight, hero, report))
 }
+/** Najszybszy z potworów, które jeszcze stoją. */
+const pursuerIn = ({ order, foes }: TurnFight): Beast =>
+  foes[order.find((turn) => turn !== PLAYER && isStanding(foes[turn]!))!]!
 
-async function castSpell(
+/** Cios bronią lub pięścią w wybranej postawie albo czar z księgi. */
+async function strike(
   actor: Actor,
   fight: TurnFight,
-  fighter: Fighter,
-  { spellId, target }: Extract<FightAction, { type: 'cast' }>,
+  hero: Hero,
+  action: Extract<FightAction, { type: 'attack' | 'cast' }>,
   report: Report,
 ): Promise<void> {
-  if (fighter.class !== 'mage') fail('Tylko mag może walczyć, używając czarów!')
-  if (fighter.mana <= 0) fail('Nie masz już punktów magii!')
-  const known = await knownBattleSpells(actor.tx, actor.id)
-  const foe = targetOf(fight, target)
-  fighter.casting = must(
-    known.find(({ id }) => id === spellId),
-    'Nie znasz takiego czaru.',
-  )
-  refresh(fighter)
-  rested(foe)
-  attack(fighter, foe, fight.rules, report)
-  // Do rzucenia czaru wystarczy chwila; broni się znów tym, co ma w ręku.
-  fighter.casting = null
-  refresh(fighter)
-}
+  hero.active = true
+  const foe = targetOf(fight, action.target)
+  const attacker = ready(hero)
+  if (action.type === 'attack') {
+    if (!allowedStances(hero.recruit).includes(action.stance)) fail('Nie potrafisz tak walczyć.')
+    takeStance(attacker, action.stance)
+    fight.guard = action.stance === 'normal' ? null : action.stance
+  } else {
+    if (attacker.class !== 'mage') fail('Tylko mag może walczyć, używając czarów!')
+    const known = await knownBattleSpells(actor.tx, actor.id)
+    const spell = known.find(({ id }) => id === action.spellId)
+    takeSpell(attacker, must(spell, 'Nie znasz takiego czaru.'))
+  }
+  // Potwory się tu nie męczą, a cios krytyczny może zabić je niezależnie od tego, ile mają życia.
+  const target = { ...foe, unitHp: foe.hp, actionPoints: foe.values.defence }
+  attack(attacker, target, fight.rules.criticals, report)
+  foe.hp = target.hp
+  remember(fight, hero, attacker)
 
-/** Ucieczka przed najszybszym stojącym przeciwnikiem; daje odrobinę doświadczenia. */
-function tryToFlee(fight: TurnFight, fighter: Fighter): { lines: string[]; exp: number } | null {
-  const [pursuer] = fight.foes.filter(isStanding).sort((a, b) => b.values.speed - a.values.speed)
-  const { level, stats } = fighter
-  if (!escapes({ level, speed: stats.speed }, pursuer!.values.hit, LUCKY_ESCAPES)) return null
-  const exp = Math.ceil(fight.round === 1 ? pursuer!.level / 10 : pursuer!.exp / 100)
-  const line = `Udało ci się uciec przed: [b]${escapeBBCode(pursuer!.name)}[/b]! Zdobywasz za to [b]${exp}[/b] PD.`
-  return { lines: [line], exp }
+  if (action.type === 'cast') {
+    // Mag z mieczem w ręku tępi go, ale uczy się tylko rzucania czarów.
+    fight.gains.magic += attacker.gains.magic
+    return
+  }
+  fight.gains.attack += attacker.gains.attack
+  fight.gains.shooting += attacker.gains.shooting
+  const wiped = wipedWeapon(attacker)
+  if (wiped) {
+    await wipePoison(actor, wiped)
+    Object.assign(wiped, { poison: 0, poisonKind: null })
+  }
 }
 
 /** Ktoś zabił gracza, gdy ten odszedł od walki. Potworom nie zostaje nic do roboty. */
 async function dieBetweenRounds(actor: Actor, fight: TurnFight): Promise<ActionResult> {
   fight.log = []
-  const fighter = await loadFighter(actor.tx, actor.row, fight)
-  return conclude(actor, fight, fighter, 'defeat', { lines: [], exp: 0, mourned: true })
+  const hero = heroOf(await recruit(actor.tx, actor.row))
+  return conclude(actor, fight, hero, 'defeat', { lines: [], exp: 0, mourned: true })
 }
 
 /** Zamyka opis zakończonej walki i oddaje głos temu, kto ją rozpoczął. */
@@ -383,7 +438,7 @@ export async function leaveFight(actor: Actor): Promise<ActionResult> {
   const next = await (fight.origin ? handlers.get(fight.origin) : undefined)?.(actor, {
     ...result,
     data: fight.data,
-    foes: fight.foes.map(({ monsterId, name, level }) => ({ id: monsterId, name, level })),
+    foes: fight.foes.map(({ spec, name, level }) => ({ id: spec.id, name, level })),
   })
   return { message: '', goto: fight.returnTo, ...next }
 }

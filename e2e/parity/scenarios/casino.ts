@@ -1,8 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm'
-import { legacyRows, legacyRun } from '../legacy.ts'
-import { type ModernPlayer, modernDb, schema } from '../modern.ts'
+import { legacyReset, legacyRows, legacyRun } from '../legacy.ts'
+import { type ModernPlayer, modernDb, modernReset, schema } from '../modern.ts'
 import { partnerOf, partnerState, withPartner } from '../partner.ts'
-import { legacyReset, modernReset } from '../resets.ts'
 import { type Pair, type Scenario, scenario } from '../scenario.ts'
 import type { FullPlayer } from '../state.ts'
 

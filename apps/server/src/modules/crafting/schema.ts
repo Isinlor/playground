@@ -54,13 +54,6 @@ export const playerCraftPlans = pgTable(
   (t) => [primaryKey({ columns: [t.playerId, t.planId] }), index('player_craft_plans_plan_idx').on(t.planId)],
 )
 
-/** Pierścień odłożony na warsztat, z którego powstaje relikt. */
-export interface RingBase {
-  name: string
-  power: number
-  minLevel: number
-  value: number
-}
 /** Zaczęty przedmiot, na który zabrakło energii. W każdym warsztacie najwyżej jeden. */
 export const unfinishedWorks = pgTable(
   'unfinished_works',
@@ -72,8 +65,6 @@ export const unfinishedWorks = pgTable(
       .references(() => craftPlans.id, { onDelete: 'cascade' }),
     /** Metal, rodzaj drewna albo cecha pierścienia. */
     variant: text('variant').notNull(),
-    /** Przekuwany pierścień; tylko dla reliktów. */
-    ring: jsonb('ring').$type<RingBase>(),
     energyUsed: doublePrecision('energy_used').notNull(),
     energyNeeded: doublePrecision('energy_needed').notNull(),
   },

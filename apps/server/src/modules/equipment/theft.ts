@@ -1,4 +1,4 @@
-import { LOCATION_LABELS, plural } from '@orodlin/shared'
+import { LOCATION_LABELS, phpRound, plural } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { equippedItems, ringStat } from '../../core/bonuses.ts'
 import { addItem } from '../../core/inventory.ts'
@@ -46,8 +46,8 @@ export function theftChance(
 ): number {
   const { intelligence, speed, agility, robbery } = thiefStats(player, equipped)
   const talent = 10 + 3 * (intelligence * speed * agility) ** (1 / 4) + robbery
-  const chance = Math.round((talent / (player.level + itemLevel)) * weather.patrols)
-  return Math.round(Math.max(CHANCE.min, Math.min(chance, CHANCE.max)) * weather.eclipse)
+  const chance = phpRound((talent / (player.level + itemLevel)) * weather.patrols)
+  return phpRound(Math.max(CHANCE.min, Math.min(chance, CHANCE.max)) * weather.eclipse)
 }
 
 /** Próba kradzieży ze sklepu: łup albo lochy. Energia przepada w obu przypadkach. */

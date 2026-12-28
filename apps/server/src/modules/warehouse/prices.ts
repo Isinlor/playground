@@ -1,4 +1,5 @@
 import type { Resource } from '@orodlin/shared'
+import { mysqlRound } from '@orodlin/shared'
 import type { WarehouseDay } from './schema.ts'
 
 /** Towary w kolejności z cennika, z ceną skupu i zapasem na pierwszy dzień ery. */
@@ -60,5 +61,5 @@ export function nextPrice(history: readonly Trade[]): number {
   }
   // Krótsza historia nie zmienia wag pozostałych dni, więc brakujący dzień obniża cenę.
   const price = history.reduce((sum, day, index) => sum + DAY_WEIGHTS[index]! * day.price * trend(day), 0)
-  return Math.max(MIN_PRICE, Math.round(price * 1000) / 1000)
+  return Math.max(MIN_PRICE, mysqlRound(price, 3))
 }

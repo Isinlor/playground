@@ -61,10 +61,25 @@ i wywołuj `pnpm --filter @orodlin/server cli reset small` albo `reset main`.
 | `pnpm test`        | testy jednostkowe zasad gry (Vitest)                                                |
 | `pnpm e2e`         | wszystkie testy Playwright; kończą się błędem, gdy którejś akcji nikt nie sprawdził |
 | `pnpm playthrough` | cała gra trzema postaciami od pierwszego dnia do obu głównych celów (na żądanie)    |
+| `pnpm parity`      | te same akcje w nowej grze i w oryginale w PHP; porównuje ich skutki (na żądanie)   |
 | `pnpm db:generate` | nowa migracja po zmianie tabel w `schema.ts`                                        |
 
 Pojedyncze pliki testów uruchamia `pnpm --filter @orodlin/e2e e2e:only bank`. Testy same zakładają osobną bazę
 `orodlin_e2e_<port>` w PostgreSQL wskazanym przez `DATABASE_URL`.
+
+### Porównanie z oryginałem
+
+`pnpm parity` wykonuje te same akcje z tego samego stanu w obu grach. Skutki stałe muszą być równe, a losowe pochodzić
+z tego samego rozkładu. Potrzebny jest Docker i rozpakowany kod gry w PHP; oryginał działa w kontenerze bez dostępu do
+internetu, na PHP 5.5 i MySQL 5.5.
+
+```bash
+export LEGACY_HOST=$(e2e/parity/original/up.sh /ścieżka/do/gry-w-php)
+pnpm parity:serve --fresh
+```
+
+W drugim terminalu, z tym samym `LEGACY_HOST`, `pnpm parity` sprawdza wszystko, a `pnpm parity walka` tylko scenariusze,
+które mają w nazwie „walka”.
 
 Budowę projektu i zasady pisania modułów opisuje [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), a miejsca, w których gra celowo
 działa inaczej niż wersja w PHP, wymienia [docs/ROZNICE.md](docs/ROZNICE.md).

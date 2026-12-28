@@ -1,4 +1,4 @@
-import { formatDecimal, plural } from '@orodlin/shared'
+import { formatDecimal, phpRound, plural } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { equippedItems, manaCapacity } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
@@ -10,7 +10,7 @@ import type { House } from './schema.ts'
 /** Powyżej tej wartości domu wypoczynek nie daje już więcej energii. */
 const MAX_COMFORT = 100
 const ENERGY_DIVISOR = 25
-const round = (value: number) => Math.round(value * 100) / 100
+const round = (value: number) => phpRound(value, 2)
 
 /** Energia z odpoczynku: losowa część komfortu, a do tego punkt za każdy pokój. */
 export function restEnergy(house: Pick<House, 'value' | 'rooms'>, maxEnergy: number): number {
@@ -42,7 +42,7 @@ export async function restAtHome(actor: Actor): Promise<string> {
   const rested = {
     energy: Math.min(round(energy + restEnergy(house, maxEnergy)), maxEnergy * ENERGY_CAP),
     hp: Math.min(hp + Math.ceil((maxHp / 100) * house.value), maxHp),
-    mana: Math.round(Math.min(mana + Math.ceil((maxMana / 100) * house.value), maxMana)),
+    mana: phpRound(Math.min(mana + Math.ceil((maxMana / 100) * house.value), maxMana)),
   }
   await actor.update({ ...rested, restedAtHome: true })
   const life = Math.max(0, rested.hp - hp)

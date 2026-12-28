@@ -1,10 +1,9 @@
 import type { Resource } from '@orodlin/shared'
 import { eq, isNotNull, isNull } from 'drizzle-orm'
 import { legacyId, legacyItem, modernId, modernItem } from '../ids.ts'
-import { legacyOfferName, legacyResource, legacyRows, legacyRun } from '../legacy.ts'
-import { modernDb, schema } from '../modern.ts'
+import { legacyOfferName, legacyReset, legacyResource, legacyRows, legacyRun } from '../legacy.ts'
+import { modernDb, modernReset, schema } from '../modern.ts'
 import { partnerOf, partnerState, withPartner } from '../partner.ts'
-import { legacyReset, modernReset } from '../resets.ts'
 import { type Scenario, scenario } from '../scenario.ts'
 import { FULL_QUIVER, type FullPlayer, type ItemState, type PotionState, type State } from '../state.ts'
 

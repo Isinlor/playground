@@ -1,13 +1,13 @@
 import {
   escapeBBCode,
+  exchangeValars,
   formatNumber,
   type ItemType,
   plural,
-  RESOURCE_LABELS,
   type Resource,
   rules,
 } from '@orodlin/shared'
-import { and, asc, eq, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { PgTable, TableConfig } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type { Actor } from '../../core/actor.ts'
@@ -16,14 +16,12 @@ import { addItem, ownItem, removeItem } from '../../core/inventory.ts'
 import { itemCatalog, items, players } from '../../core/schema.ts'
 import { getSetting } from '../../core/settings.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
-import { addBuildPoints } from '../houses/service.ts'
+import { houses } from '../houses/schema.ts'
 import { spendValars, valarsOf } from '../pages/service.ts'
 import { addReputation } from '../players/service.ts'
-import { exchange, exchangeRates, OFFERS, type Offer } from './exchange.ts'
-import { metalInName } from './metallurgy.ts'
+import { exchangeRates, OFFERS, type Offer } from './exchange.ts'
 
 const RENAME_PRICE = 50
-const MAX_NAME = 25
 const RENAMEABLE = [
   'weapon',
   'shield',
@@ -36,16 +34,7 @@ const RENAMEABLE = [
 ] as const satisfies readonly ItemType[]
 const RESERVED = ['Admin', 'Staff']
 
-const newName = z
-  .string()
-  .trim()
-  .max(MAX_NAME, `Nazwa przedmiotu nie może mieć więcej niż ${MAX_NAME} znaków.`)
-  .refine(
-    (name) =>
-      !RESERVED.includes(name) &&
-      (rules.itemName.safeParse(name).success || rules.characterName.safeParse(name).success),
-    'Zły format nazwy!',
-  )
+const newName = rules.itemName.refine((name) => !RESERVED.includes(name), 'Zły format nazwy!')
 
 const OFFER_LABELS: Record<Offer, [string, string, string]> = {
   gold: ['sztukę złota', 'sztuki złota', 'sztuk złota'],
@@ -62,8 +51,14 @@ const grant: Record<Offer, (actor: Actor, amount: number) => Promise<void>> = {
   faith: (actor, amount) => actor.update({ faith: actor.row.faith + amount }),
   energy: (actor, amount) => actor.update({ energy: actor.row.energy + amount }),
   reputation: (actor, amount) => addReputation(actor.tx, actor.id, amount, 'pomoc w promocji gry'),
+  // Punkty dostaje każdy dom gracza, także w innym mieście; wystawiony na sprzedaż już do niego nie należy.
   async buildPoints(actor, amount) {
-    if (!(await addBuildPoints(actor.tx, actor.id, amount, actor.row.location))) {
+    const built = await actor.tx
+      .update(houses)
+      .set({ buildPoints: sql`${houses.buildPoints} + ${amount}` })
+      .where(and(eq(houses.ownerId, actor.id), isNull(houses.salePrice)))
+      .returning({ id: houses.id })
+    if (!built.length) {
       fail('Jeśli usiłujesz wymienić Valary na punkty budowlane, sprawdź, czy posiadasz dom.')
     }
   },
@@ -98,7 +93,7 @@ export const premiumRouter = router({
         offer,
         label: OFFER_LABELS[offer][2],
         rate: rates[offer],
-        max: exchange(points.balance, rates[offer]).gained,
+        max: Math.floor(points.balance * rates[offer]),
       })),
       renamePrice: RENAME_PRICE,
       items: await db
@@ -112,20 +107,23 @@ export const premiumRouter = router({
   }),
 
   exchange: action
-    .input(z.object({ offer: z.enum(OFFERS), points: rules.amount }))
-    .mutation(async ({ ctx: { actor, tx }, input }) => {
-      const rate = exchangeRates(actor.row.level, await getSetting(tx, 'day'))[input.offer]
-      const { spent, gained } = exchange(input.points, rate)
+    .input(z.object({ offer: z.enum(OFFERS), amount: rules.amount }))
+    .mutation(async ({ ctx: { actor, tx }, input: { offer, amount } }) => {
+      const rate = exchangeRates(actor.row.level, await getSetting(tx, 'day'))[offer]
+      const { price, spent, gained } = exchangeValars(amount, rate)
+      if (price > (await valarsOf(tx, actor.id)).balance) {
+        fail('Nie masz wystarczająco dużo Valarów, aby to zrobić!')
+      }
       if (!gained) {
         fail(
           'Wybrałeś za mało Valarów do wymiany. Valary wymieniamy tylko w całości, nie dzielimy ich na części.',
         )
       }
       await spendValars(tx, actor.id, spent)
-      await grant[input.offer](actor, gained)
+      await grant[offer](actor, gained)
       return done(
         `Wymieniłeś [b]${formatNumber(spent)}[/b] ${plural(spent, 'Valara', 'Valary', 'Valarów')} ` +
-          `na [b]${formatNumber(gained)}[/b] ${plural(gained, ...OFFER_LABELS[input.offer])}.`,
+          `na [b]${formatNumber(gained)}[/b] ${plural(gained, ...OFFER_LABELS[offer])}.`,
       )
     }),
 
@@ -135,11 +133,6 @@ export const premiumRouter = router({
       const item = await ownItem(tx, actor.id, itemId, 'backpack')
       if (!(RENAMEABLE as readonly ItemType[]).includes(item.type)) {
         fail('Nazwy tego przedmiotu nie można zmienić.')
-      }
-      // Huta rozpoznaje metal po końcówce nazwy, więc nazwa nie może udawać droższego.
-      const metal = metalInName(name)
-      if (metal && metal !== metalInName(item.name)) {
-        fail(`Ten przedmiot nie zawiera surowca: ${RESOURCE_LABELS[metal]}.`)
       }
       await requireFreeName(actor, name)
       await spendValars(tx, actor.id, RENAME_PRICE)

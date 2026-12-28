@@ -1,5 +1,5 @@
 import { hooks } from '@orodlin/server/modules/houses/hooks'
-import { addBuildPoints, sleepingPlayers } from '@orodlin/server/modules/houses/service'
+import { sleepingPlayers } from '@orodlin/server/modules/houses/service'
 import { eq } from 'drizzle-orm'
 import { expect, type Game, test } from '../support/fixtures.ts'
 
@@ -22,23 +22,6 @@ test('punkty budowlane przychodzą co reset, a nowy dzień wyprowadza współlok
   await expect(hero.section('Sypialnia')).not.toContainText('Dzisiaj już odpoczywałeś.')
   await hero.pickPlayer('Współlokator', lodger)
   await hero.act('Dodaj współlokatora', 'Dodałeś współlokatora do domu.')
-})
-
-test('punkty budowlane z zewnątrz trafiają do domu w pobliżu', async ({ game }) => {
-  const hero = await game.play()
-  const { houses } = game.schema
-  const add = (near: 'altara' | 'ardulith' | 'forest') =>
-    game.db.transaction((tx) => addBuildPoints(tx, hero.id, 5, near))
-  expect(await add('altara')).toBe(false)
-  await game.db.insert(houses).values([
-    { ownerId: hero.id, town: 'ardulith' },
-    { ownerId: hero.id, town: 'altara' },
-    { ownerId: hero.id, town: 'altara', salePrice: 100 },
-  ])
-  expect(await add('altara')).toBe(true)
-  expect(await add('forest')).toBe(true)
-  expect(await add('forest')).toBe(true)
-  expect((await housesOf(game, hero.id)).map((house) => house.buildPoints)).toEqual([20, 15, 10])
 })
 
 test('śpiący gracze', async ({ game }) => {

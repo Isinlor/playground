@@ -1,4 +1,4 @@
-import { type PoisonKind, plural } from '@orodlin/shared'
+import { type PoisonKind, phpRound, plural } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { equippedItems, manaCapacity } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
@@ -97,7 +97,7 @@ export async function drinkPotion(actor: Actor, potionId: number, times = 1): Pr
     if (quality === 'works' && healing && level <= 0) {
       refusal = 'Musisz się wskrzesić u uzdrowiciela, a nie leczyć!'
     }
-    if (quality === 'works' && potion.type === 'mana' && level === Math.round(max)) {
+    if (quality === 'works' && potion.type === 'mana' && level === phpRound(max)) {
       refusal = 'Nie musisz regenerować punktów magii!'
     }
     if (refusal) break
@@ -109,7 +109,7 @@ export async function drinkPotion(actor: Actor, potionId: number, times = 1): Pr
   if (!drunk) fail(refusal)
   await removePotion(tx, potion, drunk)
   if (quality === 'disaster') {
-    await actor.update({ hp: 0, ...(potion.type === 'mana' ? { mana: Math.round(level) } : {}) })
+    await actor.update({ hp: 0, ...(potion.type === 'mana' ? { mana: phpRound(level) } : {}) })
     return { message: POISONED, tone: 'danger' }
   }
 
@@ -127,8 +127,8 @@ export async function drinkPotion(actor: Actor, potionId: number, times = 1): Pr
   if (potion.type === 'antidote') {
     return { message: `${bottles} i ${await takeAntidote(actor, potion)}.`, tone: 'success' }
   }
-  await actor.update({ [healing ? 'hp' : 'mana']: Math.round(level) })
-  const gained = Math.max(0, Math.round(level - before))
+  await actor.update({ [healing ? 'hp' : 'mana']: phpRound(level) })
+  const gained = Math.max(0, phpRound(level - before))
   const points = healing ? 'życia' : 'magii'
   const restored =
     level === max

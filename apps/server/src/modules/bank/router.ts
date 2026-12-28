@@ -5,6 +5,7 @@ import {
   escapeBBCode,
   formatNumber,
   isAstralPlanKind,
+  phpRound,
   playerTag,
   RESOURCE_LABELS,
   RESOURCES,
@@ -258,7 +259,7 @@ export const bankRouter = router({
       .delete(bankDeposits)
       .where(and(eq(bankDeposits.id, input.id), eq(bankDeposits.playerId, ctx.actor.id)))
       .returning()
-    const payout = Math.round(must(deposit, 'Nie masz takiej lokaty.').amount * (1 - WITHDRAWAL_FEE))
+    const payout = phpRound(must(deposit, 'Nie masz takiej lokaty.').amount * (1 - WITHDRAWAL_FEE))
     await ctx.actor.earn(payout)
     return done(`Wycofałeś ${formatNumber(payout)} sztuk złota.`)
   }),

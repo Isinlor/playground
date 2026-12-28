@@ -1,11 +1,13 @@
 import type { ItemType, Resource } from '@orodlin/shared'
-import { formatDecimal, formatNumber, plural } from '@orodlin/shared'
+import { formatDecimal, formatNumber, phpRound, plural } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
-import { effectiveStats, equippedItems, useSkill } from '../../core/bonuses.ts'
+import { equippedItems, useSkill } from '../../core/bonuses.ts'
+import { fail } from '../../core/errors.ts'
 import { addItem } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
 import { addArrows } from '../equipment/service.ts'
+import { craftStats, TRAIT_RINGS } from './rings.ts'
 import type { Craft, CraftPlan } from './schema.ts'
 import { expMultiplier, type Maker, type Product } from './special.ts'
 import { continueWork, requireNoWork, startWork, type Work } from './works.ts'
@@ -27,7 +29,12 @@ export interface Workshop<Variant extends string> {
   quality: (plan: CraftPlan, variant: Variant) => number
   materials: (plan: CraftPlan, variant: Variant) => readonly Resource[]
   productName: (plan: CraftPlan, variant: Variant) => string
-  make: (plan: CraftPlan, variant: Variant, maker: Maker) => Product
+  /** `resumed` oznacza przedmiot robiony na raty, który w kuźni wychodzi trwalszy. */
+  make: (plan: CraftPlan, variant: Variant, maker: Maker, resumed: boolean) => Product
+  /** Umiejętność, od której rośnie doświadczenie za przedmiot wyjątkowy. */
+  specialSkill: (maker: Maker, practice: number) => number
+  /** Nadmiar energii dokładanej do zaczętego przedmiotu zostaje u gracza; inaczej warsztat odmawia. */
+  trimsExcess?: boolean
 }
 
 export const energyPerItem = <V extends string>(shop: Workshop<V>, plan: CraftPlan): number =>
@@ -39,14 +46,10 @@ const chanceOf = <V extends string>(shop: Workshop<V>, plan: CraftPlan, variant:
 
 async function makerOf(actor: Actor, skillKey: 'smithing' | 'fletching'): Promise<Maker> {
   const equipped = await equippedItems(actor.tx, actor.id)
-  const skill = await useSkill(actor, skillKey)
   return {
     artisan: actor.row.class === 'artisan',
-    skill,
-    stats: effectiveStats(
-      actor.row,
-      equipped.filter((item) => item.type === 'ring'),
-    ),
+    skill: await useSkill(actor, skillKey),
+    stats: craftStats(actor.row, equipped, TRAIT_RINGS),
   }
 }
 
@@ -65,30 +68,45 @@ async function store(actor: Actor, products: readonly Product[]): Promise<void> 
   }
 }
 
-const round2 = (value: number): number => Math.round(value * 100) / 100
+interface Order<Variant extends string> {
+  plan: CraftPlan
+  variant: Variant
+  count: number
+  resumed: boolean
+}
 
 /** Wykonuje `count` prób i rozlicza doświadczenie. */
 async function produce<V extends string>(
   actor: Actor,
   shop: Workshop<V>,
-  plan: CraftPlan,
-  variant: V,
-  count: number,
+  maker: Maker,
+  { plan, variant, count, resumed }: Order<V>,
 ): Promise<ActionResult> {
-  const maker = await makerOf(actor, shop.skill)
   const chance = chanceOf(shop, plan, variant, maker.skill)
+  const effort = shop.effort(plan.type)
+  const reward = maker.artisan ? 2 : 1
   const products: Product[] = []
+  // Kolejność dodawania i zaokrągleń jest taka jak w oryginale, bo wpływa na ostatnie cyfry.
+  let expSum = 0
+  let practice = 0
   for (let i = 0; i < count; i++) {
-    if (rng.int(1, 100) <= chance) products.push(shop.make(plan, variant, maker))
+    const succeeded = rng.int(1, 100) <= chance
+    if (succeeded) {
+      const product = shop.make(plan, variant, maker, resumed)
+      const multiplier = expMultiplier(product.special, shop.specialSkill(maker, practice))
+      expSum += effort * reward * plan.level * multiplier
+      products.push(product)
+    }
+    for (let part = 0; part < effort; part++) {
+      practice = succeeded
+        ? phpRound(practice + plan.level * SKILL_PER_SUCCESS, 3)
+        : practice + plan.level * SKILL_PER_FAILURE
+    }
   }
   await store(actor, products)
 
-  const weight = plan.level * shop.effort(plan.type) * (maker.artisan ? 2 : 1)
-  const exp = Math.ceil(
-    products.reduce((sum, product) => sum + weight * expMultiplier(product.special, maker.skill), 0),
-  )
-  const failures = count - products.length
-  const gained = round2(weight * (products.length * SKILL_PER_SUCCESS + failures * SKILL_PER_FAILURE))
+  const exp = Math.ceil(expSum)
+  const gained = phpRound(practice * reward * 100) / 100
   await actor.raise(shop.skill, gained)
   const levelUp = await actor.gainExp(exp)
 
@@ -110,7 +128,11 @@ async function produce<V extends string>(
   return done(parts.filter(Boolean).join(' '))
 }
 
-/** Zaczyna pracę: tyle przedmiotów, na ile starczy energii, albo jeden rozpoczęty. */
+/**
+ * Zaczyna pracę: tyle przedmiotów, na ile starczy energii, albo jeden rozpoczęty.
+ * Energia, która nie starcza na kolejny przedmiot, zostaje u gracza, z wyjątkiem
+ * nieparzystej wielokrotności poziomu przy zbroi, która wymaga podwójnej energii.
+ */
 export async function beginWork<V extends string>(
   actor: Actor,
   shop: Workshop<V>,
@@ -121,11 +143,14 @@ export async function beginWork<V extends string>(
   await requireNoWork(actor, shop.craft)
   const perItem = energyPerItem(shop, plan)
   const count = Math.floor(energy / perItem)
-  await actor.spendEnergy(count ? count * perItem : energy)
+  if (actor.row.energy < energy) fail('Nie masz tyle energii.')
+  await actor.spendEnergy(count ? energy - (energy % plan.level) : energy)
   for (const resource of shop.materials(plan, variant)) {
     await actor.take(resource, plan.materials * Math.max(count, 1), 'Nie masz tylu materiałów!')
   }
-  if (count) return produce(actor, shop, plan, variant, count)
+  // Błogosławieństwo pomaga tylko przy próbie, ale zużywa je już samo podejście do warsztatu.
+  const maker = await makerOf(actor, shop.skill)
+  if (count) return produce(actor, shop, maker, { plan, variant, count, resumed: false })
   const work = { craft: shop.craft, planId: plan.id, variant, energyUsed: energy, energyNeeded: perItem }
   return done(await startWork(actor, work, shop.productName(plan, variant)), { tone: 'info' })
 }
@@ -140,7 +165,9 @@ export async function resumeWork<V extends string>(
   shop: Workshop<V>,
   energy: number,
 ): Promise<ActionResult> {
-  const progress = await continueWork(actor, shop.craft, energy, workName(shop))
+  const progress = await continueWork(actor, shop.craft, energy, workName(shop), shop.trimsExcess)
+  const maker = await makerOf(actor, shop.skill)
   if (!progress.finished) return done(progress.message, { tone: 'info' })
-  return produce(actor, shop, progress.work.plan, progress.work.variant as V, 1)
+  const { plan, variant } = progress.work
+  return produce(actor, shop, maker, { plan, variant: variant as V, count: 1, resumed: true })
 }

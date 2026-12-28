@@ -438,3 +438,50 @@ scenario({
   legacy: async (hero) => (await legacyAdmin()).open('admin.php?view=playerReset&step=hard', { id: hero.id }),
   modern: (hero) => modernDb.transaction((tx) => resetCharacter(tx, hero.id, { hard: true })),
 })
+
+// --- immunitet -----------------------------------------------------------------------------------------
+/** Strona konta chroni immunitet jednorazowym kodem, który skrypt wpisuje do formularza. */
+const legacyImmunity = (step: 'take' | 'discard') => async (hero: LegacyPlayer) => {
+  const page = await hero.open('account.php?view=immu')
+  const code = page.match(/getElementById\('code'\)\.value = '(\w+)'/)?.[1] ?? ''
+  return hero.open(`account.php?view=immu&step=${step}`, { code })
+}
+const immunities = [
+  { label: 'rzemieślnik go zakłada', job: 'artisan', immune: false, step: 'take' },
+  { label: 'założenie po raz drugi', job: 'artisan', immune: true, step: 'take', refused: true },
+  { label: 'wojownik go nie dostanie', job: 'warrior', immune: false, step: 'take', refused: true },
+  { label: 'rezygnacja osłabia', job: 'artisan', immune: true, step: 'discard' },
+  { label: 'dawny rzemieślnik rezygnuje', job: 'mage', immune: true, step: 'discard' },
+  { label: 'rezygnacja bez immunitetu', job: 'artisan', immune: false, step: 'discard', refused: true },
+] as const
+for (const { label, job, immune, step, ...expected } of immunities) {
+  scenario({
+    name: `immunitet: ${label}`,
+    state: {
+      player: {
+        class: job,
+        strength: 10.002,
+        agility: 10.006,
+        intelligence: 33.333,
+        willpower: 7.01,
+        speed: 0.5,
+        endurance: 128.126,
+      },
+    },
+    before: async ({ legacy, modern }) => {
+      await legacyRun(`UPDATE players SET immu='${immune ? 'Y' : 'N'}' WHERE id=${legacy.id}`)
+      await modernDb.update(players).set({ immune }).where(eq(players.id, modern.id))
+    },
+    legacy: legacyImmunity(step),
+    modern: (hero) => hero.act(step === 'take' ? 'account.takeImmunity' : 'account.dropImmunity'),
+    extra: async ({ legacy, modern }) => {
+      const [old] = await legacyRows<{ immu: string }>(`SELECT immu FROM players WHERE id=${legacy.id}`)
+      const [now] = await modernDb.select().from(players).where(eq(players.id, modern.id))
+      return {
+        legacy: { immunitet: Number(old!.immu === 'Y') },
+        modern: { immunitet: Number(now!.immune) },
+      }
+    },
+    ...expected,
+  })
+}

@@ -114,7 +114,7 @@ export const players = pgTable(
     hp: integer('hp').notNull().default(15),
     maxHp: integer('max_hp').notNull().default(15),
     mana: integer('mana').notNull().default(3),
-    /** Bywa ujemna: ucieczka po skrytobójstwie kosztuje, nawet gdy sił już brak. */
+    /** Bywa ujemna: wyprawa na astralny plan albo ucieczka po skrytobójstwie potrafią zostawić dług energii. */
     energy: doublePrecision('energy').notNull().default(50),
     maxEnergy: doublePrecision('max_energy').notNull().default(0),
     /** Złoto w sakiewce. Może spaść poniżej zera tylko w wyniku grzywny. */

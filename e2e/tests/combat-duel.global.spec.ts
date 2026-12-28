@@ -19,8 +19,8 @@ const KNIGHT = { ...HERO, age: 3, exp: 0 } as const
 const VICTIM = { age: 3, hp: 5, maxHp: 5, gold: 1000, class: 'artisan', endurance: 3 } as const
 /** Cios pięścią kończący walkę: siła, premia, obrona, trafienie i trafiona część zbroi (żadna). */
 const KNOCKOUT = [50, 1, 1, 1, 4]
-/** Łup: doświadczenie, fragment mapy (20 = jest) i cecha, którą traci pokonany. */
-const LOOT = [5, 20, 0]
+/** Łup: doświadczenie i cecha, którą traci pokonany. */
+const LOOT = [5, 0]
 
 test.beforeEach(({ game }) => game.setSetting('truceUntil', null))
 
@@ -46,20 +46,19 @@ test('zwycięstwo w pojedynku: łup, wpisy w dziennikach i szczegółowy zapis w
   const report = hero.section('Przebieg walki')
   await expect(report).toContainText(`${hero.name} atakuje ${victim.name}`)
   await expect(report).toContainText(/otrzymuje 2\s508 PD oraz 100 sztuk złota\./)
-  await expect(report).toContainText('Zdobywasz fragment mapy skarbu!')
   expect(await hero.row()).toMatchObject({
     gold: 100,
     exp: 2508,
     energy: 42.4,
     wins: 1,
-    mapPieces: 1,
+    mapPieces: 0,
     lastKilledName: victim.name,
   })
   expect(await victim.row()).toMatchObject({
     gold: 900,
     hp: 0,
     losses: 1,
-    mapPieces: 0,
+    mapPieces: 1,
     strength: 4.34,
     lastKilledByName: hero.name,
   })
@@ -198,16 +197,10 @@ test('odmowy pojedynku', async ({ game }) => {
   await refuse(() => victim.set({ frozenDays: 2 }), 'jego konto jest zamrożone.')
   await refuse(() => hero.set({ location: 'forest' }), 'Nie znajdujesz się w mieście.')
 
-  // Broń, która nie nadaje się do pojedynku.
   await hero.giveItem({ name: 'Łuk próbny', type: 'bow', power: 1, durability: 5 }, { place: 'equipped' })
   await refuse(async () => undefined, 'nie masz strzał w kołczanie!')
-  await learnSpell(game, hero, 16, true)
-  const { items, playerSpells, tribes, tribeMembers } = game.schema
-  await hero.giveItem({ name: 'Strzały', type: 'arrows', power: 1, durability: 5 }, { place: 'equipped' })
-  await refuse(() => hero.set({ class: 'mage' }), 'Nie możesz jednocześnie walczyć bronią i czarem.')
+  const { items, tribes, tribeMembers } = game.schema
   await game.db.delete(items).where(eq(items.ownerId, hero.id))
-  await refuse(() => hero.set({ class: 'mage', mana: 0 }), 'ponieważ nie masz punktów magii!')
-  await game.db.delete(playerSpells).where(eq(playerSpells.playerId, hero.id))
 
   const [tribe] = await game.db
     .insert(tribes)
@@ -238,7 +231,7 @@ test('walczącego z potworem można zaatakować dopiero, gdy porzuci walkę', as
   await hero.act(attackButton(hero, busy), 'ponieważ właśnie walczy z potworem.')
   await changeFight(game, busy, { activeAt: new Date(Date.now() - 16 * 60_000).toISOString() })
   await busy.set({ speed: 1 })
-  await hero.roll(...KNOCKOUT, 5, 1, 0)
+  await hero.roll(...KNOCKOUT, ...LOOT)
   await hero.act(attackButton(hero, busy), 'i zwyciężyłeś!')
   await busy.goto('/walka')
   await busy.act('Normalny atak', 'Giniesz w walce…')
@@ -284,11 +277,11 @@ test('po resecie obowiązuje rozejm, a stare zapisy walk blakną', async ({ game
   await hero.goto('/arena/rywale')
   await hero.act(attackButton(hero, victim), /Minęło zbyt mało czasu.*Możesz zaatakować po \d+:\d\d/)
   await game.setSetting('truceUntil', new Date(Date.now() - 1000).toISOString())
-  await hero.roll(...KNOCKOUT, 5, 1, 0)
+  await hero.roll(...KNOCKOUT, ...LOOT)
   await hero.act(attackButton(hero, victim), 'i zwyciężyłeś!')
 })
 
-test('zdarzenia świata wpływają na broń, czary i wojowników', async ({ game }) => {
+test('zdarzenia świata wpływają na czary, ale nie na broń', async ({ game }) => {
   const { worldEvents } = game.schema
   type Event = typeof worldEvents.$inferInsert
   const happen = async (event: Pick<Event, 'name' | 'location'>) => {
@@ -301,18 +294,13 @@ test('zdarzenia świata wpływają na broń, czary i wojowników', async ({ game
   await happen({ name: 'rusty_weapons', location: 'altara' })
   await soldier.roll(...summoned(20, 2), ...strike())
   await soldier.act('Walcz', 'zwyciężyłeś')
-  await expect(soldier.section('Przebieg walki')).toContainText('Twoja broń traci 2 wytrzymałości.')
-  await happen({ name: 'rusty_weapons', location: 'ardulith' })
-  await soldier.roll(...summoned(20, 2), ...strike())
-  await soldier.act('Walcz', 'zwyciężyłeś')
-  expect((await worn(game, soldier, 'weapon'))[0]).toMatchObject({ durability: 37 })
-
-  // Bez bitewnego szału żołnierz bez wprawy nie zadaje ciosów krytycznych: tu rzut 1,0% na 1,59%.
+  await expect(soldier.section('Przebieg walki')).toContainText('Twoja broń traci 1 wytrzymałości.')
+  // Bitewny szał nie daje ciosów krytycznych: w PHP walka nie odczytuje tego zdarzenia.
   await happen({ name: 'blood_frenzy', location: null })
   await soldier.set({ attack: 0 })
-  await soldier.roll(...summoned(20, 2), 10, 100)
+  await soldier.roll(...summoned(20, 2), 10, 1, 1, 1)
   await soldier.act('Walcz', 'zwyciężyłeś')
-  await expect(soldier.section('Przebieg walki')).toContainText('jednym potężnym ciosem i zabija!')
+  expect((await worn(game, soldier, 'weapon'))[0]).toMatchObject({ durability: 38 })
 
   const mage = await game.play({ ...HERO, hp: 500, maxHp: 500, class: 'mage', level: 5, mana: 10 })
   await learnSpell(game, mage, 12, true)

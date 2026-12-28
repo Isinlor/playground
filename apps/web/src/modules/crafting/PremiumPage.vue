@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { formatDecimal, formatNumber, ITEM_TYPE_LABELS, itemBonuses, PLACES } from '@orodlin/shared'
+import {
+  exchangeValars,
+  formatDecimal,
+  formatNumber,
+  ITEM_TYPE_LABELS,
+  itemBonuses,
+  PLACES,
+} from '@orodlin/shared'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAction, useGameQuery } from '@/lib/query'
@@ -9,7 +16,7 @@ import content from './content.json'
 
 type Offer = Outputs['crafting']['premium']['overview']['offers'][number]['offer']
 const market = useGameQuery((api) => api.crafting.premium.overview)
-const exchange = useAction((api) => api.crafting.premium.exchange, { onSuccess: () => (points.value = null) })
+const exchange = useAction((api) => api.crafting.premium.exchange, { onSuccess: () => (amount.value = null) })
 const rename = useAction((api) => api.crafting.premium.renameItem, {
   onSuccess: () => {
     itemId.value = null
@@ -17,16 +24,15 @@ const rename = useAction((api) => api.crafting.premium.renameItem, {
   },
 })
 const offer = ref<Offer | null>('gold')
-const points = ref<number | null>(null)
+const amount = ref<number | null>(null)
 const itemId = ref<number | null>(null)
 const name = ref('')
 
+const chosen = computed(() => market.data.value?.offers.find((o) => o.offer === offer.value))
 const preview = computed(() => {
-  const chosen = market.data.value?.offers.find((o) => o.offer === offer.value)
-  if (!chosen || !points.value) return ''
-  // Zaokrąglenie do setnych usuwa błędy zmiennoprzecinkowe (kursy mają dwa miejsca po przecinku).
-  const gained = Math.floor(Math.round(points.value * chosen.rate * 100) / 100)
-  return `Otrzymasz: ${formatNumber(gained)} ${chosen.label}`
+  if (!chosen.value || !amount.value) return ''
+  const { spent, gained } = exchangeValars(amount.value, chosen.value.rate)
+  return `Liczba Valarów: ${formatNumber(spent)}, otrzymasz ${formatNumber(gained)} ${chosen.value.label}`
 })
 </script>
 
@@ -54,7 +60,7 @@ const preview = computed(() => {
       </DataTable>
       <ActionForm
         :action="exchange"
-        :input="{ offer, points }"
+        :input="{ offer, amount }"
         submit="Wymień"
         confirm="Na pewno wymienić Valary?"
       >
@@ -64,7 +70,7 @@ const preview = computed(() => {
           label="Wymień na"
           :options="data.offers.map((o) => ({ value: o.offer, label: o.label }))"
         />
-        <AmountField v-model="points" name="points" label="Liczba Valarów" :hint="preview" :max="data.points.balance" />
+        <AmountField v-model="amount" name="amount" label="Ile chcesz dostać" :hint="preview" :max="chosen?.max" />
       </ActionForm>
     </PageSection>
     <PageSection title="Zmiana nazwy przedmiotu">
@@ -84,7 +90,7 @@ const preview = computed(() => {
             }))
           "
         />
-        <TextField v-model="name" name="name" label="Nowa nazwa" :maxlength="25" />
+        <TextField v-model="name" name="name" label="Nowa nazwa" />
       </ActionForm>
     </PageSection>
   </GamePage>

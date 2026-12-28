@@ -26,8 +26,8 @@ async function restorePlayers(tx: Tx): Promise<void> {
   // Mana maga: (inteligencja + siła woli + pierścienie) × premia szaty.
   await tx.execute(sql`
     update ${players} p set
-      mana = round((p.intelligence + p.willpower + case when p.class = 'mage' then coalesce(r.bonus, 0) else 0 end)
-             * case when p.class = 'mage' then 1 + coalesce(c.power, 0) / 100.0 else 1 end)::int,
+      mana = round(((p.intelligence + p.willpower + case when p.class = 'mage' then coalesce(r.bonus, 0) else 0 end)
+             * case when p.class = 'mage' then 1 + coalesce(c.power, 0) / 100.0 else 1 end)::numeric)::int,
       antidote_dynallca = p.antidote_dynallca / 2,
       antidote_nutari = p.antidote_nutari / 2,
       antidote_illani = p.antidote_illani / 2,

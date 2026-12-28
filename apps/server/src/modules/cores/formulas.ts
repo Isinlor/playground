@@ -1,4 +1,5 @@
 import type { Resource } from '@orodlin/shared'
+import { phpRound } from '@orodlin/shared'
 import { rng } from '../../core/rng.ts'
 import type { Arena, CoreGender, CoreSpecies, CoreStat } from './schema.ts'
 
@@ -20,8 +21,6 @@ export const FIGHT_ENERGY = 0.5
 export const ASSASSINATION_LOSS = 0.025
 
 const MAX_CHANCE = 90
-const round3 = (value: number) => Math.round(value * 1000) / 1000
-const round2 = (value: number) => Math.round(value * 100) / 100
 export const statSum = (core: CoreStats): number => core.attack + core.defence + core.speed
 const percentRoll = (chance: number): boolean => rng.int(1, 100) <= chance
 
@@ -131,8 +130,9 @@ export function train(
     }
   }
   return {
-    gain: round3(gain),
-    breeding: round2(skill - breeding),
+    gain: phpRound(gain, 3),
+    // Zaokrągla się całą umiejętność, a nie sam przyrost.
+    breeding: phpRound(phpRound(skill, 2) - breeding, 2),
     exp: Math.floor(successes * 0.5 * tier * tier),
   }
 }
@@ -170,14 +170,14 @@ function between(male: number, female: number): number {
 /** Cechy młodego pochodzą od rodziców, pomniejszone o najwyżej jedną czwartą. */
 export function breed(male: Parent, female: Parent, tier: number, breeding: number): BreedingResult {
   if (!percentRoll(breedingChance(tier, statSum(male) + statSum(female), breeding))) {
-    return { child: null, breeding: round2(0.01 * tier), exp: 0 }
+    return { child: null, breeding: phpRound(0.01 * tier, 2), exp: 0 }
   }
-  const inherit = (stat: keyof Parent) => round3((between(male[stat], female[stat]) * rng.int(75, 100)) / 100)
+  const inherit = (stat: keyof Parent) => (between(male[stat], female[stat]) * rng.int(75, 100)) / 100
   const stats = { attack: inherit('attack'), defence: inherit('defence'), speed: inherit('speed') }
   const hp = inherit('maxHp')
   return {
     child: { ...stats, hp, maxHp: hp, age: 0, gender: randomGender() },
-    breeding: round2(0.03 * tier),
+    breeding: phpRound(0.03 * tier, 2),
     exp: tier * tier * 10,
   }
 }
@@ -211,7 +211,7 @@ export function fight(attacker: Fighter, defender: Fighter): FightResult {
   const strike = (by: Side, target: Side) => {
     const force = (fighters[by].attack * rng.int(90, 110)) / 100
     const damage = Math.max(0, Math.floor(force - fighters[target].defence))
-    hp[target] = Math.max(0, round3(hp[target] - damage))
+    hp[target] = Math.max(0, phpRound(hp[target] - damage, 3))
     blows.push({ by, damage, left: hp[target] })
   }
   for (let round = 0; round < MAX_ROUNDS && hp[fast] > 0 && hp[slow] > 0; round++) {

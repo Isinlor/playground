@@ -1,3 +1,4 @@
+import { phpRound } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { equippedItems, manaCapacity } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
@@ -13,7 +14,7 @@ export function restProspects(player: Player, equipped: readonly Item[]) {
   const max = manaCapacity(player, equipped, rings)
   return {
     max,
-    missing: Math.max(0, Math.round(max - player.mana)),
+    missing: Math.max(0, phpRound(max - player.mana)),
     perRest: player.level * MANA_PER_LEVEL,
   }
 }
@@ -25,7 +26,7 @@ export async function rest(actor: Actor, times: number): Promise<{ gained: numbe
   actor.requireAlive('Nie możesz odzyskać punktów magii, ponieważ jesteś martwy.')
   const { max, missing, perRest } = restProspects(actor.row, await equippedItems(actor.tx, actor.id))
   const { mana } = actor.row
-  const rested = missing ? Math.round(Math.min(mana + times * perRest, max)) : mana
+  const rested = missing ? phpRound(Math.min(mana + times * perRest, max)) : mana
   await actor.spendEnergy(energy)
   await actor.update({ mana: rested })
   return { gained: rested - mana, energy }

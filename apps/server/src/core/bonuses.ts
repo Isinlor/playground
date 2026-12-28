@@ -1,4 +1,4 @@
-import { type Blessing, type CRAFT_SKILLS, STAT_GENITIVE, STATS, type Stat } from '@orodlin/shared'
+import { type Blessing, type CRAFT_SKILLS, phpRound, STAT_GENITIVE, STATS, type Stat } from '@orodlin/shared'
 import { and, eq } from 'drizzle-orm'
 import type { Executor } from '../db/client.ts'
 import type { Actor } from './actor.ts'
@@ -55,7 +55,7 @@ export function manaCapacity(
 
 /** Pełna mana postaci; pierścienie powiększają ją tylko podczas odpoczynku i resetu. */
 export const maxManaOf = (player: Pick<Player, Stat>, equipped: readonly Pick<Item, 'type' | 'power'>[]) =>
-  Math.round(manaCapacity(player, equipped))
+  phpRound(manaCapacity(player, equipped))
 
 /** Premia rzemieślnika do umiejętności: 10% poziomu, a gnoma 30%; najwyżej podwojona umiejętność. */
 export function artisanBonus(player: Pick<Player, 'class' | 'race' | 'level'>, skill: number): number {

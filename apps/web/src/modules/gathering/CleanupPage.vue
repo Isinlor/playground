@@ -18,7 +18,7 @@ const title = computed(() => TITLES[job.data.value?.town ?? 'altara'])
     <template v-if="data.alive">
       <RichText :source="`${content.cleanup[data.town]} [b]${formatNumber(data.wage)}[/b] sztuk złota.`" />
       <ActionForm inline submit="Pracuj" :action="work" :input="{ amount }">
-        <AmountField v-model="amount" name="amount" label="Ile razy" :max="data.energy" />
+        <AmountField v-model="amount" name="amount" label="Ile razy" :max="data.energy" :step="data.step" />
       </ActionForm>
     </template>
     <p v-else>Nie możesz pracować, ponieważ jesteś martwy!</p>

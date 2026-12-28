@@ -34,8 +34,8 @@ test('zwykłe pierścienie', async ({ game }) => {
   await hero.give('adamantium', 4)
   await hero.goto('/jubiler')
   await fill(hero, 'Liczba prób', 3)
-  // Szansa wynosi 50%.
-  await hero.roll(50, 51, 1)
+  // Przy szansie 50% rzut musi być od niej mniejszy.
+  await hero.roll(49, 50, 1)
   await hero.act('Wykonuj', 'Wykonałeś zwykłe pierścienie: 2. Zdobywasz 2 PD')
   await expect(hero.page.getByText('Gotowych pierścieni w plecaku: 2')).toBeVisible()
   expect(await itemsOf(game, hero.id)).toMatchObject([{ ...PLAIN, amount: 2 }])
@@ -73,8 +73,8 @@ test('artefakty z wybraną i losową cechą', async ({ game }) => {
     { name: 'pierścień', amount: 1 },
     { name: 'pierścień adepta siły', power: 17 + 2, minLevel: 10, value: 13 },
   ])
-  // Pobiera się tylko energię zużytą na całe próby.
-  expect((await hero.row()).energy).toBe(60)
+  // Warsztat pobiera całą podaną energię, także tę, której nie starcza na kolejną próbę.
+  expect((await hero.row()).energy).toBe(55)
   expect(await hero.resources()).toMatchObject({ adamantium: 180, crystal: 90, meteor: 44 })
 
   await choose(hero, 'Pierścień', 'pierścień mistrza')
@@ -88,6 +88,7 @@ test('artefakty z wybraną i losową cechą', async ({ game }) => {
   await fill(hero, 'Energia do zużycia', 20)
   await hero.act('Wykonuj', 'Nie masz tylu pierścieni.')
   await hero.set({ energy: 10 })
+  await fill(hero, 'Energia do zużycia', 15)
   await hero.act('Wykonuj', 'Nie masz tyle energii.')
 })
 
@@ -106,8 +107,6 @@ test('artefakt na raty', async ({ game }) => {
   await hero.act('Wykonuj', 'Pracowałeś nad pierścień adepta szybkości, zużywając 5 energii')
   expect(await itemsOf(game, hero.id)).toEqual([])
   expect(await hero.resources()).toMatchObject({ adamantium: 0, crystal: 0, meteor: 0 })
-  // Zaczęty artefakt widać też przy reliktach.
-  await hero.goto('/jubiler/relikty')
   await expect(hero.section('Zaczęta praca')).toContainText('pierścień adepta szybkości')
   await fill(hero, 'Energia', 15)
   await hero.roll(1, 60)
@@ -128,7 +127,7 @@ test('relikty: krasnoludzki, boski i porażka', async ({ game }) => {
   await hero.giveItem(ARTEFACT, { amount: 5 })
   await hero.giveItem({ ...ARTEFACT, name: 'Elfi pierścień ucznia szybkości' })
   await hero.goto('/jubiler/relikty')
-  await expect(hero.page.getByText('Nie masz w plecaku pierścieni, do których znasz plan')).toBeVisible()
+  await expect(hero.page.getByText('Nie masz jeszcze żadnych planów artefaktów.')).toBeVisible()
   await givePlans(game, hero.id, 'jeweller', 'pierścień ucznia')
   await hero.page.reload()
   await expect(hero.page.getByText('Szansa powodzenia: 6%')).toBeVisible()
@@ -157,22 +156,17 @@ test('relikty: krasnoludzki, boski i porażka', async ({ game }) => {
   await hero.act('Przekuj', 'niestety nie udało się')
 })
 
-test('relikt na raty kosztuje dokładnie tyle energii, ile potrzeba', async ({ game }) => {
+test('na relikt można dać mniej energii, ale zapłaci się za całą próbę', async ({ game }) => {
   const hero = await game.play({ ...JEWELLER, energy: 20, resources: { meteor: 3 } })
   await hero.giveItem(ARTEFACT)
   await givePlans(game, hero.id, 'jeweller', 'pierścień ucznia')
   await hero.goto('/jubiler/relikty')
   await choose(hero, 'Pierścień', 'pierścień ucznia siły')
   await fill(hero, 'Energia do zużycia', 5)
-  await hero.act('Przekuj', 'potrzebujesz jeszcze 2,5 energii')
-  await expect(hero.section('Zaczęta praca')).toContainText('relikt z: pierścień ucznia siły')
-  await hero
-    .section('Zaczęta praca')
-    .getByRole('button', { name: /wszystko \(3\)/ })
-    .click()
   await hero.roll(2)
-  await hero.act('Pracuj dalej', 'Przekułeś 1 szt.: Krasnoludzki pierścień ucznia siły (+10).')
+  await hero.act('Przekuj', 'Przekułeś 1 szt.: Krasnoludzki pierścień ucznia siły (+10).')
   expect((await hero.row()).energy).toBe(12.5)
+  expect((await hero.resources()).meteor).toBe(0)
 })
 
 test('inne klasy nie robią artefaktów ani reliktów', async ({ game }) => {

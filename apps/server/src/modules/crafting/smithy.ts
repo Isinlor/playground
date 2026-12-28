@@ -19,6 +19,8 @@ const smithy: Workshop<Metal> = {
   materials: (_plan, metal) => [metal],
   productName: (plan, metal) => smithBlueprint(plan, metal).name,
   make: forgeItem,
+  // Kuźnia liczy tylko wprawę zdobytą wcześniej w tej samej partii.
+  specialSkill: (_maker, practice) => practice,
 }
 
 export const smithyRouter = router({
