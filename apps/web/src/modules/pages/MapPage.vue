@@ -30,6 +30,18 @@ const PLACES = [
 <template>
   <GamePage title="Mapa">
     <p>
+      Królestwo Orodlinu składa się z czterech głównych lokacji. Dwie to miasta: stolica Meredith, kosmopolityczny port,
+      oraz Agarakar, duża przemysłowa metropolia, w większości położona w podziemiach wielkiej pieczary. Na zachodzie
+      Królestwa ciągną się ogromne, nie do końca zbadane połacie gęstej puszczy, nazywanej Lasem Krętych Ścieżek.
+      Wschodni kraniec zajmują wysokie, strzeliste Góry Migotliwe, a w nich między innymi pasma Grzbietu Bogów i Gór
+      Heimeroth.
+    </p>
+    <p>
+      Wiele terenów należących do Królestwa pozostało niezbadanych. Ich pustkowia są inspiracją dla podróżników i
+      awanturników, kusząc perspektywą zdobycia sławy i bogactw. Kto wie, może za jakiś czas mieszkańców Orodlinu
+      zelektryzuje wiadomość o odkryciu kolejnej lokacji.
+    </p>
+    <p>
       Wskaż krainę, aby poznać jej nazwę. Kliknięcie prowadzi do stajni, z których wyrusza się w podróż.
       <a href="/images/map/map.jpg" target="_blank">Pokaż dużą mapę</a>
     </p>
