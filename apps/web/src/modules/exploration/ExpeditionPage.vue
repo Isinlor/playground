@@ -40,15 +40,20 @@ const WHERE = {
     <template v-else>
       <p v-if="fight || story">Czy chcesz zwiedzać dalej?</p>
       <RichText v-else :source="content.expedition[data.place]" />
-      <p class="muted">Każde zwiedzanie kosztuje {{ formatDecimal(data.stepEnergy) }} energii.</p>
+      <p class="muted">
+        Każde zwiedzanie kosztuje {{ formatDecimal(data.stepEnergy) }} energii.
+        <template v-if="data.place !== 'mountains'">
+          Na niepełne ruszasz mimo zmęczenia, więc możesz stracić więcej sił, niż ci zostało.
+        </template>
+      </p>
       <ActionForm :action="wander" :input="{ energy }" submit="Wędruj">
         <AmountField
           v-model="energy"
           name="energy"
           :label="`Ile energii przeznaczysz na wędrówkę ${WHERE[data.place]}`"
           :hint="`Masz ${formatDecimal(data.energy)} energii`"
-          :max="Math.floor(data.energy / data.stepEnergy) * data.stepEnergy"
-          :step="data.stepEnergy"
+          :max="Math.max(0, data.energy)"
+          :step="0.01"
         />
       </ActionForm>
     </template>

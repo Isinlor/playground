@@ -53,7 +53,7 @@ async function openQuests(tx: Executor, player: Player): Promise<OpenQuest[]> {
       id,
       quest,
       ...settings.get(id)!,
-      suits: quest.when?.(player, taken) ?? true,
+      suits: quest.when?.(player) ?? true,
     }))
     .filter(
       ({ id, quest, enabled, chance, day }) =>

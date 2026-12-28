@@ -2,7 +2,7 @@ import '../env.ts'
 import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import { BASE_URL } from '../env.ts'
 import type { Craft as _Craft } from './state.ts'
-import { BASE_PLAYER, EMPTY, type FullPlayer, type State, type WorldEventState } from './state.ts'
+import { BASE_PLAYER, EMPTY, type FullPlayer, type State } from './state.ts'
 
 /** Nowa gra: akcje idą przez publiczne API, a stan jest ustawiany i czytany w Postgresie. */
 
@@ -298,15 +298,4 @@ export class ModernPlayer {
 export async function modernReset(kind: 'small' | 'main'): Promise<void> {
   await runReset(kind)
   await setSetting(modernDb, 'day', 1)
-}
-/** Kończy trwające zdarzenia świata i zaczyna podane. */
-export async function setModernEvents(events: WorldEventState[]): Promise<void> {
-  const { worldEvents } = schema
-  await modernDb.delete(worldEvents)
-  for (const { name, main = 0, after = 0, detail = null } of events) {
-    // Czy zdarzenie jest dobre, ma znaczenie tylko dla plotek karczmarza.
-    await modernDb
-      .insert(worldEvents)
-      .values({ name, good: true, mainResets: main, afterResets: after, detail })
-  }
 }

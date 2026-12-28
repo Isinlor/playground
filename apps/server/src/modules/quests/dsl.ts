@@ -14,7 +14,7 @@ export interface Quest<Node extends string = string> {
   /** Można je przejść wiele razy. */
   repeatable?: boolean
   /** Dodatkowy warunek spotkania zadania. */
-  when?: (player: Player, taken: ReadonlySet<string>) => boolean
+  when?: (player: Player) => boolean
   /** Ustawienia, które władze mogą zmienić w panelu zadań. */
   defaults: QuestSettings
   start: NoInfer<Node>
@@ -92,7 +92,7 @@ export interface TextNode<Node extends string = string> extends Screen {
 }
 export interface ChoiceNode<Node extends string = string> extends Screen {
   type: 'choice'
-  options: { label: string; to: Node /** Cena wyboru w złocie. */; cost?: number }[]
+  options: { label: string; to: Node }[]
 }
 /** Cichy test cech: gracz od razu widzi ekran, na który prowadzi wynik. */
 export interface TestNode<Node extends string = string> {
@@ -113,8 +113,8 @@ export interface FightNode<Node extends string = string> extends Screen {
   monsters: number[]
   victory: Node
   defeat: Node
+  /** Walka bez rozstrzygnięcia, także przerwana ucieczką. */
   draw: Node
-  escape: Node
 }
 export interface EndNode extends Screen {
   type: 'end'

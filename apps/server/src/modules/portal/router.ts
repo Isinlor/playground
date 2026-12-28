@@ -9,7 +9,7 @@ const treasureRouter = router({
   overview: page.meta({ at: 'portal' }).query(async ({ ctx }) => {
     const encounter = await getEncounter(ctx.db, ctx.me.id)
     /** Nagrody do wyboru albo null, dopóki Strażnik żyje. */
-    return { prizes: encounter?.kind === TREASURE ? prizes() : null }
+    return { prizes: encounter?.kind === TREASURE ? prizes() : null, dead: ctx.me.hp <= 0 }
   }),
   fight: action.meta({ at: 'portal' }).mutation(({ ctx }) => challengeGuardian(ctx.actor)),
   retreat: action.meta({ at: 'portal' }).mutation(({ ctx }) => retreat(ctx.actor)),

@@ -235,15 +235,14 @@ Podane wyżej informacje to jedynie część wiedzy, jakiej możesz potrzebować
       ],
     },
     gate,
-    forfeit: gate,
   },
 })
 
-/** Ten sam poradnik, który sam wita gracza zaraz po stworzeniu postaci. */
+/** Ten sam poradnik, który sam wita nowego gracza, zanim jeszcze stworzy on postać. */
 export const firstSteps: Quest = {
   ...tutorial,
   title: 'Pierwsze kroki',
   teaser: undefined,
   repeatable: false,
-  when: (player: Player, taken) => player.logins <= GREETED_LOGINS && !taken.has('tutorial'),
+  when: (player: Player) => player.logins <= GREETED_LOGINS,
 }

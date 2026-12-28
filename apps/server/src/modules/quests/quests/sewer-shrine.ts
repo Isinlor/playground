@@ -35,13 +35,13 @@ export const sewerShrine = defineQuest({
     poisoned: {
       type: 'text',
       text: `Przeszukujesz uważnie ściany, jednak niczego nie znajdujesz. Ostrożnie wchodzisz do komnaty. Nagle z lewej strony dochodzi do Ciebie cichy syk. Odwracasz się i widzisz wydobywający się ze ściany zielonkawy obłok. Zaczynasz się krztusić, nie mając czym oddychać. Rozumiesz już, że {nie byłeś|nie byłaś} na tyle {uważny|uważna}, by wykryć czające się niebezpieczeństwo. Padasz {zemdlony|zemdlona} na ziemię. Dopiero po kilku chwilach odzyskujesz przytomność, ale czujesz mdłości i wielkie osłabienie…`,
-      // Zostaje połowa życia, zaokrąglona w górę.
-      effects: (hero) => ({ hp: -Math.floor(hero.hp / 2) }),
       next: 'escape',
     },
     escape: {
       type: 'end',
       text: `Wstajesz ostrożnie. Mimo osłabienia rozglądasz się powoli i dokładnie po sali. ${SHRINE} ${WAY_BACK}`,
+      // Zostaje połowa życia, zaokrąglona w górę.
+      effects: (hero) => ({ hp: -Math.floor(hero.hp / 2) }),
       goto: 'sewers',
     },
   },

@@ -34,7 +34,7 @@ export const GUARDIAN: MonsterSpec = {
 }
 
 export type Prize = NonNullable<SettingValue<'portalPrize'>>
-const relic = { value: 1, minLevel: 1, magic: true } as const
+const relic = { value: 1, minLevel: 1, magic: true, repairCost: 10 } as const
 const PRIZE_ITEMS: Record<Prize, NewItem> = {
   sword: {
     ...relic,
@@ -84,8 +84,15 @@ const RETREAT =
   'siebie gwar różnych rozmów - znak, że jesteś z powrotem w Meredith. Jednak owa podróż zmęczyła cię ' +
   'niesamowicie. Dlatego na razie musisz odpocząć.'
 
-/** Ucieczka kosztuje całą energię, a mapa skarbów przepada. */
+/** Powrót kosztuje całą energię, a mapa skarbów przepada. Zmarłego męczyć już nie ma czym. */
 export async function retreat(actor: Actor): Promise<ActionResult> {
+  if (!actor.alive) {
+    await actor.update({ location: 'altara' })
+    return done('Ponieważ jesteś martwy, twa dusza podąża z powrotem do szpitala w Meredith.', {
+      tone: 'info',
+      goto: PLACES.hospital.path,
+    })
+  }
   await actor.update(TIRED_OUT)
   return done(RETREAT, { tone: 'info', goto: LOCATION_PATHS.altara })
 }
@@ -101,33 +108,30 @@ onFightEnd(GUARDIAN_FIGHT, async (actor, { outcome }) => {
       goto: PLACES.hospital.path,
     }
   }
-  // Kto uskoczył przed Strażnikiem, nadal stoi przed zamkiem i może spróbować jeszcze raz.
+  // Kto wymknął się Strażnikowi, stoi nadal przed skarbcem i może spróbować jeszcze raz.
   if (outcome === 'escape') return {}
   // Gdy skarb już zabrano, zostaje sama walka: bez starca, nagrody i zmęczenia.
-  if ((await getSetting(actor.tx, 'heroId')) !== null) return {}
+  if (!(await isTreasureLeft(actor.tx))) return {}
   await actor.update({ energy: 0 })
   await saveEncounter(actor.tx, actor.id, { kind: TREASURE, path: PLACES.portal.path, state: {} })
   return {}
 })
 
+const isTreasureLeft = async (tx: Tx): Promise<boolean> => (await getSetting(tx, 'heroId')) === null
 /** Artefakt jest jeden na erę: drugi zwycięzca czeka tu, aż pierwszy dokończy wybór. */
 async function lockTreasure(tx: Tx): Promise<boolean> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('portal:treasure'))`)
-  return (await getSetting(tx, 'heroId')) === null
+  return isTreasureLeft(tx)
 }
 
 export async function claimPrize(actor: Actor, prize: Prize) {
   const { tx, id, name, row } = actor
   if ((await getEncounter(tx, id))?.kind !== TREASURE) fail('Najpierw musisz pokonać Strażnika.')
   await endEncounter(tx, id)
-  await actor.update({ location: 'altara' })
   if (!(await lockTreasure(tx))) {
-    return done('Już ktoś wziął przedmiot! Starzec odsyła cię z pustymi rękami do Meredith.', {
-      tone: 'danger' as const,
-      goto: LOCATION_PATHS.altara,
-      item: null,
-    })
+    return done('Już ktoś wziął przedmiot!', { tone: 'danger' as const, item: null })
   }
+  await actor.update({ location: 'altara' })
   const item = PRIZE_ITEMS[prize]
   await addItem(tx, { ownerId: id }, item)
   await setSetting(tx, 'portalPrize', prize)

@@ -42,6 +42,10 @@ const claim = useAction((api) => api.portal.treasure.claim, {
         </div>
       </PageSection>
     </template>
+    <template v-else-if="data.dead">
+      <p>Nie ma już w tobie życia. Twoja dusza może tylko wrócić do Meredith.</p>
+      <div class="actions"><ActionButton :action="retreat">Wróć do Meredith</ActionButton></div>
+    </template>
     <template v-else>
       <RichText :source="content.castle" />
       <div class="actions">

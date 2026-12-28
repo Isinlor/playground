@@ -14,7 +14,9 @@ export interface Scenario {
   before?: (players: Pair) => Promise<unknown>
   legacy: (player: LegacyPlayer) => Promise<unknown>
   modern: (player: ModernPlayer) => Promise<unknown>
-  /** Dodatkowe cechy świata do porównania, np. stan klanu. */
+  /** Sprzątanie po każdej próbie, gdy zmieniła w świecie coś, co przeszkadzałoby innym scenariuszom. */
+  after?: (players: Pair) => Promise<unknown>
+  /** Dodatkowe cechy świata do porównania, np. stan klanu; oglądane przed akcją i po niej. */
   extra?: (players: Pair) => Promise<Record<'legacy' | 'modern', Record<string, number | string>>>
   /** Obie gry mają odmówić i niczego nie zmienić. */
   refused?: boolean

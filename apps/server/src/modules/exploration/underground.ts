@@ -70,10 +70,9 @@ async function rest(actor: Actor, place: Underground) {
 
 export async function exploreSewers(actor: Actor) {
   actor.requireAlive('Nie możesz zwiedzać kanałów, ponieważ jesteś martwy!')
-  if (actor.row.energy >= DESCENT_ENERGY) {
-    const quest = await startRandomQuest(actor, 'sewers')
-    if (quest) return done('', { goto: quest, story: null })
-  }
+  // Przygoda może się trafić już przy zejściu, więc nie pyta o energię.
+  const quest = await startRandomQuest(actor, 'sewers')
+  if (quest) return done('', { goto: quest, story: null })
   await actor.spendEnergy(DESCENT_ENERGY, 'Nie masz wystarczająco energii, aby zwiedzać kanały.')
   switch (rng.int(1, 11)) {
     case 6:

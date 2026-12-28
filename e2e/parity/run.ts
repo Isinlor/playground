@@ -16,11 +16,12 @@ import { parseArgs } from 'node:util'
 import { changes, compare } from './compare.ts'
 import type { Outcome } from './modern.ts'
 import type { Pair, Scenario } from './scenario.ts'
-import { BASE_PLAYER, EMPTY, type Flat, flatten, type State, type WorldEventState } from './state.ts'
+import { BASE_PLAYER, EMPTY, type Flat, flatten, type State } from './state.ts'
 
 // Dopiero po ustawieniu portu, bo od niego zależy baza nowej gry.
-const { LegacyPlayer, legacyDb, plainText, setLegacyEvents } = await import('./legacy.ts')
-const { ModernPlayer, setModernEvents, sqlClient } = await import('./modern.ts')
+const { LegacyPlayer, legacyDb, plainText } = await import('./legacy.ts')
+const { ModernPlayer, sqlClient } = await import('./modern.ts')
+const { setEvents } = await import('./events.ts')
 const { scenarios } = await import('./scenario.ts')
 
 const { values: options, positionals } = parseArgs({
@@ -45,12 +46,22 @@ for (let i = 0; i < Number(options.workers); i++) {
   pairs.push(pair)
 }
 
-const setEvents = (events: WorldEventState[]) =>
-  Promise.all([setLegacyEvents(events), setModernEvents(events)])
-await setEvents([])
+await setEvents()
 
 const failures: string[] = []
 const isOutcome = (value: unknown): value is Outcome => typeof value === 'object' && !!value && 'ok' in value
+/** Stan gracza w obu grach razem z dodatkowymi cechami świata, o które prosi scenariusz. */
+async function look(scenario: Scenario, pair: Pair): Promise<{ legacy: Flat; modern: Flat }> {
+  const sides = {
+    legacy: flatten(await pair.legacy.take()),
+    modern: flatten(await pair.modern.take()),
+  }
+  const extra = await scenario.extra?.(pair)
+  for (const side of ['legacy', 'modern'] as const) {
+    for (const [key, value] of Object.entries(extra?.[side] ?? {})) if (value) sides[side].set(key, value)
+  }
+  return sides
+}
 async function run(scenario: Scenario): Promise<void> {
   const state: State = { ...EMPTY, ...scenario.state, player: { ...BASE_PLAYER, ...scenario.state.player } }
   const trials = scenario.trials ? Number(options.trials ?? scenario.trials) : 1
@@ -67,27 +78,21 @@ async function run(scenario: Scenario): Promise<void> {
       while (left-- > 0) {
         await Promise.all([pair.legacy.put(state), pair.modern.put(state)])
         await scenario.before?.(pair)
-        start ??= {
-          legacy: flatten(await pair.legacy.take()),
-          modern: flatten(await pair.modern.take()),
-        }
+        start ??= await look(scenario, pair)
         const [page, outcome] = await Promise.all([
           scenario.legacy(pair.legacy),
           scenario.modern(pair.modern),
         ])
         said ||= typeof page === 'string' ? page : ''
         if (isOutcome(outcome)) answer ||= `${outcome.ok ? 'zgoda' : 'odmowa'}: ${outcome.message}`
-        const after = [flatten(await pair.legacy.take()), flatten(await pair.modern.take())] as const
-        const extra = await scenario.extra?.(pair)
-        for (const [i, side] of (['legacy', 'modern'] as const).entries()) {
-          for (const [key, value] of Object.entries(extra?.[side] ?? {})) if (value) after[i]!.set(key, value)
-        }
-        legacy.push(after[0])
-        modern.push(after[1])
+        const after = await look(scenario, pair)
+        await scenario.after?.(pair)
+        legacy.push(after.legacy)
+        modern.push(after.modern)
       }
     }),
   )
-  if (scenario.events) await setEvents([])
+  if (scenario.events) await setEvents()
   const initial = compare([start!.legacy], [start!.modern])
   const all = compare(legacy, modern)
   const differences = all.filter(({ key }) => !(key in (scenario.accepted ?? {})))

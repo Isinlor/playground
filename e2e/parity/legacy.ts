@@ -8,7 +8,6 @@ import {
   STAT_GENITIVE,
   type Stat,
   type Town,
-  type WorldEvent,
 } from '@orodlin/shared'
 import { createPool, type Pool } from 'mariadb'
 import {
@@ -20,14 +19,13 @@ import {
   type Herb,
   type ItemState,
   type State,
-  type WorldEventState,
 } from './state.ts'
 
 /** Oryginalna gra w PHP: rozmawia z nią przeglądarkowymi żądaniami, a stan ustawia i czyta w MySQL. */
 
 const HOST = process.env.LEGACY_HOST ?? '172.18.0.2'
 /** Kontener ze starą grą; resety uruchamia w niej cron, a nie przeglądarka. */
-const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
+export const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
 export const legacyDb: Pool = createPool({
   host: HOST,
   user: 'root',
@@ -252,7 +250,6 @@ const WORK_VARIANT: Record<string, Record<string, string>> = {
   sawmill: { hazel: 'H', yew: 'Y', elm: 'E', reinforced: 'A', composite: 'C', '': '' },
   jeweller: STAT_GENITIVE,
 }
-const WORLD_EVENT: Partial<Record<WorldEvent, string>> = { antimagic_field: 'antymagic_field' }
 const DEPOSITS: Deposit[] = ['copper', 'zinc', 'tin', 'iron', 'coal']
 /** Zadania narzucane graczowi; te postacie mają je już za sobą. */
 const QUESTS = [
@@ -352,6 +349,10 @@ export class LegacyPlayer {
   /** Klika odnośnik albo wysyła formularz, jak gracz w przeglądarce. Zwraca treść strony. */
   open(path: string, form?: Record<string, string | number>): Promise<string> {
     return this.#fetch(path, form)
+  }
+  /** Numer sesji, w której PHP pamięta trwające przygody. */
+  get session(): string {
+    return this.#cookies.get('PHPSESSID')!
   }
   /** Zapomina o sesji, np. żeby porzucić rozpoczętą walkę, i loguje się od nowa. */
   async login(): Promise<void> {
@@ -535,6 +536,7 @@ export class LegacyPlayer {
   }
   async take(): Promise<State> {
     const { id } = this
+    type Rows = Record<string, never>[]
     const results = await legacyDb.query<unknown[]>(
       [
         `SELECT * FROM players WHERE id=${id}`,
@@ -580,10 +582,24 @@ export class LegacyPlayer {
       astralPlans,
       valars,
     ] = results as unknown as [
-      Record<string, never>[],
-      Record<string, never>[],
-      Record<string, never>[],
-      ...Record<string, never>[][],
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
     ]
     if (!player) throw new Error(`Brak gracza ${id} w PHP`)
     const places = flip(LOCATION)
@@ -704,17 +720,6 @@ async function setLegacyDay(day: number): Promise<void> {
   await legacyRun(`UPDATE settings SET value='${day}' WHERE setting='day'`)
   await inContainer('find /data/cache/adodb -name "*.cache" -delete')
 }
-/** Kończy trwające zdarzenia świata i zaczyna podane. */
-export async function setLegacyEvents(events: WorldEventState[]): Promise<void> {
-  await legacyRun('UPDATE randevents_global SET time_1=0, time_2=0, location=NULL, additional_type=NULL')
-  for (const { name, main = 0, after = 0, detail = null } of events) {
-    await legacyRun(
-      `UPDATE randevents_global SET time_1=${main}, time_2=${after}, additional_type=${quote(detail)}
-       WHERE name=${quote(WORLD_EVENT[name] ?? name)}`,
-    )
-  }
-}
-
 /** Tekst strony bez znaczników, do czytania przez człowieka. */
 export const plainText = (html: string): string =>
   html

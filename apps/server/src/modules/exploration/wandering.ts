@@ -9,7 +9,7 @@ import type { Executor } from '../../db/client.ts'
 import { findMonster, type MonsterSpec, pickMonsters } from '../combat/service.ts'
 import { startRandomQuest } from '../quests/service.ts'
 import { reachBridge } from './bridge.ts'
-import { findMapPiece, Knapsack, type Loot } from './finds.ts'
+import { exhaust, findMapPiece, Knapsack, type Loot } from './finds.ts'
 import { type HuntingGround, meet } from './meeting.ts'
 
 /** Tyle energii kosztuje jedno zwiedzanie. */
@@ -27,6 +27,8 @@ type Find =
   | { kind: 'monster'; sides: number; common: number[]; rare: number[] }
   | { kind: 'map' | 'astral' | 'bridge' | 'pirates' }
 interface Ground {
+  /** Co z niepełnym zwiedzaniem: w górach szkoda na nie sił, gdzie indziej kosztuje tyle, co całe. */
+  steps: (halves: number) => number
   /** Rzut decydujący o znalezisku; wyniki spoza `finds` nic nie dają. */
   sides: number
   finds: { from: number; to: number; find: Find }[]
@@ -40,6 +42,7 @@ const herb = (resource: Loot, max: number): Find => ({ kind: 'resource', resourc
 
 export const GROUNDS: Record<HuntingGround, Ground> = {
   forest: {
+    steps: Math.ceil,
     sides: 19,
     genitive: 'lasu',
     locative: 'lesie',
@@ -65,6 +68,7 @@ export const GROUNDS: Record<HuntingGround, Ground> = {
     ],
   },
   mountains: {
+    steps: Math.floor,
     sides: 20,
     genitive: 'gór',
     locative: 'górach',
@@ -87,6 +91,7 @@ export const GROUNDS: Record<HuntingGround, Ground> = {
     ],
   },
   beach: {
+    steps: Math.ceil,
     sides: 20,
     genitive: 'plaży',
     locative: 'plaży',
@@ -100,6 +105,7 @@ export const GROUNDS: Record<HuntingGround, Ground> = {
     ],
   },
   cave: {
+    steps: Math.ceil,
     sides: 30,
     genitive: 'jaskini',
     locative: 'jaskini',
@@ -168,7 +174,10 @@ async function takeStep(actor: Actor, ground: Ground, knapsack: Knapsack): Promi
   }
 }
 
-/** Wędrówka za wybraną ilość energii. Spotkanie przerywa ją, a niewykorzystana energia zostaje. */
+/**
+ * Wędrówka za wybraną ilość energii. Spotkanie przerywa ją, a niewykorzystana energia zostaje.
+ * Rozpoczęte zwiedzanie kosztuje zawsze tyle samo, więc ostatnie może wpędzić gracza w dług.
+ */
 export async function wander(actor: Actor, energy: number): Promise<ActionResult> {
   const place = actor.row.location as HuntingGround
   const ground = GROUNDS[place]
@@ -180,12 +189,14 @@ export async function wander(actor: Actor, energy: number): Promise<ActionResult
 
   const knapsack = new Knapsack()
   let interruption: Interruption | null = null
-  let spent = 0
-  while (spent < energy && !interruption) {
-    spent += STEP_ENERGY
+  const planned = ground.steps(energy / STEP_ENERGY)
+  let taken = 0
+  while (taken < planned && !interruption) {
+    taken++
     interruption = await takeStep(actor, ground, knapsack)
   }
-  await actor.spendEnergy(spent)
+  const spent = taken * STEP_ENERGY
+  await exhaust(actor, spent)
   await knapsack.unpack(actor)
 
   const finds = knapsack.describe()

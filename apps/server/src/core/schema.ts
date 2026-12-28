@@ -114,7 +114,7 @@ export const players = pgTable(
     hp: integer('hp').notNull().default(15),
     maxHp: integer('max_hp').notNull().default(15),
     mana: integer('mana').notNull().default(6),
-    /** Wyprawa na astralny plan może zostawić dług energii, dlatego wartość bywa ujemna. */
+    /** Może spaść poniżej zera, bo niektóre wydatki nie pytają, czy starczy sił. */
     energy: doublePrecision('energy').notNull().default(50),
     maxEnergy: doublePrecision('max_energy').notNull().default(0),
     /** Złoto w sakiewce. Może spaść poniżej zera tylko w wyniku grzywny. */
