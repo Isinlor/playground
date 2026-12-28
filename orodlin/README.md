@@ -9,7 +9,7 @@ three cooperating accounts kill the Guardian of the Treasure (*Strażnik Skarbu*
 | Route | Time to the first Guardian kill |
 |---|---|
 | Glitch: walk through the portal and open the reward page without fighting | **20 hours** on average; five runs in the real game took 4, 12, 13, 16 and 24 hours |
-| Normal play: hobbit mage with two craftsmen | **100.0 days** in a complete game in the real engine; the simulator says 98 on average |
+| Normal play: hobbit mage with two craftsmen | **100.0 days** in a complete game in the real engine, 97.0 to 99.1 in three that got the casino money on day 1; the simulator says 98 on average |
 
 ## Orodlin against Vallheru
 
@@ -165,6 +165,7 @@ The rest is `optimize --risk 6`, which counts a game that ends 14 days late ten 
 | 4 | previous plan, corrected bot | 300 million on day 1 | 97.0 days | 185 | 16,227 | 112,258 |
 | 5 | previous plan, corrected bot | 300 million on day 1 | 98.3 days | 184 | 59,518 | 138,789 |
 | 6 | **final plan**, corrected bot | casino | 100.0 days | 185 | 21,965 | 197,994 |
+| 7 | **final plan**, all corrections | 300 million on day 1 | 99.1 days | 185 | 19,207 | 100,330 |
 
 The games with 300 million on day 1 were given the gold that the casino usually yields by day 3, to save up to an hour of blackjack.
 
@@ -177,7 +178,8 @@ Bugs in the bot and in the simulator cost some of them time:
 - Game 6 lost one to two days. On day 35 the mage had no energy left to rest, stood there without mana, and the helpers wasted about 170 duels on it.
   In the simulator a rest without energy was free. Now the helpers wait.
 
-In games 4 and 5, where none of this happened, the level of the mage stayed within two of the simulated average up to day 70 and within five after that.
+In games 4, 5 and 7, where none of this happened, the level of the mage stayed within three of the simulated average up to day 70 and within six after that.
+They ended after 98.1 days on average; the simulator gives 98.4 for games that still have to earn the money.
 
 ## Iterating on strategies
 
