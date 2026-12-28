@@ -13,11 +13,14 @@ rundę. O wyniku decyduje więc to, czy obrona gracza przekracza 25 000.
 
 **Kto może wygrać.** Wojownik, barbarzyńca i mag. Tak wyglądały zwycięskie postacie, wyhodowane od pierwszego poziomu:
 
-| Klasa        | Poziom | Najważniejsze cechy                                  | Broń                                     | Rundy | Życie po walce |
-| ------------ | ------ | ---------------------------------------------------- | ---------------------------------------- | ----- | -------------- |
-| Wojownik     | 219    | siła 20 041, wytrzymałość 26 210, zręczność 4004     | łuk kompozytowy i 25 zapasowych kołczanów | 55    | 2382 / 2631    |
-| Barbarzyńca  | 229    | siła 26 546, wytrzymałość 25 370, zręczność 2714     | miecz i tarcza ze sklepu                 | 93    | 2692 / 2979    |
-| Mag          | 231    | inteligencja 22 843, siła woli 15 891, zręczność 6423 | najsilniejszy znany czar bojowy          | 14    | 1334 / 1395    |
+| Klasa       | Poziom | Najważniejsze cechy                                   | Broń                                      | Rundy | Życie po walce |
+| ----------- | ------ | ----------------------------------------------------- | ----------------------------------------- | ----- | -------------- |
+| Wojownik    | 219    | siła 20 041, wytrzymałość 26 210, zręczność 4004      | łuk kompozytowy i 25 zapasowych kołczanów | 55    | 2382 / 2631    |
+| Barbarzyńca | 229    | siła 26 546, wytrzymałość 25 370, zręczność 2714      | miecz i tarcza ze sklepu                  | 93    | 2692 / 2979    |
+| Mag         | 231    | inteligencja 22 843, siła woli 15 891, zręczność 6423 | najsilniejszy znany czar bojowy           | 14    | 1334 / 1395    |
+
+To postacie z pierwszej ery, w której cała trójka budowała też machinę. Gdy gracz zajmuje się tylko własnym rozwojem, idzie to
+szybciej: barbarzyńca wygrał w drugiej erze 679. dnia na poziomie 232, a mag w trzeciej 475. dnia na poziomie 197.
 
 Na co uważać:
 
@@ -29,17 +32,20 @@ Na co uważać:
 **Nagroda.** Pierwszy zwycięzca wybiera jeden z czterech artefaktów, dostaje rangę bohatera i miejsce w galerii. Następni
 w tej samej erze wracają z pustymi rękami.
 
+Wszystkie cztery artefakty są magiczne, a barbarzyńca nie może nosić magicznych przedmiotów. Tak było też w wersji PHP: może
+mieć artefakt w plecaku, ale nie może go założyć.
+
 ## Astralna Machina
 
 Klan musi mieć magazyn astralny, zebrać 128 komponentów i włożyć w budowę 20 000 energii, najwyżej 1000 dziennie. Sama budowa
 trwa więc co najmniej 20 dni.
 
-| Komponenty           | Potrzeba         | Skąd                                                                    |
-| -------------------- | ---------------- | ----------------------------------------------------------------------- |
-| Magiczne składniki   | 8, 8, 6, 6, 4, 4, 2 | z ciał strażników siedmiu astralnych planów (szansa od 90% do 60%)   |
-| Magiczne konstrukcje | 10, 8, 6, 4, 2   | kuźnia; liczy się suma kowalstwa i stolarstwa                           |
-| Magiczne mikstury    | 10, 8, 6, 4, 2   | pracownia alchemiczna                                                   |
-| Magiczna biżuteria   | 10, 8, 6, 4, 2   | pracownia jubilerska                                                    |
+| Komponenty           | Potrzeba            | Skąd                                                               |
+| -------------------- | ------------------- | ------------------------------------------------------------------ |
+| Magiczne składniki   | 8, 8, 6, 6, 4, 4, 2 | z ciał strażników siedmiu astralnych planów (szansa od 90% do 60%) |
+| Magiczne konstrukcje | 10, 8, 6, 4, 2      | kuźnia; liczy się suma kowalstwa i stolarstwa                      |
+| Magiczne mikstury    | 10, 8, 6, 4, 2      | pracownia alchemiczna                                              |
+| Magiczna biżuteria   | 10, 8, 6, 4, 2      | pracownia jubilerska                                               |
 
 - Na każdy astralny plan prowadzi mapa z 5 fragmentów, a każdy komponent powstaje z planu z 15 fragmentów. Fragmenty
   wypadają podczas wędrówek, więc klan zbiera je wspólnie w magazynie.

@@ -60,7 +60,7 @@ i wywołuj `pnpm --filter @orodlin/server cli reset small` albo `reset main`.
 | `pnpm typecheck`   | TypeScript we wszystkich pakietach                                                  |
 | `pnpm test`        | testy jednostkowe zasad gry (Vitest)                                                |
 | `pnpm e2e`         | wszystkie testy Playwright; kończą się błędem, gdy którejś akcji nikt nie sprawdził |
-| `pnpm playthrough` | cała gra trzema postaciami od pierwszego dnia do obu głównych celów (na żądanie)      |
+| `pnpm playthrough` | cała gra trzema postaciami od pierwszego dnia do obu głównych celów (na żądanie)    |
 | `pnpm db:generate` | nowa migracja po zmianie tabel w `schema.ts`                                        |
 
 Pojedyncze pliki testów uruchamia `pnpm --filter @orodlin/e2e e2e:only bank`. Testy same zakładają osobną bazę

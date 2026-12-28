@@ -142,6 +142,20 @@ async function defeatGuardian(hero: Hero): Promise<boolean> {
   )
   return won
 }
+const NO_MAGIC = 'Barbarzyńcy nie mogą korzystać z magicznych przedmiotów.'
+async function tryOn(hero: Hero, relic: { id: number; name: string }): Promise<void> {
+  if (hero.energy < 1) await runReset('small')
+  await hero.look()
+  const answerToEquip = await hero.act('equipment.equip', { id: relic.id }).then(
+    ({ message }) => message,
+    (error) => (error instanceof Refusal ? error.message : Promise.reject(error)),
+  )
+  const wears = (await hero.worn()).some(({ name }) => name === relic.name)
+  // Wszystkie cztery artefakty są magiczne, a barbarzyńca takich nie nosi: dla niego to samo trofeum.
+  if (hero.me.class === 'barbarian') {
+    check(!wears && answerToEquip.endsWith(NO_MAGIC), `barbarzyńca nie założy artefaktu: ${answerToEquip}`)
+  } else check(wears, 'artefakt daje się założyć')
+}
 async function claim(hero: Hero, prize: string, first: boolean): Promise<void> {
   const answer = await hero.raw('portal.treasure.claim', { prize })
   log(`${hero.me.name} o nagrodzie: ${answer.message}`)
@@ -156,13 +170,7 @@ async function claim(hero: Hero, prize: string, first: boolean): Promise<void> {
   check(relic, `${hero.me.name} ma artefakt: ${relic?.name}`)
   check((await getSetting(db, 'heroId')) === hero.id, 'era ma bohatera')
   check(entry?.playerId === hero.id, `galeria bohaterów pamięta: ${entry?.name}, ${entry?.fame}`)
-  if (hero.energy < 1) await runReset('small')
-  await hero.look()
-  await hero.act('equipment.equip', { id: relic.id })
-  check(
-    (await hero.worn()).some(({ name }) => name === relic.name),
-    'artefakt daje się założyć',
-  )
+  await tryOn(hero, relic)
 }
 
 // --- era ------------------------------------------------------------------------------------------
@@ -192,8 +200,9 @@ async function playEra({ players, machine, winner, prize }: EraPlan): Promise<vo
   const owner = await getSetting(db, 'heroId')
   if (owner !== null) {
     check(owner === winner.id, `bohaterem ery jest ${winner.me.name}`)
-    const worn = (await winner.worn()).filter(({ magic, value }) => magic && value === 1)
-    check(worn.length === 1, `${winner.me.name} nosi artefakt: ${worn[0]?.name}`)
+    const relics = (await winner.items()).filter(({ magic, value }) => magic && value === 1)
+    check(relics.length === 1, `${winner.me.name} ma artefakt: ${relics[0]?.name}`)
+    if (relics[0]!.place === 'backpack') await tryOn(winner, relics[0]!)
     for (const hero of players)
       if (hero !== winner && (await victorious(hero))) await claim(hero, prize, false)
     return
@@ -390,13 +399,14 @@ const eras: EraPlan[] = [
   { players: [barbarian], machine: false, winner: barbarian, prize: 'sword' },
   { players: [mage], machine: false, winner: mage, prize: 'staff' },
 ]
-const only = process.env.PLAYTHROUGH_ERAS?.split(',').map(Number) ?? [1, 2, 3]
+// Wznowiona rozgrywka zaczyna od ery, w której ją przerwano.
+const current = await getSetting(db, 'era')
 try {
   for (const [index, era] of eras.entries()) {
-    if (!only.includes(index + 1)) continue
+    if (index + 1 < current) continue
     log(`=== Era ${index + 1}: ${era.players.map(({ me }) => me.name).join(', ')} ===`)
     await playEra(era)
-    if (index < eras.length - 1 && only.includes(index + 2)) await newEra(await administrator())
+    if (index < eras.length - 1) await newEra(await administrator())
   }
   log('=== Oba cele osiągnięte ===')
 } catch (error) {
