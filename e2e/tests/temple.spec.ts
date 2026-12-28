@@ -72,14 +72,14 @@ test('modlitwa wymaga wiary, energii i właściwego bóstwa', async ({ game }) =
   const hero = await game.play({ deity: 'yala', faith: 9, energy: 10, race: 'human' })
   const pray = hero.section('Prośba o błogosławieństwo')
   // Każda odmowa odświeża stronę, więc stan zmieniamy dopiero pod świeżo wypełnionym formularzem.
-  const refused = async (message: string, change: Parameters<typeof hero.set>[0] = {}) => {
+  const refused = async (message: string, change: Parameters<typeof hero.set>[0]) => {
     await hero.goto('/swiatynia/modlitwa')
     await pray.getByRole('radio', { name: 'Pacierz' }).check()
     await pray.getByRole('radio', { name: 'siły' }).check()
     await hero.set(change)
     await hero.act('Módl się', message)
   }
-  await refused('Nie masz Punktów Wiary, aby się modlić!')
+  await refused('Nie masz Punktów Wiary, aby się modlić!', { faith: 9 })
   await expect(pray.getByRole('radio', { name: 'wytrzymałości' })).toHaveCount(0)
   await refused('Nie masz tyle energii!', { faith: 100, energy: 0.5 })
   await refused('Anea nie obdarza takim błogosławieństwem', { energy: 5, deity: 'anea' })
