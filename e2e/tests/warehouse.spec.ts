@@ -55,7 +55,8 @@ test('sprzedaż surowca magazynowi', async ({ game }) => {
   await hero.act('Sprzedaj', 'Sprzedałeś 30 sztuk drewna cisowego za 600 sztuk złota.')
   expect((await hero.row()).gold).toBe(600)
   expect((await hero.resources()).yew).toBe(70)
-  expect(await goodOf(game, 'yew')).toMatchObject({ sold: 30, bought: 0, stock: 40 })
+  // Pierwszego dnia ery pierwsza dostawa zastępuje zapas początkowy.
+  expect(await goodOf(game, 'yew')).toMatchObject({ sold: 30, bought: 0, stock: 30 })
 
   // Za duża liczba oznacza wszystko, co gracz ma.
   await offer.getByRole('textbox', { name: 'Ile sprzedać' }).fill('1000')
@@ -64,7 +65,7 @@ test('sprzedaż surowca magazynowi', async ({ game }) => {
   await expect(offer).toContainText('Masz przy sobie 0 sztuk')
   await offer.getByRole('textbox', { name: 'Ile sprzedać' }).fill('1')
   await hero.act('Sprzedaj', 'Nie masz ani jednej sztuki drewna cisowego!')
-  expect(await goodOf(game, 'yew')).toMatchObject({ sold: 100, stock: 110 })
+  expect(await goodOf(game, 'yew')).toMatchObject({ sold: 100, stock: 100 })
 })
 
 test('kupno surowca z magazynu', async ({ game }) => {

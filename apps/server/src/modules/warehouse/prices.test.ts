@@ -21,6 +21,9 @@ describe('nextPrice', () => {
     const trades = history({ bought: 60 }, { sold: 30, bought: 10 })
     expect(nextPrice(trades)).toBe(Math.round((0.14 * 160 + 0.13 * 80 + (0.73 * 100) / 1.1) * 1000) / 1000)
   })
+  it('liczy brakujący dzień historii jak darmowy towar', () => {
+    expect(nextPrice(history().slice(0, -1))).toBe(85.455)
+  })
   it('nie schodzi poniżej pół sztuki złota', () => {
     expect(nextPrice(history().map((entry) => ({ ...entry, price: 0.5 })))).toBe(0.5)
   })

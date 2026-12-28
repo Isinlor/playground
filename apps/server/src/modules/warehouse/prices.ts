@@ -58,9 +58,7 @@ export function nextPrice(history: readonly Trade[]): number {
     if (sold + bought === 0) return 1 / SCARCITY
     return 1 + (bought - sold) / turnover
   }
-  const price = DAY_WEIGHTS.reduce(
-    (sum, weight, index) => sum + weight * history[index]!.price * trend(history[index]!),
-    0,
-  )
+  // Krótsza historia nie zmienia wag pozostałych dni, więc brakujący dzień obniża cenę.
+  const price = history.reduce((sum, day, index) => sum + DAY_WEIGHTS[index]! * day.price * trend(day), 0)
   return Math.max(MIN_PRICE, Math.round(price * 1000) / 1000)
 }

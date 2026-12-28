@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { artisanBonus, effectiveStats, manaCapacity, maxManaOf, ringStat } from './bonuses.ts'
-import type { Item } from './schema.ts'
 
 const player = { strength: 10, agility: 10, intelligence: 10, willpower: 10, speed: 10, endurance: 10 }
 const item = { name: 'x', power: 0, agilityPenalty: 0, speedBonus: 0 }
@@ -31,17 +30,9 @@ it('ogranicza premię rzemieślnika do podwojonej umiejętności', () => {
   expect(artisanBonus({ class: 'mage', race: 'gnome', level: 100 }, 50)).toBe(0)
 })
 
-describe('pełna mana', () => {
+it('szata zwiększa pełną manę, która przed zaokrągleniem może być ułamkowa', () => {
   const thinker = { ...player, intelligence: 40, willpower: 25.5 }
-  const cape = { ...item, type: 'cape', name: 'szata', power: 15 } as Item
-  const ring = { ...item, type: 'ring', name: 'pierścień ucznia inteligencji', power: 30 } as Item
-
-  it('rośnie od szaty u każdej klasy, a od pierścieni tylko u maga', () => {
-    expect(maxManaOf({ ...thinker, class: 'warrior' }, [])).toBe(66)
-    expect(maxManaOf({ ...thinker, class: 'warrior' }, [cape, ring])).toBe(75)
-    expect(maxManaOf({ ...thinker, class: 'mage' }, [cape, ring])).toBe(110)
-  })
-  it('przed zaokrągleniem może być ułamkowa', () => {
-    expect(manaCapacity(thinker, [])).toBe(65.5)
-  })
+  expect(manaCapacity(thinker, [])).toBe(65.5)
+  expect(maxManaOf(thinker, [])).toBe(66)
+  expect(maxManaOf(thinker, [{ type: 'cape', power: 15 }])).toBe(75)
 })

@@ -1,9 +1,16 @@
-import { isDeepStrictEqual } from 'node:util'
 import { ITEM_TYPES, itemBonuses, rules } from '@orodlin/shared'
 import { and, asc, count, desc, eq, gte, isNotNull, lte, ne, or, type SQL, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail } from '../../core/errors.ts'
-import { addItem, itemSpec, type NewItem, ownItem, removeItem } from '../../core/inventory.ts'
+import {
+  addItem,
+  detached,
+  itemSpec,
+  type NewItem,
+  ownItem,
+  removeItem,
+  sameItem,
+} from '../../core/inventory.ts'
 import { marketInput, marketPage } from '../../core/market.ts'
 import { type Item, items, players } from '../../core/schema.ts'
 import { page, router } from '../../core/trpc.ts'
@@ -28,13 +35,19 @@ const tradeable = or(ne(items.type, 'arrows'), eq(items.durability, QUIVER))!
 
 const describe = (spec: NewItem): string => `${spec.name} (${itemBonuses(spec as Item).join(', ')})`
 
+/** Cechy, których handlarz nie sprawdza, gdy sprzedawca dokłada towar do wystawionej oferty. */
+const UNCHECKED = ['value', 'reinforced', 'magic', 'minLevel'] as const
+
 const itemStall = (scope?: SQL): Stall<typeof items, NewItem, number> => ({
   table: items,
   ...(scope ? { scope } : {}),
   displayed: { place: 'market' },
   spec: itemSpec,
+  same: sameItem,
+  detached,
   label: ({ name }) => name,
   detail: describe,
+  restocked: ({ type }, amount) => (type === 'arrows' ? 1 : amount),
   async pick(tx, actor, itemId, amount) {
     const item = await ownItem(tx, actor.id, itemId)
     if (item.place !== 'backpack') fail('Sprzedawać można jedynie sprzęt z plecaka!')
@@ -42,15 +55,18 @@ const itemStall = (scope?: SQL): Stall<typeof items, NewItem, number> => ({
       fail(`Strzały sprzedaje się tylko pełnymi kołczanami, po ${QUIVER} sztuk.`)
     }
     if (amount > item.amount) fail(NOT_ENOUGH)
-    return removeItem(tx, item, amount)
+    const spec = await removeItem(tx, item, amount)
+    // Wystawiony przedmiot traci swoją wartość: po powrocie z targu kupiec płaci za niego grosze.
+    return { ...(amount < item.amount ? detached(spec) : spec), value: 1 }
   },
   async take(tx, actor, spec, amount) {
     const inBackpack = await tx
       .select()
       .from(items)
       .where(and(eq(items.ownerId, actor.id), eq(items.place, 'backpack'), eq(items.name, spec.name)))
+      .orderBy(asc(items.id))
       .for('update')
-    const stack = inBackpack.find((item) => isDeepStrictEqual(itemSpec(item), spec))
+    const stack = inBackpack.find((item) => sameItem(item, spec, UNCHECKED))
     if (!stack || stack.amount < amount) fail(NOT_ENOUGH)
     await removeItem(tx, stack, amount)
   },

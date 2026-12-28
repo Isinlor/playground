@@ -28,7 +28,8 @@ export const potionsStall: Stall<typeof potions, NewPotion, number> = {
     if (amount > potion.amount) fail(NOT_ENOUGH)
     return removePotion(tx, potion, amount)
   },
-  async take(tx, actor, { name, type, power }, amount) {
+  /** Do wystawionych mikstur można dolać każdą o tej samej nazwie, choćby była słabsza. */
+  async take(tx, actor, { name, type, effect }, amount) {
     const [potion] = await tx
       .select()
       .from(potions)
@@ -38,9 +39,11 @@ export const potionsStall: Stall<typeof potions, NewPotion, number> = {
           isNull(potions.marketPrice),
           eq(potions.name, name),
           eq(potions.type, type),
-          eq(potions.power, power),
+          eq(potions.effect, effect),
         ),
       )
+      .orderBy(asc(potions.id))
+      .limit(1)
       .for('update')
     if (!potion || potion.amount < amount) fail(NOT_ENOUGH)
     await removePotion(tx, potion, amount)
@@ -49,7 +52,7 @@ export const potionsStall: Stall<typeof potions, NewPotion, number> = {
     await addPotion(tx, { ownerId: playerId }, spec, amount)
   },
   haul: {
-    size: 'share',
+    size: 'spill',
     success: (loot) => `${SNEAK} leżące opodal buteleczki. To Twój szczęśliwy dzień! Kradniesz: ${loot}.`,
     notice: (loot) =>
       `Kiedy przeglądałeś swoje towary na straganie, zauważyłeś, że brakuje mikstur. Ktoś prawdopodobnie Cię okradł! Ze stoiska zniknęły mikstury: ${loot}.`,

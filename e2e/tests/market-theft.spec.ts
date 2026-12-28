@@ -41,13 +41,15 @@ for (const market of MARKETS) {
     // Drugi rzut wybiera część zapasu: 3% ze 150 sztuk to po zaokrągleniu w górę 5.
     const share = BY_SHARE.includes(market.key)
     const stolen = share ? 5 : 1
+    // Z rozbitej półki z miksturami złodziej ratuje jedną butelkę.
+    const taken = market.key === 'potions' ? 1 : stolen
     await rogue.roll(...(share ? [1, 3] : [1]))
     await rogue.act('Ukradnij', 'stajesz obok jednego z wielu kramów', { confirm: true })
     await expect(rogue.flash).toContainText(market.goods)
     await expect(rogue.flash).toContainText(
       `Na kradzież zużyłeś energii: 4, otrzymałeś 400 PD, a umiejętność złodziejstwo wzrosła o ${share ? '0,5' : '1,6'}.`,
     )
-    expect(await market.owned(game, rogue)).toBe(stolen)
+    expect(await market.owned(game, rogue)).toBe(taken)
     expect(await market.offers(game, seller)).toEqual([[150 - stolen, 1000]])
     expect(await rogue.row()).toMatchObject({
       energy: 16,

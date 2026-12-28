@@ -19,6 +19,7 @@ import {
   addAstralPlan,
   addItem,
   addPotion,
+  detached,
   ownItem,
   ownPotion,
   removeItem,
@@ -29,8 +30,9 @@ import { describeItem } from '../../core/items.ts'
 import { addLog } from '../../core/log.ts'
 import { astralPieces, astralPlans, items, players, potions } from '../../core/schema.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
+import { addArrows, QUIVER } from '../equipment/service.ts'
 import { bankDeposits, bankSafes } from './schema.ts'
-import { safeLevel } from './service.ts'
+import { depositPayout, safeLevel } from './service.ts'
 
 /** Cena kolejnych poziomów zabezpieczeń skrytki. */
 const SAFE_UPGRADES = [
@@ -100,7 +102,7 @@ export const bankRouter = router({
       deposits: deposits?.total
         ? {
             total: deposits.total,
-            expected: rows.reduce((all, d) => all + d.amount + Math.floor((d.amount * d.interest) / 100), 0),
+            expected: rows.reduce((all, d) => all + depositPayout(d), 0),
           }
         : null,
     }
@@ -138,8 +140,15 @@ export const bankRouter = router({
   sendItem: act.input(z.object({ ...gift, itemId: rules.id })).mutation(async ({ ctx, input }) => {
     const to = await recipient(ctx.actor, input.playerId)
     const item = await ownItem(ctx.tx, ctx.actor.id, input.itemId, 'backpack')
+    const arrows = item.type === 'arrows'
+    if (arrows && item.durability < QUIVER)
+      fail(`Strzały przekazuje się pełnymi kołczanami, po ${QUIVER} sztuk.`)
     const spec = await removeItem(ctx.tx, item, input.amount)
-    await addItem(ctx.tx, { ownerId: to.id }, spec, { amount: input.amount })
+    if (arrows) await addArrows(ctx.tx, to.id, spec, input.amount * QUIVER)
+    else {
+      const given = input.amount < item.amount ? detached(spec) : spec
+      await addItem(ctx.tx, { ownerId: to.id }, given, { amount: input.amount })
+    }
     return recordGift(ctx.actor, to, `${formatNumber(input.amount)} szt. ${describeItem(item)}`, input.note)
   }),
 
@@ -249,7 +258,7 @@ export const bankRouter = router({
       .delete(bankDeposits)
       .where(and(eq(bankDeposits.id, input.id), eq(bankDeposits.playerId, ctx.actor.id)))
       .returning()
-    const payout = Math.floor(must(deposit, 'Nie masz takiej lokaty.').amount * (1 - WITHDRAWAL_FEE))
+    const payout = Math.round(must(deposit, 'Nie masz takiej lokaty.').amount * (1 - WITHDRAWAL_FEE))
     await ctx.actor.earn(payout)
     return done(`Wycofałeś ${formatNumber(payout)} sztuk złota.`)
   }),

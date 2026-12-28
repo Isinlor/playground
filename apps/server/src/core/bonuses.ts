@@ -53,15 +53,9 @@ export function manaCapacity(
   return (player.intelligence + player.willpower + ringPower) * (1 + (cape?.power ?? 0) / 100)
 }
 
-/** Moc założonych pierścieni inteligencji i siły woli. */
-export const mindRingPower = (equipped: readonly Pick<Item, 'type' | 'name' | 'power'>[]): number =>
-  equipped
-    .filter((item) => item.type === 'ring' && /inteligencji|woli/.test(item.name))
-    .reduce((sum, item) => sum + item.power, 0)
-
-/** Pełna mana, z jaką postać budzi się po resecie. Z pierścieni korzysta tylko mag, z szaty każdy. */
-export const maxManaOf = (player: Pick<Player, Stat | 'class'>, equipped: readonly Item[]): number =>
-  Math.round(manaCapacity(player, equipped, player.class === 'mage' ? mindRingPower(equipped) : 0))
+/** Pełna mana postaci; pierścienie powiększają ją tylko podczas odpoczynku i resetu. */
+export const maxManaOf = (player: Pick<Player, Stat>, equipped: readonly Pick<Item, 'type' | 'power'>[]) =>
+  Math.round(manaCapacity(player, equipped))
 
 /** Premia rzemieślnika do umiejętności: 10% poziomu, a gnoma 30%; najwyżej podwojona umiejętność. */
 export function artisanBonus(player: Pick<Player, 'class' | 'race' | 'level'>, skill: number): number {

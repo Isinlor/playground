@@ -5,8 +5,11 @@ import { haulShare, stealFromStall, theftExp } from '../rogue/service.ts'
 
 /** Co złodziej wynosi z kramu i jak o tym opowiada; `loot` w tekstach to gotowy opis łupu. */
 export interface Haul<Spec> {
-  /** Cenne rzeczy kradnie się po jednej, z worków i skrzyń znika część zapasu. */
-  size: 'one' | 'share'
+  /**
+   * Cenne rzeczy kradnie się po jednej (`one`), z worków znika część zapasu (`share`). Z półki z miksturami
+   * też znika część zapasu, ale do złodzieja trafia jedna butelka (`spill`).
+   */
+  size: 'one' | 'share' | 'spill'
   /** Zmienia skradziony towar, zanim trafi do łotrzyka. */
   disguise?: (spec: Spec) => Spec
   success: (loot: string) => string
