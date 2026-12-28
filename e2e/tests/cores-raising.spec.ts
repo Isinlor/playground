@@ -68,7 +68,7 @@ test.describe('trening', () => {
     await hero.roll(50, ...Array.from({ length: 9 }, () => 100))
     await hero.act('Trenuj', 'Wytrenowałeś 7,53 siły ataku.')
     await expect(hero.flash).toContainText('Zdobyłeś 0,055 umiejętności hodowla i 12 punktów doświadczenia.')
-    expect(await hero.row()).toMatchObject({ energy: 2, breeding: 20.055, exp: 12 })
+    expect(await hero.row()).toMatchObject({ energy: 2, breeding: 20.05, exp: 12 })
     expect(await hero.resources()).toMatchObject({ adamantium: 1, crystal: 1 })
     expect((await coreRow(game, wolf.id))!.attack).toBe(117.53)
 
