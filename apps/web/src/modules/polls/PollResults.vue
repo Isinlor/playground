@@ -19,10 +19,6 @@ const isMine = (option: { id: number }) => props.myVote === option.id
   <p>
     Głosowało <strong>{{ formatNumber(poll.votes) }}</strong> mieszkańców, frekwencja
     <strong>{{ formatDecimal(poll.turnout) }}%</strong>.
-    <template v-if="poll.daysLeft">
-      Ankieta potrwa jeszcze <strong>{{ poll.daysLeft }}</strong> {{ plural(poll.daysLeft, 'dzień', 'dni', 'dni') }}.
-    </template>
-    <template v-else>Ankieta zakończona.</template>
   </p>
 </template>
 

@@ -157,11 +157,14 @@ test('blokowanie nadawców i poczta urzędowa', async ({ game }) => {
   await pest.goto(`/wiadomosci/nowa?do=${citizen.id}`)
   await pest.page.getByLabel('Treść', { exact: true }).fill('Urzędowo')
   await pest.page.getByLabel('To jest poczta oficjalna').check()
-  await pest.act('Napisz', 'Pocztę urzędową możesz wysłać tylko do Karczmarza')
+  await pest.act('Napisz', 'Wiadomość wysłana')
+  const letter = pest.page.getByRole('row').filter({ hasText: citizen.name })
+  await expect(letter).toContainText('Urzędowo')
+  await expect(letter.getByText('Urzędowe', { exact: true })).toHaveCount(0)
 
   await hero.act('Odbanuj', 'Gracz odbanowany')
-  await pest.page.getByRole('combobox', { name: 'Odbiorca' }).fill(String(hero.id))
-  await pest.page.getByLabel('To jest poczta oficjalna').uncheck()
+  await pest.goto(`/wiadomosci/nowa?do=${hero.id}`)
+  await pest.page.getByLabel('Treść', { exact: true }).fill('Już zwyczajnie')
   await pest.act('Napisz', 'Wiadomość wysłana')
 })
 

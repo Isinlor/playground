@@ -7,7 +7,7 @@ export const polls = pgTable('polls', {
   question: text('question').notNull(),
   /** Główne resety do końca głosowania; 0 = zakończona. */
   daysLeft: integer('days_left').notNull(),
-  /** Liczba mieszkańców w chwili zakończenia (null, dopóki ankieta trwa). */
+  /** Liczba mieszkańców w chwili zakończenia albo zastąpienia nowszą ankietą; wcześniej null. */
   members: integer('members'),
   authorId: authorRef(),
   createdAt: createdAt(),

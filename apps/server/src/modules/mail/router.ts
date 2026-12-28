@@ -28,24 +28,23 @@ async function hasAny(tx: Executor, playerId: number, wanted: readonly Permissio
   return wanted.some((permission) => permissions.has(permission))
 }
 
-/** Sprawdza, czy gracz może napisać do odbiorcy. Listy urzędowe omijają blokady i zakazy. */
-async function assertCanWrite(actor: Actor, to: number, official: boolean): Promise<void> {
+/**
+ * Sprawdza, czy gracz może napisać do odbiorcy, i mówi, czy list dojdzie jako urzędowy: taki omija
+ * blokady i zakazy. Urzędowy list do kogoś spoza władz jest zwykłym listem.
+ */
+async function assertCanWrite(actor: Actor, to: number, official: boolean): Promise<boolean> {
   const { tx } = actor
   if (to === actor.id) fail('Nie możesz sam do siebie wysłać listu.')
   const [recipient] = await tx.select({ id: players.id }).from(players).where(eq(players.id, to))
   must(recipient, 'Nie ma takiego gracza.')
-  if (official) {
-    if (!(await hasAny(tx, to, OFFICERS))) {
-      fail('Pocztę urzędową możesz wysłać tylko do Karczmarza, Księcia, Władcy lub Technicznego.')
-    }
-    return
-  }
+  if (official && (await hasAny(tx, to, OFFICERS))) return true
   if (await isMailBanned(tx, actor.id)) forbid('Władze zabroniły Ci wysyłania wiadomości.')
   const [block] = await tx
     .select()
     .from(mailBlocks)
     .where(and(eq(mailBlocks.ownerId, to), eq(mailBlocks.blockedId, actor.id)))
   if (block) fail('Ten gracz blokuje wiadomości od Ciebie.')
+  return false
 }
 
 /** Egzemplarz listu z własnej skrzynki; cudzego nie da się wskazać. */
@@ -178,8 +177,8 @@ export const mailRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await assertCanWrite(ctx.actor, input.to, input.official)
-      await sendMail(ctx.tx, { ...input, from: ctx.actor.id, keepCopy: true })
+      const official = await assertCanWrite(ctx.actor, input.to, input.official)
+      await sendMail(ctx.tx, { ...input, official, from: ctx.actor.id, keepCopy: true })
       return done('Wiadomość wysłana.')
     }),
 
@@ -209,7 +208,7 @@ export const mailRouter = router({
     const to = message.senderId === actor.id ? message.recipientId : message.senderId
     if (to === null) fail('Na tę wiadomość nie można odpowiedzieć.')
     // Urzędowo odpowiada tylko gracz pisany do władz; odpowiedź władz podlega zwykłym zasadom.
-    await assertCanWrite(actor, to, message.official && (await hasAny(tx, to, OFFICERS)))
+    await assertCanWrite(actor, to, message.official)
     await addMessage(tx, input.threadId, { from: actor.id, to, body: input.body, keepCopy: true })
     return done('Wiadomość wysłana.')
   }),

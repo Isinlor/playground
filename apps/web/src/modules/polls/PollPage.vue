@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatDecimal } from '@orodlin/shared'
+import { formatDecimal, plural } from '@orodlin/shared'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { formatDate } from '@/lib/dates'
@@ -36,6 +36,11 @@ const scenery = computed(() =>
         />
       </ActionForm>
       <PollResults :poll="data.poll" :my-vote="data.myVote" />
+      <p v-if="data.poll.daysLeft">
+        Ankieta potrwa jeszcze <strong>{{ data.poll.daysLeft }}</strong>
+        {{ plural(data.poll.daysLeft, 'dzień', 'dni', 'dni') }}.
+      </p>
+      <p v-else>Ankieta zakończona.</p>
       <div class="actions">
         <RouterLink :to="`/ankiety/${data.poll.id}`">Komentarze ({{ data.poll.comments }})</RouterLink>
         <RouterLink v-if="can('adminStuff')" to="/ankiety/edycja">Edytuj ankietę</RouterLink>

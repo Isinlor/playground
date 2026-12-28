@@ -33,7 +33,8 @@ test('władca ogłasza ankietę, a gracze głosują', async ({ game }) => {
   await ruler.act('Ogłoś ankietę', 'Podaj co najmniej dwie odpowiedzi')
   await ruler.page.getByLabel('Odpowiedzi').fill('Elfy\n\n Krasnoludy \nHobbici')
   await ruler.act('Ogłoś ankietę', 'Ankieta dodana')
-  expect((await pollRow(game, previous.id)).daysLeft).toBe(0)
+  const residents = await game.db.$count(game.schema.players)
+  expect(await pollRow(game, previous.id)).toMatchObject({ daysLeft: 3, members: residents })
   expect(await unseen(game, hero)).toContain('poll')
 
   const { logEntries, pollVotes } = game.schema

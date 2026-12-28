@@ -1,5 +1,5 @@
 import { rules } from '@orodlin/shared'
-import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { fail, must } from '../../core/errors.ts'
 import { logEntries, players, unvisited } from '../../core/schema.ts'
@@ -9,7 +9,7 @@ import { markNew, markVisited } from '../../core/visits.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import { withCommentCounts } from '../news/service.ts'
 import { pollOptions, polls, pollVotes } from './schema.ts'
-import { closePoll, pollResults } from './service.ts'
+import { pollResults, population } from './service.ts'
 
 const LATEST = 10
 const SUMMONS =
@@ -96,8 +96,13 @@ export const pollsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { tx } = ctx
-      for (const poll of await tx.select().from(polls).where(gt(polls.daysLeft, 0)).for('update')) {
-        await closePoll(tx, poll)
+      // Na poprzednią nikt już nie zagłosuje, choć jej dni płyną dalej i dopiero u ich kresu może paść rekord.
+      const [previous] = await tx.select().from(polls).orderBy(desc(polls.id)).limit(1).for('update')
+      if (previous) {
+        await tx
+          .update(polls)
+          .set({ members: await population(tx) })
+          .where(eq(polls.id, previous.id))
       }
       const [poll] = await tx
         .insert(polls)

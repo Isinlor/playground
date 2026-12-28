@@ -7,7 +7,8 @@ import { pollOptions, polls, pollVotes } from './schema.ts'
 type Poll = typeof polls.$inferSelect
 const percent = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0)
 
-async function population(tx: Executor): Promise<number> {
+/** Uprawnieni do głosowania, czyli wszyscy gracze. */
+export async function population(tx: Executor): Promise<number> {
   const [row] = await tx.select({ count: count() }).from(players)
   return row!.count
 }
@@ -54,7 +55,7 @@ export async function pollResults(tx: Executor, rows: Poll[]) {
 }
 
 /** Kończy głosowanie: zapamiętuje liczbę mieszkańców i ewentualny rekord frekwencji. */
-export async function closePoll(tx: Tx, poll: Poll): Promise<void> {
+async function closePoll(tx: Tx, poll: Poll): Promise<void> {
   const members = await population(tx)
   const [closed] = await tx
     .update(polls)
@@ -63,11 +64,9 @@ export async function closePoll(tx: Tx, poll: Poll): Promise<void> {
     .returning()
   const [result] = await pollResults(tx, [closed!])
   const record = await getSetting(tx, 'pollTurnoutRecord')
-  if (result!.votes && result!.turnout >= record.percent) {
+  if (result!.turnout >= record.percent) {
     await setSetting(tx, 'pollTurnoutRecord', { percent: result!.turnout, at: new Date().toISOString() })
   }
-  // Nie ma już na co głosować, więc znika też przypomnienie w menu.
-  await tx.delete(unvisited).where(eq(unvisited.kind, 'poll'))
 }
 
 export async function passDay(tx: Tx): Promise<void> {
@@ -77,4 +76,6 @@ export async function passDay(tx: Tx): Promise<void> {
     .where(sql`${polls.daysLeft} > 0`)
     .returning()
   for (const poll of open) if (poll.daysLeft === 0) await closePoll(tx, poll)
+  // Gdy nie ma już na co głosować, znika też przypomnienie w menu.
+  if (!open.some((poll) => poll.daysLeft > 0)) await tx.delete(unvisited).where(eq(unvisited.kind, 'poll'))
 }
