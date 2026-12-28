@@ -237,7 +237,7 @@ textarea.input {
 
 /* Szeroka tabela na telefonie: każdy wiersz jest kartą, a nagłówek zostaje przyciskami sortowania. */
 @media (width <= 40rem) {
-  .table.as-cards {
+  .table.foldable {
     &,
     tbody {
       display: block;

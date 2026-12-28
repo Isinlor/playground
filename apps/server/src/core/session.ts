@@ -43,6 +43,10 @@ export async function openSession(
     ip: request.ip,
     userAgent: (request.headers['user-agent'] ?? '').slice(0, 300),
   })
+  await tx
+    .update(players)
+    .set({ asleep: false })
+    .where(and(eq(players.id, playerId), players.asleep))
   reply.setCookie(SESSION_COOKIE, token, {
     path: '/',
     httpOnly: true,
@@ -72,6 +76,18 @@ export async function closeOtherSessions(
   await tx
     .delete(sessions)
     .where(and(eq(sessions.playerId, playerId), token ? ne(sessions.tokenHash, hash(token)) : undefined))
+}
+
+/** Kładzie gracza spać: wylogowuje go wszędzie; obudzi go dopiero następne logowanie. */
+export async function fallAsleep(
+  tx: Executor,
+  playerId: number,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Promise<void> {
+  await tx.update(players).set({ asleep: true, lastSeenAt: null }).where(eq(players.id, playerId))
+  await closeOtherSessions(tx, playerId)
+  await closeSession(tx, request, reply)
 }
 
 export async function playerFromRequest(request: FastifyRequest): Promise<Player | null> {
