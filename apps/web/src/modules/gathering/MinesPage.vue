@@ -43,9 +43,7 @@ const order = reactive<{ deposit: Deposit; days: Offer['days']; reports: Offer['
   days: 1,
   reports: 1,
 })
-const open = computed(() =>
-  (mines.data.value?.mines ?? []).filter((mine) => mine.amount > 0 && mine.state !== 'blocked'),
-)
+const open = computed(() => mines.data.value?.mines.filter((mine) => mine.open) ?? [])
 const price = computed(() => {
   const offer = mines.data.value?.offers.find(
     ({ deposit, days, reports }) =>

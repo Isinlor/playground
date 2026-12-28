@@ -1,3 +1,4 @@
+import { phpRound } from '@orodlin/shared'
 import { and, asc, eq } from 'drizzle-orm'
 import { addLog } from '../../core/log.ts'
 import { rng } from '../../core/rng.ts'
@@ -13,9 +14,9 @@ const MAX_FIELDS = 10
 const MAX_RICHER = 15
 const MAX_POORER = 25
 
-/** Gracze, którzy mają obsiane pola albo złoża w kopalniach. */
+/** Właściciele upraw. Kto obsiał kilka pól, ma kilka losów i może zostać wylosowany więcej niż raz. */
 export const playersWithFields = async (tx: Tx): Promise<number[]> =>
-  (await tx.selectDistinct({ id: farmFields.playerId }).from(farmFields)).map(({ id }) => id)
+  (await tx.select({ id: farmFields.playerId }).from(farmFields)).map(({ id }) => id)
 export const playersWithDeposits = async (tx: Tx): Promise<number[]> =>
   (await tx.selectDistinct({ id: mineDeposits.playerId }).from(mineDeposits)).map(({ id }) => id)
 
@@ -83,7 +84,7 @@ async function changeDeposit(
   const percent = rng.int(1, maxPercent)
   await tx
     .update(mineDeposits)
-    .set({ amount: mine.amount + sign * Math.round((mine.amount * percent) / 100) })
+    .set({ amount: phpRound(mine.amount + (sign * mine.amount * percent) / 100) })
     .where(thisDeposit)
   await addLog(tx, playerId, describe(DEPOSIT_RULES[deposit].genitive, percent), 'event')
   return true

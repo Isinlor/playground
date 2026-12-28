@@ -68,6 +68,18 @@ export class ModernPlayer {
     return row?.id ?? 0
   }
 
+  /** Numer pierwszego obsianego pola gracza. */
+  async fieldId(): Promise<number> {
+    const { farmFields } = schema
+    const [row] = await modernDb
+      .select({ id: farmFields.id })
+      .from(farmFields)
+      .where(eq(farmFields.playerId, this.id))
+      .orderBy(farmFields.id)
+      .limit(1)
+    return row?.id ?? 0
+  }
+
   // --- stan ---
   async create(): Promise<void> {
     const email = `${this.name.toLowerCase().replaceAll(/[^a-z0-9]/g, '')}@example.test`
@@ -285,11 +297,11 @@ export { runReset as modernReset }
 /** Kończy trwające zdarzenia świata i zaczyna podane. */
 export async function setModernEvents(events: WorldEventState[]): Promise<void> {
   const { worldEvents } = schema
-  await modernDb.update(worldEvents).set({ mainResets: 0, afterResets: 0, location: null, detail: null })
+  await modernDb.delete(worldEvents)
   for (const { name, main = 0, after = 0, detail = null } of events) {
+    // Czy zdarzenie jest dobre, ma znaczenie tylko dla plotek karczmarza.
     await modernDb
-      .update(worldEvents)
-      .set({ mainResets: main, afterResets: after, detail })
-      .where(eq(worldEvents.name, name))
+      .insert(worldEvents)
+      .values({ name, good: true, mainResets: main, afterResets: after, detail })
   }
 }
