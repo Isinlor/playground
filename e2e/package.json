@@ -6,6 +6,7 @@
   "scripts": {
     "e2e": "node --import tsx all.ts",
     "e2e:only": "playwright test --trace off",
+    "playthrough": "node --import tsx playthrough/start.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

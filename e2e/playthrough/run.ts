@@ -2,7 +2,7 @@ import { appendFileSync } from 'node:fs'
 import type { Encounter } from '@orodlin/server/core/world'
 import type { TurnFight } from '@orodlin/server/modules/combat/turn-fight'
 import { desc, eq } from 'drizzle-orm'
-import { growthDay, might, preyOf } from './growth.ts'
+import { growthDay, might, preyOf, stockForGuardian } from './growth.ts'
 import { db, Hero, type Profile, Refusal, schema, sqlClient } from './hero.ts'
 import { Guild } from './machine.ts'
 import { heroOdds } from './trials.ts'
@@ -115,6 +115,9 @@ async function stand(hero: Hero): Promise<void> {
     const times = Math.min(Math.ceil(missing / perRest), Math.floor(hero.energy * 5))
     if (times > 0) await hero.act('equipment.rest', { times })
   }
+  await stockForGuardian(hero)
+  const chance = await heroOdds(hero)
+  check(chance >= 0.95, `${hero.me.name} idzie na Strażnika z szansą ${chance}`)
   await hero.act('exploration.stable.followOldMan')
 }
 /** Prawdziwa walka turowa ze Strażnikiem: każda decyzja to osobna akcja gracza. */
@@ -157,7 +160,7 @@ async function claim(hero: Hero, prize: string, first: boolean): Promise<void> {
   await hero.look()
   await hero.act('equipment.equip', { id: relic.id })
   check(
-    (await hero.worn()).some(({ id }) => id === relic.id),
+    (await hero.worn()).some(({ name }) => name === relic.name),
     'artefakt daje się założyć',
   )
 }
@@ -169,6 +172,12 @@ interface EraPlan {
   winner: Hero
   prize: string
 }
+/** Pokonał już Strażnika i czeka u starca na wybór nagrody. */
+const victorious = async (hero: Hero) => (await hero.encounter())?.kind === 'treasure'
+async function firstFree(party: readonly Hero[]): Promise<Hero> {
+  for (const hero of party) if (hero.alive && !(await hero.encounter())) return hero
+  throw new Error('Nikt nie może teraz działać')
+}
 async function playEra({ players, machine, winner, prize }: EraPlan): Promise<void> {
   const guild = new Guild(players, {
     smith: warrior,
@@ -178,23 +187,53 @@ async function playEra({ players, machine, winner, prize }: EraPlan): Promise<vo
   })
   if (machine) await guild.resume()
   const ready = new Set<Hero>()
-  let machineDone = !machine || (await getSetting(db, 'astralTribeId')) !== null
+  const waiting = new Set<Hero>()
+  // Wznowiona rozgrywka: skarb tej ery już ktoś ma, reszta czeka jeszcze na odpowiedź starca.
+  const owner = await getSetting(db, 'heroId')
+  if (owner !== null) {
+    check(owner === winner.id, `bohaterem ery jest ${winner.me.name}`)
+    const worn = (await winner.worn()).filter(({ magic, value }) => magic && value === 1)
+    check(worn.length === 1, `${winner.me.name} nosi artefakt: ${worn[0]?.name}`)
+    for (const hero of players)
+      if (hero !== winner && (await victorious(hero))) await claim(hero, prize, false)
+    return
+  }
+  for (const hero of players) {
+    if (!(await victorious(hero))) continue
+    waiting.add(hero)
+    ready.add(hero)
+  }
+  let machineDone = !machine
+  if (machine && (await getSetting(db, 'astralTribeId')) !== null) {
+    machineDone = true
+    await checkMachine(guild)
+  }
   for (;;) {
     if (Date.now() > deadline) throw new Error('Koniec czasu')
     const day = await today()
     const busy = machine && !machineDone && players.every((hero) => hero.me.level >= 40)
     if (busy && day % 2 === 0) await guildDay(guild, ready)
     else if (day <= EARLY_DAYS || day % VISITS === 0) {
-      await Promise.all(players.filter((hero) => !busy || !ready.has(hero)).map((hero) => growthDay(hero)))
+      await Promise.all(
+        players
+          .filter((hero) => !waiting.has(hero) && (!busy || !ready.has(hero)))
+          .map((hero) => growthDay(hero)),
+      )
     }
     if (day % 6 === 0) {
       for (const hero of players) {
-        if (ready.has(hero) || might(hero) < 28_000 || (await heroOdds(hero)) < 0.95) continue
+        if (ready.has(hero) || might(hero) < 28_000) continue
+        await stockForGuardian(hero)
+        if ((await heroOdds(hero)) < 0.95) continue
         ready.add(hero)
         log(`dzień ${day}: ${hero.me.name} jest gotów na Strażnika`)
       }
     }
-    await Promise.all([...ready].map((hero) => seekMap(hero, machineDone ? 10_000 : 100)))
+    await Promise.all(
+      [...ready]
+        .filter((hero) => !waiting.has(hero))
+        .map((hero) => seekMap(hero, machineDone ? 10_000 : 100)),
+    )
     if (day % 25 === 0) {
       log(`dzień ${day} | ${players.map(portrait).join(' | ')}`)
       if (guild.tribeId !== null) log(`   ${report(guild)}`)
@@ -206,12 +245,23 @@ async function playEra({ players, machine, winner, prize }: EraPlan): Promise<vo
       machineDone = true
       await checkMachine(guild)
     }
-    if (machineDone && players.every((hero) => ready.has(hero) && hero.me.mapPieces >= 10)) break
+    if (
+      machineDone &&
+      players.every((hero) => waiting.has(hero) || (ready.has(hero) && hero.me.mapPieces >= 10))
+    )
+      break
     await night()
   }
-  for (const hero of players) await stand(hero)
   const winners: Hero[] = []
-  for (const hero of players) if (await defeatGuardian(hero)) winners.push(hero)
+  for (const hero of players) {
+    if (waiting.has(hero)) {
+      log(`${hero.me.name} czeka już na wybór nagrody`)
+      winners.push(hero)
+      continue
+    }
+    await stand(hero)
+    if (await defeatGuardian(hero)) winners.push(hero)
+  }
   check(
     winners.length === players.length,
     `Strażnika pokonali: ${winners.map(({ me }) => me.name).join(', ')}`,
@@ -274,7 +324,7 @@ async function guildDay(guild: Guild, ready: ReadonlySet<Hero>): Promise<void> {
       if (hero === smelter) await work(0.4, (energy) => guild.smelt(hero, energy))
       if (hero === alchemist) await work(0.5, (energy) => guild.wander(hero, energy))
       await work(ready.has(hero) ? 0.6 : 0.3, (energy) => guild.practise(hero, craft, energy))
-      if (hero !== smith) await work(0.4, (energy) => guild.chop(hero, energy))
+      if (hero === alchemist) await work(0.8, (energy) => guild.chop(hero, energy))
       await work(0.5, (energy) => guild.prospect(hero, energy))
       await work(1, (energy) => guild.wander(hero, energy))
       await work(1, (energy) => guild.dig(hero, energy))
@@ -282,23 +332,31 @@ async function guildDay(guild: Guild, ready: ReadonlySet<Hero>): Promise<void> {
     }),
   )
 }
+const ALREADY_BUILT = 'Klan nie może budować astralnej machiny, ponieważ została ona już wybudowana!'
 async function checkMachine(guild: Guild): Promise<void> {
   log(`dzień ${await today()}: klan ukończył Astralną Machinę`)
   check((await getSetting(db, 'astralTribeId')) === guild.tribeId, 'era ma klan zwycięzców')
-  const [fame] = await db.select().from(schema.famousTribes)
-  check(fame?.members === 3, `galeria klanów pamięta: ${fame?.name}, członków ${fame?.members}`)
+  // Galeria przechowuje też klany z dawnych er, więc liczy się najnowszy wpis.
+  const [fame] = await db.select().from(schema.famousTribes).orderBy(desc(schema.famousTribes.id)).limit(1)
+  check(
+    fame?.name === 'Kuźnia Gwiazd' && fame.members === 3,
+    `galeria klanów pamięta: ${fame?.name}, członków ${fame?.members}`,
+  )
   const left = await db.select().from(schema.astralPieces)
   const used = left.filter(({ kind }) => ['C', 'O', 'T', 'J'].includes(kind))
   check(
     used.every(({ amount }) => amount <= 5),
     `machina zużyła komponenty (zostało ${used.length})`,
   )
-  await guild.power().then(
-    () => {
-      throw new Error('Druga machina w tej samej erze nie powinna być możliwa')
-    },
-    (error) => check(error instanceof Refusal, `kolejnej machiny już nie można zbudować: ${error.message}`),
+  // Próbuje ktoś, kto może działać: kto czeka u starca na nagrodę, dostałby odmowę z innego powodu.
+  const builder = await firstFree(guild.party)
+  if (builder.energy < 1) await night()
+  await builder.goTo('altara')
+  const answer = await builder.raw('tribes.astral.buildMachine', { energy: 1 }).then(
+    () => 'zgoda',
+    (error) => (error instanceof Refusal ? error.message : Promise.reject(error)),
   )
+  check(answer.endsWith(ALREADY_BUILT), `drugiej machiny nie można zbudować: ${answer}`)
 }
 async function newEra(admin: Hero): Promise<void> {
   await admin.raw('admin.world.setAdminGate', { open: false, reason: 'Zmiana ery' })

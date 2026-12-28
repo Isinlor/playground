@@ -18,6 +18,7 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "e2e": "pnpm --filter @orodlin/e2e e2e",
+    "playthrough": "pnpm --filter @orodlin/e2e playthrough",
     "db:generate": "pnpm --filter @orodlin/server db:generate",
     "db:migrate": "pnpm --filter @orodlin/server db:migrate",
     "db:seed": "pnpm --filter @orodlin/server db:seed"

@@ -215,13 +215,17 @@ export async function train(hero: Hero, energy: number): Promise<void> {
 const SPENDING = 0.3
 type Ware = typeof schema.itemCatalog.$inferSelect
 let wares: Ware[] | undefined
+async function shopWares(): Promise<Ware[]> {
+  wares ??= await db.select().from(schema.itemCatalog).where(isNotNull(schema.itemCatalog.shop))
+  return wares
+}
 
 /** Kupuje i zakłada lepszy ekwipunek, jeśli gracza na niego stać i ma siłę go nosić. */
 export async function outfit(hero: Hero): Promise<void> {
   if (!hero.alive) return
   if (hero.me.bank > 0) await hero.attempt('bank.withdraw', { amount: hero.me.bank })
   if (hero.profile.style === 'spell') return outfitMage(hero)
-  wares ??= await db.select().from(schema.itemCatalog).where(isNotNull(schema.itemCatalog.shop))
+  const wares = await shopWares()
   const { level, endurance } = hero.me
   // Każdy cios i unik męczy tym bardziej, im cięższy jest ekwipunek.
   const portable = Math.max(1, Math.min(level, endurance * 0.03))
@@ -254,12 +258,31 @@ export async function outfit(hero: Hero): Promise<void> {
     if (bought) await hero.attempt('equipment.equip', { id: bought.id })
   }
 }
+/** Tyle pełnych kołczanów łucznik zabiera na Strażnika: sto tysięcy życia to setki strzałów. */
+const GREAT_BATTLE_QUIVERS = 25
+export async function stockForGuardian(hero: Hero): Promise<void> {
+  if (hero.profile.style !== 'bow' || !(await hero.goTo('altara'))) return
+  const shelf = await shopWares()
+  const spare = (await hero.items())
+    .filter(({ type, place }) => type === 'arrows' && place === 'backpack')
+    .reduce((sum, { amount }) => sum + amount, 0)
+  const amount = GREAT_BATTLE_QUIVERS - spare
+  if (amount <= 0) return
+  const best = shelf
+    .filter((ware) => ware.type === 'arrows' && ware.minLevel <= hero.me.level)
+    .filter(({ value }) => value * 40 * amount <= hero.me.gold)
+    .sort((a, b) => b.minLevel - a.minLevel)[0]
+  if (best) await hero.attempt('equipment.buyArrows', { id: best.id, unit: 'quiver', amount })
+  const quiver = (await hero.worn()).find(({ type }) => type === 'arrows')
+  const bought = (await hero.items()).find(({ type, place }) => type === 'arrows' && place === 'backpack')
+  if (!quiver && bought) await hero.attempt('equipment.equip', { id: bought.id })
+}
 async function stockUpArrows(hero: Hero, best: Ware, current: Item | undefined): Promise<void> {
   const owned = (await hero.items()).filter(({ type, place }) => type === 'arrows' && place === 'backpack')
   const spare = owned.reduce((sum, { amount }) => sum + amount, 0)
   if (spare >= SPARE_QUIVERS && current && current.minLevel >= best.minLevel) return
   // Strzał idzie wiele, więc kupuje się takie, których starczy na dłużej.
-  const cheap = wares!
+  const cheap = (await shopWares())
     .filter((ware) => ware.type === 'arrows' && ware.minLevel <= hero.me.level)
     .filter(({ value }) => value * SPARE_QUIVERS * 40 <= hero.me.gold || value <= 130)
     .sort((a, b) => b.minLevel - a.minLevel)[0]

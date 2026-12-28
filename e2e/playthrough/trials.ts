@@ -28,7 +28,7 @@ export async function heroOdds(hero: Hero): Promise<number> {
   const { spell, quivers } = await terms(hero)
   return odds(await rested(hero), GUARDIAN, {
     spell,
-    quivers: Math.max(quivers, 25),
+    quivers,
     criticals: false,
     maxRounds: null,
   })
