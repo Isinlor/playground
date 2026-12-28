@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EMOTICONS, emoticonPath } from '@orodlin/shared'
 import { RichText } from '@/ui'
 
 const TAGS = [
@@ -11,6 +12,8 @@ const TAGS = [
   { name: 'Kolor, po nazwie albo numerze', code: '[color=red]miecz[/color] [color=#2c5b8f]tarcza[/color]' },
   { name: 'Wielkość liter od 1 do 7', code: '[size=5]miecz[/size]' },
   { name: 'Odnośnik', code: '[url=/pomoc]Pomoc[/url]' },
+  { name: 'Linia', code: '[hr]' },
+  { name: 'Gest postaci', code: '*wyciąga miecz*' },
   { name: 'Obrazek', code: '[img]/images/icons/minerals/large/coal.png[/img]' },
 ]
 </script>
@@ -34,4 +37,27 @@ const TAGS = [
       </tbody>
     </table>
   </div>
+  <p>Adresy zaczynające się od https:// albo www. same stają się odnośnikami, a emotikony obrazkami:</p>
+  <ul class="emoticons" aria-label="Emotikony">
+    <li v-for="emoticon in EMOTICONS" :key="emoticon.image">
+      <img :src="emoticonPath(emoticon)" :alt="emoticon.title" :title="emoticon.title" />
+      <code v-for="code in emoticon.codes" :key="code">{{ code }}</code>
+    </li>
+  </ul>
 </template>
+
+<style scoped>
+.emoticons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.35rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+.emoticons li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+</style>

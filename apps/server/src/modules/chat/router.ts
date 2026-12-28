@@ -35,13 +35,9 @@ const MAX_BAN_RESETS = 10_000
 const room = z.string().max(40)
 const view = page.meta({ incomplete: true })
 
-/** W rozmowie nie ma cytatów ani wyśrodkowań; *gesty* są kursywą, a adresy stają się odnośnikami. */
+/** Wypowiedź mieści się w jednym wierszu, więc nie ma w niej cytatów, wyśrodkowań ani obrazków. */
 function formatMessage(text: string): string {
-  return text
-    .replace(/\s+/g, ' ')
-    .replace(/\[\/?(?:center|quote|size|img)(?:=[^\]]*)?\]/gi, '')
-    .replace(/(^|\s)(https?:\/\/[^\s[\]]+)/g, '$1[url]$2[/url]')
-    .replace(/\*([^*]+)\*/g, '[i]*$1*[/i]')
+  return text.replace(/\s+/g, ' ').replace(/\[\/?(?:center|quote|size|img|hr)(?:=[^\]]*)?\]/gi, '')
 }
 
 async function presentPlayers(tx: Executor, name: string) {

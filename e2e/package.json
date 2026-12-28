@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "e2e": "COVERAGE=all playwright test --trace off",
+    "e2e": "node --import tsx all.ts",
     "e2e:only": "playwright test --trace off",
     "typecheck": "tsc --noEmit"
   },

@@ -17,7 +17,10 @@ const TOOLS = [
   { icon: 'center', label: 'Wyśrodkowanie', open: '[center]', close: '[/center]' },
   { icon: 'quote', label: 'Cytat', open: '[quote]', close: '[/quote]' },
   { icon: 'color', label: 'Kolor', open: '[color=red]', close: '[/color]' },
+  { icon: 'hr', label: 'Linia', open: '[hr]', close: '' },
   { icon: 'url', label: 'Odnośnik', open: '[url=https://]', close: '[/url]' },
+  { icon: 'player', label: 'Gracz (wpisz jego ID)', open: '[player=1]', close: '[/player]' },
+  { icon: 'clan', label: 'Klan (wpisz jego ID)', open: '[clan=1]', close: '[/clan]' },
 ]
 async function wrap(open: string, close: string) {
   const element = area.value

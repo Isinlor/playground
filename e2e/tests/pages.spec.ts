@@ -153,6 +153,11 @@ test.describe('wiedza o grze', () => {
     await guest.getByRole('link', { name: 'Wszystkie tematy pomocy' }).click()
     await guest.getByRole('link', { name: 'Znaczniki BBCode' }).click()
     const table = guest.getByRole('table', { name: 'Znaczniki BBCode' })
+    const emoticons = guest.getByRole('list', { name: 'Emotikony' }).getByRole('listitem')
+    await expect(emoticons).toHaveCount(28)
+    await expect(
+      emoticons.filter({ hasText: ':-D' }).getByRole('img', { name: 'szeroki uśmiech' }),
+    ).toBeVisible()
     await expect(table.getByRole('row').filter({ hasText: 'Pogrubienie' }).locator('strong, b')).toHaveText(
       'miecz',
     )
