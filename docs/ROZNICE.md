@@ -29,8 +29,6 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 - Szybka walka powtarza się najwyżej 100 razy na kliknięcie, a energię zabierają tylko walki, które się odbyły.
 - Szczegółowe raporty to prywatna strona trzymana 14 dni; stara wersja wysyłała je pocztą od „Herolda”.
 - Działają `blood_frenzy` i `rusty_weapons`. Nieudany czar zabiera, tak jak w PHP, tylko turę i manę. Stary kod miał też utratę całej many i wybuch raniący maga, ale losował `rand(1,10)` i porównywał z progami 70 i 90, więc nigdy do nich nie dochodził. Autor zapewne chciał `rand(1,100)`; z takim losowaniem mag gotowy na Strażnika Skarbu przegrywa z nim mniej więcej co dziesiątą walkę. Trafienie i cios krytyczny przeliczają się, gdy sprzęt się zepsuje.
-- Zaklinanie odmawia przed pobraniem kosztu. Mikstury leczniczej nie wypije ktoś zdrowy, a trucizny nikt.
-- Rozejm po resecie liczy się od rzeczywistej godziny resetu i trwa 5 minut.
 
 ## Rzemiosło i Valary
 
@@ -42,17 +40,16 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 ## Handel, sprzęt i domy
 
 - Kupujący wysyła cenę, którą widział. Jeśli sprzedający zdążył ją zmienić, transakcja nie dojdzie do skutku.
-- Oferty łączą się tylko przy tym samym towarze i tej samej cenie.
-- „Wycofaj wszystko” dotyczy wyłącznie ofert z targu.
-- Kradzież mikstur daje złodziejowi tyle, ile stracił sprzedawca. Pierścienie też można ukraść.
+- Wycofanie wszystkich ofert oddaje każdą rzecz raz. Stara wersja potrafiła przy tym rozmnożyć towar.
+- Nasiona dokłada się do oferty z zapasu nasion; stara wersja zabierała zamiast nich illani. Wystawionej mikstury nie da
+  się „dołożyć” do niej samej, bo towar przepadał.
+- Strzały w szafie liczą się co do sztuki, więc przekładanie kołczanów nie dodaje ani nie odbiera strzał.
+- Cenę chowańca na targu zmienia tylko jego właściciel, a w świątyni służy się pełnymi punktami.
 - Zioła neyla, rianon i orianis zniknęły, bo w poprzedniej wersji nie dało się ich zdobyć.
-- Szafy są osobne w każdym mieście, a początkowy zapas Królewskiego Składu jest poprawny.
 
-## Chowańce i kasyno
+## Kasyno
 
-- Nagroda 1,2× należy się tylko na arenie magicznej.
-- Martwego chowańca nie da się szpiegować ani zabić. Masowe akcje udają się w całości albo wcale.
-- Kasyno zna wszystkie 52 karty (dotąd 51). Zakryta karta krupiera nie trafia do przeglądarki. Odejście od stołu nie kończy gry.
+- Zakryta karta krupiera nie trafia do przeglądarki. Odejście od stołu nie kończy gry.
 
 ## Społeczność
 

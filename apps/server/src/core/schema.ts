@@ -114,6 +114,7 @@ export const players = pgTable(
     hp: integer('hp').notNull().default(15),
     maxHp: integer('max_hp').notNull().default(15),
     mana: integer('mana').notNull().default(3),
+    /** Bywa ujemna: ucieczka po skrytobójstwie kosztuje, nawet gdy sił już brak. */
     energy: doublePrecision('energy').notNull().default(50),
     maxEnergy: doublePrecision('max_energy').notNull().default(0),
     /** Złoto w sakiewce. Może spaść poniżej zera tylko w wyniku grzywny. */
@@ -177,7 +178,6 @@ export const players = pgTable(
     index('players_last_seen_idx').on(t.lastSeenAt),
     index('players_location_idx').on(t.location),
     check('players_hp_check', sql`${t.hp} >= 0`),
-    check('players_energy_check', sql`${t.energy} >= 0`),
     check('players_bank_check', sql`${t.bank} >= 0`),
   ],
 )

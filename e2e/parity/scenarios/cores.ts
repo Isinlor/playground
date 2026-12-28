@@ -466,6 +466,13 @@ const crimes: Crime[] = [
     crime: 'assassination',
   },
   {
+    label: 'zabójstwo ostatkiem sił',
+    victim: prey,
+    scene: 'arena',
+    crime: 'assassination',
+    player: { energy: 6 },
+  },
+  {
     label: 'zabójstwo bez energii',
     victim: prey,
     scene: 'arena',

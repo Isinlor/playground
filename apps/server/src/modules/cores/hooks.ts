@@ -14,12 +14,13 @@ export const hooks: ModuleHooks = {
   },
   async daily(tx) {
     await tx.update(cores).set({ age: sql`${cores.age} + 1`, rest: sql`greatest(${cores.rest} - 1, 0)` })
-    // Martwe chowańce ożywają, ale tracą miejsce na arenie.
+    // Martwe chowańce ożywają, ale tracą miejsce na arenie i na rynku.
     await tx
       .update(cores)
       .set({
         hp: cores.maxHp,
-        status: sql`case when ${cores.status} = 'arena' then 'idle' else ${cores.status} end`,
+        status: sql`case when ${cores.status} = 'outpost' then ${cores.status} else 'idle' end`,
+        price: null,
       })
       .where(lte(cores.hp, 0))
   },

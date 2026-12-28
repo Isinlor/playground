@@ -126,15 +126,13 @@ test.describe('oczko', () => {
     await hero.act('Dobierz kartę', 'Dobrałeś kartę.')
     await hero.act('Podbij', 'Nie masz tyle złota przy sobie!', { confirm: true })
     await hero.set({ gold: 1000 })
+    // Krupier nie wykłada swojej części podbicia, więc pusta kasa nie przeszkadza.
     await game.setSetting('blackjackBank', 999)
-    await hero.act('Podbij', 'nie ma tyle pieniędzy, by podbić razem z Tobą', { confirm: true })
-    expect((await hero.row()).gold).toBe(1000)
-    await game.setSetting('blackjackBank', 5000)
     // Gracz ma 13 punktów, krupier 10 + 9 i wygrywa.
     await deal(hero, table, 'seven_clubs', 'nine_hearts')
     await hero.act('Podbij', 'Przegrałeś 2 000 sztuk złota.', { confirm: true })
     expect((await hero.row()).gold).toBe(0)
-    expect(await game.getSetting('blackjackBank')).toBe(8000)
+    expect(await game.getSetting('blackjackBank')).toBe(4999)
   })
 
   test('podbicie zakończone oczkiem', async ({ game }) => {
@@ -145,9 +143,9 @@ test.describe('oczko', () => {
     await hero.act('Dobierz kartę', 'Dobrałeś kartę.')
     await deal(hero, table, 'six_clubs')
     await hero.act('Podbij', 'Wygrałeś 5 000 sztuk złota!', { confirm: true })
-    // 5000 - 1000 - 1000 + 5000; bank wyłożył 2000 i dopłacił 1000 premii.
+    // 5000 - 1000 - 1000 + 5000; bank wyłożył 1000 i dopłacił 1000 premii.
     expect((await hero.row()).gold).toBe(8000)
-    expect(await game.getSetting('blackjackBank')).toBe(7000)
+    expect(await game.getSetting('blackjackBank')).toBe(8000)
   })
 
   test('odejście od stołu i nieaktualna strona', async ({ game }) => {
@@ -303,8 +301,13 @@ test.describe('loteria', () => {
     await hero.act('Kup', 'Kupiłeś losy')
     await game.reset('small')
     expect((await openLottery(game)).resetsLeft).toBe(10)
+    // Zaproszenie przypomina o losowaniu tylko raz: gdy zwykłe odliczanie dojdzie do dziesięciu.
     const { unvisited } = game.schema
     const markers = () => game.db.select().from(unvisited).where(eq(unvisited.playerId, hero.id))
+    expect(await markers()).toEqual([])
+    const { lotteries } = game.schema
+    await game.db.update(lotteries).set({ resetsLeft: 11 })
+    await game.reset('small')
     expect(await markers()).toMatchObject([{ kind: 'lottery' }])
     await hero.page.reload()
     await expect.poll(markers).toEqual([])
