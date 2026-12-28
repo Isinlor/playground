@@ -47,7 +47,7 @@ export async function beginQuest(actor: Actor, id: string): Promise<string> {
   return QUEST_PATH
 }
 
-/** Przenosi gracza na ekran `key`. Zwraca opis awansu, jeśli przyniósł go zdobyte doświadczenie. */
+/** Przenosi gracza na ekran `key`. Zwraca opis awansu, jeśli przyniosło go zdobyte doświadczenie. */
 async function goTo(actor: Actor, id: string, key: string): Promise<string> {
   const quest = must(QUESTS[id])
   const { node, changes } = enter(quest, key, actor.row)
@@ -83,7 +83,7 @@ export type QuestMove =
   | { type: 'answer'; answer: string }
   | { type: 'fight' }
 
-/** Ruch gracza na ekranie `node`; numer ekranu chroni przed ruchem z nieaktualnej strony. */
+/** Ruch gracza na ekranie `node`; nazwa ekranu chroni przed ruchem z nieaktualnej strony. */
 export async function moveInQuest(actor: Actor, node: string, move: QuestMove): Promise<ActionResult> {
   const { state, screen } = must(await getJourney(actor.tx, actor.id), NO_QUEST)
   if (state.node !== node) fail('Ta opowieść potoczyła się już dalej.')

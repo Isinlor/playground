@@ -30,7 +30,7 @@ export async function allSettings(tx: Executor): Promise<Map<string, QuestSettin
   )
 }
 
-export async function takenBy(tx: Executor, playerId: number): Promise<Set<string>> {
+async function takenBy(tx: Executor, playerId: number): Promise<Set<string>> {
   const rows = await tx
     .select({ quest: takenQuests.quest })
     .from(takenQuests)
@@ -45,7 +45,7 @@ interface OpenQuest extends QuestSettings {
   suits: boolean
 }
 /** Włączone zadania, których gracz jeszcze nie ma za sobą, w kolejności pierwszeństwa. */
-export async function openQuests(tx: Executor, player: Player): Promise<OpenQuest[]> {
+async function openQuests(tx: Executor, player: Player): Promise<OpenQuest[]> {
   const [settings, taken] = [await allSettings(tx), await takenBy(tx, player.id)]
   const today = calendarDay.format(new Date())
   return Object.entries(QUESTS)
