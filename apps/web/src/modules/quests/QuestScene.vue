@@ -101,7 +101,7 @@ const signed = (amount: number) => (amount > 0 ? '+' : '−') + formatNumber(Mat
 .loss strong {
   color: var(--bad);
 }
-.options .btn {
+.options :deep(.btn) {
   justify-content: start;
   width: 100%;
   padding-block: 0.45rem;

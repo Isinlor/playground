@@ -115,6 +115,46 @@ await startTurnFight(actor, enemies, { returnTo: '/portal', origin: 'portal', da
 
 W testach kolejność rzutów jest stała. Gotowe zestawy (`summoned`, `strike`, `punch`…) są w `e2e/support/combat.ts`.
 
+### Zadania
+
+Zadanie (`modules/quests/quests/*.ts`) to dane: graf ekranów wraz z tekstami, opisany przez `defineQuest`. TypeScript sprawdza,
+czy każde przejście prowadzi do istniejącego ekranu, a `engine.test.ts`, czy do każdego da się dojść. Nowe zadanie to jeden
+plik i jeden wpis w `registry.ts`; kolejność wpisów to pierwszeństwo.
+
+```ts
+export const oldBridge = defineQuest({
+  title: 'Stary most',
+  defaults: { enabled: true, place: 'forest', chance: 10, day: null }, // gdzie, jak często i czy tylko jednego dnia roku
+  start: 'toll',
+  nodes: {
+    toll: {
+      type: 'choice',
+      text: 'Troll patrzy na Ciebie z góry. {Zapłaciłeś|Zapłaciłaś} kiedyś mniej…',
+      options: [{ label: 'Płacę', to: 'across', cost: 100 }, { label: 'Skaczę!', to: 'jump' }],
+    },
+    jump: { type: 'test', passes: ({ agility }) => agility > rng.int(1, 100), pass: 'across', fail: 'river' },
+    across: { type: 'end', text: 'Droga wolna.', effects: { exp: 20 }, goto: 'forest' },
+    river: { type: 'end', text: 'Woda jest zimna.', effects: ({ hp }) => ({ hp: -Math.ceil(hp / 2) }), goto: 'forest' },
+  },
+})
+```
+
+- Ekrany: `text`, `choice`, `test` (cichy), `riddle` (trzy próby), `fight` (walka turowa) i `end`. Skutki wejścia na ekran
+  liczy silnik, a `journey.ts` zapisuje je i pokazuje graczowi. Nikt nie traci więcej, niż ma.
+- Zadanie z zaproszeniem (`teaser`) gracz zaczyna sam. Pozostałe zaczynają się podczas odwiedzin strony: zapytanie
+  `shell.quests` mówi, że coś tu może czekać, a losuje dopiero mutacja `quests.visit`. Akcje wędrówek wołają
+  `startRandomQuest(actor, 'sewers')` i przekazują wynik do `goto`.
+- Mistrzowie gry włączają zadania i zmieniają ich miejsce, szansę i dzień na stronie `/panel/zadania`.
+- Każde zadanie spotyka gracza raz (`taken_quests`). W testach postać ma wszystkie za sobą; `game.play({ quests: ['prophet'] })`
+  wymienia te, które jeszcze na nią czekają.
+
+### Zdarzenia losowe
+
+Po głównym resecie `modules/events/chance.ts` losuje, czy coś się wydarzy. Zdarzenia w krainie (`realm-events.ts`) trwają
+w tabeli `world_events`, a mechaniki sprawdzają je przez `activeEvent(tx, 'rich_mine')`. Zdarzenia graczy (`player-events.ts`)
+raz zmieniają dorobek wylosowanych osób; skutek opisuje moduł, do którego dorobek należy, np. `flood` w `modules/gathering`.
+W testach `game.reset('main')` daje spokojny dzień, a `game.reset('main', [2, 1, 9, 3, 7])` sprowadza zdarzenie: pożar lasu.
+
 ### Resety
 
 `runReset('small' | 'main')` wykonuje w jednej transakcji haki wszystkich modułów. Uruchamia go harmonogram w procesie
