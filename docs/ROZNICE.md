@@ -69,6 +69,15 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 - Mapa astralna zużywa się przy wejściu na plan.
 - Kto przegra wyścig po skarb za Portalem, wraca z niczym.
 
+## Klany i strażnice
+
+- Brak uprawnienia naprawdę blokuje. Rangi, członkowie i armie muszą należeć do własnego klanu, a przywódcy nie można usunąć.
+- W wojnie klanów walczą tylko mieszkańcy koszar, także sojusznicy. Sprzęt idzie do walki od najlepszego i może przepaść.
+- Zwycięzca zabiera jeden element astralny, a nie cały zapas. Machina zużywa komponenty i bez kompletu nie ruszy.
+- Nazwa i skrót klanu są niepowtarzalne bez względu na wielkość liter.
+- Chowańce z upadłej strażnicy wracają na Polanę, a zabite w bitwie przepadają.
+- Usunięcie konta przywódcy przekazuje klan członkowi z najdłuższym stażem.
+
 ## Zadania i zdarzenia losowe
 
 - Zadanie zaczyna się tylko tam, gdzie gracz naprawdę jest, a panel mistrza gry włącza je i zmienia ich miejsce, szansę i dzień.

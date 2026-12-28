@@ -102,7 +102,8 @@ test('wędrówka wymaga energii, życia i rozsądnej liczby', async ({ game }) =
   await energyField(hero).fill('')
   await hero.act('Wędruj', 'Podaj, ile energii chcesz przeznaczyć')
 
-  await hero.set({ hp: 0 })
+  // Każda odmowa odświeża stronę, więc zaczynamy od świeżego formularza.
+  await changeBehind(hero, '/wyprawa', energyField(hero), { hp: 0 })
   await wander(hero, '0,5', 'Nie możesz wędrować po lesie, ponieważ jesteś martwy.')
   await hero.goto('/wyprawa')
   await expect(hero.page.getByText('Nie możesz wędrować po lesie, bo nie ma w tobie życia.')).toBeVisible()
