@@ -58,6 +58,7 @@ const columns = computed<Column<Entry>[]>(() => [
     <DataTable
       v-model:sort="listing.sort"
       remote
+      foldable
       label="Logi"
       :columns="columns"
       :rows="data.entries"

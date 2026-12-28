@@ -4,6 +4,7 @@ import type { ModuleHooks } from '../../core/hooks.ts'
 import { takeAstral } from '../../core/inventory.ts'
 import { tribes } from '../../core/schema.ts'
 import { getSetting, setSetting } from '../../core/settings.ts'
+import { removeImage } from '../../core/uploads.ts'
 import { markNew } from '../../core/visits.ts'
 import type { Tx } from '../../db/client.ts'
 import { publishUpdate } from '../news/service.ts'
@@ -59,5 +60,9 @@ export const hooks: ModuleHooks = {
   daily: async (tx) => {
     await markNew(tx, 'clanTemple')
     await buildMachines(tx)
+  },
+  async newEra(tx) {
+    const disbanded = await tx.delete(tribes).returning({ logo: tribes.logo })
+    for (const { logo } of disbanded) await removeImage(logo)
   },
 }

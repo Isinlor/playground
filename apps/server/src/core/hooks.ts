@@ -18,7 +18,7 @@ export interface ModuleHooks {
   resetPlayer?: (tx: Tx, playerId: number, hard: boolean) => Promise<void>
   /**
    * Nowa era: moduł opróżnia swoje tabele z tego, co gracze zdobyli w poprzedniej. Wiersze graczy,
-   * klany, przedmioty, surowce i ustawienia świata czyści `startNewEra` w module `admin`.
+   * przedmioty, surowce i ustawienia świata czyści `startNewEra` w module `admin`.
    */
   newEra?: (tx: Tx) => Promise<void>
 }

@@ -12,7 +12,6 @@ import {
   playerResources,
   players,
   potions,
-  tribes,
   unvisited,
   worldEvents,
 } from '../../core/schema.ts'
@@ -45,11 +44,10 @@ const RESTARTED = Object.fromEntries(
     .map((column) => [column, sql`default`]),
 )
 
-/** Dorobek graczy i klanów z tabel wspólnych; dane modułów czyszczą ich haki `newEra`. */
+/** Dorobek graczy z tabel wspólnych; dane modułów czyszczą ich haki `newEra`. */
 const BELONGINGS = [
   encounters,
   jailSentences,
-  tribes,
   items,
   potions,
   playerResources,

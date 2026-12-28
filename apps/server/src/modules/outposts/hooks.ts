@@ -84,4 +84,7 @@ export const hooks: ModuleHooks = {
   every: restArmies,
   daily: payArmies,
   resetPlayer: (tx, playerId) => removeOutpost(tx, playerId),
+  async newEra(tx) {
+    await tx.delete(outposts)
+  },
 }

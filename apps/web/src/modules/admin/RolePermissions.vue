@@ -44,7 +44,7 @@ const CHANGES = [
     <p>
       Gracz ma uprawnienie, jeśli daje mu je któraś z jego rang, a żadna inna go nie zabrania.
     </p>
-    <DataTable label="Uprawnienia" :columns="columns" :rows="rows" :row-key="(row) => row.permission">
+    <DataTable foldable label="Uprawnienia" :columns="columns" :rows="rows" :row-key="(row) => row.permission">
       <template #check="{ row }">
         <CheckField v-model="chosen" :value="row.permission">
           <span class="visually-hidden">Zaznacz: {{ row.label }}</span>

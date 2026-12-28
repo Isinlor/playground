@@ -268,7 +268,7 @@ const tablesOf = (game: Game) =>
 
 test('nowa era zeruje dorobek, a zostawia konta', async ({ game }) => {
   const { schema, db } = game
-  const { players, items, bans, valars, tribes, lotteries, warehouseDays, playerResources } = schema
+  const { players, items, bans, valars, tribes, outposts, lotteries, warehouseDays, playerResources } = schema
   const admin = await game.play({ roles: [RANK.administrator], level: 50, gold: 9_000 })
   const [era, day] = [await game.getSetting('era'), await game.getSetting('day')]
   const hero = await game.createPlayer({
@@ -282,6 +282,7 @@ test('nowa era zeruje dorobek, a zostawia konta', async ({ game }) => {
   const outcast = await game.createPlayer()
   await db.insert(items).values({ ownerId: hero.id, type: 'weapon', name: 'Miecz', power: 5 } as never)
   await db.insert(tribes).values({ name: uniqueName('Klan'), tag: '[NE]', ownerId: hero.id })
+  await db.insert(outposts).values({ playerId: hero.id, size: 9, gold: 4_000 })
   await db.transaction((tx) => addValars(tx, hero.id, 30))
   await postMessage(db, { room: 'izba', senderId: hero.id, body: 'Pamiętacie starą erę?' })
   const kept = `${uniqueName('zakaz').toLowerCase()}@example.test`

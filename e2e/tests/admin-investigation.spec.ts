@@ -48,7 +48,7 @@ test('dzienniki władz i graczy można przeszukiwać i porządkować', async ({ 
   await admin.page.getByRole('button', { name: 'Data' }).click()
   await admin.page.getByRole('button', { name: 'Data' }).click()
   await expect(rows.first()).toContainText('Wydarzenie numer 31')
-  await admin.page.getByRole('button', { name: '2', exact: true }).click()
+  await admin.page.getByRole('button', { name: 'Strona 2' }).click()
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('Wydarzenie numer 1')
 })
