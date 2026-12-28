@@ -73,7 +73,9 @@ test('reset wymazuje pamięć o kradzieżach i skraca pamięć o ucieczkach', as
   expect(await memory()).toBeUndefined()
 })
 
-test('restart postaci zostawia oferty, a wyczyszczenie konta je usuwa', async ({ game }) => {
+test('restart postaci zostawia oferty, a wyczyszczenie konta usuwa wszystkie poza astralnymi', async ({
+  game,
+}) => {
   const hero = await game.play()
   const other = await game.createPlayer()
   for (const market of MARKETS) {
@@ -86,10 +88,9 @@ test('restart postaci zostawia oferty, a wyczyszczenie konta je usuwa', async ({
   await expect(offerRows(hero)).toHaveCount(1)
   for (const market of MARKETS) expect(await market.offers(game, hero)).not.toEqual([])
   await reset(true)
-  await hero.goto('/targowisko/moje-oferty')
-  await expect(hero.page.getByText('Niczego teraz nie sprzedajesz.')).toBeVisible()
   for (const market of MARKETS) {
-    expect(await market.offers(game, hero)).toEqual([])
+    if (market.key === 'astral') expect(await market.offers(game, hero)).toEqual([[3, 100]])
+    else expect(await market.offers(game, hero)).toEqual([])
     expect(await market.owned(game, hero)).toBe(0)
     expect(await market.offers(game, other)).not.toEqual([])
   }

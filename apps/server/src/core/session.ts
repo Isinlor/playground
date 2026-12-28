@@ -85,7 +85,7 @@ export async function fallAsleep(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Promise<void> {
-  await tx.update(players).set({ asleep: true, lastSeenAt: null }).where(eq(players.id, playerId))
+  await tx.update(players).set({ asleep: true, lastSeenAt: onlineSince() }).where(eq(players.id, playerId))
   await closeOtherSessions(tx, playerId)
   await closeSession(tx, request, reply)
 }
@@ -112,5 +112,8 @@ export async function playerFromRequest(request: FastifyRequest): Promise<Player
   return player
 }
 
-/** Gracz jest „online”, jeśli odezwał się w ciągu ostatnich 5 minut. */
+/**
+ * Gracz jest „online”, jeśli odezwał się w ciągu ostatnich 5 minut. Kto sam opuszcza grę, dostaje tę
+ * chwilę jako czas ostatniej aktywności: znika z listy obecnych, ale wiadomo, kiedy ostatnio grał.
+ */
 export const onlineSince = (): Date => new Date(Date.now() - 5 * 60_000)

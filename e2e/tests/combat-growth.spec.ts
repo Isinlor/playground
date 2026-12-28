@@ -144,7 +144,7 @@ test('Astralne Punkty rozwijają cechy, a młody gracz może je odzyskać', asyn
   await expect(hero.page.getByRole('button', { name: 'Odzyskaj AP' })).toHaveCount(0)
 })
 
-test('restart postaci czyści treningi, historię walk i księgę czarów', async ({ game }) => {
+test('restart postaci czyści historię walk i księgę czarów, ale pamięta treningi', async ({ game }) => {
   const { hooks: combat } = await import('@orodlin/server/modules/combat/hooks')
   const { hooks: magic } = await import('@orodlin/server/modules/magic/hooks')
   const hero = await game.play({ class: 'mage' })
@@ -165,5 +165,5 @@ test('restart postaci czyści treningi, historię walk i księgę czarów', asyn
   await expect(hero.page.getByText('Nie ma tu jeszcze żadnej walki.')).toBeVisible()
   await hero.goto('/ksiega-czarow')
   await expect(hero.section('Czary bojowe')).toContainText('Nie masz w księdze takich czarów.')
-  expect(await game.db.select().from(trainedStats).where(eq(trainedStats.playerId, hero.id))).toHaveLength(0)
+  expect(await game.db.select().from(trainedStats).where(eq(trainedStats.playerId, hero.id))).toHaveLength(1)
 })

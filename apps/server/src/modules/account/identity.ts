@@ -5,7 +5,7 @@ import { fail } from '../../core/errors.ts'
 import { sendMail } from '../../core/mailer.ts'
 import { hashPassword } from '../../core/new-player.ts'
 import { players } from '../../core/schema.ts'
-import { closeOtherSessions, closeSession } from '../../core/session.ts'
+import { closeOtherSessions, closeSession, onlineSince } from '../../core/session.ts'
 import { action, done, publicAction, publicPage, router } from '../../core/trpc.ts'
 import { env } from '../../env.ts'
 import { assertEmailFree, confirmPassword, suggestEmail } from '../auth/service.ts'
@@ -141,7 +141,7 @@ export const identityRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await ctx.actor.update({ frozenDays: input.days, lastSeenAt: null })
+      await ctx.actor.update({ frozenDays: input.days, lastSeenAt: onlineSince() })
       await closeOtherSessions(ctx.tx, ctx.actor.id)
       await closeSession(ctx.tx, ctx.req, ctx.res)
       return done(

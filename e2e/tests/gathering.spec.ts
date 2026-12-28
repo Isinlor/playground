@@ -277,7 +277,7 @@ test('przytułek: nocleg wylogowuje, a śpiącego budzi dopiero logowanie', asyn
   await hero.set({ gold: 200 })
   await hero.page.getByRole('button', { name: 'Odpocznij' }).click()
   await expect(hero.page.getByRole('link', { name: 'Logowanie' })).toBeVisible()
-  expect(await hero.row()).toMatchObject({ gold: 50, asleep: true, lastSeenAt: null })
+  expect(await hero.row()).toMatchObject({ gold: 50, asleep: true })
   const { sessions } = game.schema
   expect(await game.db.select().from(sessions).where(eq(sessions.playerId, hero.id))).toHaveLength(0)
 

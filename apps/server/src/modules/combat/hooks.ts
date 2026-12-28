@@ -19,8 +19,8 @@ export const hooks: ModuleHooks = {
       .set({ report: null })
       .where(and(isNotNull(fightLogs.report), lt(fightLogs.createdAt, cutoff)))
   },
+  /** Restart cofa cechy, ale nie pamięć o treningach: wracają, gdy młody gracz rozdzieli AP od nowa. */
   resetPlayer: async (tx, playerId) => {
-    await tx.delete(trainedStats).where(eq(trainedStats.playerId, playerId))
     await tx.delete(fightLogs).where(eq(fightLogs.ownerId, playerId))
   },
   newEra: async (tx) => {

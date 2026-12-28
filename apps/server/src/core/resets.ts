@@ -1,6 +1,7 @@
 import { and, eq, gt, isNotNull, ne, sql } from 'drizzle-orm'
 import { db, type Tx } from '../db/client.ts'
 import { items, players } from './schema.ts'
+import { onlineSince } from './session.ts'
 import { bumpSetting, setSetting } from './settings.ts'
 
 export type ResetKind = 'small' | 'main'
@@ -55,9 +56,10 @@ async function restorePlayers(tx: Tx): Promise<void> {
 
 async function newDay(tx: Tx): Promise<void> {
   await tx.update(players).set({ age: sql`${players.age} + 1`, restedAtHome: false })
+  // Zamrożenie nie liczy się jako nieobecność: po nim gracz ma pełny czas na powrót.
   await tx
     .update(players)
-    .set({ frozenDays: sql`${players.frozenDays} - 1` })
+    .set({ frozenDays: sql`${players.frozenDays} - 1`, lastSeenAt: onlineSince() })
     .where(gt(players.frozenDays, 0))
   await setSetting(tx, 'visitsToday', 0)
   await setSetting(tx, 'dailySeed', Math.floor(Math.random() * 100_000) + 1)

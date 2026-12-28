@@ -5,7 +5,7 @@ import { fail } from '../../core/errors.ts'
 import { sendMail } from '../../core/mailer.ts'
 import { hashPassword } from '../../core/new-player.ts'
 import { players } from '../../core/schema.ts'
-import { closeOtherSessions, closeSession } from '../../core/session.ts'
+import { closeOtherSessions, closeSession, onlineSince } from '../../core/session.ts'
 import { getSettings } from '../../core/settings.ts'
 import { action, done, page, publicAction, publicPage, router } from '../../core/trpc.ts'
 import { env } from '../../env.ts'
@@ -60,7 +60,7 @@ export const authRouter = router({
 
   logout: publicAction.mutation(async ({ ctx }) => {
     if (ctx.player)
-      await ctx.tx.update(players).set({ lastSeenAt: null }).where(eq(players.id, ctx.player.id))
+      await ctx.tx.update(players).set({ lastSeenAt: onlineSince() }).where(eq(players.id, ctx.player.id))
     await closeSession(ctx.tx, ctx.req, ctx.res)
     return done('Zostałeś wylogowany z gry.')
   }),

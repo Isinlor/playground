@@ -172,14 +172,15 @@ test('czyszczenie karczmy i dziennika władz', async ({ game }) => {
 test('kasowanie nieaktywnych i ostrzeżenia przed nim', async ({ game }) => {
   const admin = await game.play({ roles: [RANK.administrator] })
   const { players } = game.schema
-  const old = { createdAt: daysAgo(100), logins: 5 }
+  const old = { age: 100, logins: 5 }
   const cases = {
     absent: await game.createPlayer({ ...old, lastSeenAt: daysAgo(23) }),
-    unused: await game.createPlayer({ createdAt: daysAgo(4), lastSeenAt: null, logins: 0 }),
+    unused: await game.createPlayer({ age: 4, lastSeenAt: null, logins: 0 }),
     active: await game.createPlayer({ ...old, lastSeenAt: daysAgo(2) }),
-    newcomer: await game.createPlayer({ createdAt: daysAgo(1), lastSeenAt: null, logins: 0 }),
-    frozen: await game.createPlayer({ ...old, lastSeenAt: daysAgo(50), frozenDays: 9 }),
+    newcomer: await game.createPlayer({ age: 3, lastSeenAt: null, logins: 0 }),
     official: await game.createPlayer({ ...old, lastSeenAt: daysAgo(50), roles: [RANK.prince] }),
+    young: await game.createPlayer({ age: 21, lastSeenAt: daysAgo(30), logins: 5 }),
+    frozen: await game.createPlayer({ ...old, lastSeenAt: daysAgo(14.5), frozenDays: 1 }),
     warned: await game.createPlayer({ ...old, lastSeenAt: daysAgo(14.5) }),
     lastCall: await game.createPlayer({ ...old, lastSeenAt: daysAgo(20.5) }),
   }
@@ -203,7 +204,7 @@ test('kasowanie nieaktywnych i ostrzeżenia przed nim', async ({ game }) => {
       ),
     )
     .orderBy(players.id)
-  const { absent, unused, ...kept } = cases
+  const { absent, unused, official, ...kept } = cases
   expect(remaining.map(({ id }) => id)).toEqual(Object.values(kept).map(({ id }) => id))
 
   const empty = await admin.page.request.post('/api/trpc/admin.accounts.removeInactive', { data: {} })

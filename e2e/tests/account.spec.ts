@@ -179,7 +179,7 @@ test('reset postaci potwierdzany z listu e-mail', async ({ game }) => {
     verdict: 'test',
     duration: 3,
     baseDuration: 3,
-    returnTo: 'altara',
+    arrestedAt: 'altara',
   })
   await hero.goto('/konto/reset')
   const message = 'został wysłany list z prośbą o potwierdzenie resetu postaci'

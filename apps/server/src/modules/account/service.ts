@@ -56,7 +56,6 @@ const RESTARTED = {
   antidoteDynallca: 0,
   antidoteNutari: 0,
   antidoteIllani: 0,
-  resurrectionCharm: 0,
   immune: false,
   corePass: false,
 } as const satisfies Partial<Player>

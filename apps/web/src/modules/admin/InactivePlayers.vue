@@ -10,7 +10,7 @@ const removeAll = useAction((api) => api.admin.accounts.removeInactive)
   <PageSection title="Wykasuj nieaktywnych graczy">
     <p>
       Do skasowania kwalifikują się gracze nieobecni od ponad 22 dni oraz konta, na które nikt nie zalogował się przez
-      3 dni od założenia. Konta zamrożone i konta władz zostają.
+      3 dni od założenia, także należące do władz. Konta zamrożone zostają.
     </p>
     <template v-if="inactive.data.value">
       <template v-if="inactive.data.value.length">

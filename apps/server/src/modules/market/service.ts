@@ -7,7 +7,7 @@ import { astralStall } from './astral.ts'
 import { itemsStall, ringsStall } from './items.ts'
 import { potionsStall } from './potions.ts'
 import { herbsStall, mineralsStall } from './resources.ts'
-import { astralOffers, resourceOffers } from './schema.ts'
+import { resourceOffers } from './schema.ts'
 import { type OfferTable, offersOf, type Stall, stallKeeping } from './stall.ts'
 
 export interface OwnOffer {
@@ -59,9 +59,9 @@ export async function withdrawAllOffers(tx: Tx, ownerId: number): Promise<number
   )
 }
 
-/** Usuwa oferty razem z towarem (pełne wyczyszczenie konta). */
+/** Usuwa oferty razem z towarem (pełne wyczyszczenie konta); ofert astralnych to nie dotyczy. */
 export async function destroyOffers(tx: Tx, ownerId: number): Promise<void> {
-  for (const table of [items, potions, resourceOffers, astralOffers]) {
+  for (const table of [items, potions, resourceOffers]) {
     await tx.delete(table).where(and(eq(table.ownerId, ownerId), isNotNull(table.marketPrice)))
   }
 }
