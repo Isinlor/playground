@@ -20,13 +20,16 @@ const options = useGameQuery(
 const goods = ref<BurglaryGoods | null>(null)
 const topic = ref<EspionageTopic | null>(null)
 const report = ref<string | null>(null)
-const showReport = { onSuccess: (result: { report: string | null }) => (report.value = result.report) }
 
 const pickpocket = useAction((api) => api.rogue.pickpocket)
 const burgle = useAction((api) => api.rogue.burgle)
-const spy = useAction((api) => api.rogue.spyOnPlayer, showReport)
+const spy = useAction((api) => api.rogue.spyOnPlayer, {
+  onSuccess: (result) => (report.value = result.report),
+})
 const assassinate = useAction((api) => api.rogue.assassinate)
-const spyOnOutpost = useAction((api) => api.rogue.spyOnOutpost, showReport)
+const spyOnOutpost = useAction((api) => api.rogue.spyOnOutpost, {
+  onSuccess: (result) => (report.value = result.report),
+})
 const assassinateBeast = useAction((api) => api.rogue.assassinateBeast)
 
 type PlayerCrime =
