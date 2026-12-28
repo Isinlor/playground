@@ -6,6 +6,8 @@ import { recallCore } from '../cores/service.ts'
 import type { Force } from './battle.ts'
 import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
 
+export { goblinRaid, playersWithOutposts, royalGrant } from './events.ts'
+
 export const NO_OUTPOST = 'Nie masz dostępu do strażnicy!'
 
 export async function findOutpost(tx: Executor, playerId: number): Promise<Outpost | null> {

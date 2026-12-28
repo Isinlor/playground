@@ -130,11 +130,19 @@ export const oldBridge = defineQuest({
     toll: {
       type: 'choice',
       text: 'Troll patrzy na Ciebie z góry. {Zapłaciłeś|Zapłaciłaś} kiedyś mniej…',
-      options: [{ label: 'Płacę', to: 'across', cost: 100 }, { label: 'Skaczę!', to: 'jump' }],
+      options: [
+        { label: 'Płacę', to: 'across', cost: 100 },
+        { label: 'Skaczę!', to: 'jump' },
+      ],
     },
     jump: { type: 'test', passes: ({ agility }) => agility > rng.int(1, 100), pass: 'across', fail: 'river' },
     across: { type: 'end', text: 'Droga wolna.', effects: { exp: 20 }, goto: 'forest' },
-    river: { type: 'end', text: 'Woda jest zimna.', effects: ({ hp }) => ({ hp: -Math.ceil(hp / 2) }), goto: 'forest' },
+    river: {
+      type: 'end',
+      text: 'Woda jest zimna.',
+      effects: ({ hp }) => ({ hp: -Math.ceil(hp / 2) }),
+      goto: 'forest',
+    },
   },
 })
 ```
