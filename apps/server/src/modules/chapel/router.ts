@@ -308,7 +308,7 @@ export const chapelRouter = router({
         room: input.room,
         authorId: actor.id,
         recipientId: input.recipientId,
-        body: await censor(input.body, permissions),
+        body: await censor(tx, input.body, permissions),
       })
       return done(input.recipientId ? 'Szepczesz na ucho.' : 'Wiadomość wysłana.')
     }),

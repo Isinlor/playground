@@ -109,6 +109,8 @@ test('zmiana zapomnianego hasła przez e-mail', async ({ game }) => {
   const page = await game.guest()
   await page.goto('/logowanie')
   await page.getByRole('link', { name: 'Zapomniałem hasła' }).click()
+  // Strona logowania też ma pole „E-mail”.
+  await expect(page).toHaveURL('/zapomniane-haslo')
   await page.getByLabel('E-mail').fill(player.email)
   await page.getByRole('button', { name: 'Wyślij odnośnik' }).click()
   await expect(flash(page)).toContainText('wysłaliśmy na niego odnośnik')

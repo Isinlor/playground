@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { Permission } from '@orodlin/shared'
 import { sql } from 'drizzle-orm'
 import type { Db, Tx } from '../db/client.ts'
-import { itemCatalog, monsters, potionCatalog, rolePermissions, roles, spells } from './schema.ts'
+import { badWords, itemCatalog, monsters, potionCatalog, rolePermissions, roles, spells } from './schema.ts'
 
 /** Wczytuje dane startowe z `src/content/<name>.json`. */
 export async function content<T>(name: string): Promise<T[]> {
@@ -28,6 +28,7 @@ async function seedCore(tx: Tx): Promise<void> {
   await tx.insert(potionCatalog).values(await content<typeof potionCatalog.$inferInsert>('potion-catalog'))
   await tx.insert(spells).values(await content<typeof spells.$inferInsert>('spells'))
   await tx.insert(monsters).values(await content<typeof monsters.$inferInsert>('monsters'))
+  await tx.insert(badWords).values((await content<string>('bad-words')).map((word) => ({ word })))
   for (const table of ['roles', 'spells', 'monsters']) await syncIdentity(tx, table)
 }
 
