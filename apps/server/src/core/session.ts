@@ -4,11 +4,14 @@ import { and, eq, gt, lt, ne } from 'drizzle-orm'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { db, type Executor } from '../db/client.ts'
 import { env } from '../env.ts'
+import { pageName } from './page-name.ts'
 import { type Player, players, sessions } from './schema.ts'
 
 export const SESSION_COOKIE = 'orodlin_session'
 const SHORT_MS = 24 * 3600_000
 const LONG_MS = 28 * 24 * 3600_000
+/** Obecność odświeżamy najwyżej co 30 s, żeby nie pisać do bazy przy każdym zapytaniu. */
+const SEEN_EVERY_MS = 30_000
 
 const hash = (token: string): string => createHash('sha256').update(token).digest('hex')
 
@@ -98,9 +101,13 @@ export async function playerFromRequest(request: FastifyRequest): Promise<Player
   if (!row) return null
   const { player } = row
   const now = new Date()
-  // Obecność odświeżamy najwyżej co 30 s, żeby nie pisać do bazy przy każdym zapytaniu.
-  if (!player.lastSeenAt || now.getTime() - player.lastSeenAt.getTime() > 30_000) {
-    await db.update(players).set({ lastSeenAt: now, lastIp: request.ip }).where(eq(players.id, player.id))
+  const lastPage = pageName(request.headers['x-orodlin-page']) ?? player.lastPage
+  const stale = !player.lastSeenAt || now.getTime() - player.lastSeenAt.getTime() > SEEN_EVERY_MS
+  if (stale || lastPage !== player.lastPage) {
+    await db
+      .update(players)
+      .set({ lastSeenAt: now, lastIp: request.ip, lastPage })
+      .where(eq(players.id, player.id))
   }
   return player
 }

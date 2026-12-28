@@ -33,7 +33,8 @@ export const bans = pgTable(
 )
 
 /** Jednorazowe, wygasające tokeny z listów e-mail i rejestracji przez OAuth. */
-export type TokenKind = 'password' | 'email' | 'oauth'
+/** `reset` potwierdza restart postaci. */
+export type TokenKind = 'password' | 'email' | 'oauth' | 'reset'
 export const accountTokens = pgTable(
   'account_tokens',
   {

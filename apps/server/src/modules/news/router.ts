@@ -76,8 +76,8 @@ const gossipRouter = router({
     if (input.fable && !ctx.permissions.has('viewFable')) forbid('Nie możesz rozgłaszać plotek fabularnych.')
     await ctx.tx.insert(gossip).values({
       authorId: ctx.actor.id,
-      title: await censor(input.title, ctx.permissions),
-      body: await censor(input.body, ctx.permissions),
+      title: await censor(ctx.tx, input.title, ctx.permissions),
+      body: await censor(ctx.tx, input.body, ctx.permissions),
       fable: input.fable,
     })
     const added = ctx.actor.gendered('Dodałeś', 'Dodałaś')
@@ -204,7 +204,7 @@ const commentsRouter = router({
       await ctx.tx.insert(comments).values({
         ...commentTarget(input.subject, input.id),
         authorId: ctx.actor.id,
-        body: await censor(input.body, ctx.permissions),
+        body: await censor(ctx.tx, input.body, ctx.permissions),
       })
       return done('Komentarz dodany!')
     }),
