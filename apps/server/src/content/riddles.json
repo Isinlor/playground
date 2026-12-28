@@ -156,6 +156,10 @@
   "answer": "Portowa"
  },
  {
+  "question": "Ile wpisów o najnowszych modyfikacjach znajduje się w lokacji \"ostatnie zmiany\"?",
+  "answer": "15"
+ },
+ {
   "question": "Ile maksymalnie znaków może mieć imię postaci?",
   "answer": "15"
  },
@@ -742,6 +746,10 @@
  {
   "question": "Nie mają nawet stopy, a jednak, to ich jest najwięcej we wszystkich miastach. Nie ważą nawet funta, a jednak ich apetyt nieraz był przyczyną klęski głodu. Istota ta zowie się...",
   "answer": "szczur"
+ },
+ {
+  "question": "Kto przybył wraz z najpotężniejszymi magami Wastelandu, aby wspólnie zainkantować zaklęcie odwrócenia, które miało naprawić zniszczenia po nagłym ataku nekromantów znad Kazad-Nar?",
+  "answer": "Mzah Ae"
  },
  {
   "question": "Ile smoków apokalipsy siało zniszczenie podczas zagłady 3 ery Wastelandu?",
@@ -1582,6 +1590,10 @@
  {
   "question": "Z tego medium byli wykonani Jeźdźcy Apokalipsy. Co to za substancja?",
   "answer": "magma"
+ },
+ {
+  "question": "Dzielnica mieszkalna Meredith jest przepełniona różnymi instytucjami. W samym jej centrum stoi ważny budynek. Czy wiesz podróżniku jaki?",
+  "answer": "świątynia"
  },
  {
   "question": "Strażnicy jakiego miasta nosili skórzane zbroje, na których wygrawerowany był czerwony smok na biało-niebieskim tle?",
