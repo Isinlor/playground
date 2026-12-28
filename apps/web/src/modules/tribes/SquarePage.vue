@@ -3,7 +3,7 @@ import { TRIBE_BUILDINGS } from '@orodlin/shared'
 import { RouterLink } from 'vue-router'
 import { useGameQuery } from '@/lib/query'
 import { RichText } from '@/ui'
-import { BUILDING_PATHS } from './navigation'
+import { BUILDING_PATHS, buildingPicture } from './navigation'
 import TribePage from './TribePage.vue'
 
 const home = useGameQuery((api) => api.tribes.home)
@@ -29,6 +29,7 @@ const home = useGameQuery((api) => api.tribes.home)
           <template v-else>{{ TRIBE_BUILDINGS[type].label }}</template>{{ ' ' }}
           <span v-if="TRIBE_BUILDINGS[type].max > 1" class="badge">poziom {{ level }}</span>
         </h3>
+        <img v-if="buildingPicture(type)" class="picture" :src="buildingPicture(type)!" alt="" loading="lazy" />
         <p>{{ TRIBE_BUILDINGS[type].description }}</p>
       </li>
     </ul>
@@ -41,5 +42,12 @@ const home = useGameQuery((api) => api.tribes.home)
   flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 1rem;
+}
+.picture {
+  display: block;
+  height: 9rem;
+  max-width: 100%;
+  margin-block: 0.5rem;
+  border-radius: 0.25rem;
 }
 </style>
