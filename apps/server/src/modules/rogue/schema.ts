@@ -1,5 +1,6 @@
 import { integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core'
 import { playerRef } from '../../core/schema.ts'
+import { outpostBeasts } from '../outposts/schema.ts'
 
 /** Ucieczki łotrzyka z lochów. Dopóki straż pamięta ostatnią, następny wyrok jest dłuższy. */
 export const rogueEscapes = pgTable('rogue_escapes', {
@@ -36,4 +37,16 @@ export const rogueOffences = pgTable(
     times: integer('times').notNull().default(1),
   },
   (t) => [primaryKey({ columns: [t.rogueId, t.kind, t.targetId] })],
+)
+
+/** Bestie w cudzych strażnicach, które łotrzyk wypatrzył; tylko na takie może się zaczaić. */
+export const rogueKnownBeasts = pgTable(
+  'rogue_known_beasts',
+  {
+    rogueId: playerRef('rogue_id').notNull(),
+    beastId: integer('beast_id')
+      .notNull()
+      .references(() => outpostBeasts.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.rogueId, t.beastId] })],
 )

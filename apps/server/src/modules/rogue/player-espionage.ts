@@ -18,7 +18,7 @@ import { rng } from '../../core/rng.ts'
 import { type Item, items, type Player } from '../../core/schema.ts'
 import type { Tx } from '../../db/client.ts'
 import { firstRefusal } from './common.ts'
-import { commitEspionage, factsLearned, learnSome, MAX_ESPIONAGES } from './espionage.ts'
+import { commitEspionage, cunning, factsLearned, learnSome, MAX_ESPIONAGES } from './espionage.ts'
 import { approach, type Scene, victimRefusal } from './scene.ts'
 
 /** Wywiad na temat innego gracza: cechy, umiejętności, zasoby albo ekwipunek. */
@@ -33,9 +33,6 @@ const EXP_PER_LEVEL = 5
 
 export const playerEspionageEnergy = (victimLevel: number): number => 1 + victimLevel / 20
 export const espionageBail = (level: number, victimLevel: number): number => 500 * (level + victimLevel)
-/** Spryt szpiega, od którego zaczyna się każdy wzór na szansę wywiadu. */
-export const cunning = ({ intelligence, willpower }: { intelligence: number; willpower: number }): number =>
-  10 + 2 * (intelligence ** 2 * willpower) ** (1 / 4)
 
 export function playerEspionageChance(scene: Scene): number {
   const { rogue, victim, rogueStats, victimStats, asleep, weather } = scene

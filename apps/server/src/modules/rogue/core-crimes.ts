@@ -2,6 +2,7 @@ import type { Stat } from '@orodlin/shared'
 import type { Player } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import { crimeStats, eclipseFactor } from './common.ts'
+import { cunning } from './espionage.ts'
 
 /** Szpiegowanie i zabijanie chowańców innych graczy. */
 
@@ -29,9 +30,8 @@ export function coreCrimeChance(
 ): number {
   const { stats } = rogue
   if (crime === 'espionage') {
-    const cunning = 10 + 2 * (stats.intelligence ** 2 * stats.willpower) ** (1 / 4)
     const chance =
-      cunning / (1 + core.speciesId / 2.5) + rogue.espionage - (core.ownerEspionage ?? 0) - core.speed
+      cunning(stats) / (1 + core.speciesId / 2.5) + rogue.espionage - (core.ownerEspionage ?? 0) - core.speed
     return Math.round(clamp(chance, 5, 90) * eclipse)
   }
   const finesse = (stats.intelligence + stats.speed + stats.agility) / (rogue.level + core.speciesId)

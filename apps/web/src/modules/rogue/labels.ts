@@ -2,6 +2,7 @@ import type { Inputs } from '@/lib/trpc'
 
 export type BurglaryGoods = NonNullable<Inputs['rogue']['burgle']['goods']>
 export type EspionageTopic = NonNullable<Inputs['rogue']['spyOnPlayer']['topic']>
+export type TribeStore = NonNullable<Inputs['rogue']['robStore']['store']>
 
 /** Lista wyboru, na której pierwsze miejsce zajmuje zdanie się na los. */
 const options = <T extends string>(chance: string, labels: Record<T, string>) => [
@@ -26,4 +27,9 @@ export const ESPIONAGE_TOPICS = options<EspionageTopic>('Cokolwiek', {
   skills: 'Umiejętności',
   resources: 'Zasoby',
   equipment: 'Ekwipunek',
+})
+export const TRIBE_STORES = options<TribeStore>('Gdziekolwiek', {
+  warehouse: 'Magazyn',
+  herbarium: 'Zielnik',
+  astral: 'Magazyn astralny',
 })

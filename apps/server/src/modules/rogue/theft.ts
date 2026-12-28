@@ -1,4 +1,4 @@
-import { formatDecimal, formatNumber } from '@orodlin/shared'
+import { formatDecimal, formatNumber, type LogCategory } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import type { NewItem } from '../../core/inventory.ts'
 import { addLog } from '../../core/log.ts'
@@ -17,6 +17,8 @@ export interface Grip {
 }
 /** Garść monet z sakiewki. */
 const LIGHT_GRIP: Grip = { worst: 20, best: 5 }
+/** Kilkaset sztuk naraz wynosi się trudniej niż garść monet z sakiewki. */
+export const HEAVY_GRIP: Grip = { worst: 30, best: 10 }
 const MAX_HAUL_PERCENT = 10
 /** Jaką część zapasu (0,01–0,1) łotrzyk zdoła unieść; im lepszy złodziej, tym większy worek. */
 export function haulShare(robbery: number, { worst, best }: Grip = LIGHT_GRIP): number {
@@ -55,6 +57,8 @@ export interface Theft {
   /** Szansa powodzenia w procentach. */
   chance: number
   victimId: number
+  /** Dział dziennika, do którego trafi wpis okradzionego. */
+  category?: LogCategory
   /** Licznik powtórek, który rośnie bez względu na wynik; `targetId` to gracz albo klan. */
   offence: { kind: OffenceKind; targetId: number }
   /** Zabiera łup ofierze i oddaje go łotrzykowi. Wywoływane tylko po udanym rzucie. */
@@ -71,7 +75,7 @@ export async function commitTheft(actor: Actor, theft: Theft): Promise<ActionRes
     return theft.failure.caught()
   }
   const { message, notice, exp, robbery } = await theft.loot()
-  await addLog(actor.tx, theft.victimId, notice, 'rogue')
+  await addLog(actor.tx, theft.victimId, notice, theft.category ?? 'rogue')
   await spendCrimeBlessing(actor)
   await actor.raise('robbery', robbery)
   const promotion = await actor.gainExp(exp)

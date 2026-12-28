@@ -1,24 +1,12 @@
 import { PLACES, STATS } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { lastLog } from '../support/cores.ts'
-import { expect, type Game, type PlayerSetup, type Session, test } from '../support/fixtures.ts'
-import { lockUp, offencesOf, ROGUE, sentenceOf } from '../support/rogue.ts'
+import { expect, type PlayerSetup, test } from '../support/fixtures.ts'
+import { crimeRow, crimes, lockUp, offencesOf, ROGUE, rowOf, sentenceOf, visit } from '../support/rogue.ts'
 
 /** Ofiara na poziomie 10: kradzież kieszonkowa kosztuje 4 energii, włamanie 6, wywiad 1,5, a zamach 6. */
 const VICTIM = { level: 10, age: 10, gold: 1000, bank: 0 } as const satisfies PlayerSetup
 const BLESSED = { blessing: 'agility', blessingValue: 5 } as const
-
-const visit = (rogue: Session, victim: { id: number }) => rogue.goto(`/gracz/${victim.id}`)
-const crimes = (rogue: Session) => rogue.section('Łotrzykowskie sztuczki')
-const crimeRow = (rogue: Session, crime: string) =>
-  crimes(rogue)
-    .getByRole('row')
-    .filter({ has: rogue.page.getByRole('cell', { name: crime, exact: true }) })
-async function rowOf(game: Game, player: { id: number }) {
-  const { players } = game.schema
-  const [row] = await game.db.select().from(players).where(eq(players.id, player.id))
-  return row!
-}
 
 const PICKPOCKET = 'Sięgnij do sakiewki'
 const BURGLE = 'Włam się do skrytki'

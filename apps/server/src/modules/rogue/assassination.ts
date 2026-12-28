@@ -121,18 +121,23 @@ export async function assassinate(actor: Actor, victimId: number): Promise<Actio
     `Idąc alejką, poczułeś, jak coś zimnego zagłębia się w Twoje ciało! Uzmysławiasz sobie, że to nóż. Jeszcze kilka oddechów i z wolna osuwasz się w rynsztok, serce przestaje bić, a dusza odrywa się od ciała! Straciłeś ${losses}. Aż do resetu nikt nie zdoła Cię wskrzesić.`,
     'fight',
   )
-  await spendCrimeBlessing(actor)
-  const exp = EXP_PER_LEVEL * victim.level
-  const promotion = await actor.gainExp(exp)
-  return done(
-    [
-      `Podążając za upatrzonym celem, znalazłeś się w wąskiej alejce! Przeczucie podpowiedziało Ci, że jest to odpowiednie miejsce. Szybko chwyciłeś nóż w dłoń i zwinnym ruchem podciąłeś ofierze gardło. Niezauważony opuszczasz miejsce zbrodni, ciesząc się z wykonanego zadania! ${playerTag(victim)} ${victim.gender === 'female' ? 'straciła' : 'stracił'} ${losses}.`,
-      `Na skrytobójstwo ${actor.gendered('zużyłeś', 'zużyłaś')} energii: ${formatDecimal(energy)} i ${actor.gendered('otrzymałeś', 'otrzymałaś')} ${formatNumber(exp)} PD.`,
-      promotion,
-    ]
-      .filter(Boolean)
-      .join('\n'),
+  return rewardAssassin(
+    actor,
+    `Podążając za upatrzonym celem, znalazłeś się w wąskiej alejce! Przeczucie podpowiedziało Ci, że jest to odpowiednie miejsce. Szybko chwyciłeś nóż w dłoń i zwinnym ruchem podciąłeś ofierze gardło. Niezauważony opuszczasz miejsce zbrodni, ciesząc się z wykonanego zadania! ${playerTag(victim)} ${victim.gender === 'female' ? 'straciła' : 'stracił'} ${losses}.`,
+    { energy, exp: EXP_PER_LEVEL * victim.level },
   )
+}
+
+/** Koniec każdego udanego skrytobójstwa: nauka i podsumowanie. */
+export async function rewardAssassin(
+  actor: Actor,
+  message: string,
+  { energy, exp }: { energy: number; exp: number },
+): Promise<ActionResult> {
+  await spendCrimeBlessing(actor)
+  const promotion = await actor.gainExp(exp)
+  const summary = `Na skrytobójstwo ${actor.gendered('zużyłeś', 'zużyłaś')} energii: ${formatDecimal(energy)} i ${actor.gendered('otrzymałeś', 'otrzymałaś')} ${formatNumber(exp)} PD.`
+  return done([message, summary, promotion].filter(Boolean).join('\n'))
 }
 
 /** Czy na graczu dokonano udanego zamachu: do najbliższego resetu nikt nie zdoła go wskrzesić. */

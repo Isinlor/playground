@@ -14,17 +14,13 @@ import { rng } from '../../core/rng.ts'
 import { astralPieces, items, potions } from '../../core/schema.ts'
 import { addArrows, QUIVER } from '../equipment/service.ts'
 import type { Scene } from './scene.ts'
-import { type Grip, haulOf, type Loot, stolenItem, theftExp } from './theft.ts'
+import { type Grip, HEAVY_GRIP, haulOf, type Loot, stolenItem, theftExp } from './theft.ts'
+import { grabAstral, openBoxes, pieceLesson } from './vault.ts'
 
 /** Co łotrzyk wynosi z sakiewki i ze skrytki innego gracza. */
 
-/** Kilkaset sztuk naraz wynosi się trudniej niż garść monet z sakiewki. */
-const HEAVY_GRIP: Grip = { worst: 30, best: 10 }
-/** Szansa (w procentach), że złodziej trafi na gotowy komponent, a nie na kawałek planu. */
-const WHOLE_COMPONENT_CHANCE = 11
 const POTION_LESSON = 0.5
 
-const pieceLesson = (level: number): number => (2 * level) / 25
 const stockLesson = (level: number): number => (4 * level) / 25
 
 const AWAY = 'Jak gdyby nigdy nic, oddaliłeś się w bezpieczne miejsce, uśmiechając się pod nosem.'
@@ -88,14 +84,12 @@ function boxLoot(actor: Actor, victimLevel: number, amount: number, goods: strin
 
 type Burglar = (actor: Actor, scene: Scene) => Promise<Loot>
 
-/** Włamywacz otwiera po omacku najwyżej `tries` skrzyń i bierze z pierwszej niepustej. */
 const resourceBurglar =
   (candidates: readonly Resource[], tries: number): Burglar =>
   async (actor, { victim }) => {
     const owner = await lockPlayer(actor.tx, victim.id)
     const stock = await owner.resources()
-    let found = rng.pick(candidates)
-    for (let box = 1; box < tries && !stock[found]; box++) found = rng.pick(candidates)
+    const found = openBoxes(candidates, stock, tries)
     const amount = stock[found] ? haulOf(stock[found], actor.row.robbery, HEAVY_GRIP) : 0
     await owner.take(found, amount)
     await actor.give(found, amount)
@@ -108,20 +102,9 @@ async function lootBank(actor: Actor, { victim }: Scene): Promise<Loot> {
 }
 
 async function lootAstral(actor: Actor, { victim }: Scene): Promise<Loot> {
-  const { tx, row } = actor
-  const pieces = await tx
-    .select()
-    .from(astralPieces)
-    .where(eq(astralPieces.ownerId, victim.id))
-    .orderBy(asc(astralPieces.id))
-    .for('update')
-  if (!pieces.length) return nothingThere(EMPTY_VAULT)
-  const whole = pieces.filter(({ kind }) => !isAstralPlanKind(kind))
-  const lucky = rng.int(1, 100) <= WHOLE_COMPONENT_CHANCE && whole.length > 0
-  const { kind, tier, piece } = rng.pick(lucky ? whole : pieces)
-  await takeAstral(tx, { ownerId: victim.id }, { kind, tier, piece })
-  await addAstral(tx, { ownerId: actor.id }, { kind, tier, piece })
-  const loot = `${isAstralPlanKind(kind) ? 'kawałek mapy lub planu' : 'kompletny komponent'}: [b]${astralLabel(kind, tier, piece)}[/b]`
+  const { row } = actor
+  const loot = await grabAstral(actor, { ownerId: victim.id })
+  if (!loot) return nothingThere(EMPTY_VAULT)
   return {
     message: `Ostrożnie, mijając wszystkie zastawione pułapki, wchodzisz do astralnego skarbca. Twoim oczom ukazuje się długo oczekiwany widok: wokół leżą różne astralne komponenty. Nie mając za bardzo czasu przyjrzeć się im dokładnie, chwytasz szybko jeden z nich i opuszczasz skarbiec. To Twój szczęśliwy dzień! Ukradłeś ${loot}.`,
     notice: `Kiedy przeglądałeś swoje astralne komponenty, zauważyłeś, że jednego brakuje. Ktoś prawdopodobnie Cię okradł! Ze skarbca zniknął ${loot}.`,

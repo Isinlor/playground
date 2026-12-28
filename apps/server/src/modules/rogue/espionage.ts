@@ -1,4 +1,4 @@
-import { formatDecimal, formatNumber } from '@orodlin/shared'
+import { formatDecimal, formatNumber, type Stat } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { rng } from '../../core/rng.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
@@ -10,6 +10,13 @@ import type { OffenceKind } from './schema.ts'
 
 /** Tylu prób w ciągu jednego resetu nie warto przekraczać: ofiara ma się już na baczności. */
 export const MAX_ESPIONAGES = 3
+
+/** Spryt szpiega, od którego zaczyna się każdy wzór na szansę wywiadu. */
+export const cunning = ({
+  intelligence,
+  willpower,
+}: Pick<Record<Stat, number>, 'intelligence' | 'willpower'>) =>
+  10 + 2 * (intelligence ** 2 * willpower) ** (1 / 4)
 
 export interface Intelligence {
   /** Treść raportu (BBCode); trafia też do dziennika łotrzyka. */

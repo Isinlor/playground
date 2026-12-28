@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, or, sql } from 'drizzle-orm'
 import type { ModuleHooks } from '../../core/hooks.ts'
-import { PLAYER_OFFENCES, rogueEscapes, rogueOffences } from './schema.ts'
+import { PLAYER_OFFENCES, rogueEscapes, rogueKnownBeasts, rogueOffences } from './schema.ts'
 
 export const hooks: ModuleHooks = {
   async every(tx) {
@@ -13,6 +13,7 @@ export const hooks: ModuleHooks = {
   },
   async resetPlayer(tx, playerId) {
     await tx.delete(rogueEscapes).where(eq(rogueEscapes.playerId, playerId))
+    await tx.delete(rogueKnownBeasts).where(eq(rogueKnownBeasts.rogueId, playerId))
     await tx
       .delete(rogueOffences)
       .where(

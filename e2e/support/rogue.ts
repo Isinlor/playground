@@ -1,5 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm'
-import type { Game, PlayerSetup } from './fixtures.ts'
+import type { Game, PlayerSetup, Session } from './fixtures.ts'
 
 /** Łotrzyk z zapasem energii, którego cechy nie mają znaczenia, bo o wyniku decyduje `hero.roll`. */
 export const ROGUE = {
@@ -48,4 +48,18 @@ export async function offencesOf(game: Game, rogue: { id: number }, target: { id
     .where(and(eq(rogueOffences.rogueId, rogue.id), eq(rogueOffences.targetId, target.id)))
     .orderBy(asc(rogueOffences.kind))
   return rows.map(({ kind, times }) => [kind, times])
+}
+
+/** Profil upatrzonej ofiary. */
+export const visit = (rogue: Session, victim: { id: number }) => rogue.goto(`/gracz/${victim.id}`)
+export const crimes = (rogue: Session) => rogue.section('Łotrzykowskie sztuczki')
+export const crimeRow = (rogue: Session, crime: string) =>
+  crimes(rogue)
+    .getByRole('row')
+    .filter({ has: rogue.page.getByRole('cell', { name: crime, exact: true }) })
+
+export async function rowOf(game: Game, player: { id: number }) {
+  const { players } = game.schema
+  const [row] = await game.db.select().from(players).where(eq(players.id, player.id))
+  return row!
 }
