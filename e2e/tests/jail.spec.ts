@@ -39,9 +39,7 @@ test('lista skazańców i wykupienie cudzej wolności', async ({ game }) => {
   )
 })
 
-test('kaucji nie da się zapłacić za kogoś, kto właśnie wyszedł, a zdrowy więzień nie traci zdrowia', async ({
-  game,
-}) => {
+test('kaucji nie da się zapłacić za kogoś, kto właśnie wyszedł', async ({ game }) => {
   const prisoner = await game.createPlayer({ hp: 50, maxHp: 50 })
   await lockUp(game, prisoner)
   const [first, second] = [await game.play({ gold: 5000 }), await game.play({ gold: 5000 })]
@@ -54,7 +52,8 @@ test('kaucji nie da się zapłacić za kogoś, kto właśnie wyszedł, a zdrowy 
     .select()
     .from(game.schema.players)
     .where(eq(game.schema.players.id, prisoner.id))
-  expect(free).toMatchObject({ location: 'altara', hp: 50 })
+  // Z celi wychodzi się z ćwiercią zdrowia, choćby więzień był zupełnie zdrowy.
+  expect(free).toMatchObject({ location: 'altara', hp: 13 })
   await second.act(/^Zapłać/, 'Nie ma takiego więźnia!', { confirm: true, within: row(second) })
   expect((await second.row()).gold).toBe(5000)
 })
@@ -115,13 +114,13 @@ test('łotrzyk wykupuje się sam, o jedną czwartą drożej', async ({ game }) =
     { confirm: true },
   )
   await expect(hero.page).toHaveURL(/\/miasto$/)
-  expect(await hero.row()).toMatchObject({ gold: 748, location: 'altara', hp: 26 })
+  expect(await hero.row()).toMatchObject({ gold: 748, location: 'altara', hp: 25 })
   expect(await sentenceOf(game, hero)).toBeUndefined()
   // Wykup zaciera też pamięć o dawnej ucieczce.
   expect(await escapesOf(game, hero)).toMatchObject({ rememberedResets: 0, unservedResets: 0 })
 })
 
-test('udana ucieczka zużywa energię i błogosławieństwo, a straż ją pamięta', async ({ game }) => {
+test('udana ucieczka zużywa energię, ale nie błogosławieństwo, a straż ją pamięta', async ({ game }) => {
   const hero = await game.play({ ...ROGUE, energy: 10, agility: 500, blessing: 'agility', blessingValue: 5 })
   await lockUp(game, hero, { duration: 9, arrestedAt: 'ardulith' })
   await hero.goto('/lochy')
@@ -136,8 +135,8 @@ test('udana ucieczka zużywa energię i błogosławieństwo, a straż ją pamię
   expect(await hero.row()).toMatchObject({
     location: 'ardulith',
     energy: 6,
-    blessing: null,
-    blessingValue: 0,
+    blessing: 'agility',
+    blessingValue: 5,
   })
   expect(await sentenceOf(game, hero)).toBeUndefined()
   expect(await escapesOf(game, hero)).toMatchObject({

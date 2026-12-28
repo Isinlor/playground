@@ -15,8 +15,6 @@ const SPY = 'Szpieguj klan'
 const SPIED = 'Twoje obserwacje nie poszły na marne!'
 const EMPTY = 'spoglądając na pustą skrzynkę!'
 const STORES = ['warehouse', 'herbarium', 'astral'] as const
-/** Miejsca towarów na liście, z której losuje włamywacz. */
-const CRATES = { mithril: 0, pine: 6, coal: 10, illani_seeds: 0, illani: 4 }
 
 const inspect = (rogue: Session, clan: Clan) => rogue.goto(`/klany/${clan.id}`)
 async function forgetOffences(game: Game, rogue: { id: number }) {
@@ -29,84 +27,53 @@ async function piecesOf(game: Game, rogue: { id: number }) {
   return rows.map(({ kind, tier, piece, amount }) => [kind, tier, piece, amount])
 }
 
-test('włamywacz wynosi część złota ze skarbca klanu', async ({ game }) => {
+test('ze skarbca klanu nie da się wynieść ani grosza', async ({ game }) => {
   const clan = await foundClan(game, { leader: LEADER, gold: 1000 })
   const rogue = await game.play({ ...ROGUE, ...BLESSED, gold: 10 })
   await inspect(rogue, clan)
   await expect(crimeRow(rogue, 'Włamanie do skarbca')).toContainText('1,05')
-  await rogue.roll(1, 2)
-  await rogue.act(TREASURY, 'zabrałeś stamtąd 20 sztuk złota')
+  await rogue.roll(1)
+  await rogue.act(TREASURY, EMPTY)
   await expect(rogue.flash).toContainText(
-    'Na kradzież zużyłeś energii: 1,05, otrzymałeś 30 PD, a umiejętność złodziejstwo wzrosła o 0,04.',
+    'Na kradzież zużyłeś energii: 1,05, otrzymałeś 20 PD, a umiejętność złodziejstwo wzrosła o 0,1.',
   )
   expect(await rogue.row()).toMatchObject({
-    gold: 30,
+    gold: 10,
     energy: 98.95,
-    exp: 30,
-    robbery: 20.04,
+    exp: 20,
+    robbery: 20.1,
     blessing: null,
   })
-  expect((await clan.row()).gold).toBe(980)
+  expect((await clan.row()).gold).toBe(1000)
   expect(await offencesOf(game, rogue, clan)).toEqual([['tribe_theft', 1]])
   const notice = await lastLog(game, clan.leader)
-  expect(notice).toContain('Po drobnych obliczeniach doszedłeś do wniosku, że nie ma [b]20[/b] sztuk złota.')
+  expect(notice).toContain('odkryłeś, że niczego nie brakuje')
   expect(notice).not.toContain(rogue.name)
 })
 
-test('w pustym klanie łup przepada', async ({ game }) => {
-  const clan = await foundClan(game, { leader: LEADER, gold: 0 })
-  const rogue = await game.play({ ...ROGUE, gold: 10 })
-  await inspect(rogue, clan)
-  await rogue.roll(1)
-  await rogue.act(TREASURY, EMPTY)
-  expect(await rogue.row()).toMatchObject({ gold: 10, exp: 20, robbery: 20.1 })
-  expect(await lastLog(game, clan.leader)).toContain('odkryłeś, że niczego nie brakuje')
-
-  // Trzy puste skrzynie w magazynie i zupełnie pusty magazyn astralny.
-  await rogue.roll(1, 0, 0, 1, 2)
-  await rogue.act(STORE, EMPTY)
-  await rogue.roll(1, 2)
-  await rogue.act(STORE, EMPTY)
-  expect(await rogue.row()).toMatchObject({ exp: 60, robbery: 20.3 })
-  expect(await offencesOf(game, rogue, clan)).toEqual([['tribe_theft', 3]])
-})
-
 test('włamywacz trafia do przypadkowego magazynu, a mistrz wybiera sam', async ({ game }) => {
-  const clan = await foundClan(game, {
-    leader: { level: 1 },
-    goods: { mithril: 100, pine: 200, coal: 300, illani: 50, illani_seeds: 40 },
-  })
+  const clan = await foundClan(game, { leader: { level: 1 }, goods: { pine: 200, illani: 50 } })
+  await addAstral(game.db, { tribeId: clan.id }, { kind: 'C', tier: 2, piece: 0 }, 2)
   const rogue = await game.play({ ...ROGUE, robbery: 5 })
-  const before = await rogue.resources()
   await inspect(rogue, clan)
   await expect(crimeRow(rogue, 'Włamanie do magazynów')).toBeVisible()
   await expect(crimes(rogue).getByLabel('Dokąd się włamać')).toHaveCount(0)
-  await rogue.roll(1, STORES.indexOf('warehouse'), CRATES.pine, 1)
-  await rogue.act(STORE, 'zabrałeś stamtąd 2 drewna sosnowego')
-  await expect(rogue.flash).toContainText('otrzymałeś 1 000 PD, a umiejętność złodziejstwo wzrosła o 3,2.')
-  expect(await lastLog(game, clan.leader)).toContain('że nie ma [b]2[/b] drewna sosnowego.')
-  expect(await clan.stock()).toMatchObject({ pine: 198, coal: 300 })
-  expect((await rogue.resources()).pine).toBe(before.pine + 2)
+  await rogue.roll(1, STORES.indexOf('warehouse'))
+  await rogue.act(STORE, EMPTY)
+  expect(await clan.stock()).toMatchObject({ pine: 200, illani: 50 })
 
-  const steal = async (store: string, rolls: number[], message: string) => {
-    await rogue.set({ robbery: 40, exp: 0 })
-    await forgetOffences(game, rogue)
-    await inspect(rogue, clan)
-    await crimes(rogue).getByLabel('Dokąd się włamać').selectOption(store)
-    await rogue.roll(1, ...rolls)
-    await rogue.act(STORE, message)
-  }
-  await steal('Magazyn', [CRATES.coal, 2], 'zabrałeś stamtąd 6 brył węgla')
-  await steal('Magazyn', [CRATES.mithril, 1], 'zabrałeś stamtąd 1 mithrilu')
-  await steal('Zielnik', [CRATES.illani_seeds, 2], 'zabrałeś stamtąd 1 nasion illani')
-  await steal('Zielnik', [1, CRATES.illani, 2], 'zabrałeś stamtąd 1 illani')
-  expect(await clan.stock()).toMatchObject({ coal: 294, mithril: 99, illani: 49, illani_seeds: 39 })
-
-  // Klan urósł, więc wybór magazynu przestał być możliwy, choć strona jeszcze go pokazuje.
+  // Na łup można liczyć tylko w magazynie astralnym.
+  await rogue.set({ robbery: 40 })
   await inspect(rogue, clan)
-  await crimes(rogue).getByLabel('Dokąd się włamać').selectOption('Zielnik')
+  await crimes(rogue).getByLabel('Dokąd się włamać').selectOption('Magazyn astralny')
+  await rogue.roll(1, 0)
+  await rogue.act(STORE, 'zabrałeś stamtąd kompletny komponent')
+
+  // Klan urósł, więc wybór z listy nic już nie znaczy: o magazynie decyduje los.
   await clan.leader.set({ level: 50 })
-  await rogue.act(STORE, 'by wybierać sobie magazyn')
+  await rogue.roll(1, STORES.indexOf('herbarium'))
+  await rogue.act(STORE, EMPTY)
+  expect(await piecesOf(game, rogue)).toEqual([['C', 2, 0, 1]])
 })
 
 test('z magazynu astralnego ginie kawałek planu albo cały komponent', async ({ game }) => {
@@ -116,11 +83,11 @@ test('z magazynu astralnego ginie kawałek planu albo cały komponent', async ({
   await give({ kind: 'C', tier: 2, piece: 0 })
   const rogue = await game.play(ROGUE)
   await inspect(rogue, clan)
-  await rogue.roll(1, STORES.indexOf('astral'), 12, 0)
+  await rogue.roll(1, STORES.indexOf('astral'), 0)
   await rogue.act(STORE, 'zabrałeś stamtąd kawałek mapy lub planu')
   await expect(rogue.flash).toContainText('otrzymałeś 400 PD, a umiejętność złodziejstwo wzrosła o 1,6.')
   expect(await piecesOf(game, rogue)).toEqual([['M', 0, 1, 1]])
-  await rogue.roll(1, STORES.indexOf('astral'), 11, 0)
+  await rogue.roll(1, STORES.indexOf('astral'), 1)
   await rogue.act(STORE, 'zabrałeś stamtąd kompletny komponent')
   expect(await piecesOf(game, rogue)).toEqual([
     ['M', 0, 1, 1],

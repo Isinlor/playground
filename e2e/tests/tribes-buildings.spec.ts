@@ -159,8 +159,6 @@ test('magazyn wojskowy: uzbrojenie dla najemników', async ({ game }) => {
   await expect(donor.page.getByText('Obrączka')).toHaveCount(0)
   const give = (message: string) => donor.act('Przekaż najemnikom', message, { confirm: true })
   await give('Wybierz przynajmniej jeden przedmiot.')
-  await donor.page.getByLabel('Topór', { exact: true }).fill('5')
-  await give('Nie masz tylu sztuk tego przedmiotu.')
   await donor.page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
   await expect(donor.page.getByLabel('Topór', { exact: true })).toHaveValue('4')
   await donor.page.getByRole('button', { name: 'Odwróć zaznaczenie' }).click()
@@ -173,6 +171,8 @@ test('magazyn wojskowy: uzbrojenie dla najemników', async ({ game }) => {
   await donor.page.getByRole('button', { name: 'Odznacz wszystkie' }).click()
   await expect(donor.page.getByLabel('Kask', { exact: true })).toHaveValue('')
   await donor.page.getByRole('button', { name: 'Zaznacz wszystkie' }).click()
+  // Kto obieca więcej, niż ma, oddaje wszystko.
+  await donor.page.getByLabel('Kask', { exact: true }).fill('9')
   await give('Przekazałeś najemnikom 3 sztuki uzbrojenia.')
   await expect(donor.page.getByText('Nie masz w plecaku nic, co przydałoby się najemnikom.')).toBeVisible()
 })

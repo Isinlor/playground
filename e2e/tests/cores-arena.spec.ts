@@ -184,7 +184,8 @@ test.describe('łotrzyk na arenie', () => {
     const { hero, owner, prey, row } = await target(game)
     await hero.roll(1)
     await hero.act(/Zabij/, 'szybkim ruchem podciąłeś mu gardło', { within: row, confirm: true })
-    expect(await hero.row()).toMatchObject({ energy: 88 })
+    // Skradanie się kosztuje 12 energii, a droga powrotna drugie tyle.
+    expect(await hero.row()).toMatchObject({ energy: 76 })
     expect(await coreRow(game, prey.id)).toMatchObject({
       hp: 0,
       maxHp: 78,

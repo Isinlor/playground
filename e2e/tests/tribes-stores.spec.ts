@@ -276,10 +276,11 @@ test('budowa astralnej machiny', async ({ game }) => {
   await expect(leader.section('Budowa astralnej machiny')).toContainText('brakuje mu komponentów')
   for (const kind of ASTRAL_COMPONENT_KINDS) {
     for (const [tier, amount] of ASTRAL_MACHINE.components[kind].entries()) {
-      await addAstral(game.db, { tribeId: clan.id }, { kind, tier, piece: 0 }, amount)
+      await addAstral(game.db, { ownerId: leader.id }, { kind, tier, piece: 0 }, amount)
     }
   }
   await leader.page.reload()
+  await leader.act('Przekaż wszystkie komponenty', 'Dodałeś do astralnego skarbca klanu', { confirm: true })
   const energy = leader.page.getByLabel('Ile energii', { exact: true })
   await energy.fill('61')
   await leader.act('Buduj machinę', 'Nie masz tyle energii!')

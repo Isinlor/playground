@@ -15,13 +15,13 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 ## Konto, gracze, poczta i czat
 
 - Zmiana adresu e-mail wymaga hasła, a restart postaci jednorazowego linku ważnego dobę. Konto można usunąć samemu.
+- Restart więźnia przenosi go do Altary. W starej wersji zostawał w lochach bez wyroku, więc nigdy z nich nie wychodził.
+  Po karnym wyczyszczeniu konta gracz nadal zbiera zioła; stara wersja gubiła je bez śladu.
 - Trzy podpisy na fora to nowe obrazki SVG, bo tła w poprzedniej wersji były puste.
 - Zgłoszenie błędu trafia jako list do osób z uprawnieniami technicznymi.
 - Każdy nowy list zaczyna własny wątek. Blokada poczty nałożona przez obsługę naprawdę działa.
-- Usunięcie wpisu z dziennika naprawdę go usuwa, a wpisy zachowane przetrwają czyszczenie.
-- Karczmarz odpowiada na każde „Karczmarzu…”; czat pokazuje ostatnie 50 wypowiedzi.
-- Licznik odwiedzin profilu liczy tylko cudze wizyty. Po usunięciu konta małżonka zostaje wdowiec albo wdowa.
-- Polecenia graczy są, tak jak dotąd, tylko liczone: stara wersja nie wypłacała za nie nagrody.
+- Usunięcie wpisu z dziennika naprawdę go usuwa. Wpis zachowany można odznaczyć, a stare wpisy usunąć za jednym razem.
+- Czat pokazuje ostatnie 50 wypowiedzi. W karczmie klanu działa wyrzucanie gości; stara wersja kończyła je błędem.
 
 ## Walka i magia
 
@@ -56,10 +56,10 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 
 ## Społeczność
 
-- W ankiecie głosuje się raz na konto.
-- Kaplica ma formularze zamiast komend `!`. Data ślubu musi być w przyszłości, a zawartego małżeństwa nie da się anulować.
+- Kaplica ma formularze zamiast komend `!` i da się w niej wziąć ślub: w starej wersji rozmowa podczas ceremonii kończyła się
+  błędem. Goście zostają w kaplicy do najbliższego resetu. Zawartego małżeństwa nie da się anulować.
+- Oświadczyny złożone przez gracza, który usunął konto, znikają.
 - Opublikowanych artykułów nie można zmieniać, a pustego numeru gazety wydać.
-- Własnych tekstów w Bibliotece nie można oceniać.
 - Statystyki krainy, posągi i ranking są liczone na bieżąco. Pomoc, FAQ, encyklopedia, mapa i ranking są dostępne bez logowania.
 
 ## Wyprawy i podróże
@@ -71,34 +71,35 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 
 ## Klany i strażnice
 
-- Brak uprawnienia naprawdę blokuje. Rangi, członkowie i armie muszą należeć do własnego klanu, a przywódcy nie można usunąć.
-- W wojnie klanów walczą tylko mieszkańcy koszar, także sojusznicy. Sprzęt idzie do walki od najlepszego i może przepaść.
-- Zwycięzca zabiera jeden element astralny, a nie cały zapas. Machina zużywa komponenty i bez kompletu nie ruszy.
-- Nazwa i skrót klanu są niepowtarzalne bez względu na wielkość liter.
-- Chowańce z upadłej strażnicy wracają na Polanę, a zabite w bitwie przepadają.
+- Brak uprawnienia naprawdę blokuje. Rangi, członkowie i armie muszą należeć do własnego klanu, a przywództwa nie dostanie
+  ktoś, kto dopiero prosi o przyjęcie.
+- Klan musi mieć nazwę, bo bez niej nie dałoby się do niego wejść.
+- Kto odchodzi z klanu, dostaje rangę, zostaje przyjęty albo odrzucony, temu mówi o tym dziennik. Przywódca dowiaduje się
+  o odejściach, a o wydanych elementach astralnych tylko raz.
+- Szczęśliwy zwycięzca wojny zabiera dodatkowe fragmenty astralne, a sojusznicy, którym należałoby się więcej, niż zrabowano,
+  dzielą między siebie cały łup. W starej wersji takie bitwy kończyły się błędem.
 - Usunięcie konta przywódcy przekazuje klan członkowi z najdłuższym stażem.
+- Gdy strażnica zmaleje, kupiec odkupuje najwyżej tyle machin, ile w niej stoi. Dziennik uprzedza, że nieopłacona strażnica
+  niszczeje.
+- Jednego pierścienia nie da się założyć weteranowi na obie ręce.
 
 ## Łotrzykowie i lochy
 
-- Okradanie klanu przynosi łup. W starej wersji udział zaokrąglał się do zera, więc złodziej zawsze wracał z niczym.
-- Poziomy zabezpieczeń skrytki naprawdę chronią przed włamaniem.
-- Wybór łupu, tematu albo magazynu bez dość wysokiej umiejętności kończy się odmową, a nie losowaniem po cichu.
-- Kradzież mikstury z sakiewki zabiera dokładnie jedną sztukę. Skradzione strzały trafiają do kołczanów złodzieja.
 - Zabić można tylko tę bestię w cudzej strażnicy, którą łotrzyk wcześniej wypatrzył. Lista jest na profilu właściciela.
-- Gracze młodsi niż 4 dni są chronieni; stary opis mówił o trzech. Odporni łotrzykowie nie mogą też szpiegować.
-- Kaucja nigdy nie obniża zdrowia więźnia. Lochy podają dokładną porę zwolnienia, licząc 11 resetów na dobę.
+- Gracze młodsi niż 4 dni są chronieni; stary opis mówił o trzech.
+- Lochy podają dokładną porę zwolnienia, licząc 11 resetów na dobę.
 
 ## Władze
 
 - Lista uprawnień jest stała, więc rangami zarządza się w jednej tabeli. Nikt nie nada uprawnienia, którego sam nie ma,
   nie ukarze kogoś stojącego wyżej i nie odbierze władzy ostatniemu administratorowi.
+- Sędzia naprawdę rozdaje rangi prawników i ławników; w starej wersji ta strona kończyła się błędem.
 - Działania władz trafiają do osobnego dziennika. Jego wyczyszczenie zostawia wpis, kto to zrobił.
-- Blokada konta od razu kończy sesje. Blokada poczty zawiadamia gracza.
+- Blokada konta od razu kończy sesje. Blokada poczty zawiadamia gracza, a ułaskawiony więzień dowiaduje się, komu zawdzięcza wolność.
 - Wielokrotne konta wykrywa porównanie logowań, rejestracji i skrzynek; równe hasła nie dają już takich samych skrótów.
 - Listy e-mail do wszystkich wychodzą w tle. Restart serwera w trakcie wysyłki przerywa ją.
 - Nową erę można zacząć tylko przy zamkniętej grze i po wpisaniu „NOWA ERA”. Konta, profile, rangi, reputacja i osiągnięcia
   zostają, a dorobek, klany i strażnice przepadają. Znikają też konta zbanowane po ID lub adresie e-mail.
-- Tak jak dotąd grzywna może wpędzić gracza w długi, a przy kaucji 0 każdy może uwolnić więźnia za darmo.
 
 ## Zadania i zdarzenia losowe
 

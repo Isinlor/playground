@@ -9,7 +9,6 @@ test('założenie klanu', async ({ game }) => {
   const name = uniqueName('Klan')
   const tag = uniqueTag()
   await hero.page.getByLabel('Nazwa klanu').fill(name)
-  await hero.act('Załóż klan', 'Tag klanowy')
   await hero.page.getByLabel('Tag klanowy').fill(tag)
   await hero.act('Załóż klan', `Założyłeś klan ${name}`)
   await expect(hero.page).toHaveURL('/moj-klan')

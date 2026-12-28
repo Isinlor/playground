@@ -24,7 +24,7 @@ test('reset uwalnia duszę ofiary zamachu, więc uzdrowiciel znów może pomóc'
   expect((await victim.row()).hp).toBeGreaterThan(0)
 })
 
-test('nowe życie postaci zaciera ślady jej przestępstw i przestępstw przeciwko niej', async ({ game }) => {
+test('nowe życie postaci zaciera ślady jej ucieczek, ale nie przestępstw', async ({ game }) => {
   const { resetCharacter } = await import('@orodlin/server/modules/account/service')
   const { outpostBeasts, rogueEscapes, rogueKnownBeasts, rogueOffences } = game.schema
   const [rogue, victim, accomplice] = [
@@ -43,17 +43,13 @@ test('nowe życie postaci zaciera ślady jej przestępstw i przestępstw przeciw
   await game.db.insert(rogueOffences).values([
     { rogueId: rogue.id, kind: 'player_theft', targetId: victim.id },
     { rogueId: accomplice.id, kind: 'player_theft', targetId: victim.id },
-    // Klan o tym samym numerze co ofiara to zupełnie inny cel.
-    { rogueId: accomplice.id, kind: 'tribe_theft', targetId: victim.id },
   ])
   const reset = (id: number) => game.db.transaction((tx) => resetCharacter(tx, id, { hard: false }))
 
   await reset(rogue.id)
   expect(await escapesOf(game, rogue)).toBeUndefined()
-  expect(await offencesOf(game, rogue, victim)).toEqual([])
+  expect(await offencesOf(game, rogue, victim)).toEqual([['player_theft', 1]])
   expect(await game.db.$count(rogueKnownBeasts, eq(rogueKnownBeasts.rogueId, rogue.id))).toBe(0)
-  expect(await offencesOf(game, accomplice, victim)).toHaveLength(2)
-
   await reset(victim.id)
-  expect(await offencesOf(game, accomplice, victim)).toEqual([['tribe_theft', 1]])
+  expect(await offencesOf(game, accomplice, victim)).toHaveLength(1)
 })

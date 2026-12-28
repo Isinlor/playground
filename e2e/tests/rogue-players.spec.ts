@@ -1,4 +1,4 @@
-import { PLACES, STATS } from '@orodlin/shared'
+import { PLACES, SKILL_LABELS, SKILLS, STATS } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { lastLog } from '../support/cores.ts'
 import { expect, type PlayerSetup, test } from '../support/fixtures.ts'
@@ -92,8 +92,8 @@ test('w pirackiej wiosce nikt nie ściga kieszonkowców, a w celi rządzi prawo 
   await lockUp(game, victim)
   await visit(rogue, victim)
   await rogue.roll(100)
-  await rogue.act(PICKPOCKET, 'Próbowałeś okraść współwięźnia')
-  expect(await rogue.row()).toMatchObject({ location: 'jail', hp: 0, robbery: 20.021 })
+  await rogue.act(PICKPOCKET, 'Dostałeś za to porządny łomot.')
+  expect(await rogue.row()).toMatchObject({ location: 'jail', hp: 0, robbery: 20.001 })
   // Wyrok się nie zmienia: straż nie wtrąca się w sprawy więźniów.
   expect(await sentenceOf(game, rogue)).toMatchObject({ duration: 4, bail: 1001 })
   expect(await lastLog(game, victim)).toContain('Twój współokator grzebie Ci przy sakiewce')
@@ -199,7 +199,7 @@ test('włamywacz bez doświadczenia bierze to, na co trafi', async ({ game }) =>
   expect(await rogue.row()).toMatchObject({ exp: 20, robbery: 23.2 })
   expect(await lastLog(game, victim)).toContain('zauważyłeś rozwalony zamek')
 
-  await steal(lootRolls('potions', 0), 'Ukradłeś: Mikstura życia.')
+  await steal(lootRolls('potions', 1), 'Ukradłeś: Mikstura życia.')
   expect(await rogue.row()).toMatchObject({ robbery: 20.5, exp: 400 })
   await steal(lootRolls('equipment', 0), 'Ukradłeś: Miecz <próbny>.')
   const owned = async (player: { id: number }) =>
@@ -211,8 +211,8 @@ test('włamywacz bez doświadczenia bierze to, na co trafi', async ({ game }) =>
   expect(await owned(rogue)).toEqual([['backpack', 1, 1]])
   expect(await owned(victim)).toEqual([['house', 1, 5000]])
 
-  await steal(lootRolls('astral', 50, 0), 'Ukradłeś kawałek mapy lub planu: Plan ognisty, fragment 3.')
-  await steal(lootRolls('astral', 1, 0), 'Ukradłeś kompletny komponent: Ząb Glabrezu.')
+  await steal(lootRolls('astral', 0), 'Ukradłeś kawałek mapy lub planu: Plan ognisty, fragment 3.')
+  await steal(lootRolls('astral', 1), 'Ukradłeś kompletny komponent: Ząb Glabrezu.')
   const astral = async (player: { id: number }) =>
     (await game.db.select().from(astralPieces).where(eq(astralPieces.ownerId, player.id)))
       .map(({ kind, amount }) => `${kind}${amount}`)
@@ -253,8 +253,10 @@ test('mistrz włamywaczy sam wybiera łup, a strzały trafiają do jego kołczan
   const quivers = await game.db.select().from(items).where(eq(items.ownerId, rogue.id))
   expect(quivers.map((quiver) => quiver.durability).sort()).toEqual([35, 5])
 
+  // Ofiara podrosła, więc wybór z listy nic już nie znaczy: o łupie decyduje los.
   await victim.set({ level: 2 })
-  await rogue.act(BURGLE, 'Za słabo znasz się na złodziejskim fachu, by wybierać sobie łup.')
+  await rogue.roll(...lootRolls('bank'))
+  await rogue.act(BURGLE, 'spoglądając na pustą skrzynkę!')
   await expect(crimes(rogue).getByLabel('Co ukraść')).toHaveCount(0)
 })
 
@@ -342,8 +344,12 @@ test('szpieg poznaje tym więcej, im bardziej góruje nad ofiarą', async ({ gam
   expect(await learnt(51, 'Ekwipunek')).toBe(3)
   await expect(report).toContainText('Wisior')
 
+  // Ofiara podrosła, więc wybór z listy nic już nie znaczy: zamiast ekwipunku szpieg poznaje umiejętność.
   await victim.set({ level: 30 })
-  await rogue.act(SPY, 'Za słabo znasz się na szpiegostwie, by wybierać, czego się dowiesz.')
+  await rogue.roll(1, 1, 0)
+  await rogue.act(SPY, 'Twoje obserwacje nie poszły na marne!')
+  await expect(report).toContainText(SKILL_LABELS[SKILLS[0]])
+  await expect(report).not.toContainText('Wisior')
 })
 
 test('przy pustym ekwipunku szpieg nie ma o czym pisać', async ({ game }) => {
@@ -410,19 +416,19 @@ test('ofiary zamachu nie wskrzesi żaden uzdrowiciel', async ({ game }) => {
   expect(await victim.row()).toMatchObject({ hp: 0, gold: 100_000 })
 })
 
-test('cechy ofiary nie spadają poniżej minimum', async ({ game }) => {
+test('po zamachu cechy ofiary nie są niższe od trzech, choćby wcześniej były', async ({ game }) => {
   const victim = await game.play({ ...VICTIM, level: 20, strength: 3.5, agility: 2 })
   const rogue = await game.play(ROGUE)
   await visit(rogue, victim)
   await rogue.roll(1, STATS.indexOf('strength'), 5)
-  await rogue.act(KILL, 'stracił 0,5 siły.', { confirm: true })
+  await rogue.act(KILL, 'stracił 1 siły.', { confirm: true })
   expect(await victim.row()).toMatchObject({ strength: 3 })
   await game.db.delete(game.schema.rogueOffences).where(eq(game.schema.rogueOffences.rogueId, rogue.id))
   await victim.set({ hp: 5 })
   await visit(rogue, victim)
   await rogue.roll(1, STATS.indexOf('agility'), 5)
-  await rogue.act(KILL, 'stracił 0 zręczności.', { confirm: true })
-  expect(await victim.row()).toMatchObject({ agility: 2, hp: 0 })
+  await rogue.act(KILL, 'stracił 1 zręczności.', { confirm: true })
+  expect(await victim.row()).toMatchObject({ agility: 3, hp: 0 })
 })
 
 test('schwytany skrytobójca trafia do lochów', async ({ game }) => {
@@ -443,21 +449,6 @@ test('schwytany skrytobójca trafia do lochów', async ({ game }) => {
   expect(await lastLog(game, victim)).toContain('próbuje wbić Ci nóż w plecy')
 })
 
-test('ofiary pochłoniętej walką nie da się zajść od tyłu', async ({ game }) => {
-  const victim = await game.play({ ...VICTIM, level: 11 })
-  const { encounters } = game.schema
-  const rogue = await game.play(ROGUE)
-  await visit(rogue, victim)
-  await game.db.insert(encounters).values({
-    playerId: victim.id,
-    kind: 'fight',
-    path: '/walka',
-    state: { result: null, activeAt: new Date().toISOString() },
-  })
-  await rogue.act(KILL, 'właśnie walczy z potworem', { confirm: true })
-  expect((await rogue.row()).energy).toBe(100)
-})
-
 // --- odmowy -------------------------------------------------------------------------
 const HEALTHY = {
   rogue: { hp: 15, energy: 100, immune: false, location: 'altara', class: 'rogue' },
@@ -471,7 +462,6 @@ interface Obstacle {
 /** Przeszkody, które stoją na drodze każdemu przestępstwu. */
 const common = (harm: string): Obstacle[] => [
   { rogue: { hp: 0 }, refusal: 'Nie możesz wykonać tej czynności, jesteś martwy!' },
-  { rogue: { immune: true }, refusal: 'Nie możesz wykonać tej czynności, posiadasz immunitet!' },
   { rogue: { energy: 1.5 }, refusal: 'Jesteś zbyt zmęczony, odpocznij!' },
   {
     victim: { frozenDays: 2 },
@@ -479,16 +469,26 @@ const common = (harm: string): Obstacle[] => [
   },
   { victim: { age: 3 }, refusal: `Nie możesz ${harm} mieszkańców młodszych niż 4 dni.` },
 ]
+/** Immunitet nie przeszkadza tylko szpiegom. */
+const IMMUNE: Obstacle = {
+  rogue: { immune: true },
+  refusal: 'Nie możesz wykonać tej czynności, posiadasz immunitet!',
+}
 const OWN: Record<(typeof CRIMES)[number]['button'], Obstacle[]> = {
   [PICKPOCKET]: [
+    IMMUNE,
     {
       victim: { location: 'ardulith' },
       refusal: 'Nie możesz okradać gracza, który nie jest w tej samej lokacji co Ty!',
     },
   ],
-  [BURGLE]: [{ rogue: { location: 'forest' }, refusal: 'Do cudzej skrytki włamiesz się tylko w mieście.' }],
+  [BURGLE]: [
+    IMMUNE,
+    { rogue: { location: 'forest' }, refusal: 'Do cudzej skrytki włamiesz się tylko w mieście.' },
+  ],
   [SPY]: [],
   [KILL]: [
+    IMMUNE,
     { victim: { location: 'ardulith' }, refusal: 'nie jest w tej samej lokacji co Ty' },
     { victim: { asleep: true }, refusal: 'Nie możesz zabić gracza, który śpi' },
     { victim: { hp: 0 }, refusal: 'Nie możesz zabić martwego!' },

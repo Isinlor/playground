@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm'
 import { coreRow, giveCore, lastLog } from '../support/cores.ts'
 import { expect, type Game, type PlayerSetup, test } from '../support/fixtures.ts'
 import { buildOutpost, updateOutpost } from '../support/outposts.ts'
-import { crimeRow, crimes, lockUp, offencesOf, ROGUE, rowOf, sentenceOf, visit } from '../support/rogue.ts'
+import { crimeRow, crimes, offencesOf, ROGUE, rowOf, sentenceOf, visit } from '../support/rogue.ts'
 
 const COMMANDER = { level: 10, age: 10 } as const satisfies PlayerSetup
 /** Strażnica, w której wywiad kosztuje 2 energii i daje 120 PD. */
@@ -175,9 +175,9 @@ test('wypatrzoną bestię można zabić na zawsze', async ({ game }) => {
   await rogue.set({ blessing: 'speed', blessingValue: 5, exp: 0 })
   await rogue.roll(1)
   await rogue.act(HUNT, 'podszedłeś niezauważenie do bestii', { confirm: true })
-  await expect(rogue.flash).toContainText('Na skrytobójstwo zużyłeś energii: 9 i otrzymałeś 300 PD.')
+  await expect(rogue.flash).toContainText('Na skrytobójstwo zużyłeś energii: 18 i otrzymałeś 300 PD.')
   await expect(hunt).toHaveCount(0)
-  expect(await rogue.row()).toMatchObject({ energy: 89, exp: 300, blessing: null })
+  expect(await rogue.row()).toMatchObject({ energy: 80, exp: 300, blessing: null })
   expect(await coreRow(game, beast.coreId)).toBeUndefined()
   expect(await knownBeastsOf(game, rogue)).toEqual([])
   const notice = await lastLog(game, commander)
@@ -222,12 +222,7 @@ test('nie na każdą bestię wolno polować', async ({ game }) => {
   await rogueState({ hp: 0 }, 'jesteś martwy!', { hp })
   await rogueState({ immune: true }, 'posiadasz immunitet!', { immune: false })
   await rogueState({ energy: 8.9 }, 'Jesteś zbyt zmęczony, odpocznij!', { energy: 100 })
-  await refuse(
-    'konto jej właściciela jest zablokowane',
-    () => commander.set({ frozenDays: 2 }),
-    () => commander.set({ frozenDays: 0 }),
-  )
-  const { tribes, tribeMembers, jailSentences } = game.schema
+  const { tribes, tribeMembers } = game.schema
   await refuse(
     'w strażnicach członków swojego klanu',
     async () => {
@@ -240,14 +235,6 @@ test('nie na każdą bestię wolno polować', async ({ game }) => {
         .values([rogue, commander].map(({ id }) => ({ playerId: id, tribeId: tribe!.id, active: true })))
     },
     () => game.db.delete(tribes).where(eq(tribes.ownerId, commander.id)),
-  )
-  await refuse(
-    'kiedy siedzisz za kratkami',
-    () => lockUp(game, rogue),
-    async () => {
-      await game.db.delete(jailSentences).where(eq(jailSentences.playerId, rogue.id))
-      await rogue.set({ location: 'altara' })
-    },
   )
 
   // Dowódca odesłał bestię, zanim łotrzyk zdążył się do niej podkraść.

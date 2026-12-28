@@ -41,13 +41,15 @@ for (const market of MARKETS) {
     // Drugi rzut wybiera część zapasu: 3% ze 150 sztuk to po zaokrągleniu w górę 5.
     const share = BY_SHARE.includes(market.key)
     const stolen = share ? 5 : 1
+    // Z rozbitej półki z miksturami złodziej ratuje jedną butelkę.
+    const taken = market.key === 'potions' ? 1 : stolen
     await rogue.roll(...(share ? [1, 3] : [1]))
     await rogue.act('Ukradnij', 'stajesz obok jednego z wielu kramów', { confirm: true })
     await expect(rogue.flash).toContainText(market.goods)
     await expect(rogue.flash).toContainText(
       `Na kradzież zużyłeś energii: 4, otrzymałeś 400 PD, a umiejętność złodziejstwo wzrosła o ${share ? '0,5' : '1,6'}.`,
     )
-    expect(await market.owned(game, rogue)).toBe(stolen)
+    expect(await market.owned(game, rogue)).toBe(taken)
     expect(await market.offers(game, seller)).toEqual([[150 - stolen, 1000]])
     expect(await rogue.row()).toMatchObject({
       energy: 16,
@@ -80,7 +82,15 @@ for (const market of MARKETS) {
       'Zostałeś wtrącony do więzienia na 4 resety za próbę kradzieży przedmiotu z rynku.',
     )
     expect(await lastLog(game, seller)).toMatch(/^Mieszkaniec .* próbował okraść Twój kram\./)
-    expect(await attemptsAgainst(game, rogue, seller)).toEqual([['stall_theft', 2]])
+    // Udaną kradzież ziół ofiara pamięta tak, jakby okradziono ją samą.
+    expect(await attemptsAgainst(game, rogue, seller)).toEqual(
+      market.key === 'herbs'
+        ? [
+            ['player_theft', 1],
+            ['stall_theft', 1],
+          ]
+        : [['stall_theft', 2]],
+    )
   })
 
   test(`${market.title}: ostatnia sztuka i odmowy`, async ({ game }) => {
@@ -92,11 +102,11 @@ for (const market of MARKETS) {
     await rogue.act('Ukradnij', 'Jesteś zbyt zmęczony, odpocznij!', { confirm: true })
     await rogue.set({ energy: 20, hp: 0 })
     await rogue.act('Ukradnij', 'jesteś martwy', { confirm: true })
+    // Złodziejowi na targu nie przeszkadza nawet immunitet.
     await rogue.set({ hp: 10, immune: true })
-    await rogue.act('Ukradnij', 'posiadasz immunitet', { confirm: true })
     await rogue.page.reload()
     await expect(offerRows(rogue)).toHaveCount(1)
-    await rogue.set({ immune: false, class: 'mage' })
+    await rogue.set({ class: 'mage' })
     await rogue.act('Ukradnij', 'Tylko łotrzyk potrafi takie rzeczy.', { confirm: true })
     await expect(rogue.page.getByRole('button', { name: 'Ukradnij' })).toHaveCount(0)
     await rogue.set({ class: 'rogue' })

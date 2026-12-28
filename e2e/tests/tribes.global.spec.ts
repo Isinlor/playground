@@ -1,5 +1,5 @@
 import { addAstral } from '@orodlin/server/core/inventory'
-import { ASTRAL_COMPONENT_KINDS, ASTRAL_MACHINE } from '@orodlin/shared'
+import { ASTRAL_COMPONENT_KINDS, ASTRAL_MACHINE, type AstralComponentKind } from '@orodlin/shared'
 import { desc, eq } from 'drizzle-orm'
 import { expect, type Game, test } from '../support/fixtures.ts'
 import { type Clan, foundClan } from '../support/tribes.ts'
@@ -34,13 +34,20 @@ test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów'
     return row!
   }
   await game.setSetting('astralTribeId', null)
+  // Od miejsca na liście budujących zależy, ile składników pochłonie machina, więc budują tylko dwa klany.
+  await game.db.delete(tribeAstral)
   const builders = await foundClan(game, { buildings: ['astralwarehouse'], leader: { energy: 60 } })
-  const robbed = await foundClan(game, { buildings: ['astralwarehouse'] })
+  const poorer = await foundClan(game, { buildings: ['astralwarehouse'] })
   await giveComponents(game, builders)
   await game.db.insert(tribeAstral).values([
-    { tribeId: builders.id, machineUsed: ASTRAL_MACHINE.energy - 150, machineDirected: 100 },
-    // Pełna energia, ale ktoś ukradł komponenty: machina czeka na nowe.
-    { tribeId: robbed.id, machineUsed: ASTRAL_MACHINE.energy - 10, machineDirected: 10 },
+    {
+      tribeId: builders.id,
+      machineReady: true,
+      machineUsed: ASTRAL_MACHINE.energy - 150,
+      machineDirected: 100,
+    },
+    // Pełna energia, ale klan oddał komponenty: machina czeka na nowe.
+    { tribeId: poorer.id, machineUsed: ASTRAL_MACHINE.energy - 10, machineDirected: 10 },
   ])
   await game.reset('small')
   expect(await machine(builders)).toMatchObject({ machineDirected: 100 })
@@ -54,8 +61,12 @@ test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów'
   await game.db.update(tribeAstral).set({ machineDirected: 50 }).where(eq(tribeAstral.tribeId, builders.id))
   await game.reset('main')
   expect(await game.getSetting('astralTribeId')).toBe(builders.id)
+  // Z komponentów machina pochłania tylko magiczne składniki.
   const left = await game.db.select().from(astralPieces).where(eq(astralPieces.tribeId, builders.id))
-  expect(left.every((piece) => piece.amount === 1)).toBe(true)
+  for (const { kind, tier, amount } of left) {
+    const needed = ASTRAL_MACHINE.components[kind as AstralComponentKind][tier]!
+    expect(amount).toBe(kind === 'C' ? 1 : needed + 1)
+  }
   const [news] = await game.db
     .select()
     .from(updates)
@@ -66,8 +77,8 @@ test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów'
   const [fame] = await game.db.select().from(famousTribes).where(eq(famousTribes.name, builders.name))
   expect(fame).toMatchObject({ members: 1 })
 
-  await giveComponents(game, robbed)
-  await robbed.leader.goto('/moj-klan/magazyn-astralny')
-  await expect(robbed.leader.section('Budowa astralnej machiny')).toContainText('została ona już wybudowana')
+  await giveComponents(game, poorer)
+  await poorer.leader.goto('/moj-klan/magazyn-astralny')
+  await expect(poorer.leader.section('Budowa astralnej machiny')).toContainText('została ona już wybudowana')
   await game.setSetting('astralTribeId', null)
 })

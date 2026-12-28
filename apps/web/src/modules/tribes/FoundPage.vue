@@ -35,7 +35,7 @@ const tag = ref('')
           v-model="tag"
           name="tag"
           label="Tag klanowy"
-          :hint="`Najwyżej ${TRIBE_TAG_LENGTH} znaki; pojawi się przed imieniem każdego klanowicza.`"
+          :hint="`Najwyżej ${TRIBE_TAG_LENGTH} znaki; pojawi się przed imieniem każdego klanowicza. Może zostać pusty.`"
           :maxlength="TRIBE_TAG_LENGTH"
         />
       </ActionForm>

@@ -28,6 +28,7 @@ test('karczmarz przyjmuje zamówienia w izbie', async ({ game }) => {
   const [hero, friend] = [await game.play(), await game.createPlayer()]
   await clearChat(game.db, 'izba')
   await hero.goto('/tawerna')
+  await hero.page.getByText('Komendy').click()
   await expect(hero.page.getByText('Karczmarzu piwo dla ID')).toBeVisible()
   await ask(
     hero,
