@@ -125,10 +125,12 @@ onFightEnd(QUEST_KIND, async (actor, { outcome, data }) => {
   return { message: await goTo(actor, quest, screen[outcome]), goto: QUEST_PATH }
 })
 
+/** Przerywa przygodę. Gdy dalej jest już tylko zakończenie, los się dopełnił i nie da się przed nim uciec. */
 export async function forfeitQuest(actor: Actor): Promise<ActionResult> {
-  const { state, screen } = must(await getJourney(actor.tx, actor.id), NO_QUEST)
+  const { state, quest, screen } = must(await getJourney(actor.tx, actor.id), NO_QUEST)
   if (screen.type === 'end') fail('Ta przygoda dobiegła już końca.')
-  return { message: await goTo(actor, state.quest, 'forfeit') }
+  const sealed = screen.type === 'text' && quest.nodes[screen.next]!.type === 'end'
+  return { message: await goTo(actor, state.quest, sealed ? screen.next : 'forfeit') }
 }
 
 /** Gracz przeczytał zakończenie i wraca do gry. */

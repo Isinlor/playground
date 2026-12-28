@@ -68,10 +68,12 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 
 ## Wyprawy i podróże
 
-- Walka i ucieczka zabierają najwyżej tyle energii, ile zostało.
-- Zepsute, powtórzone i nieaktualne zagadki odpadły. Odpowiedź nie zależy od wielkości liter ani od przecinka w liczbie.
+- Na Moście Śmierci wystarczy poprawna odpowiedź. PHP miało w kilku literówki i uznawało tylko „Mroczny Palladyn” czy „Wileki Skorpion”.
+- Nieudana ucieczka przed potworem zawsze kończy się walką. W PHP strona czasem ogłaszała przy tym, że się powiodła.
+- Banda piratów, przed którą się uciekło, nie rozmnaża następnego spotkanego potwora.
 - Mapa astralna zużywa się przy wejściu na plan, a nie po walce, której i tak nie da się uniknąć.
 - Nagrodę ze Strażnika Skarbu odbiera tylko ten, kto go pokonał; w PHP wystarczał adres strony.
+- Szatę Pierwszych, jedną z tych nagród, można założyć. W PHP miała typ, którego gra nie znała.
 
 ## Klany i strażnice
 
@@ -107,12 +109,10 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 ## Zadania i zdarzenia losowe
 
 - Zadanie zaczyna się tylko tam, gdzie gracz naprawdę jest, a panel mistrza gry włącza je i zmienia ich miejsce, szansę i dzień.
-- Nikt nie traci w zadaniu więcej złota, energii ani życia, niż ma. Łapówka u strażników Proroka wymaga pieniędzy, a rezygnacja
-  nie ratuje przed lochami.
-- Ucieczka z zagazowanej kopalni naprawdę daje mithril, a doświadczenie zależy od tego, jak się skończyła.
-- Samouczek opisuje nowy wygląd gry. Sam wita gracza dopiero po stworzeniu postaci.
-- Liczba osób objętych zdarzeniem obejmuje tylko te, którym naprawdę coś się stało.
-- Herold ogłasza zdarzenia w Wieściach. Stara wersja miała te opowieści, ale nigdy ich nie pokazała.
+  Te, których w PHP nie dało się spotkać, są na początku wyłączone.
+- Ucieczka z zagazowanej kopalni daje mithril, a doświadczenie zależy od tego, jak się skończyła. W PHP brakowało tego ekranu.
+- Samouczek opisuje nowy wygląd gry.
+- O zarazie wśród chowańców właściciel dowiaduje się z dziennika. W PHP ten wpis przepadał przez zepsute zapytanie.
 
 ## Czego brakuje
 
