@@ -1,0 +1,76 @@
+# Orodlin
+
+Polska tekstowa gra RPG w przeglądarce. To wersja 2 napisana od nowa w TypeScripcie: Vue 3 w przeglądarce, Fastify i tRPC
+na serwerze, PostgreSQL jako baza. Zasady, teksty i grafika pochodzą z poprzedniej wersji w PHP.
+
+## Uruchomienie
+
+Potrzebne są Node 22, pnpm 10 (`corepack enable`) i PostgreSQL 16.
+
+```bash
+pnpm install
+```
+
+```bash
+cp .env.example apps/server/.env
+```
+
+Serwer wczytuje `apps/server/.env` sam. Ustaw w tym pliku `DATABASE_URL`, a potem przygotuj bazę:
+
+```bash
+pnpm db:migrate && pnpm db:seed
+```
+
+```bash
+pnpm --filter @orodlin/server cli create-admin --name "Władca" --email wladca@example.com --password "dlugie-haslo-1"
+```
+
+```bash
+pnpm dev
+```
+
+Gra działa pod adresem <http://localhost:5173>, a API pod <http://localhost:3000>. Bez `SMTP_URL` listy e-mail (potwierdzenia,
+zmiana hasła) trafiają do logu serwera.
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+Kontener sam tworzy schemat bazy i świat gry, a potem wystawia całość na porcie 3000. Konto administratora zakłada się
+poleceniem `cli create-admin` uruchomionym w kontenerze `game`.
+
+### Ustawienia
+
+Wszystkie zmienne środowiskowe opisuje [`apps/server/src/env.ts`](apps/server/src/env.ts), a przykład leży w
+[`.env.example`](.env.example). Logowanie przez Google i Facebooka oraz reCAPTCHA włączają się po podaniu kluczy.
+
+Resety (główny o północy i dziesięć mniejszych w ciągu dnia) uruchamia sam serwer. Jeśli wolisz zewnętrzny harmonogram, ustaw `SCHEDULER=false`
+i wywołuj `pnpm --filter @orodlin/server cli reset small` albo `reset main`.
+
+## Praca nad kodem
+
+| Polecenie          | Co robi                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------- |
+| `pnpm lint`        | Biome: styl i błędy; `pnpm format` poprawia to, co się da                           |
+| `pnpm typecheck`   | TypeScript we wszystkich pakietach                                                  |
+| `pnpm test`        | testy jednostkowe zasad gry (Vitest)                                                |
+| `pnpm e2e`         | wszystkie testy Playwright; kończą się błędem, gdy którejś akcji nikt nie sprawdził |
+| `pnpm db:generate` | nowa migracja po zmianie tabel w `schema.ts`                                        |
+
+Pojedyncze pliki testów uruchamia `pnpm --filter @orodlin/e2e e2e:only bank`. Testy same zakładają osobną bazę
+`orodlin_e2e_<port>` w PostgreSQL wskazanym przez `DATABASE_URL`.
+
+Budowę projektu i zasady pisania modułów opisuje [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), a miejsca, w których gra celowo
+działa inaczej niż wersja w PHP, wymienia [docs/ROZNICE.md](docs/ROZNICE.md).
+
+## Dane
+
+Baza zaczyna od pustego świata: potwory, przedmioty, zaklęcia, plany, zagadki i role pochodzą z poprzedniej wersji, a gracze
+i ich dorobek nie. Konta ze starej bazy MySQL nie są przenoszone.
+
+## Licencja i autorzy
+
+Orodlin jest rozwinięciem gry Vallheru, a ta wersja powstała na podstawie jej kodu w PHP.
+Autorów wymienia strona „Zespół” w grze. Kod jest udostępniony na licencji [AGPL-3.0](LICENSE).

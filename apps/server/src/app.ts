@@ -43,7 +43,7 @@ export async function buildApp() {
     const { origin } = request.headers
     if (request.method === 'GET' || request.method === 'HEAD' || !origin) return
     const allowed = [new URL(env.PUBLIC_URL).host, request.headers.host]
-    if (!allowed.includes(new URL(origin).host)) {
+    if (!URL.canParse(origin) || !allowed.includes(new URL(origin).host)) {
       await reply.code(403).send({ error: 'Niedozwolone źródło żądania' })
     }
   })
