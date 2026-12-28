@@ -176,6 +176,8 @@ test('walka w zadaniu: brak energii, zwycięstwo z awansem i ucieczka', async ({
   expect((await hero.row()).energy).toBe(9)
   await hero.roll(...punch(30), ...punch(30))
   await move(hero, 'Normalny atak')
+  // Dopiero gdy strona pokaże padłą łasicę, następny cios trafi w drugą.
+  await expect(hero.section('Przeciwnicy').locator('[role=meter][aria-valuenow="0"]')).toHaveCount(1)
   await hero.act('Normalny atak', 'Zwycięstwo!')
   await hero.act(NEXT, 'Awansujesz o')
   await expect(hero.page).toHaveURL('/zadanie')
