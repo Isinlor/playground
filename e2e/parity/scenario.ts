@@ -10,6 +10,8 @@ export interface Scenario {
   trials?: number
   /** Dodatkowe przygotowanie świata przed każdą próbą. */
   before?: (players: Pair) => Promise<unknown>
+  /** Sprzątanie po każdej próbie, np. po klanie, który znalazłby się w następnych scenariuszach. */
+  after?: (players: Pair) => Promise<unknown>
   legacy: (player: LegacyPlayer) => Promise<unknown>
   modern: (player: ModernPlayer) => Promise<unknown>
   /** Dodatkowe cechy świata do porównania, np. stan klanu. */

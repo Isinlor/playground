@@ -77,6 +77,7 @@ async function run(scenario: Scenario): Promise<void> {
         said ||= typeof page === 'string' ? page : ''
         if (isOutcome(outcome)) answer ||= `${outcome.ok ? 'zgoda' : 'odmowa'}: ${outcome.message}`
         const after = await observe(scenario, pair)
+        await scenario.after?.(pair)
         legacy.push(after.legacy)
         modern.push(after.modern)
       }

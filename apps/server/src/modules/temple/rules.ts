@@ -97,9 +97,9 @@ export type Prayer = keyof typeof PRAYERS
 export const permanentCost = (blessing: Blessing): number =>
   isStat(blessing) || blessing === 'hp' ? 100 : 300
 
-/** Umiejętności i punkty życia zyskują dziesięć razy mniej niż cechy, ale zawsze co najmniej 1. */
+/** Umiejętności i punkty życia zyskują dziesięć razy mniej niż cechy; początkujący nie zyska nic. */
 const SKILL_DIVISOR = 10
 export const blessingValue = (blessing: Blessing, prayer: Prayer, level: number): number => {
   const strength = PRAYERS[prayer] * level
-  return isStat(blessing) ? strength : Math.max(1, Math.round(strength / SKILL_DIVISOR))
+  return isStat(blessing) ? strength : Math.round(strength / SKILL_DIVISOR)
 }

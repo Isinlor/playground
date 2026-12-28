@@ -1,4 +1,5 @@
 import './equipment.ts'
 import './growth.ts'
 import './houses.ts'
+import './services.ts'
 import './trade.ts'

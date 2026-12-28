@@ -3,14 +3,13 @@ import { type Actor, tribeHasBuilding, tribeOf } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
 import type { Player } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
-import { isAssassinated } from '../rogue/service.ts'
 
 export const GOLD_PER_HP = 3
 /** Klanowy felczer obniża cenę leczenia o połowę (wskrzeszenia nie dotyczy). */
 const FELDSHER_DISCOUNT = 0.5
 const RESURRECTION_PER_LEVEL = 75
-/** Ułamek posiadanego doświadczenia, który zabiera powrót do żywych. */
-const RESURRECTION_EXP_LOSS = 0.02
+/** Tyle doświadczenia zabiera powrót do żywych: 2% liczone od każdej rozpoczętej setki. */
+const resurrectionLoss = (exp: number): number => Math.min(exp, 2 * Math.ceil(exp / 100))
 
 /** Cena wyleczenia jednego punktu życia. */
 export async function pricePerHp(tx: Executor, playerId: number): Promise<number> {
@@ -31,12 +30,6 @@ export async function healingCost(tx: Executor, player: Player): Promise<number>
  */
 export async function resurrect(actor: Actor): Promise<string> {
   if (actor.alive) fail('Nie potrzebujesz wskrzeszenia!')
-  if (await isAssassinated(actor.tx, actor.id)) {
-    fail(
-      'Dokonano na tobie udanego zamachu, więc niestety nie możesz zostać przywrócony do życia. ' +
-        'Dusza złączy się z ciałem po najbliższym resecie.',
-    )
-  }
   const price = await healingCost(actor.tx, actor.row)
   await actor.pay(
     price,
@@ -48,7 +41,7 @@ export async function resurrect(actor: Actor): Promise<string> {
     await actor.update({ hp: maxHp, resurrectionCharm: 0 })
     return `${risen} bez utraty Punktów Doświadczenia.`
   }
-  const lost = Math.min(exp, Math.ceil(exp * RESURRECTION_EXP_LOSS))
+  const lost = resurrectionLoss(exp)
   await actor.update({ hp: maxHp, exp: exp - lost })
   return `${risen}, ale ${actor.gendered('straciłeś', 'straciłaś')} [b]${formatNumber(lost)}[/b] Punktów Doświadczenia.`
 }

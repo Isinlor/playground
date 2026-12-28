@@ -2,23 +2,25 @@ import { escapeBBCode, formatDecimal, rules } from '@orodlin/shared'
 import { and, asc, eq, inArray, notInArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Actor } from '../../core/actor.ts'
-import { equippedItems, useBlessing } from '../../core/bonuses.ts'
+import { equippedItems } from '../../core/bonuses.ts'
 import { fail, must } from '../../core/errors.ts'
-import { addItem, ownItem, removeItem } from '../../core/inventory.ts'
-import { items, playerSpells, type SpellKind, spells } from '../../core/schema.ts'
+import { addItem, itemSpec, type NewItem, ownItem, removeItem } from '../../core/inventory.ts'
+import { type Item, items, playerSpells, type SpellKind, spells } from '../../core/schema.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
-import type { Executor } from '../../db/client.ts'
+import type { Executor, Tx } from '../../db/client.ts'
+import { addArrows, QUIVER, spareArrows, takeQuiver } from '../equipment/service.ts'
 import {
+  canEnchant,
   ENCHANTMENT_EFFECTS,
   ENCHANTMENTS,
   type Enchantment,
   enchanted,
   enchantmentBonus,
+  enchantmentExp,
   refusal,
   succeeds,
 } from './enchanting.ts'
 
-const EXP_PER_SPELL_LEVEL = 25
 /** Umiejętność zyskana mimo nieudanego zaklęcia. */
 const FAILURE_LESSON = 0.01
 const NOT_MAGE = 'Nie możesz używać czarów, ponieważ nie jesteś magiem!'
@@ -68,6 +70,27 @@ async function deactivateKind(tx: Executor, playerId: number, kind: SpellKind): 
     )
 }
 
+/**
+ * Wyjmuje z plecaka sztukę, na którą pada czar. Strzały traci się pełnym kołczanem, ale zaklęcie obejmuje
+ * tylko tyle sztuk, ile leży w napoczętym, jeśli gracz taki ma.
+ */
+async function takeTarget(tx: Tx, item: Item): Promise<NewItem> {
+  if (item.type !== 'arrows') return removeItem(tx, item)
+  const quivers = await spareArrows(tx, item.ownerId!, item)
+  const started = quivers.find(({ durability }) => durability < QUIVER)
+  await takeQuiver(tx, item.ownerId!, item)
+  return { ...itemSpec(item), durability: started?.durability ?? QUIVER }
+}
+/** Zaczarowana rzecz dołącza do stosu, od którego różni się tylko tym, na co czar nie patrzy. */
+async function keepEnchanted(tx: Tx, ownerId: number, spec: NewItem): Promise<void> {
+  const ignoring = ['value', 'minLevel', 'twoHanded', 'reinforced'] as const
+  if (spec.type === 'arrows') await addArrows(tx, ownerId, spec, spec.durability!, ignoring)
+  else {
+    const fits = ({ repairCost }: Item) => repairCost === spec.repairCost
+    await addItem(tx, { ownerId }, spec, { ignoring, fits })
+  }
+}
+
 /** Rzuca czar na jedną sztukę przedmiotu: albo staje się magiczna, albo ulega zniszczeniu. */
 async function castOn(
   actor: Actor,
@@ -77,16 +100,19 @@ async function castOn(
 ) {
   const item = await ownItem(actor.tx, actor.id, itemId, 'backpack')
   if (item.magic) fail('Ten przedmiot jest już magiczny!')
-  const refused = refusal(kind, item)
+  const refused = refusal(kind, item.type)
   if (refused) fail(refused)
   if (actor.row.mana < spell.level) fail('Nie masz tyle punktów magii!')
   await actor.spendEnergy(spell.level, 'Nie masz tyle energii!')
   await actor.update({ mana: actor.row.mana - spell.level })
 
-  const magic = actor.row.magic + (await useBlessing(actor, 'magic', Number.POSITIVE_INFINITY))
-  const spec = await removeItem(actor.tx, item)
+  const { magic } = actor.row
+  const success = succeeds(magic, spell.level, item.minLevel)
+  // Mag poznaje, że to zły przedmiot, dopiero gdy panuje nad zaklęciem; inaczej po prostu go niszczy.
+  if (success && kind === 'enchant' && !canEnchant(item.type)) fail('Nie możesz umagicznić tego przedmiotu!')
+  const spec = await takeTarget(actor.tx, item)
   const name = `[b]${escapeBBCode(item.name)}[/b]`
-  if (!succeeds(magic, spell.level, item.minLevel)) {
+  if (!success) {
     await actor.raise('magic', FAILURE_LESSON)
     return done(
       `${actor.gendered('Próbowałeś', 'Próbowałaś')} umagicznić ${name}, ale niestety nie udało się. ` +
@@ -97,8 +123,8 @@ async function castOn(
   }
   const bonus = enchantmentBonus(kind, item, magic, spell.level)
   const { item: result, changed } = enchanted(kind, spec, bonus)
-  await addItem(actor.tx, { ownerId: actor.id }, result)
-  const exp = EXP_PER_SPELL_LEVEL * spell.level
+  await keepEnchanted(actor.tx, actor.id, result)
+  const exp = enchantmentExp(kind, spell.level, bonus)
   const gain = spell.level / 100
   await actor.raise('magic', gain)
   const levelUp = await actor.gainExp(exp)

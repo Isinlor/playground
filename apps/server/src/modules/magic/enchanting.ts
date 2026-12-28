@@ -28,17 +28,14 @@ const PREFIXES: Partial<Record<ItemType, string>> = {
   arrows: 'Magiczne',
 }
 /** Dlaczego tego przedmiotu nie da się zaczarować; null = można próbować. */
-export function refusal(kind: Enchantment, item: Pick<NewItem, 'type' | 'minLevel'>): string | null {
-  const { type } = item
+export function refusal(kind: Enchantment, type: ItemType): string | null {
   if (!PREFIXES[type]) return 'Nie możesz umagiczniać tego przedmiotu!'
   if (kind === 'harden' && type === 'arrows') return 'Nie można zwiększyć wytrzymałości strzał!'
   if (kind === 'improve' && type === 'bow') return 'Nie można zwiększyć siły łuków!'
-  if (kind === 'enchant') {
-    if (type !== 'bow' && type !== 'armor' && type !== 'legs') return 'Nie możesz umagicznić tego przedmiotu!'
-    if (baseValue(kind, item) === 0) return 'Ten przedmiot jest zbyt prosty, by dało się go umagicznić!'
-  }
   return null
 }
+/** Szybkość albo zręczność poprawia się tylko w łukach, zbrojach i nagolennikach. */
+export const canEnchant = (type: ItemType): boolean => type === 'bow' || type === 'armor' || type === 'legs'
 
 /** Zwykła wartość ulepszanej cechy dla przedmiotu danego rodzaju i poziomu. */
 function baseValue(kind: Enchantment, { type, minLevel = 1 }: Pick<NewItem, 'type' | 'minLevel'>): number {
@@ -64,8 +61,8 @@ export function enchanted(
   item: NewItem,
   bonus: number,
 ): { item: NewItem; changed: string } {
-  const name = `${PREFIXES[item.type]} ${item.name.charAt(0).toLowerCase()}${item.name.slice(1)}`
-  const magical = { ...item, name, magic: true }
+  // Zaklęcie zdejmuje z przedmiotu wzmocnienie.
+  const magical = { ...item, name: `${PREFIXES[item.type]} ${item.name}`, magic: true, reinforced: false }
   if (kind === 'harden') {
     const durability = (item.durability ?? 0) + bonus
     const maxDurability = (item.maxDurability ?? 0) + bonus
@@ -78,9 +75,14 @@ export function enchanted(
       changed: 'premię do szybkości',
     }
   }
-  // Mniejsza kara do zręczności; poniżej zera staje się premią.
-  return {
-    item: { ...magical, agilityPenalty: (item.agilityPenalty ?? 0) - bonus },
-    changed: 'premię do zręczności',
-  }
+  // Zaklęcie pogłębia to, co zastało: rośnie i premia (poniżej zera), i ograniczenie zręczności.
+  const penalty = item.agilityPenalty ?? 0
+  return penalty < 0
+    ? { item: { ...magical, agilityPenalty: penalty - bonus }, changed: 'premię do zręczności' }
+    : { item: { ...magical, agilityPenalty: penalty + bonus }, changed: 'ograniczenie zręczności' }
 }
+
+const EXP_PER_SPELL_LEVEL = 25
+/** Umagicznienie uczy tyle, ile dało przedmiotowi; pozostałe czary według swojego poziomu. */
+export const enchantmentExp = (kind: Enchantment, spellLevel: number, bonus: number): number =>
+  kind === 'enchant' ? bonus : EXP_PER_SPELL_LEVEL * spellLevel

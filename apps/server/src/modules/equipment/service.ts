@@ -1,5 +1,5 @@
 /** Publiczne funkcje ekwipunku dla innych modułów. */
-export { addArrows, QUIVER } from './arrows.ts'
+export { addArrows, QUIVER, spareArrows, takeQuiver } from './arrows.ts'
 export {
   type DrinkResult,
   drinkPotion,
