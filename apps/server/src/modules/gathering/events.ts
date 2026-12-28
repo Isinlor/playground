@@ -69,7 +69,7 @@ export async function flood(tx: Tx, playerId: number): Promise<boolean> {
   return true
 }
 
-/** Zmienia losowe złoże gracza o kilka procent. Gdy trafi na puste, nic się nie dzieje. */
+/** Zmienia losowe złoże gracza o kilka procent. Los bywa złośliwy: może trafić na złoże, którego nie ma. */
 async function changeDeposit(
   tx: Tx,
   playerId: number,
@@ -80,12 +80,13 @@ async function changeDeposit(
   const deposit = rng.pick(DEPOSITS)
   const thisDeposit = and(eq(mineDeposits.playerId, playerId), eq(mineDeposits.deposit, deposit))
   const [mine] = await tx.select().from(mineDeposits).where(thisDeposit).for('update')
-  if (!mine?.amount) return false
   const percent = rng.int(1, maxPercent)
-  await tx
-    .update(mineDeposits)
-    .set({ amount: phpRound(mine.amount + (sign * mine.amount * percent) / 100) })
-    .where(thisDeposit)
+  if (mine) {
+    await tx
+      .update(mineDeposits)
+      .set({ amount: phpRound(mine.amount + (sign * mine.amount * percent) / 100) })
+      .where(thisDeposit)
+  }
   await addLog(tx, playerId, describe(DEPOSIT_RULES[deposit].genitive, percent), 'event')
   return true
 }

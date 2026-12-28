@@ -188,14 +188,16 @@ test('losowe zdarzenia w kopalni: bogata żyła i zawał szybu', async ({ game }
   const hero = await game.play()
   await game.db.insert(game.schema.mineDeposits).values({ playerId: hero.id, deposit: 'zinc', amount: 200 })
   expect(await inTx(game, playersWithDeposits)).toContain(hero.id)
-  // Drugi rodzaj złoża to cynk; pozostałych gracz nie ma.
-  expect(await rolled(game, [0], (tx) => richVein(tx, hero.id))).toBe(false)
-  expect(await rolled(game, [1, 10], (tx) => richVein(tx, hero.id))).toBe(true)
+  // Drugi rodzaj złoża to cynk; pozostałych gracz nie ma, więc dostaje tylko wiadomość.
+  await rolled(game, [0, 10], (tx) => richVein(tx, hero.id))
+  expect(await depositsOf(game, hero)).toEqual({ zinc: 200 })
+  expect((await lastLog(game, hero))?.body).toContain('na bogatą żyłę miedzi')
+  await rolled(game, [1, 10], (tx) => richVein(tx, hero.id))
   expect(await depositsOf(game, hero)).toEqual({ zinc: 220 })
   expect((await lastLog(game, hero))?.body).toBe(
     'Natrafiłeś w kopalni na bogatą żyłę cynku. Złoża owego surowca zwiększyły się o 10%.',
   )
-  expect(await rolled(game, [1, 25], (tx) => shaftCollapse(tx, hero.id))).toBe(true)
+  await rolled(game, [1, 25], (tx) => shaftCollapse(tx, hero.id))
   expect(await depositsOf(game, hero)).toEqual({ zinc: 165 })
   expect((await lastLog(game, hero))?.body).toContain('Straciłeś 25% zasobów cynku.')
 })
