@@ -38,8 +38,11 @@ zmiana hasła) trafiają do logu serwera.
 docker compose up --build
 ```
 
-Kontener sam tworzy schemat bazy i świat gry, a potem wystawia całość na porcie 3000. Konto administratora zakłada się
-poleceniem `cli create-admin` uruchomionym w kontenerze `game`.
+Kontener sam tworzy schemat bazy i świat gry, a potem wystawia całość na porcie 3000. Konto administratora:
+
+```bash
+docker compose exec game node --import tsx src/cli.ts create-admin --name "Władca" --email wladca@example.com --password "dlugie-haslo-1"
+```
 
 ### Ustawienia
 

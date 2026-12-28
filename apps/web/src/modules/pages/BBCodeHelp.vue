@@ -24,7 +24,7 @@ const TAGS = [
     chcesz wyróżnić; większość z nich wstawią za Ciebie przyciski nad polem tekstowym.
   </p>
   <div class="table-wrap">
-    <table class="table" aria-label="Znaczniki BBCode">
+    <table class="table tags" aria-label="Znaczniki BBCode">
       <thead>
         <tr><th scope="col">Działanie</th><th scope="col">Zapis</th><th scope="col">Efekt</th></tr>
       </thead>
@@ -47,6 +47,12 @@ const TAGS = [
 </template>
 
 <style scoped>
+.tags {
+  table-layout: fixed;
+}
+.tags code {
+  overflow-wrap: anywhere;
+}
 .emoticons {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));

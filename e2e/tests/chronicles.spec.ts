@@ -31,11 +31,15 @@ test('gracz proponuje wydarzenie, a kronikarz wpisuje je do kronik', async ({ ga
 
   const markers = () => game.db.select().from(unvisited).where(eq(unvisited.playerId, hero.id))
   expect((await markers()).map((marker) => marker.kind)).toContain('chronicles')
-  await hero.goto('/kroniki')
+  // Inny test może po tych odwiedzinach dopisać coś do kronik, dlatego w razie potrzeby gracz zagląda tam znowu.
   await expect(async () => {
-    expect((await markers()).map((marker) => marker.kind)).not.toContain('chronicles')
+    await hero.goto('/kroniki')
+    await expect
+      .poll(async () => (await markers()).map((marker) => marker.kind), { timeout: 2000 })
+      .not.toContain('chronicles')
   }).toPass()
   await hero.page.getByRole('link', { name: `Dzień 12: ${title}` }).click()
+  await expect(hero.page).toHaveURL(`/kroniki/${entry!.id}`)
   await expect(hero.page.getByText('Turniej wygrał nikt.')).toBeVisible()
   await expect(hero.page.getByRole('button', { name: 'Edytuj' })).toHaveCount(0)
   await hero.goto('/kroniki/propozycje')
@@ -83,6 +87,7 @@ test('kronikarz pisze, poprawia i usuwa zapisy', async ({ game }) => {
 test('strona zdarzeń losowych pokazuje trwające, ostatnie i statystyki', async ({ game }) => {
   const { worldEventLog } = game.schema
   const era = await game.getSetting('era')
+  await game.db.delete(worldEventLog).where(eq(worldEventLog.name, 'flood'))
   await game.db.insert(worldEventLog).values([
     { name: 'flood', era, players: 12 },
     { name: 'flood', era: era + 1, players: 3 },
