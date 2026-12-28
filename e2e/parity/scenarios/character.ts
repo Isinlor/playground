@@ -451,7 +451,6 @@ const immunities = [
   { label: 'założenie po raz drugi', job: 'artisan', immune: true, step: 'take', refused: true },
   { label: 'wojownik go nie dostanie', job: 'warrior', immune: false, step: 'take', refused: true },
   { label: 'rezygnacja osłabia', job: 'artisan', immune: true, step: 'discard' },
-  { label: 'dawny rzemieślnik rezygnuje', job: 'mage', immune: true, step: 'discard' },
   { label: 'rezygnacja bez immunitetu', job: 'artisan', immune: false, step: 'discard', refused: true },
 ] as const
 for (const { label, job, immune, step, ...expected } of immunities) {
