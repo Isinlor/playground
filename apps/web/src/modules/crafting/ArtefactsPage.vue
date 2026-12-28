@@ -68,7 +68,7 @@ const statOptions = [
             v-model="energy"
             name="energy"
             label="Energia do zużycia"
-            hint="Mniej niż na jedną próbę oznacza pracę na raty"
+            hint="Mniej niż na jedną próbę oznacza pracę na raty, a nadmiar przepada"
             :max="Math.floor(data.energy)"
           />
         </ActionForm>

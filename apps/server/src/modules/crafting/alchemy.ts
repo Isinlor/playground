@@ -69,8 +69,8 @@ export const alchemyRouter = router({
         await addPotion(tx, { ownerId: actor.id }, potion, made)
       }
       const factor = artisan ? 2 : 1
-      const exp = Math.round(brews.reduce((sum, brew) => sum + brew.exp, 0) * factor)
-      const skill = Math.round(energy * SKILL_PER_ENERGY * factor * 1000) / 1000
+      const exp = brews.reduce((sum, brew) => sum + brew.exp, 0) * factor
+      const skill = energy * SKILL_PER_ENERGY * factor
       await actor.raise('alchemy', skill)
       const levelUp = await actor.gainExp(exp)
       const list = potions
