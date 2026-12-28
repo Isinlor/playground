@@ -42,11 +42,11 @@ const facts = computed(() =>
     : [],
 )
 const columns: Column<Prisoner>[] = [
-  { key: 'player', label: 'Imię skazańca', value: (row) => row.player.name },
-  { key: 'since', label: 'Data wtrącenia do lochu' },
-  { key: 'verdict', label: 'Przyczyna skazania' },
-  { key: 'resets', label: 'Dni pozostałych do odsiadki' },
-  { key: 'bail', label: 'Wysokość kaucji' },
+  { key: 'player', label: 'Skazaniec', value: (row) => row.player.name },
+  { key: 'since', label: 'Wtrącony' },
+  { key: 'verdict', label: 'Przyczyna' },
+  { key: 'resets', label: 'Pozostało' },
+  { key: 'bail', label: 'Kaucja' },
 ]
 </script>
 
@@ -70,7 +70,8 @@ const columns: Column<Prisoner>[] = [
         </ActionButton>
         <ActionButton v-if="data.mine.escape" variant="danger" :action="breakOut">Spróbuj uciec</ActionButton>
       </div>
-      <h3>Co może więzień</h3>
+    </PageSection>
+    <PageSection v-if="data.mine" title="Co może więzień">
       <ul>
         <li v-for="right in content.rights" :key="right">{{ right }}</li>
         <template v-if="data.mine.ownBail !== null">
@@ -78,7 +79,7 @@ const columns: Column<Prisoner>[] = [
         </template>
       </ul>
     </PageSection>
-    <RichText v-else :source="content.intro" />
+    <RichText v-if="!data.mine" :source="content.intro" />
     <p><RouterLink :to="PLACES.court.path">Spis praw rządzących krainą</RouterLink></p>
     <PageSection title="Skazańcy">
       <DataTable label="Skazańcy" :columns="columns" :rows="data.prisoners" :row-key="(row) => row.player.id" empty="Nie ma więźniów w lochach!">

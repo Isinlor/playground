@@ -1,4 +1,4 @@
-import { STATS } from '@orodlin/shared'
+import { PLACES, STATS } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { lastLog } from '../support/cores.ts'
 import { expect, type Game, type PlayerSetup, type Session, test } from '../support/fixtures.ts'
@@ -166,6 +166,7 @@ test('włamywacz bez doświadczenia bierze to, na co trafi', async ({ game }) =>
   const rogue = await game.play({ ...ROGUE, bank: 0, energy: 100 })
   const steal = async (rolls: number[], message: string) => {
     // Każda udana kradzież zaczyna się od czystego konta, więc nie wpływa na następną.
+    await game.db.delete(game.schema.rogueOffences).where(eq(game.schema.rogueOffences.rogueId, rogue.id))
     await rogue.set({ robbery: 20, exp: 0, level: 20 })
     await visit(rogue, victim)
     await expect(crimes(rogue).getByLabel('Co ukraść')).toHaveCount(0)
@@ -188,13 +189,14 @@ test('włamywacz bez doświadczenia bierze to, na co trafi', async ({ game }) =>
   await steal(lootRolls('herbs', 0, 1), 'zabrałeś stamtąd 1 illani')
   await steal(lootRolls('seeds', 2, 1), 'zabrałeś stamtąd 1 nasion nutari')
   await steal(lootRolls('woods', 0, 1), 'zabrałeś stamtąd 1 drewna sosnowego')
+  // Sam miał na początku 50 mithrilu i 50 drewna sosnowego.
   expect(await rogue.resources()).toMatchObject({
-    mithril: 3,
+    mithril: 53,
     steel: 1,
     coal: 1,
     illani: 1,
     nutari_seeds: 1,
-    pine: 1,
+    pine: 51,
   })
   expect(await victim.resources()).toMatchObject({
     mithril: 147,
@@ -229,7 +231,7 @@ test('włamywacz bez doświadczenia bierze to, na co trafi', async ({ game }) =>
       .sort()
   expect(await astral(rogue)).toEqual(['C1', 'M1'])
   expect(await astral(victim)).toEqual(['M1'])
-  expect(await offencesOf(game, rogue, victim)).toEqual([['player_theft', 12]])
+  expect(await offencesOf(game, rogue, victim)).toEqual([['player_theft', 1]])
 })
 
 test('w ogołoconej skrytce nie ma nawet czego się nauczyć', async ({ game }) => {
@@ -306,7 +308,7 @@ test('szpieg poznaje tym więcej, im bardziej góruje nad ofiarą', async ({ gam
   const report = rogue.section('Raport szpiega')
   const spy = async (espionage: number, ...rolls: number[]) => {
     await rogue.set({ espionage, exp: 0, level: 20 })
-    await game.db.delete(game.schema.rogueOffences)
+    await game.db.delete(game.schema.rogueOffences).where(eq(game.schema.rogueOffences.rogueId, rogue.id))
     await visit(rogue, victim)
     await rogue.roll(1, ...rolls)
     await rogue.act(SPY, 'Twoje obserwacje nie poszły na marne!')
@@ -328,7 +330,7 @@ test('szpieg poznaje tym więcej, im bardziej góruje nad ofiarą', async ({ gam
 
   const learnt = async (espionage: number, topic: string) => {
     await rogue.set({ espionage })
-    await game.db.delete(game.schema.rogueOffences)
+    await game.db.delete(game.schema.rogueOffences).where(eq(game.schema.rogueOffences.rogueId, rogue.id))
     await visit(rogue, victim)
     await crimes(rogue).getByLabel('Czego się dowiedzieć').selectOption(topic)
     await rogue.roll(1)
@@ -415,8 +417,8 @@ test('ofiary zamachu nie wskrzesi żaden uzdrowiciel', async ({ game }) => {
   await expect(crimeRow(rogue, 'Skrytobójstwo')).toContainText('Nie możesz zabić martwego!')
 
   await victim.set({ gold: 100_000 })
-  await victim.goto('/miasto')
-  await victim.act(/wskrze/i, 'Dokonano na tobie udanego zamachu')
+  await victim.goto(PLACES.hospital.path)
+  await victim.act('Wskrześ mnie', 'Dokonano na tobie udanego zamachu')
   expect(await victim.row()).toMatchObject({ hp: 0, gold: 100_000 })
 })
 
@@ -469,87 +471,85 @@ test('ofiary pochłoniętej walką nie da się zajść od tyłu', async ({ game 
 })
 
 // --- odmowy -------------------------------------------------------------------------
-test('nie każdego i nie zawsze wolno skrzywdzić', async ({ game }) => {
-  const victim = await game.play({ ...VICTIM, level: 12 })
-  const rogue = await game.play(ROGUE)
-  await visit(rogue, victim)
-  const { tribes, tribeMembers } = game.schema
-  const [tribe] = await game.db
-    .insert(tribes)
-    .values({ name: `Klan ${victim.name}`, tag: '', ownerId: victim.id })
-    .returning()
-  const healthy = {
-    rogue: { hp: 15, energy: 100, immune: false, location: 'altara', class: 'rogue' },
-    victim: { hp: 15, age: 10, frozenDays: 0, location: 'altara', asleep: false, level: 12 },
-  } as const
+const HEALTHY = {
+  rogue: { hp: 15, energy: 100, immune: false, location: 'altara', class: 'rogue' },
+  victim: { hp: 15, age: 10, frozenDays: 0, location: 'altara', asleep: false, level: 12 },
+} as const satisfies { rogue: PlayerSetup; victim: PlayerSetup }
+interface Obstacle {
+  rogue?: PlayerSetup
+  victim?: PlayerSetup
+  refusal: string
+}
+/** Przeszkody, które stoją na drodze każdemu przestępstwu. */
+const common = (harm: string): Obstacle[] => [
+  { rogue: { hp: 0 }, refusal: 'Nie możesz wykonać tej czynności, jesteś martwy!' },
+  { rogue: { immune: true }, refusal: 'Nie możesz wykonać tej czynności, posiadasz immunitet!' },
+  { rogue: { energy: 1.5 }, refusal: 'Jesteś zbyt zmęczony, odpocznij!' },
+  {
+    victim: { frozenDays: 2 },
+    refusal: `Nie możesz ${harm} tego gracza, ponieważ jego konto jest zablokowane.`,
+  },
+  { victim: { age: 3 }, refusal: `Nie możesz ${harm} mieszkańców młodszych niż 4 dni.` },
+]
+const OWN: Record<(typeof CRIMES)[number]['button'], Obstacle[]> = {
+  [PICKPOCKET]: [
+    {
+      victim: { location: 'ardulith' },
+      refusal: 'Nie możesz okradać gracza, który nie jest w tej samej lokacji co Ty!',
+    },
+  ],
+  [BURGLE]: [{ rogue: { location: 'forest' }, refusal: 'Do cudzej skrytki włamiesz się tylko w mieście.' }],
+  [SPY]: [],
+  [KILL]: [
+    { victim: { location: 'ardulith' }, refusal: 'nie jest w tej samej lokacji co Ty' },
+    { victim: { asleep: true }, refusal: 'Nie możesz zabić gracza, który śpi' },
+    { victim: { hp: 0 }, refusal: 'Nie możesz zabić martwego!' },
+    { victim: { level: 10 }, refusal: 'Nie możesz zabijać niedoświadczonych mieszkańców.' },
+  ],
+}
 
-  /** Zmienia okoliczności już po otwarciu strony, więc odmawia sama akcja, a potem także strona. */
-  const refuse = async (
-    changes: { rogue?: PlayerSetup; victim?: PlayerSetup },
-    refusals: readonly (string | null)[],
-  ) => {
-    for (const [index, refusal] of refusals.entries()) {
-      if (!refusal) continue
-      const { button, crime, confirm } = CRIMES[index]!
+for (const { button, crime, harm, confirm } of CRIMES) {
+  test(`${crime}: nie każdego i nie zawsze wolno skrzywdzić`, async ({ game }) => {
+    const victim = await game.play({ ...VICTIM, ...HEALTHY.victim })
+    const rogue = await game.play({ ...ROGUE, ...HEALTHY.rogue })
+    const offer = crimes(rogue).getByRole('button', { name: button })
+    for (const obstacle of [...common(harm), ...OWN[button]]) {
       await visit(rogue, victim)
-      await expect(crimes(rogue).getByRole('button', { name: button })).toBeVisible()
-      if (changes.rogue) await rogue.set(changes.rogue)
-      if (changes.victim) await victim.set(changes.victim)
-      await rogue.act(button, refusal, { confirm })
-      if (changes.rogue?.class) await expect(crimes(rogue)).toHaveCount(0)
-      else await expect(crimeRow(rogue, crime)).toContainText(refusal)
-      await rogue.set(healthy.rogue)
-      await victim.set(healthy.victim)
+      await expect(offer).toBeVisible()
+      // Okoliczności zmieniają się już po otwarciu strony, więc odmawia sama akcja, a zaraz potem także strona.
+      if (obstacle.rogue) await rogue.set(obstacle.rogue)
+      if (obstacle.victim) await victim.set(obstacle.victim)
+      await rogue.act(button, obstacle.refusal, { confirm })
+      await expect(crimeRow(rogue, crime)).toContainText(obstacle.refusal)
+      await expect(offer).toHaveCount(0)
+      await rogue.set(HEALTHY.rogue)
+      await victim.set(HEALTHY.victim)
     }
-  }
-  const every = (text: string) => CRIMES.map(() => text)
-  const byHarm = (text: (harm: string) => string) => CRIMES.map(({ harm }) => text(harm))
-  await refuse({ rogue: { class: 'mage' } }, ['Tylko łotrzyk potrafi takie rzeczy.'])
-  await refuse({ rogue: { hp: 0 } }, every('Nie możesz wykonać tej czynności, jesteś martwy!'))
-  await refuse({ rogue: { immune: true } }, every('Nie możesz wykonać tej czynności, posiadasz immunitet!'))
-  await refuse({ rogue: { energy: 1.5 } }, every('Jesteś zbyt zmęczony, odpocznij!'))
-  await refuse(
-    { victim: { frozenDays: 2 } },
-    byHarm((harm) => `Nie możesz ${harm} tego gracza, ponieważ jego konto jest zablokowane.`),
-  )
-  await refuse(
-    { victim: { age: 3 } },
-    byHarm((harm) => `Nie możesz ${harm} mieszkańców młodszych niż 4 dni.`),
-  )
-  await refuse({ victim: { location: 'ardulith' } }, [
-    'Nie możesz okradać gracza, który nie jest w tej samej lokacji co Ty!',
-    null,
-    null,
-    'nie jest w tej samej lokacji co Ty',
-  ])
-  await refuse({ rogue: { location: 'forest' }, victim: { location: 'forest' } }, [
-    null,
-    'Do cudzej skrytki włamiesz się tylko w mieście.',
-  ])
-  await refuse({ victim: { asleep: true } }, [null, null, null, 'Nie możesz zabić gracza, który śpi'])
-  await refuse({ victim: { hp: 0 } }, [null, null, null, 'Nie możesz zabić martwego!'])
-  await refuse({ victim: { level: 10 } }, [
-    null,
-    null,
-    null,
-    'Nie możesz zabijać niedoświadczonych mieszkańców.',
-  ])
 
-  for (const { button, crime, harm, confirm } of CRIMES) {
-    await game.db.delete(tribeMembers).where(eq(tribeMembers.tribeId, tribe!.id))
+    const { tribes, tribeMembers } = game.schema
     await visit(rogue, victim)
-    await expect(crimes(rogue).getByRole('button', { name: button })).toBeVisible()
-    await game.db.insert(tribeMembers).values([
-      { playerId: rogue.id, tribeId: tribe!.id, active: true },
-      { playerId: victim.id, tribeId: tribe!.id, active: true },
-    ])
+    await expect(offer).toBeVisible()
+    const [tribe] = await game.db
+      .insert(tribes)
+      .values({ name: `Klan ${victim.name}`, tag: '', ownerId: victim.id })
+      .returning()
+    await game.db
+      .insert(tribeMembers)
+      .values([rogue, victim].map(({ id }) => ({ playerId: id, tribeId: tribe!.id, active: true })))
     await rogue.act(button, `Nie możesz ${harm} członków swojego klanu!`, { confirm })
     await expect(crimeRow(rogue, crime)).toContainText('członków swojego klanu')
-  }
-  // Żadna odmowa nie kosztowała ani energii, ani złota, ani wolności.
-  expect(await rogue.row()).toMatchObject({ energy: 100, location: 'altara' })
-  expect(await offencesOf(game, rogue, victim)).toEqual([])
-})
+    await game.db.delete(tribeMembers).where(eq(tribeMembers.tribeId, tribe!.id))
+
+    await visit(rogue, victim)
+    await expect(offer).toBeVisible()
+    await rogue.set({ class: 'mage' })
+    await rogue.act(button, 'Tylko łotrzyk potrafi takie rzeczy.', { confirm })
+    await expect(crimes(rogue)).toHaveCount(0)
+    // Żadna odmowa nie kosztowała ani energii, ani wolności.
+    expect(await rogue.row()).toMatchObject({ energy: 100, location: 'altara' })
+    expect(await offencesOf(game, rogue, victim)).toEqual([])
+  })
+}
 
 test('na samego siebie nie da się napaść', async ({ game }) => {
   const victim = await game.createPlayer({ ...VICTIM, level: 11 })

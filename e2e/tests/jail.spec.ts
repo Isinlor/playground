@@ -71,9 +71,12 @@ test('zwykły więzień widzi swój wyrok, ale sam się nie wykupi ani nie uciek
   await expect(cell).toContainText('700 sztuk złota')
   await expect(cell.getByRole('term').filter({ hasText: 'Koniec wyroku' })).toBeVisible()
   await expect(
-    cell.getByRole('listitem').filter({ hasText: 'Kaucję może wpłacić za Ciebie każdy mieszkaniec' }),
+    hero
+      .section('Co może więzień')
+      .getByRole('listitem')
+      .filter({ hasText: 'Kaucję może wpłacić za Ciebie każdy mieszkaniec' }),
   ).toBeVisible()
-  await expect(cell).not.toContainText('ucieczki')
+  await expect(hero.section('Co może więzień')).not.toContainText('ucieczki')
   await expect(cell.getByRole('button')).toHaveCount(0)
   await hero.page.getByRole('link', { name: 'Spis praw rządzących krainą' }).click()
   await expect(hero.page.getByRole('heading', { name: 'Gmach Sądu' })).toBeVisible()
@@ -123,6 +126,7 @@ test('udana ucieczka zużywa energię i błogosławieństwo, a straż ją pamię
   await lockUp(game, hero, { duration: 9, returnTo: 'ardulith' })
   await hero.goto('/lochy')
   const cell = hero.section('Twój wyrok')
+  await expect(hero.section('Co może więzień')).toContainText('Możesz próbować ucieczki, najwyżej dwa razy')
   await expect(cell).toContainText(
     'Ucieczka: na dwoje babka wróżyła. Próba kosztuje 4 energii, a pozostało Ci ich 2.',
   )

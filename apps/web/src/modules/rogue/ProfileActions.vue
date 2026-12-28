@@ -61,14 +61,14 @@ const columns: Column<Row>[] = [
         <ActionButton v-else-if="row.crime === 'pickpocket'" variant="small" :action="pickpocket" :input="{ playerId }">
           Sięgnij do sakiewki
         </ActionButton>
-        <template v-else-if="row.crime === 'burglary'">
+        <div v-else-if="row.crime === 'burglary'" class="stack">
           <SelectField v-if="crimes.data.value?.burglary.choice" v-model="goods" name="goods" label="Co ukraść" :options="BURGLARY_GOODS" />
           <ActionButton variant="small" :action="burgle" :input="{ playerId, goods }">Włam się do skrytki</ActionButton>
-        </template>
-        <template v-else-if="row.crime === 'espionage'">
+        </div>
+        <div v-else-if="row.crime === 'espionage'" class="stack">
           <SelectField v-if="crimes.data.value?.espionage.choice" v-model="topic" name="topic" label="Czego się dowiedzieć" :options="ESPIONAGE_TOPICS" />
           <ActionButton variant="small" :action="spy" :input="{ playerId, topic }">Szpieguj</ActionButton>
-        </template>
+        </div>
         <ActionButton
           v-else
           variant="danger small"
@@ -83,3 +83,10 @@ const columns: Column<Row>[] = [
     <SpyReport v-if="report" :report="report" />
   </PageSection>
 </template>
+
+<style scoped>
+.stack {
+  justify-items: start;
+  margin: 0;
+}
+</style>
