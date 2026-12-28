@@ -1,0 +1,74 @@
+import { type VeteranSlot, veteranPower } from '@orodlin/shared'
+import { asc, eq, inArray } from 'drizzle-orm'
+import { must } from '../../core/errors.ts'
+import type { Executor, Tx } from '../../db/client.ts'
+import { recallCore } from '../cores/service.ts'
+import type { Force } from './battle.ts'
+import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
+
+export const NO_OUTPOST = 'Nie masz dostępu do strażnicy!'
+
+export async function findOutpost(tx: Executor, playerId: number): Promise<Outpost | null> {
+  const [row] = await tx.select().from(outposts).where(eq(outposts.playerId, playerId))
+  return row ?? null
+}
+export async function requireOutpost(tx: Executor, playerId: number): Promise<Outpost> {
+  return must(await findOutpost(tx, playerId), NO_OUTPOST)
+}
+export async function lockOutpost(tx: Tx, playerId: number, message = NO_OUTPOST): Promise<Outpost> {
+  const [row] = await tx.select().from(outposts).where(eq(outposts.playerId, playerId)).for('update')
+  return must(row, message)
+}
+export async function updateOutpost(
+  tx: Tx,
+  playerId: number,
+  patch: Partial<Omit<Outpost, 'playerId'>>,
+): Promise<void> {
+  await tx.update(outposts).set(patch).where(eq(outposts.playerId, playerId))
+}
+
+export const beastsOf = (tx: Executor, playerId: number) =>
+  tx.select().from(outpostBeasts).where(eq(outpostBeasts.playerId, playerId)).orderBy(asc(outpostBeasts.id))
+
+export async function veteransOf(tx: Executor, playerId: number) {
+  const veterans = await tx
+    .select({ id: outpostVeterans.id, name: outpostVeterans.name })
+    .from(outpostVeterans)
+    .where(eq(outpostVeterans.playerId, playerId))
+    .orderBy(asc(outpostVeterans.id))
+  if (!veterans.length) return []
+  const gear = await tx
+    .select()
+    .from(outpostVeteranGear)
+    .where(
+      inArray(
+        outpostVeteranGear.veteranId,
+        veterans.map((veteran) => veteran.id),
+      ),
+    )
+  return veterans.map((veteran) => {
+    const worn: Partial<Record<VeteranSlot, { name: string; power: number }>> = {}
+    const powers: Partial<Record<VeteranSlot, number>> = {}
+    for (const piece of gear) {
+      if (piece.veteranId !== veteran.id) continue
+      worn[piece.slot] = { name: piece.itemName, power: piece.power }
+      powers[piece.slot] = piece.power
+    }
+    return { ...veteran, gear: worn, ...veteranPower(powers) }
+  })
+}
+
+/** Wszystko, co staje do walki o strażnicę. */
+export async function forceOf(tx: Executor, outpost: Outpost): Promise<Force> {
+  return {
+    ...outpost,
+    beasts: await beastsOf(tx, outpost.playerId),
+    veterans: await veteransOf(tx, outpost.playerId),
+  }
+}
+
+/** Strażnica znika; chowańce wracają na polanę właściciela. */
+export async function removeOutpost(tx: Tx, playerId: number): Promise<void> {
+  for (const beast of await beastsOf(tx, playerId)) await recallCore(tx, beast.coreId)
+  await tx.delete(outposts).where(eq(outposts.playerId, playerId))
+}
