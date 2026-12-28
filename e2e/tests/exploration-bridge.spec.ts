@@ -3,7 +3,7 @@ import { HERO } from '../support/combat.ts'
 import { encounterOf, wander } from '../support/exploration.ts'
 import { expect, type Game, type Session, test } from '../support/fixtures.ts'
 
-/** Pierwsze trzy zagadki: po wyjęciu każdej z puli następna ma znów numer 0. */
+/** Odpowiedzi na zagadki o numerach 0, 1 i 2. */
 const ANSWERS = ['Tartus', 'Luzubal', 'Anea'] as const
 
 async function reachBridge(hero: Session): Promise<void> {
@@ -18,14 +18,14 @@ async function reply(hero: Session, answer: string, message: string | RegExp): P
 /** Przechodzi most; `reward` to rzuty na rodzaj i wielkość nagrody. */
 async function cross(hero: Session, reward: number[], message: string | RegExp): Promise<void> {
   await reachBridge(hero)
-  await hero.roll(0, 0, 0)
+  await hero.roll(0, 1, 2)
   await hero.act('Tak', 'Podejmujesz wyzwanie.')
   const bridge = hero.section('Most Śmierci')
   await expect(bridge).toContainText('Dobrze, oto pierwsze pytanie:')
   await reply(hero, ANSWERS[0], 'Dobra odpowiedź!')
   await expect(bridge).toContainText('Oto drugie pytanie:')
-  // Wielkość liter i zbędne odstępy nie mają znaczenia.
-  await reply(hero, `  ${ANSWERS[1].toUpperCase()} `, 'Dobra odpowiedź!')
+  // Wielkość liter nie ma znaczenia.
+  await reply(hero, ANSWERS[1].toUpperCase(), 'Dobra odpowiedź!')
   await expect(bridge).toContainText('Cóż za niezwykła inteligencja! Oto trzecie pytanie:')
   await hero.roll(...reward)
   await reply(hero, ANSWERS[2], message)
@@ -65,12 +65,21 @@ test('zła odpowiedź zabija', async ({ game }) => {
   await reachBridge(hero)
   await hero.roll(0, 0, 0)
   await hero.act('Tak', 'Podejmujesz wyzwanie.')
-  await hero.act('Odpowiedz', 'Podaj odpowiedź')
-  await reply(hero, 'Nie wiem', 'Zła odpowiedź. Giniesz!')
+  await reply(hero, ANSWERS[0], 'Dobra odpowiedź!')
+  // Ta sama zagadka może paść dwa razy, ale zbędnego odstępu strażnik nie wybaczy.
+  await reply(hero, `${ANSWERS[0]} `, 'Zła odpowiedź. Giniesz!')
   await expect(hero.section('Most Śmierci')).toContainText('Kiedy wypowiedziałeś odpowiedź')
   await expect(hero.page.getByText('Nie możesz wędrować po górach')).toBeVisible()
   expect(await hero.row()).toMatchObject({ hp: 0, location: 'mountains' })
   expect(await encounterOf(game, hero)).toBeUndefined()
+})
+
+test('milczenie to też zła odpowiedź', async ({ game }) => {
+  const hero = await game.play(MOUNTAINEER)
+  await reachBridge(hero)
+  await hero.act('Tak', 'Podejmujesz wyzwanie.')
+  await hero.act('Odpowiedz', 'Zła odpowiedź. Giniesz!')
+  expect(await hero.row()).toMatchObject({ hp: 0 })
 })
 
 test('można odmówić strażnikowi, ale tylko zanim zada pytania', async ({ game }) => {

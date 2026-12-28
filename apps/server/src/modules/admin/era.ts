@@ -13,7 +13,6 @@ import {
   players,
   potions,
   unvisited,
-  worldEvents,
 } from '../../core/schema.ts'
 import { bumpSetting, getSetting, SETTING_DEFAULTS, setSetting } from '../../core/settings.ts'
 import type { Tx } from '../../db/client.ts'
@@ -44,7 +43,10 @@ const RESTARTED = Object.fromEntries(
     .map((column) => [column, sql`default`]),
 )
 
-/** Dorobek graczy z tabel wspólnych; dane modułów czyszczą ich haki `newEra`. */
+/**
+ * Dorobek graczy z tabel wspólnych; dane modułów czyszczą ich haki `newEra`. Losowe zdarzenia trwają
+ * dalej, tak samo jak pula kawałków mapy skarbów.
+ */
 const BELONGINGS = [
   encounters,
   jailSentences,
@@ -54,7 +56,6 @@ const BELONGINGS = [
   astralPieces,
   astralPlans,
   unvisited,
-  worldEvents,
 ]
 /** Ustawienia, które wracają do stanu z pierwszego dnia ery. */
 const RESTORED = [
@@ -62,7 +63,6 @@ const RESTORED = [
   'heroId',
   'astralTribeId',
   'portalPrize',
-  'maps',
   'caravan',
   'currentMarriage',
   'slotJackpot',

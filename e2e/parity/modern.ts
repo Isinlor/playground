@@ -10,7 +10,6 @@ import {
   type HouseState,
   type ItemState,
   type State,
-  type WorldEventState,
 } from './state.ts'
 
 /** Nowa gra: akcje idą przez publiczne API, a stan jest ustawiany i czytany w Postgresie. */
@@ -366,15 +365,4 @@ export class ModernPlayer {
 export async function modernReset(kind: 'small' | 'main', { keepDay = false } = {}): Promise<void> {
   await runReset(kind)
   if (!keepDay) await setSetting(modernDb, 'day', 1)
-}
-/** Kończy trwające zdarzenia świata i zaczyna podane. */
-export async function setModernEvents(events: WorldEventState[]): Promise<void> {
-  const { worldEvents } = schema
-  await modernDb.delete(worldEvents)
-  for (const { name, main = 0, after = 0, detail = null } of events) {
-    // Czy zdarzenie jest dobre, ma znaczenie tylko dla plotek karczmarza.
-    await modernDb
-      .insert(worldEvents)
-      .values({ name, good: true, mainResets: main, afterResets: after, detail })
-  }
 }

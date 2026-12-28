@@ -36,7 +36,7 @@ function exits(quest: Quest, key: string): string[] {
     case 'riddle':
       return [node.pass, node.fail]
     case 'fight':
-      return [node.victory, node.defeat, node.draw, node.escape]
+      return [node.victory, node.defeat, node.draw]
     case 'end':
       return []
   }
@@ -76,21 +76,17 @@ describe('silnik zadań', () => {
       node: 'disarmed',
       changes: {},
     })
-    expect(rolled([80], () => enter(shrine, 'search', hero))).toEqual({
-      node: 'poisoned',
-      changes: { hp: -20 },
-    })
+    expect(rolled([80], () => enter(shrine, 'search', hero))).toEqual({ node: 'poisoned', changes: {} })
+    expect(enter(shrine, 'escape', hero)).toEqual({ node: 'escape', changes: { hp: -20 } })
   })
 
-  it('nie odbiera więcej, niż gracz ma', () => {
+  it('nie odbiera więcej życia i magii, niż gracz ma, ale może wpędzić go w długi', () => {
     expect(settle({ hp: -999, mana: -999, energy: -999, gold: -999 }, hero)).toEqual({
       hp: -41,
       mana: -120,
-      energy: -6.5,
-      gold: -300,
+      energy: -999,
+      gold: -999,
     })
-    expect(settle({ gold: -5, exp: 7 }, { ...hero, gold: -100 })).toMatchObject({ exp: 7 })
-    expect(Math.abs(settle({ gold: -5 }, { ...hero, gold: -100 }).gold!)).toBe(0)
     expect(settle(undefined, hero)).toEqual({})
   })
 

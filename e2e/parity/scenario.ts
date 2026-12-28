@@ -12,12 +12,12 @@ export interface Scenario {
   events?: WorldEventState[]
   /** Dodatkowe przygotowanie świata przed każdą próbą. */
   before?: (players: Pair) => Promise<unknown>
-  /** Sprzątanie po każdej próbie, np. po klanie, który znalazłby się w następnych scenariuszach. */
-  after?: (players: Pair) => Promise<unknown>
   legacy: (player: LegacyPlayer) => Promise<unknown>
   modern: (player: ModernPlayer) => Promise<unknown>
-  /** Dodatkowe cechy świata do porównania, np. stan klanu. */
-  extra?: (players: Pair) => Promise<{ legacy: Traits; modern: Traits }>
+  /** Sprzątanie po każdej próbie, gdy zmieniła w świecie coś, co przeszkadzałoby innym scenariuszom. */
+  after?: (players: Pair) => Promise<unknown>
+  /** Dodatkowe cechy świata do porównania, np. stan klanu; oglądane przed akcją i po niej. */
+  extra?: (players: Pair) => Promise<Record<'legacy' | 'modern', Record<string, number | string>>>
   /** Obie gry mają odmówić i niczego nie zmienić. */
   refused?: boolean
   /** Uzasadnione różnice: cecha → powód. */
@@ -25,7 +25,6 @@ export interface Scenario {
   /** Świata nie da się dzielić, więc scenariusz idzie na jednej parze graczy. */
   serial?: boolean
 }
-type Traits = Record<string, number | string>
 export interface Pair {
   legacy: LegacyPlayer
   modern: ModernPlayer

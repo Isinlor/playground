@@ -19,6 +19,7 @@ const questStaff = async (tx: Executor, playerId: number) => {
     .select()
     .from(items)
     .where(and(eq(items.ownerId, playerId), eq(items.name, QUEST_STAFF)))
+    .orderBy(items.id)
     .limit(1)
   return staff
 }
@@ -80,7 +81,8 @@ export const cityRouter = router({
     .input(z.object({ choice: z.enum(['give', 'keep']) }))
     .mutation(async ({ ctx, input }) => {
       const staff = must(await questStaff(ctx.tx, ctx.actor.id), 'Nie masz różdżki Nubii.')
-      await removeItem(ctx.tx, staff)
+      // Różdżki leżące w jednym stosie przepadają razem.
+      await removeItem(ctx.tx, staff, staff.amount)
       if (input.choice === 'keep') {
         await ctx.actor.earn(10_000)
         return done('Otrzymujesz 10 000 sztuk złota.', { choice: input.choice })

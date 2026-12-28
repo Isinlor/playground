@@ -11,6 +11,8 @@ const INVITATION = 'Pierwsze kroki w krainie? Zapraszamy do samouczka'
 const forfeit = (hero: Session) => hero.page.getByRole('button', { name: 'Rezygnuję z przygody' }).click()
 const confirm = (hero: Session) => hero.page.getByRole('button', { name: 'Potwierdź' }).click()
 const tale = (hero: Session) => hero.page.getByRole('article')
+/** Zakończenie wspólne dla przerwanych przygód. */
+const RUN = 'Uciekasz, ile sił w nogach'
 
 /** Stawia gracza na ekranie zadania próbnego (`test-support.ts`), którego nie da się spotkać w grze. */
 async function onTheBridge(game: Game, hero: Session, node: string): Promise<void> {
@@ -79,31 +81,16 @@ test('samouczek zaprasza niedoświadczonych, a przeczytać go można nieraz', as
     ])
     await forfeit(hero)
     await confirm(hero)
-    await expect(tale(hero)).toContainText('przekraczasz próg miasta')
-    await finish(hero, '/miasto')
+    await expect(tale(hero)).toContainText(RUN)
+    await finish(hero, '/wiesci')
     await hero.goto('/zadanie')
     await page.getByRole('button', { name: 'Samouczek' }).click()
   }
 })
 
-test('samouczek pomaga już przy tworzeniu postaci', async ({ game }) => {
+test('nowego gracza poradnik wita przed stworzeniem postaci, ale tylko raz', async ({ game }) => {
   const hero = await game.play({ ...FRESH, logins: 1, quests: ['tutorial', 'first-steps'] })
   await hero.goto('/kreator-postaci')
-  await expect(hero.page.getByText(INVITATION)).toBeVisible()
-  await hero.page.getByRole('button', { name: 'Rozpocznij przygodę' }).click()
-  await expect(tale(hero)).toContainText('Witaj w naszym świecie!')
-  await follow(hero, [[NEXT, 'O czym chcesz się dowiedzieć?']])
-  await forfeit(hero)
-  await confirm(hero)
-  await expect(tale(hero)).toContainText('przekraczasz próg miasta')
-  await hero.page.getByRole('button', { name: 'Zakończ przygodę' }).click()
-  // Bez postaci nie ma jeszcze wstępu do miasta.
-  await expect(hero.page).toHaveURL('/kreator-postaci')
-})
-
-test('nową postać poradnik wita sam, ale tylko raz', async ({ game }) => {
-  const hero = await game.play({ logins: 1, quests: ['tutorial', 'first-steps'] })
-  await hero.goto('/notatnik')
   await expect(hero.page).toHaveURL('/zadanie')
   await expect(hero.page.getByRole('heading', { name: 'Pierwsze kroki' })).toBeVisible()
   await expect(tale(hero)).toContainText('Ponieważ jesteś tu nowy')
@@ -115,16 +102,13 @@ test('nową postać poradnik wita sam, ale tylko raz', async ({ game }) => {
   expect(await inEncounter(game, hero)).toBe(true)
   await forfeit(hero)
   await confirm(hero)
-  await finish(hero, '/miasto')
-  await hero.goto('/notatnik')
+  await expect(tale(hero)).toContainText(RUN)
+  await hero.page.getByRole('button', { name: 'Zakończ przygodę' }).click()
+  // Bez postaci nie ma jeszcze wstępu do krainy, ale można przeczytać cały samouczek.
+  await expect(hero.page).toHaveURL('/kreator-postaci')
   await expect(hero.page.getByText(INVITATION)).toBeVisible()
-  await expect(hero.page).toHaveURL('/notatnik')
-
-  // Kto sam przeczytał poradnik, tego gra nie wita drugi raz.
-  const reader = await game.play({ logins: 1, quests: ['first-steps'] })
-  await reader.goto('/notatnik')
-  await expect(reader.page.getByText(INVITATION)).toBeVisible()
-  await expect(reader.page).toHaveURL('/notatnik')
+  await hero.page.getByRole('button', { name: 'Rozpocznij przygodę' }).click()
+  await expect(tale(hero)).toContainText('Witaj w naszym świecie!')
 })
 
 test('w trakcie zadania nie można robić nic innego, a rezygnacja je zamyka', async ({ game }) => {
@@ -135,11 +119,12 @@ test('w trakcie zadania nie można robić nic innego, a rezygnacja je zamyka', a
   await hero.goto('/trening')
   await hero.act('Trenuj', 'Najpierw dokończ to, co zacząłeś.', { confirm: true })
   await hero.page.getByRole('link', { name: 'Wróć do niej' }).click()
+  // Kto rezygnuje tuż przed końcem opowieści, ten i tak pozna jej zakończenie.
   await forfeit(hero)
   await confirm(hero)
-  await expect(tale(hero)).toContainText('Uciekasz, ile sił w nogach')
+  await expect(tale(hero)).toContainText('Musi być nas więcej!')
+  await finish(hero, '/zmiany')
   expect(await hasTaken(game, hero, 'royal-envoy')).toBe(true)
-  await finish(hero, '/wiesci')
   await hero.goto('/notatnik')
   await expect(hero.page).toHaveURL('/notatnik')
 })
@@ -165,15 +150,13 @@ test('zagadka ma trzy próby', async ({ game }) => {
   await expect(tale(hero)).toContainText('czeka łasica')
 })
 
-test('walka w zadaniu: brak energii, zwycięstwo z awansem i ucieczka', async ({ game }) => {
+test('walka w zadaniu: zwycięstwo z awansem i ucieczka, nawet resztką sił', async ({ game }) => {
   const hero = await game.play({ ...HERO, energy: 0.5, mana: 5 })
   await onTheBridge(game, hero, 'weasel')
-  await hero.act('Walcz', 'Nie masz tyle energii')
-  await hero.set({ energy: 10 })
   await hero.roll(...summoned(20, 2), ...summoned(30, 1))
   await hero.page.getByRole('button', { name: 'Walcz' }).click()
   await expect(hero.page).toHaveURL('/walka')
-  expect((await hero.row()).energy).toBe(9)
+  expect((await hero.row()).energy).toBe(-0.5)
   await hero.roll(...punch(30), ...punch(30))
   await move(hero, 'Normalny atak')
   // Dopiero gdy strona pokaże padłą łasicę, następny cios trafi w drugą.
@@ -212,7 +195,7 @@ test('przegrana walka w zadaniu prowadzi do innego zakończenia', async ({ game 
   await hero.act('Walcz', 'Nie możesz walczyć, ponieważ jesteś martwy!')
   await forfeit(hero)
   await confirm(hero)
-  await expect(tale(hero)).toContainText('Uciekasz, ile sił w nogach')
+  await expect(tale(hero)).toContainText(RUN)
 })
 
 test('nieaktualna strona zadania nie przesuwa opowieści', async ({ game }) => {

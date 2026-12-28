@@ -132,12 +132,12 @@ export const oldBridge = defineQuest({
       type: 'choice',
       text: 'Troll patrzy na Ciebie z góry. {Zapłaciłeś|Zapłaciłaś} kiedyś mniej…',
       options: [
-        { label: 'Płacę', to: 'across', cost: 100 },
+        { label: 'Płacę', to: 'across' },
         { label: 'Skaczę!', to: 'jump' },
       ],
     },
     jump: { type: 'test', passes: ({ agility }) => agility > rng.int(1, 100), pass: 'across', fail: 'river' },
-    across: { type: 'end', text: 'Droga wolna.', effects: { exp: 20 }, goto: 'forest' },
+    across: { type: 'end', text: 'Droga wolna.', effects: { exp: 20, gold: -100 }, goto: 'forest' },
     river: {
       type: 'end',
       text: 'Woda jest zimna.',
@@ -149,7 +149,8 @@ export const oldBridge = defineQuest({
 ```
 
 - Ekrany: `text`, `choice`, `test` (cichy), `riddle` (trzy próby), `fight` (walka turowa) i `end`. Skutki wejścia na ekran
-  liczy silnik, a `journey.ts` zapisuje je i pokazuje graczowi. Nikt nie traci więcej, niż ma.
+  liczy silnik, a `journey.ts` zapisuje je i pokazuje graczowi. Życie i magia
+  nie spadną poniżej zera, ale złoto i energia mogą.
 - Zadanie z zaproszeniem (`teaser`) gracz zaczyna sam. Pozostałe zaczynają się podczas odwiedzin strony: zapytanie
   `shell.quests` mówi, że coś tu może czekać, a losuje dopiero mutacja `quests.visit`. Akcje wędrówek wołają
   `startRandomQuest(actor, 'sewers')` i przekazują wynik do `goto`.

@@ -1,4 +1,4 @@
-import { formatNumber, PLACES } from '@orodlin/shared'
+import { PLACES } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
 import type { ActionResult } from '../../core/trpc.ts'
@@ -91,11 +91,7 @@ export async function moveInQuest(actor: Actor, node: string, move: QuestMove): 
 
   if (move.type === 'next' && screen.type === 'text') return advance(screen.next)
   if (move.type === 'choose' && screen.type === 'choice') {
-    const { to, cost } = must(screen.options[move.option], 'Nie masz takiego wyboru.')
-    if (!cost) return advance(to)
-    await actor.pay(cost)
-    await advance(to)
-    return { message: `Płacisz ${formatNumber(cost)} sztuk złota.` }
+    return advance(must(screen.options[move.option], 'Nie masz takiego wyboru.').to)
   }
   if (move.type === 'answer' && screen.type === 'riddle') {
     if (isRight(screen.answer, move.answer)) return advance(screen.pass)
@@ -113,26 +109,31 @@ async function startQuestFight(
   { monsters }: FightNode,
 ): Promise<ActionResult> {
   actor.requireAlive('Nie możesz walczyć, ponieważ jesteś martwy!')
-  await actor.spendEnergy(FIGHT_ENERGY)
+  // Przygoda nie czeka, aż gracz odpocznie, więc walka może go wpędzić w dług.
+  await applyChanges(actor, { energy: -FIGHT_ENERGY })
   const enemies = []
   for (const id of monsters) enemies.push(await findMonster(actor.tx, id, actor.row))
   const goto = await startTurnFight(actor, enemies, {
     returnTo: QUEST_PATH,
     origin: QUEST_KIND,
     data: state,
+    pace: 'quest',
   })
   return { message: '', goto }
 }
 onFightEnd(QUEST_KIND, async (actor, { outcome, data }) => {
   const { quest, node } = data as QuestState
   const screen = screenOf(must(QUESTS[quest]), node) as FightNode
-  return { message: await goTo(actor, quest, screen[outcome]), goto: QUEST_PATH }
+  const ending = screen[outcome === 'escape' ? 'draw' : outcome]
+  return { message: await goTo(actor, quest, ending), goto: QUEST_PATH }
 })
 
+/** Przerywa przygodę. Gdy dalej jest już tylko zakończenie, los się dopełnił i nie da się przed nim uciec. */
 export async function forfeitQuest(actor: Actor): Promise<ActionResult> {
-  const { state, screen } = must(await getJourney(actor.tx, actor.id), NO_QUEST)
+  const { state, quest, screen } = must(await getJourney(actor.tx, actor.id), NO_QUEST)
   if (screen.type === 'end') fail('Ta przygoda dobiegła już końca.')
-  return { message: await goTo(actor, state.quest, 'forfeit') }
+  const sealed = screen.type === 'text' && quest.nodes[screen.next]!.type === 'end'
+  return { message: await goTo(actor, state.quest, sealed ? screen.next : 'forfeit') }
 }
 
 /** Gracz przeczytał zakończenie i wraca do gry. */

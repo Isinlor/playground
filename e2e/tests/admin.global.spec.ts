@@ -261,7 +261,7 @@ const LASTING = new Set([
   ...['famous_tribes', 'valars'],
   // Świat gry.
   ...['settings', 'bad_words', 'item_catalog', 'potion_catalog', 'spells', 'monsters', 'core_species'],
-  ...['craft_plans', 'ring_stock', 'quest_settings'],
+  ...['craft_plans', 'ring_stock', 'quest_settings', 'world_events'],
   // Świeże na początku ery: surowce na start, ceny w magazynie, nowa loteria i wpis o nowej erze.
   ...['player_resources', 'warehouse_days', 'lotteries', 'staff_actions'],
 ])
@@ -293,6 +293,8 @@ test('nowa era zeruje dorobek, a zostawia konta', async ({ game }) => {
     { kind: 'email', value: kept },
   ])
   await game.setSetting('heroId', hero.id)
+  // Kawałki mapy, których nikt nie znalazł, czekają na poszukiwaczy w nowej erze.
+  await game.setSetting('maps', 42)
 
   await admin.goto('/panel/swiat')
   const section = admin.section('Nowa era')
@@ -315,6 +317,7 @@ test('nowa era zeruje dorobek, a zostawia konta', async ({ game }) => {
   }
   expect([await game.getSetting('era'), await game.getSetting('day')]).toEqual([era + 1, 1])
   expect(await game.getSetting('heroId')).toBeNull()
+  expect(await game.getSetting('maps')).toBe(42)
   const row = async (id: number) => (await db.select().from(players).where(eq(players.id, id)))[0]
   expect(await row(hero.id)).toMatchObject({
     name: hero.name,

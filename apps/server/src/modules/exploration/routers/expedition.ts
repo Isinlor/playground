@@ -34,9 +34,7 @@ export const expeditionRouter = router({
       z.object({
         energy: z
           .number({ error: 'Podaj, ile energii chcesz przeznaczyć' })
-          .positive('Podaj liczbę większą od zera')
-          .multipleOf(STEP_ENERGY, 'Każde zwiedzanie kosztuje 0,5 energii')
-          .max(10_000, 'Podana liczba jest za duża'),
+          .positive('Podaj liczbę większą od zera'),
       }),
     )
     .mutation(({ ctx, input }) => wander(ctx.actor, input.energy)),
@@ -55,8 +53,6 @@ export const bridgeRouter = router({
   accept: onBridge.mutation(({ ctx }) => acceptChallenge(ctx.actor)),
   decline: onBridge.mutation(({ ctx }) => declineChallenge(ctx.actor)),
   answer: onBridge
-    .input(
-      z.object({ answer: z.string().trim().min(1, 'Podaj odpowiedź').max(100, 'Odpowiedź jest za długa') }),
-    )
+    .input(z.object({ answer: z.string().max(100, 'Odpowiedź jest za długa') }))
     .mutation(({ ctx, input }) => answerRiddle(ctx.actor, input.answer)),
 })

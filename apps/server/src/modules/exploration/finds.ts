@@ -24,9 +24,14 @@ export async function findMapPiece(actor: Actor): Promise<boolean> {
   return true
 }
 
-/** Walka albo ucieczka męczy najwyżej do zera. */
+const roundEnergy = (energy: number): number => Math.round(energy * 100) / 100
+
+/** Wędrówka i napad bandytów zabierają energię bez pytania, choćby miało jej zabraknąć. */
+export const exhaust = (actor: Actor, energy: number): Promise<void> =>
+  actor.update({ energy: roundEnergy(actor.row.energy - energy) })
+/** Walka męczy najwyżej do zera, a dług energii po wędrówce wtedy znika. */
 export const tire = (actor: Actor, energy: number): Promise<void> =>
-  actor.spendEnergy(Math.min(energy, actor.row.energy))
+  actor.update({ energy: Math.max(0, roundEnergy(actor.row.energy - energy)) })
 
 /** Dopełniacze surowców, które można znaleźć w drodze. */
 export const LOOT_NAMES = {

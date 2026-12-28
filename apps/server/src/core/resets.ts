@@ -23,7 +23,7 @@ async function restorePrisoners(tx: Tx): Promise<void> {
 }
 
 async function restorePlayers(tx: Tx): Promise<void> {
-  // Mana maga: (inteligencja + siła woli + pierścienie) × premia szaty.
+  // Mana maga: (inteligencja + siła woli + pierścienie) × premia szaty; połówki zaokrągla się w górę.
   await tx.execute(sql`
     update ${players} p set
       mana = round(((p.intelligence + p.willpower + case when p.class = 'mage' then coalesce(r.bonus, 0) else 0 end)

@@ -116,7 +116,6 @@ const STORIES: Story[] = [
     steps: [
       [NEXT, 'solidnych drewnianych drzwi'],
       [NEXT, 'opasłe księgi'],
-      [NEXT, 'przy stole alchemicznym'],
       [NEXT, 'kilka grudek gwiezdnego metalu'],
     ],
     changes: ['Meteoryt +10'],
@@ -221,7 +220,7 @@ const STORIES: Story[] = [
     after: async (hero) => expect((await hero.row()).gold).toBe(3000),
   },
   {
-    name: 'lekarz zadowoli się tym, co pacjent ma',
+    name: 'lekarz leczy też na kredyt',
     quest: 'stomach-fever',
     from: '/miasto',
     setup: { level: 2, gold: 700 },
@@ -230,10 +229,10 @@ const STORIES: Story[] = [
       [NEXT, 'straszliwy skurcz'],
       ['Kierujesz swe kroki do szpitala', 'siwiejący gnom'],
       [NEXT, 'Żołądkowa febra'],
-      [NEXT, 'płacisz tyle złota: 700.'],
+      [NEXT, 'płacisz tyle złota: 2 000.'],
     ],
     to: '/domy',
-    after: async (hero) => expect((await hero.row()).gold).toBe(0),
+    after: async (hero) => expect((await hero.row()).gold).toBe(-1300),
   },
   {
     name: 'gorzałka kończy się w przytułku',
@@ -247,9 +246,9 @@ const STORIES: Story[] = [
       [NEXT, 'Mocne ręce Barnaby'],
       [NEXT, 'co uważałaś za łóżko'],
     ],
-    changes: ['Energia −20', 'Złoto −50'],
+    changes: ['Energia −30', 'Złoto −50'],
     to: '/przytulek',
-    after: async (hero) => expect(await hero.row()).toMatchObject({ energy: 0, gold: 51 }),
+    after: async (hero) => expect(await hero.row()).toMatchObject({ energy: -10, gold: 51 }),
   },
 
   {
@@ -740,29 +739,42 @@ for (const story of STORIES) {
   })
 }
 
-test('prophet: kłamstwo wobec strażników kończy się w lochach', async ({ game }) => {
+test('prophet: strażnicy wezmą łapówkę na kredyt, a przed lochami nie ratuje nawet rezygnacja', async ({
+  game,
+}) => {
   await openQuest(game, 'prophet')
-  const hero = await game.play({ quests: ['prophet'], location: 'mountains', level: 7, gold: 1999 })
-  await hero.goto('/gory')
-  await follow(hero, [
+  const caught: Step[] = [
     [NEXT, 'Nie wchodzić! Miejsce zbrodni!'],
     ['Bez względu na konsekwencje', 'domyślać się położenia ciała'],
     [NEXT, 'obsydianowy nóż'],
     ['Prowadzisz poszukiwania dalej', 'podnieś ręce do góry'],
     [NEXT, 'Czytać nie umiesz?'],
+  ]
+  const setup: PlayerSetup = { quests: ['prophet'], location: 'mountains', level: 7, gold: 1999 }
+  const debtor = await game.play(setup)
+  await debtor.goto('/gory')
+  await follow(debtor, [
+    ...caught,
+    ['proponujesz łapówkę', 'tysiączek piechotą nie chodzi'],
+    [NEXT, 'Lepiej, żeby strażnicy nie zaczęli się zastanawiać'],
   ])
-  await hero.act(/proponujesz łapówkę.*2 000 sztuk złota/, 'Nie masz tyle złota przy sobie')
-  await follow(hero, [['Próbujesz kłamstwa', 'Kiedy mnie wypuścicie?']])
-  // Rezygnacja z zadania nie otwiera drzwi celi.
+  expect((await debtor.row()).gold).toBe(-1)
+
+  const liar = await game.play(setup)
+  await liar.goto('/gory')
+  await follow(liar, [...caught, ['Próbujesz kłamstwa', 'Kiedy mnie wypuścicie?']])
+  expect((await liar.row()).location).toBe('mountains')
+  await liar.page.getByRole('button', { name: 'Rezygnuję z przygody' }).click()
+  await liar.page.getByRole('button', { name: 'Potwierdź' }).click()
+  await expect(liar.page.getByRole('article')).toContainText('Wyjdziesz stąd za 5 resetów')
   const { jailSentences } = game.schema
-  const [sentence] = await game.db.select().from(jailSentences).where(eq(jailSentences.playerId, hero.id))
+  const [sentence] = await game.db.select().from(jailSentences).where(eq(jailSentences.playerId, liar.id))
   expect(sentence).toMatchObject({
     verdict: 'Utrudnianie śledztwa w sprawie Proroka',
     duration: 5,
     bail: 7000,
     returnTo: 'ardulith',
   })
-  expect((await hero.row()).location).toBe('jail')
-  await follow(hero, [[NEXT, 'Wyjdziesz stąd za 5 resetów']])
-  await finish(hero, '/lochy')
+  expect((await liar.row()).location).toBe('jail')
+  await finish(liar, '/lochy')
 })
