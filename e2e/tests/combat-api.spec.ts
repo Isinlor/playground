@@ -38,7 +38,7 @@ const RAT = {
   goldMax: 10,
 }
 
-test('szybka walka z różnymi potworami; śmierć odbiera część cechy', async ({ game }) => {
+test('szybka walka ze stadem; śmierć odbiera część cechy', async ({ game }) => {
   const hero = await game.play(HERO)
   const giant = {
     ...RAT,
@@ -49,17 +49,10 @@ test('szybka walka z różnymi potworami; śmierć odbiera część cechy', asyn
     speed: 9000,
     endurance: 900,
   }
-  const win = await inAction(game, hero, [], (actor) =>
-    combat.quickFight(actor, [RAT, RAT, { ...RAT, name: 'Mysz' }]),
-  )
+  const win = await inAction(game, hero, [], (actor) => combat.quickFight(actor, [RAT, RAT, RAT]))
   expect(win).toMatchObject({ outcome: 'victory', fights: 1 })
-  expect(win.summary[0]).toContain('[b]2 × Szczur z piwnicy[/b], [b]1 × Mysz[/b]')
+  expect(win.summary[0]).toContain('[b]3 × Szczur z piwnicy[/b]')
   expect(await hero.row()).toMatchObject({ gold: win.gold, exp: win.exp })
-
-  const unrewarded = await inAction(game, hero, [], (actor) =>
-    combat.quickFight(actor, [RAT], { rewards: false }),
-  )
-  expect(unrewarded).toMatchObject({ outcome: 'victory', gold: 0, exp: 0 })
 
   const before = await hero.row()
   const loss = await inAction(game, hero, [], (actor) => combat.quickFight(actor, [giant]))
@@ -72,9 +65,11 @@ test('szybka walka z różnymi potworami; śmierć odbiera część cechy', asyn
   expect(after.hp).toBe(0)
   await expect(inAction(game, hero, [], (actor) => combat.quickFight(actor, [RAT]))).rejects.toThrow('martwy')
   await hero.set({ hp: 5 })
-  await expect(inAction(game, hero, [], (actor) => combat.quickFight(actor, []))).rejects.toThrow(
-    'nieprawidłowa',
-  )
+  for (const mixed of [[], [RAT, giant]]) {
+    await expect(inAction(game, hero, [], (actor) => combat.quickFight(actor, mixed))).rejects.toThrow(
+      'to nie jest stado',
+    )
+  }
 })
 
 test('losowanie potworów po okolicy, poziomie i numerach', async ({ game }) => {
@@ -94,22 +89,22 @@ test('losowanie potworów po okolicy, poziomie i numerach', async ({ game }) => 
   expect(strongest!.level).toBe(Math.max(...local.map(({ level }) => level)))
   await expect(pick({ ids: [] })).rejects.toThrow('żaden potwór')
 
-  // Pirat dorównuje poziomem każdemu, kogo spotka.
+  // Pirat dorównuje poziomem każdemu, kogo spotka, a cechy losuje dopiero, gdy staje do walki.
   const pirate = await combat.findMonster(game.db, 131, await hero.row())
-  expect(pirate).toMatchObject({ name: 'Pirat', level: 7, expMin: 35 })
-  expect(pirate.strength).toBeGreaterThanOrEqual(127)
+  expect(pirate).toMatchObject({ name: 'Pirat', level: 7, expMin: 35, pirate: true })
   await expect(combat.findMonster(game.db, 999_999, { level: 1 })).rejects.toThrow('Tu nie ma potwora.')
 })
 
 test('ucieczka, zanim zacznie się walka', async ({ game }) => {
   const hero = await game.play({ ...HERO, speed: 1 })
   const wolf = { ...RAT, name: 'Wilk', level: 25, speed: 900 }
-  const caught = await inAction(game, hero, [1, 3], (actor) => combat.escapeBeforeFight(actor, [RAT, wolf]))
+  const pack = [wolf, wolf]
+  const caught = await inAction(game, hero, [1, 3], (actor) => combat.escapeBeforeFight(actor, pack))
   expect(caught).toMatchObject({ escaped: false, exp: 0 })
   expect(caught.message).toContain('Nie udało ci się uciec!')
-  const free = await inAction(game, hero, [1, 2], (actor) => combat.escapeBeforeFight(actor, [RAT, wolf]))
-  expect(free).toMatchObject({ escaped: true, exp: 5 })
-  expect((await hero.row()).exp).toBe(5)
+  const free = await inAction(game, hero, [1, 2], (actor) => combat.escapeBeforeFight(actor, pack))
+  expect(free).toMatchObject({ escaped: true, exp: 6 })
+  expect((await hero.row()).exp).toBe(6)
 })
 
 test('dalszy ciąg walki należy do modułu, który ją rozpoczął', async ({ game }) => {
@@ -160,12 +155,12 @@ test('dalszy ciąg walki należy do modułu, który ją rozpoczął', async ({ g
   ).rejects.toThrow('brak przeciwników')
 })
 
-test('zasady walki: bez limitu rund, bez nagród i z utratą cech', async ({ game }) => {
+test('zasady walki: bez limitu rund i z utratą cech', async ({ game }) => {
   const hero = await game.play({ ...HERO, hp: 20, maxHp: 20 })
   await inAction(game, hero, [], (actor) =>
     combat.startTurnFight(actor, [{ ...RAT, hp: 5000, speed: 1 }], {
       returnTo: '/miasto',
-      rules: { maxRounds: null, rewards: false },
+      rules: { maxRounds: null },
     }),
   )
   await changeFight(game, hero, { round: 40 })

@@ -75,13 +75,14 @@ przebieg, inne akcje są odrzucane, chyba że mają `meta.during` z jego rodzaje
 ### Walka
 
 Silnik (`modules/combat/engine.ts`) nie zna bazy: dostaje zdjęcia uczestników, rozgrywa ciosy przez `rng` i zwraca ich
-nowy stan oraz opis w BBCode. Zapisem skutków (życie, mana, zużycie, umiejętności, łup, śmierć) zajmują się trzy tryby
+nowy stan oraz opis w BBCode. Odwzorowuje klasy `Fighter` i `Monster` z PHP co do rzutu, więc każdą zmianę zasad trzeba
+sprawdzić przez `pnpm parity walka pojedynek Strażnik astralny`. Zapisem skutków (życie, mana, zużycie, umiejętności, łup, śmierć) zajmują się trzy tryby
 walki. Inne moduły korzystają tylko z `modules/combat/service.ts`:
 
 ```ts
 // 1. Przeciwnicy: z okolicy i poziomu, z listy numerów albo wymyśleni na miejscu (`MonsterSpec`).
 const range = { location: actor.row.location, minLevel: 5, maxLevel: 12 }
-const enemies = await pickMonsters(tx, actor.row, range, { count: 3, mixed: true })
+const enemies = await pickMonsters(tx, actor.row, range, { count: 3 })
 
 // 2a. Cała walka od razu. Wynik i zdobycze są już zapisane; energię pobiera wywołujący.
 const { outcome, summary, report } = await quickFight(actor, enemies, { repeat: 1, statLoss: true })
@@ -102,16 +103,16 @@ await startTurnFight(actor, enemies, { returnTo: '/portal', origin: 'portal', da
 - `startTurnFight` zapisuje przebieg `fight` w miejscu dotychczasowego, więc własny stan trzeba przekazać w `data`
   (JSON). Funkcja z `onFightEnd` działa w transakcji akcji „Dalej”, gdy gracz zamyka opis walki; przebiegu `fight` już
   wtedy nie ma. Skutki walki, także śmierć, zapisały się wcześniej, z ostatnim ciosem.
-- Zasady (`FightRules`) można zmienić dla obu trybów: `criticals`, `statLoss` (śmierć odbiera część cechy), `rewards`
-  (złoto i doświadczenie), a w walce turowej także `maxRounds: null` (walka do końca).
-- Obok siebie stojące te same `MonsterSpec` tworzą w szybkiej walce stado ze wspólnym życiem. W walce turowej każdy
-  potwór jest osobnym celem.
+- Zasady (`FightRules`) można zmienić dla obu trybów: `criticals`, `statLoss` (śmierć odbiera część cechy), a w walce
+  turowej także `maxRounds: null` (walka do końca) i `pace` (na arenie i w zadaniach tempo liczy się nieco inaczej).
+- Szybka walka przyjmuje tylko stado: wszystkie `enemies` to ten sam `MonsterSpec`, a ich życie jest wspólne. W walce
+  turowej każdy potwór jest osobnym celem i mogą być różne.
 - `escapeBeforeFight(actor, enemies)` rozstrzyga ucieczkę, zanim walka się zacznie; po nieudanej trzeba ją rozpocząć.
 - `duel(actor, defenderId)` to pojedynek graczy z wszystkimi odmowami, łupem i wpisami w obu dziennikach. Akcja, która
   go wywołuje, musi mieć `meta.locks`.
 - `healingCost`, `pricePerHp` i `resurrect` zwracają cenę lub gotowy komunikat i rzucają odmowy.
-- Błogosławieństwo bojowe wyczerpuje się w pierwszej walce, a rzemieślnicze czeka na swoje rzemiosło.
-- Zdarzenia świata (`blood_frenzy`, `magic_breakthrough`, `antimagic_field`, `rusty_weapons`) działają w każdym trybie.
+- Każde błogosławieństwo wyczerpuje się w pierwszej walce; rzemieślnicze daje w niej zręczność.
+- Na walkę wpływają dwa zdarzenia świata, oba tylko na magów: `magic_breakthrough` i `antimagic_field`.
 
 W testach kolejność rzutów jest stała. Gotowe zestawy (`summoned`, `strike`, `punch`…) są w `e2e/support/combat.ts`.
 

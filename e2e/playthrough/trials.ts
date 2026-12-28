@@ -5,23 +5,24 @@ const { GUARDIAN } = await import('@orodlin/server/modules/portal/treasure')
 const { guardianOf, PLANES } = await import('@orodlin/server/modules/portal/planes')
 const { knownBattleSpells } = await import('@orodlin/server/modules/combat/fighter')
 const { odds } = await import('./duel.ts')
+const { spareArrows } = await import('./tactics.ts')
+const QUIVER = 35
 
 async function terms(hero: Hero) {
   const spell = hero.me.class === 'mage' ? ((await knownBattleSpells(db, hero.id)).at(-1) ?? null) : null
-  const quivers = (await hero.items())
-    .filter(({ type, place }) => type === 'arrows' && place === 'backpack')
-    .reduce((sum, { amount }) => sum + amount, 0)
+  const kinds = new Map((await spareArrows(hero.id)).map((item) => [item.name, item]))
+  const quivers = [...kinds.values()].filter(({ durability }) => durability >= QUIVER)
   return { spell, quivers }
 }
 async function rested(hero: Hero) {
-  const fighter = await hero.fighter()
+  const recruit = await hero.recruit()
   const { missing } = await hero.ask<{ missing: number }>('equipment.restInfo')
   // Przed wielką walką gracz naprawia ekwipunek.
   for (const { type, maxDurability } of await hero.worn()) {
-    const gear = fighter.gear[type as keyof typeof fighter.gear]
+    const gear = recruit.gear[type as keyof typeof recruit.gear]
     if (gear) gear.durability = maxDurability
   }
-  return { ...fighter, hp: hero.me.maxHp, mana: hero.me.mana + missing }
+  return { ...recruit, hp: hero.me.maxHp, mana: hero.me.mana + missing }
 }
 /** Szansa na pokonanie Strażnika Skarbu. */
 export async function heroOdds(hero: Hero): Promise<number> {
