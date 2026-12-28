@@ -46,9 +46,16 @@ async function openNextDay(tx: Tx): Promise<void> {
   await tx.delete(warehouseDays).where(lte(warehouseDays.day, lastDay + 1 - HISTORY_DAYS))
 }
 
+/** Pierwszy dzień ery: ceny wyjściowe i zapas, z którym skład zaczyna handel. */
+async function openWarehouse(tx: Tx): Promise<void> {
+  await tx.insert(warehouseDays).values(GOODS.map((good) => ({ day: 1, ...good })))
+}
+
 export const hooks: ModuleHooks = {
-  async seed(tx) {
-    await tx.insert(warehouseDays).values(GOODS.map((good) => ({ day: 1, ...good })))
-  },
+  seed: openWarehouse,
   daily: openNextDay,
+  async newEra(tx) {
+    await tx.delete(warehouseDays)
+    await openWarehouse(tx)
+  },
 }

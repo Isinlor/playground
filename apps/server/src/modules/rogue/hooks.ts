@@ -13,4 +13,7 @@ export const hooks: ModuleHooks = {
   async resetPlayer(tx, playerId) {
     await tx.delete(rogueEscapes).where(eq(rogueEscapes.playerId, playerId))
   },
+  async newEra(tx) {
+    for (const table of [rogueEscapes, rogueOffences]) await tx.delete(table)
+  },
 }

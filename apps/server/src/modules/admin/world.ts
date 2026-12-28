@@ -12,7 +12,7 @@ import { deliver } from './letters.ts'
 
 const ruler = staffAction('adminStuff')
 const NO_REASON = 'Nie podano'
-/** Tyle znaków trzeba przepisać, by nikt nie zaczął nowej ery przypadkiem. */
+/** Te słowa trzeba przepisać, by nikt nie zaczął nowej ery przypadkiem. */
 const NEW_ERA_PHRASE = 'NOWA ERA'
 
 const switchInput = z.object({
@@ -65,7 +65,10 @@ export const worldRouter = router({
     if (!input.open && !input.reason) fail('Podaj przyczynę zablokowania rejestracji.')
     await setSetting(tx, 'registrationOpen', input.open)
     await setSetting(tx, 'registrationClosedReason', input.open ? '' : input.reason)
-    await record(ctx, input.open ? 'Odblokowanie rejestracji.' : `Blokada rejestracji. Powód: ${input.reason}`)
+    await record(
+      ctx,
+      input.open ? 'Odblokowanie rejestracji.' : `Blokada rejestracji. Powód: ${input.reason}`,
+    )
     return done(
       input.open
         ? `${actor.gendered('Odblokowałeś', 'Odblokowałaś')} rejestrację nowych graczy.`

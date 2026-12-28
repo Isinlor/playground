@@ -18,7 +18,15 @@ import { deleteCharacter, resetCharacter } from '../account/service.ts'
 import { type BanKind, bans } from '../auth/schema.ts'
 import { assertEmailFree, assertNameFree } from '../auth/service.ts'
 import { addReputation } from '../players/service.ts'
-import { assertAdministratorRemains, type Official, recipient, record, staffAction, staffPage, subordinate } from './access.ts'
+import {
+  assertAdministratorRemains,
+  type Official,
+  recipient,
+  record,
+  staffAction,
+  staffPage,
+  subordinate,
+} from './access.ts'
 import { inactivePlayers } from './inactivity.ts'
 
 const byPlayer = z.object({ playerId: rules.id })
@@ -29,11 +37,20 @@ const BAN_LABELS: Record<BanKind, string> = { ip: 'IP', email: 'e-mail', name: '
 const ban = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('ip'),
-    value: z.string().trim().pipe(z.union([z.ipv4(), z.ipv6()], { error: 'To nie jest adres IP' })),
+    value: z
+      .string()
+      .trim()
+      .pipe(z.union([z.ipv4(), z.ipv6()], { error: 'To nie jest adres IP' })),
   }),
   z.object({ kind: z.literal('email'), value: rules.email }),
   z.object({ kind: z.literal('name'), value: rules.text(25, 'Imię') }),
-  z.object({ kind: z.literal('id'), value: z.string().trim().regex(/^[1-9]\d{0,8}$/, 'To nie jest numer ID') }),
+  z.object({
+    kind: z.literal('id'),
+    value: z
+      .string()
+      .trim()
+      .regex(/^[1-9]\d{0,8}$/, 'To nie jest numer ID'),
+  }),
 ])
 const matching = (kind: BanKind, value: string): SQL =>
   ({
@@ -89,7 +106,11 @@ export const accountsRouter = router({
       const value = input.value.toLowerCase()
       if (input.kind === 'ip' && value === ctx.req.ip) fail('Ta blokada objęłaby Ciebie.')
       await expel(ctx, input.kind, value)
-      const added = await tx.insert(bans).values({ kind: input.kind, value }).onConflictDoNothing().returning()
+      const added = await tx
+        .insert(bans)
+        .values({ kind: input.kind, value })
+        .onConflictDoNothing()
+        .returning()
       if (!added.length) fail('Taka blokada już istnieje.')
       await assertAdministratorRemains(tx)
       const subject = `${BAN_LABELS[input.kind]} ${value}`

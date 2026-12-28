@@ -19,4 +19,7 @@ export const hooks: ModuleHooks = {
   async resetPlayer(tx, playerId) {
     await tx.delete(logEntries).where(eq(logEntries.playerId, playerId))
   },
+  async newEra(tx) {
+    await tx.delete(logEntries)
+  },
 }

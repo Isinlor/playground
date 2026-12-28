@@ -119,7 +119,12 @@ export const disciplineRouter = router({
         'staff',
       )
       const punished = convict.gendered('został ukarany', 'została ukarana')
-      await addLog(tx, input.injuredId, `Gracz ${playerTag(convict)} ${punished} za: ${guilt}. ${judge}`, 'staff')
+      await addLog(
+        tx,
+        input.injuredId,
+        `Gracz ${playerTag(convict)} ${punished} za: ${guilt}. ${judge}`,
+        'staff',
+      )
       await record(ctx, `Grzywna ${formatNumber(input.amount)} sztuk złota za: ${guilt}.`, convict.id)
       return done(`${formatNumber(input.amount)} sztuk złota zostało zabranych ID: ${convict.id}.`)
     }),

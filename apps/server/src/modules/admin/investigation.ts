@@ -1,5 +1,5 @@
 import { rules } from '@orodlin/shared'
-import { aliasedTable, and, count, desc, eq, gt, ilike, inArray, ne, notExists, or, type SQL, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gt, ilike, inArray, ne, notExists, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { must } from '../../core/errors.ts'
 import { marketInput, marketPage } from '../../core/market.ts'
@@ -71,7 +71,12 @@ const KINSHIP = {
 const kinship = z.object({
   by: z.enum(['ip', 'network', 'history', 'mailbox', 'emailStart']),
   /** Ile pierwszych liter adresu porównywać (tylko `emailStart`). */
-  letters: z.number({ error: 'Podaj liczbę' }).int().min(3, 'Porównaj co najmniej 3 litery').max(30).default(8),
+  letters: z
+    .number({ error: 'Podaj liczbę' })
+    .int()
+    .min(3, 'Porównaj co najmniej 3 litery')
+    .max(30)
+    .default(8),
   page: pageInput,
 })
 
@@ -103,40 +108,42 @@ function groupsBy(tx: Executor, { by, letters }: z.infer<typeof kinship>) {
 
 export const investigationRouter = router({
   // --- dzienniki -----------------------------------------------------------------------
-  journal: detective.input(marketInput(['time', 'author', 'text'], logFilters)).query(async ({ ctx, input }) => {
-    const { actorId, playerId, body, createdAt, id } = staffActions
-    const query = ctx.db
-      .select()
-      .from(staffActions)
-      .where(
-        and(
-          input.ids ? or(inArray(actorId, input.ids), inArray(playerId, input.ids)) : undefined,
-          contains(body, input.text),
-        ),
+  journal: detective
+    .input(marketInput(['time', 'author', 'text'], logFilters))
+    .query(async ({ ctx, input }) => {
+      const { actorId, playerId, body, createdAt, id } = staffActions
+      const query = ctx.db
+        .select()
+        .from(staffActions)
+        .where(
+          and(
+            input.ids ? or(inArray(actorId, input.ids), inArray(playerId, input.ids)) : undefined,
+            contains(body, input.text),
+          ),
+        )
+        .$dynamic()
+      const { offers, ...position } = await marketPage(
+        ctx.db,
+        query,
+        input,
+        { time: createdAt, author: actorId, text: body },
+        id,
       )
-      .$dynamic()
-    const { offers, ...position } = await marketPage(
-      ctx.db,
-      query,
-      input,
-      { time: createdAt, author: actorId, text: body },
-      id,
-    )
-    const refs = await playerRefs(
-      ctx.db,
-      offers.flatMap((row) => [row.actorId, row.playerId]),
-    )
-    return {
-      ...position,
-      entries: offers.map((row) => ({
-        id: row.id,
-        author: refs.get(row.actorId ?? 0) ?? DEAD_SOUL,
-        player: refs.get(row.playerId ?? 0) ?? null,
-        body: row.body,
-        createdAt: row.createdAt,
-      })),
-    }
-  }),
+      const refs = await playerRefs(
+        ctx.db,
+        offers.flatMap((row) => [row.actorId, row.playerId]),
+      )
+      return {
+        ...position,
+        entries: offers.map((row) => ({
+          id: row.id,
+          author: refs.get(row.actorId ?? 0) ?? DEAD_SOUL,
+          player: refs.get(row.playerId ?? 0) ?? null,
+          body: row.body,
+          createdAt: row.createdAt,
+        })),
+      }
+    }),
 
   /** Czyszczenie też zostawia ślad: nikt nie zatrze za sobą wszystkiego. */
   clearJournal: staffAction('adminStuff').mutation(async ({ ctx }) => {
@@ -253,9 +260,7 @@ export const investigationRouter = router({
     }))
   }),
 
-  compare: detective
-    .input(z.object({ ids: idList }))
-    .query(({ ctx, input }) => dossiers(ctx.db, input.ids)),
+  compare: detective.input(z.object({ ids: idList })).query(({ ctx, input }) => dossiers(ctx.db, input.ids)),
 
   // --- cudza poczta --------------------------------------------------------------------
   playerMail: detective
@@ -269,8 +274,12 @@ export const investigationRouter = router({
         .select({
           id: mailMessages.threadId,
           letters: count().as('letters'),
-          senderId: sql<number | null>`(array_agg(${mailMessages.senderId} order by ${mailMessages.id}))[1]`.as('sender'),
-          recipientId: sql<number | null>`(array_agg(${mailMessages.recipientId} order by ${mailMessages.id}))[1]`.as('recipient'),
+          senderId: sql<
+            number | null
+          >`(array_agg(${mailMessages.senderId} order by ${mailMessages.id}))[1]`.as('sender'),
+          recipientId: sql<
+            number | null
+          >`(array_agg(${mailMessages.recipientId} order by ${mailMessages.id}))[1]`.as('recipient'),
           lastAt: sql`max(${mailMessages.createdAt})`.mapWith(mailMessages.createdAt).as('last_at'),
         })
         .from(mailMessages)

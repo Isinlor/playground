@@ -54,7 +54,9 @@ export const profilesRouter = router({
       const grounds = `Powód ingerencji: ${escapeBBCode(input.reason)}`
       await player.log(`Imię Twojej postaci zostało zmienione przez ${playerTag(actor)}. ${grounds}`, 'staff')
       await record(ctx, `Zmiana imienia z „${player.name}” na „${input.name}”. ${grounds}`, player.id)
-      return done(`${actor.gendered('Zmieniłeś', 'Zmieniłaś')} imię gracza o ID ${player.id} na ${input.name}.`)
+      return done(
+        `${actor.gendered('Zmieniłeś', 'Zmieniłaś')} imię gracza o ID ${player.id} na ${input.name}.`,
+      )
     }),
 
   editSection: censor
@@ -76,7 +78,10 @@ export const profilesRouter = router({
         .returning()
       must(section, 'Nie ma takiej zakładki w profilu tego gracza.')
       const grounds = `Powód ingerencji: ${escapeBBCode(input.reason)}`
-      await player.log(`Profil Twojej postaci został zmieniony przez ${playerTag(actor)}. ${grounds}`, 'staff')
+      await player.log(
+        `Profil Twojej postaci został zmieniony przez ${playerTag(actor)}. ${grounds}`,
+        'staff',
+      )
       await record(ctx, `Zmiana profilu w zakładce „${escapeBBCode(input.title)}”. ${grounds}`, player.id)
       return done(`${actor.gendered('Zmieniłeś', 'Zmieniłaś')} profil gracza ${player.name}.`)
     }),
@@ -89,7 +94,10 @@ export const profilesRouter = router({
     if (player.row.avatar === standard) fail('Podany gracz ma w tym momencie ustawiony domyślny avatar!')
     await removeImage(await setAvatar(tx, player.id, standard))
     const grounds = `Powód ingerencji: ${escapeBBCode(input.reason)}`
-    await player.log(`Wizerunek Twojej postaci został zmieniony przez ${playerTag(actor)}. ${grounds}`, 'staff')
+    await player.log(
+      `Wizerunek Twojej postaci został zmieniony przez ${playerTag(actor)}. ${grounds}`,
+      'staff',
+    )
     await record(ctx, `Usunięcie wizerunku. ${grounds}`, player.id)
     return done(`${actor.gendered('Zmieniłeś', 'Zmieniłaś')} wizerunek gracza ${player.name}.`)
   }),

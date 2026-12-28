@@ -149,11 +149,12 @@ export const catalogueRouter = router({
     return done(`${ctx.actor.gendered('Dodałeś', 'Dodałaś')} potwora: ${input.name}.`)
   }),
 
-  editMonster: smith.input(z.object({ id: rules.id, monster })).mutation(async ({ ctx, input }) => {
+  editMonster: smith.input(z.object({ id: rules.id }).and(monster)).mutation(async ({ ctx, input }) => {
+    const { id, ...stats } = input
     const [row] = await ctx.tx
       .update(monsters)
-      .set(input.monster)
-      .where(eq(monsters.id, input.id))
+      .set(stats)
+      .where(eq(monsters.id, id))
       .returning({ name: monsters.name })
     const { name } = must(row, 'Nie ma takiego potwora.')
     await record(ctx, `Zmiana potwora: ${name}.`)

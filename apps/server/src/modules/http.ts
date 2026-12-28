@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { avatarRoutes } from './account/avatar.ts'
 import { signatureRoutes } from './account/signature.ts'
+import { roleIconRoutes } from './admin/role-icons.ts'
 import { oauthRoutes } from './auth/oauth.ts'
 import { rssRoutes } from './pages/rss.ts'
 
@@ -9,5 +10,6 @@ export async function httpRoutes(app: FastifyInstance): Promise<void> {
   await app.register(oauthRoutes)
   await app.register(avatarRoutes)
   await app.register(signatureRoutes)
+  await app.register(roleIconRoutes)
   await app.register(rssRoutes)
 }
