@@ -5,7 +5,7 @@ import { ownItem } from '../../core/inventory.ts'
 import type { ActionResult, Tone } from '../../core/trpc.ts'
 import { endEncounter, getEncounter, saveEncounter } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
-import { equipItem } from '../equipment/service.ts'
+import { drinkPotion, equipItem } from '../equipment/service.ts'
 import {
   applyGains,
   applyReward,
@@ -39,7 +39,6 @@ import {
   saveFighter,
   takeBlessing,
 } from './fighter.ts'
-import { drinkPotion } from './healing.ts'
 import { DEFEAT_PROSE, describeOutcome, listFoes, type Outcome } from './quick-fight.ts'
 
 export const FIGHT_KIND = 'fight'
@@ -286,7 +285,7 @@ const targetOf = (fight: TurnFight, index: number): Beast => {
 
 /** Przygotowania: zmiana broni, kołczanu albo mikstura. Zmieniają ekwipunek, zanim ruszą potwory. */
 async function prepare(actor: Actor, action: FightAction): Promise<string | null> {
-  if (action.type === 'drink') return drinkPotion(actor, action.potionId)
+  if (action.type === 'drink') return (await drinkPotion(actor, action.potionId)).message
   if (action.type !== 'reload' && action.type !== 'weapon') return null
   const { type } = await ownItem(actor.tx, actor.id, action.itemId, 'backpack')
   const fits = action.type === 'reload' ? type === 'arrows' : type === 'weapon' || type === 'bow'

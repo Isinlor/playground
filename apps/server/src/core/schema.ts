@@ -18,6 +18,7 @@ import type {
   PotionType,
   Race,
   Resource,
+  Town,
   VisitKind,
   WorldEvent,
 } from '@orodlin/shared'
@@ -200,7 +201,7 @@ export const sessions = pgTable(
   (t) => [index('sessions_player_idx').on(t.playerId)],
 )
 
-/** Liczniki dokonań gracza (np. wykonane komponenty astralne), z których wynikają osiągnięcia. */
+/** Liczniki dokonań gracza (osiągnięcia, statystyki krainy): jeden wiersz na (gracz, licznik). */
 export const playerStatistics = pgTable(
   'player_statistics',
   {
@@ -267,6 +268,8 @@ export const items = pgTable(
     poisonKind: text('poison_kind').$type<PoisonKind>(),
     /** Cena jednostkowa, gdy place = 'market'. */
     marketPrice: money('market_price'),
+    /** Miasto, w którym stoi szafa z przedmiotem, gdy place = 'house'. */
+    town: text('town').$type<Town>(),
   },
   (t) => [
     index('items_owner_idx').on(t.ownerId, t.place),
@@ -275,6 +278,7 @@ export const items = pgTable(
     check('items_owner_check', sql`num_nonnulls(${t.ownerId}, ${t.tribeId}) = 1`),
     check('items_amount_check', sql`${t.amount} > 0`),
     check('items_market_check', sql`(${t.place} = 'market') = (${t.marketPrice} is not null)`),
+    check('items_town_check', sql`${t.place} = 'house' or ${t.town} is null`),
   ],
 )
 export type Item = typeof items.$inferSelect

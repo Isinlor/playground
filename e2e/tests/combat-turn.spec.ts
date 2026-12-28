@@ -137,7 +137,7 @@ test('mikstura, zmiana broni i nowy kołczan w trakcie walki', async ({ game }) 
 
   await hero.page.getByLabel(/^Broń z plecaka/).selectOption({ label: 'Miecz zapasowy (siła 30)' })
   await move(hero, 'Zmień broń')
-  await expect(hero.section('Ostatnie ciosy')).toContainText('Wziąłeś Miecz zapasowy.')
+  await expect(hero.section('Ostatnie ciosy')).toContainText('Założyłeś przedmiot: Miecz zapasowy.')
   expect((await worn(game, hero, 'weapon'))[0]).toMatchObject({ name: 'Miecz zapasowy' })
   expect(await worn(game, hero, 'bow')).toHaveLength(0)
   expect((await fightState(game, hero))!.points).toBe(1)
