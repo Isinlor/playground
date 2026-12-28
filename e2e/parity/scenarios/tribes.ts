@@ -11,8 +11,8 @@ import {
 } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
-import { legacyResource, legacyRows, legacyRun } from '../legacy.ts'
-import { type ModernPlayer, modernDb, type Outcome, schema } from '../modern.ts'
+import { forgetLegacyCache, legacyReset, legacyResource, legacyRows, legacyRun } from '../legacy.ts'
+import { type ModernPlayer, modernDb, modernReset, type Outcome, schema } from '../modern.ts'
 import type { Extra, Pair, Scenario } from '../scenario.ts'
 import { scenario } from '../scenario.ts'
 import type { AstralPiece, ItemState, PotionState } from '../state.ts'
@@ -24,7 +24,6 @@ import {
   type TribeState,
   tribeOf,
 } from '../tribe.ts'
-import { forgetLegacyCache, legacyReset, modernReset } from '../world.ts'
 
 /** Postać ze scenariusza dowodzi klanem, chyba że podano innych członków. */
 const lead =

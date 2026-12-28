@@ -89,11 +89,11 @@ test('ucieczka z walki i porażka ze Strażnikiem', async ({ game }) => {
   await changeFight(game, hero, { round: 30 })
   await hero.roll(1, 1)
   await hero.act('Uciekaj', 'Udało ci się uciec!')
-  await leaveFight(hero, '/miasto', 'czując na swoich plecach oddech owej dziwnej istoty')
-  expect(await hero.row()).toMatchObject({ location: 'altara', energy: 0 })
-
-  await hero.set({ location: 'portal', energy: 10 })
-  await hero.goto('/portal')
+  await hero.page.getByRole('button', { name: 'Dalej' }).click()
+  // Kto wymknął się z walki, wciąż stoi przed zamkiem i może od razu spróbować znowu.
+  await expect(hero.page).toHaveURL('/portal')
+  const { energy } = await hero.row()
+  expect(energy).toBeGreaterThan(0)
   await hero.act('Walczę', 'szybko przygotowujesz się do walki.')
   await hero.set({ hp: 0 })
   await move(hero, 'Normalny atak')

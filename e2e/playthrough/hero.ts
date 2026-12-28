@@ -1,7 +1,7 @@
 import '../env.ts'
 import type { Encounter } from '@orodlin/server/core/world'
 import type { Player } from '@orodlin/server/db/schema'
-import type { Fighter } from '@orodlin/server/modules/combat/engine'
+import type { Recruit } from '@orodlin/server/modules/combat/engine'
 import type { TurnFight } from '@orodlin/server/modules/combat/turn-fight'
 import type { CharacterClass, Deity, Gender, Location, Race, Resource, Stat } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
@@ -13,7 +13,7 @@ export const schema = await import('@orodlin/server/db/schema')
 const { resourcesOf } = await import('@orodlin/server/core/actor')
 const { getEncounter } = await import('@orodlin/server/core/world')
 const { equippedItems } = await import('@orodlin/server/core/bonuses')
-const { loadFighter } = await import('@orodlin/server/modules/combat/fighter')
+const { recruit } = await import('@orodlin/server/modules/combat/fighter')
 const { nextMove } = await import('./tactics.ts')
 const { isTown } = await import('@orodlin/shared')
 
@@ -46,6 +46,8 @@ export class Hero {
   readonly spent = new Map<string, number>()
   readonly deaths: string[] = []
   calls = 0
+  /** Rodzaje strzał, z których gracz już brał kołczan w trwającej walce. */
+  readonly #emptied = new Set<string>()
 
   constructor(readonly profile: Profile) {}
 
@@ -123,8 +125,8 @@ export class Hero {
   worn() {
     return equippedItems(db, this.id)
   }
-  fighter(): Promise<Fighter> {
-    return loadFighter(db, this.me)
+  recruit(): Promise<Recruit> {
+    return recruit(db, this.me)
   }
   encounter(): Promise<Encounter | null> {
     return getEncounter(db, this.id)
@@ -182,8 +184,12 @@ export class Hero {
   /** Jedna decyzja w walce turowej albo zamknięcie zakończonej walki. */
   async fightOn(encounter: Encounter): Promise<Result> {
     const fight = encounter.state as TurnFight
-    if (fight.result) return this.raw('combat.fight.leave')
-    return this.raw('combat.fight.act', { action: await nextMove(this.me, this.profile.style, fight) })
+    if (fight.result) {
+      this.#emptied.clear()
+      return this.raw('combat.fight.leave')
+    }
+    const action = await nextMove(this.me, this.profile.style, fight, this.#emptied)
+    return this.raw('combat.fight.act', { action })
   }
   // --- drobne sprawy -----------------------------------------------------------------------------
   /** Dba o życie: wskrzeszenie albo leczenie, jeśli gracza na to stać. Zwraca, czy może działać. */

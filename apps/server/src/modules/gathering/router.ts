@@ -1,4 +1,4 @@
-import { formatNumber, plural, rules, type Town } from '@orodlin/shared'
+import { formatDecimal, formatNumber, phpRound, rules, type Town } from '@orodlin/shared'
 import { z } from 'zod'
 import { resourcesOf } from '../../core/actor.ts'
 import { fallAsleep } from '../../core/session.ts'
@@ -48,6 +48,13 @@ const searchChoice = z.literal(SEARCH_CHOICES)
 
 /** Stawka za punkt energii przepracowany dla miasta. */
 const wage = (level: number) => level * 2 + 25
+/** Dla miasta można pracować także ułamkiem punktu energii. */
+const WORK_STEP = 0.01
+const workEnergy = z
+  .number({ error: 'Podaj liczbę' })
+  .positive('Podaj liczbę większą od zera')
+  .multipleOf(WORK_STEP, 'Podaj liczbę z najwyżej dwoma miejscami po przecinku')
+  .max(1_000_000, 'Podana liczba jest za duża')
 /** Nocleg w przytułku. */
 const POORHOUSE_PRICE_PER_LEVEL = 50
 
@@ -130,7 +137,8 @@ export const gatheringRouter = router({
         deposit,
         genitive: DEPOSIT_RULES[deposit].genitive,
         amount: deposits[deposit],
-        state: states[deposit].state,
+        state: states[deposit],
+        open: deposits[deposit] > 0 && states[deposit] !== 'blocked' && states[deposit] !== 'poor',
       })),
       search: search && {
         genitive: DEPOSIT_RULES[search.deposit].genitive,
@@ -181,20 +189,21 @@ export const gatheringRouter = router({
   cleanup: page.meta({ at: 'town' }).query(({ ctx: { me } }) => ({
     town: me.location as Town,
     wage: wage(me.level),
-    energy: Math.floor(me.energy),
+    energy: me.energy,
+    step: WORK_STEP,
     alive: me.hp > 0,
   })),
   cleanCity: action
     .meta({ at: 'town' })
-    .input(z.object({ amount: rules.amount }))
+    .input(z.object({ amount: workEnergy }))
     .mutation(async ({ ctx: { actor }, input: { amount } }) => {
       actor.requireAlive('Nie możesz pracować, ponieważ jesteś martwy!')
       await actor.spendEnergy(amount, 'Nie masz tyle energii, aby pracować.')
-      const earned = wage(actor.row.level) * amount
+      const earned = phpRound(wage(actor.row.level) * amount)
       await actor.earn(earned)
       return done(
-        `Podczas pracy zużyłeś [b]${formatNumber(amount)}[/b] ${plural(amount, 'punkt', 'punkty', 'punktów')} ` +
-          `energii i zarobiłeś [b]${formatNumber(earned)}[/b] sztuk złota.`,
+        `Podczas pracy zużyłeś [b]${formatDecimal(amount)}[/b] energii i zarobiłeś ` +
+          `[b]${formatNumber(earned)}[/b] sztuk złota.`,
       )
     }),
 

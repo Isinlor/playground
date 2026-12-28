@@ -123,7 +123,20 @@ const CHAMPIONS: Champion[] = [
 
 async function equip(game: Game, hero: Session, { gear, style }: Champion): Promise<void> {
   for (const item of gear) await hero.giveItem({ value: 1, ...item } as Gear, { place: 'equipped' })
-  if (style === 'bow') await hero.giveItem({ value: 1, ...gear[1] } as Gear, { amount: 40 })
+  // Kołczan z każdego rodzaju strzał: w walce do jednego pęku sięga się tylko raz.
+  if (style === 'bow') {
+    for (const kind of [
+      'wojenne',
+      'liściaste',
+      'bitewne',
+      'wojskowe',
+      'zwiadowcy',
+      'łowieckie',
+      'myśliwskie',
+    ]) {
+      await hero.giveItem({ value: 1, ...gear[1], name: `Strzały ${kind}` } as Gear)
+    }
+  }
   if (style === 'spell') {
     const { playerSpells, spells } = game.schema
     for (const { id } of await game.db.select().from(spells).where(eq(spells.level, 100))) {
@@ -133,10 +146,11 @@ async function equip(game: Game, hero: Session, { gear, style }: Champion): Prom
 }
 /** Toczy walkę bez klikania: te same żądania, które wysyła strona walki. */
 async function fightThrough(game: Game, hero: Session, style: Style): Promise<number> {
+  const emptied = new Set<string>()
   for (let moves = 0; moves < 2000; moves++) {
     const fight = (await encounterOf(game, hero))!.state as TurnFight
     if (fight.result) return moves
-    const action = await nextMove(await hero.row(), style, fight)
+    const action = await nextMove(await hero.row(), style, fight, emptied)
     const response = await hero.page.request.post('/api/trpc/combat.fight.act', { data: { action } })
     expect(response.ok(), await response.text()).toBe(true)
   }

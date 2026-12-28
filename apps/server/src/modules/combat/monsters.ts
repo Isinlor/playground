@@ -6,33 +6,16 @@ import { type Monster, monsters, type Player } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import type { MonsterSpec } from './engine.ts'
 
-/** Pirat jest zawsze godnym przeciwnikiem: jego siła rośnie razem z graczem. */
 export const PIRATE_ID = 131
 
-/** Wzorzec potwora do walki z danym graczem. */
+/** Wzorzec potwora do walki z danym graczem. Pirat dorównuje mu poziomem, a cechy losuje przed walką. */
 export function monsterSpec(monster: Monster, player: Pick<Player, 'level'>): MonsterSpec {
   const { id, name, level, hp, strength, agility, speed, endurance, expMin, expMax, goldMin, goldMax } =
     monster
-  if (id !== PIRATE_ID) {
-    return { id, name, level, hp, strength, agility, speed, endurance, expMin, expMax, goldMin, goldMax }
-  }
-  const limit = (10 + player.level) * 15
-  const roll = () => rng.int(Math.floor(limit / 2), limit)
-  const toughness = roll()
-  return {
-    id,
-    name,
-    level: player.level,
-    hp: Math.floor(toughness * 1.5),
-    strength: roll(),
-    agility: roll(),
-    speed: roll(),
-    endurance: toughness,
-    expMin: 5 * player.level,
-    expMax: 5 * player.level,
-    goldMin,
-    goldMax,
-  }
+  const spec = { id, name, level, hp, strength, agility, speed, endurance, expMin, expMax, goldMin, goldMax }
+  if (id !== PIRATE_ID) return spec
+  const exp = 5 * player.level
+  return { ...spec, level: player.level, expMin: exp, expMax: exp, pirate: true }
 }
 
 /** Potwór z tabeli `monsters`, gotowy do walki z graczem. */

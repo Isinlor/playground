@@ -1,13 +1,15 @@
 import type { Item } from '@orodlin/server/db/schema'
-import type { Fighter, MonsterSpec } from '@orodlin/server/modules/combat/engine'
+import type { MonsterSpec, Recruit } from '@orodlin/server/modules/combat/engine'
 import type { Stat } from '@orodlin/shared'
 import { eq, inArray, isNotNull } from 'drizzle-orm'
 import { db, type Hero, schema } from './hero.ts'
+import { spareArrows } from './tactics.ts'
 
-const engine = await import('@orodlin/server/modules/combat/engine')
 const { monsterSpec } = await import('@orodlin/server/modules/combat/monsters')
 const { apGains } = await import('@orodlin/server/modules/combat/growth')
-const { DEFAULT_RULES, fightOut, fullActionPoints, refresh, spoils, staffDice, summon } = engine
+const { clash, enlist, enlistAgain, herdSpoils, summon, summonAgain } = await import(
+  '@orodlin/server/modules/combat/engine'
+)
 
 /** Rozwój postaci: walki na arenie, trening w szkole, Astralne Punkty i ekwipunek. */
 
@@ -29,29 +31,27 @@ const LONGEST_CHAIN = 40
 const silent = () => {}
 
 /** Ile walk z rzędu wygrywa ten gracz, zanim przegra albo zremisuje. */
-function chain(fighter: Fighter, spec: MonsterSpec, count: number, limit: number) {
-  const hero = structuredClone(fighter)
+function chain(recruit: Recruit, spec: MonsterSpec, count: number, limit: number) {
+  const hero = enlist(structuredClone(recruit))
+  const herd = summon(spec, count)
   let wins = 0
   while (wins < limit) {
-    hero.actionPoints = fullActionPoints(hero)
-    if (hero.gear.staff) {
-      const roll = () => 1 + Math.floor(Math.random() * staffDice(hero.gear.staff!))
-      hero.staffRolls = { attack: roll(), defence: roll() }
+    if (wins) {
+      enlistAgain(hero)
+      summonAgain(herd)
     }
-    refresh(hero)
-    const herd = summon(spec, count)
-    fightOut([hero], [herd], DEFAULT_RULES, silent)
+    clash(hero, herd, true, silent)
     if (hero.hp <= 0 || herd.hp > 0) break
     wins++
   }
-  return { wins, mana: Math.max(0, fighter.mana - hero.mana) / Math.max(1, wins) }
+  return { wins, mana: Math.max(0, recruit.mana - hero.mana) / Math.max(1, wins) }
 }
 /** Bezpieczna liczba walk z rzędu, czyli najgorszy wynik z kilku prób. */
-function safeChain(fighter: Fighter, prey: Pick<Prey, 'spec' | 'count'>, limit: number) {
+function safeChain(recruit: Recruit, prey: Pick<Prey, 'spec' | 'count'>, limit: number) {
   let wins = limit
   let mana = 0
   for (let i = 0; i < TRIALS && wins > 0; i++) {
-    const trial = chain(fighter, prey.spec, prey.count, limit)
+    const trial = chain(recruit, prey.spec, prey.count, limit)
     wins = Math.min(wins, trial.wins)
     mana = Math.max(mana, trial.mana)
   }
@@ -73,15 +73,14 @@ export const might = ({ me }: Hero): number =>
 /** Szuka przeciwnika, który daje najwięcej doświadczenia, a nie zagraża życiu. */
 async function choosePrey(hero: Hero): Promise<Prey | null> {
   const { me } = hero
-  const fighter = await hero.fighter()
-  fighter.hp = me.maxHp
+  const recruit = { ...(await hero.recruit()), hp: me.maxHp }
   const canTravel = me.gold > 30_000
   const options = (await arenaMonsters())
     .filter(({ location, level }) => (canTravel || location === me.location) && level <= me.level * 6 + 5)
     .flatMap((monster) => {
       const spec = monsterSpec(monster, me)
       return HERDS.map((count): Prey => {
-        const { exp } = spoils(me.level, [{ ...summon(spec, count), exp: (spec.expMin + spec.expMax) / 2 }])
+        const { exp } = herdSpoils(me.level, { ...summon(spec, count), exp: (spec.expMin + spec.expMax) / 2 })
         const cost = (1 + spec.level / 5) * count
         const town = monster.location as Prey['town']
         const bonus = town === me.location ? 1.05 : 1
@@ -105,7 +104,7 @@ async function choosePrey(hero: Hero): Promise<Prey | null> {
   let bestYield = 0
   for (const prey of options) {
     if (prey.expPerEnergy <= bestYield) break
-    const { wins, mana } = safeChain(fighter, prey, 2)
+    const { wins, mana } = safeChain(recruit, prey, 2)
     if (!wins) continue
     // Mag odzyskuje manę odpoczynkiem, a ten też kosztuje energię.
     const real = (prey.expPerEnergy * prey.cost) / (prey.cost + mana / (MANA_PER_ENERGY * me.level))
@@ -134,7 +133,7 @@ export async function hunt(hero: Hero, budget: number): Promise<void> {
     if (target.town !== hero.me.location && !(await hero.goTo(target.town))) return
     const affordable = Math.floor(Math.min(left, hero.energy) / target.cost)
     if (!affordable) return
-    const { wins } = safeChain(await hero.fighter(), target, Math.min(affordable, LONGEST_CHAIN))
+    const { wins } = safeChain(await hero.recruit(), target, Math.min(affordable, LONGEST_CHAIN))
     if (!wins) {
       prey.delete(hero)
       continue
@@ -258,24 +257,29 @@ export async function outfit(hero: Hero): Promise<void> {
     if (bought) await hero.attempt('equipment.equip', { id: bought.id })
   }
 }
-/** Tyle pełnych kołczanów łucznik zabiera na Strażnika: sto tysięcy życia to setki strzałów. */
-const GREAT_BATTLE_QUIVERS = 25
+/**
+ * Tyle rodzajów strzał łucznik zabiera na Strażnika: sto tysięcy życia to setki strzałów, a w walce z każdego rodzaju
+ * wystrzela najwyżej jeden kołczan.
+ */
+const GREAT_BATTLE_KINDS = 10
 export async function stockForGuardian(hero: Hero): Promise<void> {
   if (hero.profile.style !== 'bow' || !(await hero.goTo('altara'))) return
-  const shelf = await shopWares()
-  const spare = (await hero.items())
-    .filter(({ type, place }) => type === 'arrows' && place === 'backpack')
-    .reduce((sum, { amount }) => sum + amount, 0)
-  const amount = GREAT_BATTLE_QUIVERS - spare
-  if (amount <= 0) return
-  const best = shelf
-    .filter((ware) => ware.type === 'arrows' && ware.minLevel <= hero.me.level)
-    .filter(({ value }) => value * 40 * amount <= hero.me.gold)
-    .sort((a, b) => b.minLevel - a.minLevel)[0]
-  if (best) await hero.attempt('equipment.buyArrows', { id: best.id, unit: 'quiver', amount })
+  const owned = new Set(
+    (await spareArrows(hero.id)).filter(({ amount }) => amount > 1).map(({ name }) => name),
+  )
+  const kinds = (await shopWares())
+    .filter(
+      (ware) => ware.type === 'arrows' && ware.minLevel <= hero.me.level && ware.value * 20 <= hero.me.gold,
+    )
+    .sort((a, b) => b.minLevel - a.minLevel)
+    .slice(0, GREAT_BATTLE_KINDS)
+  // Dwa kołczany, bo pierwszy bywa napoczęty albo trafia od razu na plecy.
+  for (const { id, name } of kinds) {
+    if (!owned.has(name)) await hero.attempt('equipment.buyArrows', { id, unit: 'quiver', amount: 2 })
+  }
   const quiver = (await hero.worn()).find(({ type }) => type === 'arrows')
-  const bought = (await hero.items()).find(({ type, place }) => type === 'arrows' && place === 'backpack')
-  if (!quiver && bought) await hero.attempt('equipment.equip', { id: bought.id })
+  const [best] = await spareArrows(hero.id)
+  if (!quiver && best) await hero.attempt('equipment.equip', { id: best.id })
 }
 async function stockUpArrows(hero: Hero, best: Ware, current: Item | undefined): Promise<void> {
   const owned = (await hero.items()).filter(({ type, place }) => type === 'arrows' && place === 'backpack')

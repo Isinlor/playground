@@ -4,11 +4,27 @@ import {
   applyExperience,
   expForNextLevel,
   itemBonuses,
+  mysqlRound,
   parseAmount,
+  phpRound,
   renderBBCode,
   rules,
   toRoman,
 } from './index.ts'
+
+describe('zaokrąglenia', () => {
+  it('phpRound zaokrągla połówki w górę mimo niedokładnych ułamków', () => {
+    expect(phpRound(1.005, 2)).toBe(1.01)
+    expect(phpRound(4.485 * 100)).toBe(449)
+    expect(phpRound(-2.5)).toBe(-3)
+  })
+  it('mysqlRound zaokrągla połówki do parzystej i nie poprawia ułamków', () => {
+    expect(mysqlRound(0.125, 2)).toBe(0.12)
+    expect(mysqlRound(0.375, 2)).toBe(0.38)
+    expect(mysqlRound(1.005, 2)).toBe(1)
+    expect(mysqlRound(10.02 + 0.005, 2)).toBe(10.03)
+  })
+})
 
 describe('renderBBCode', () => {
   it('escapuje HTML użytkownika', () => {

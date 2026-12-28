@@ -56,8 +56,11 @@ test('wytapianie sztabek', async ({ game }) => {
   await expect(hero.flash).toContainText('6 PD. Zużyłeś na to 0,2 energii')
   expect(await hero.resources()).toMatchObject({ copper_ore: 0, tin_ore: 0, coal: 0, bronze: 2 })
   expect((await hero.row()).energy).toBe(0.8)
+  // Bez rudy nic się nie wytopi, ale błogosławieństwo i tak przepada.
+  await hero.set({ blessing: 'smelting', blessingValue: 5 })
   await fill(hero, 'Liczba prób', 1)
-  await hero.act('Wytapiaj', 'Nie masz minerałów potrzebnych do wytapiania tego surowca!')
+  await hero.act('Wytapiaj', 'Nie uzyskałeś ani jednej sztabki')
+  expect((await hero.row()).blessing).toBeNull()
 
   // Energia kończy się przed rudą.
   await hero.set({ energy: 0.12 })
@@ -69,7 +72,7 @@ test('wytapianie sztabek', async ({ game }) => {
   await hero.act('Wytapiaj', 'Uzyskałeś sztabki miedzi: 0 (prób: 2).')
   expect(await hero.resources()).toMatchObject({ copper_ore: 96, coal: 48 })
   await fill(hero, 'Liczba prób', 1)
-  await hero.act('Wytapiaj', 'Nie masz energii, aby wytapiać surowce.')
+  await hero.act('Wytapiaj', 'Nie uzyskałeś ani jednej sztabki')
 
   await hero.page.reload()
   await choose(hero, 'Metal', 'Sztabki brązu')
@@ -95,18 +98,17 @@ test('przetapianie jednego przedmiotu', async ({ game }) => {
   ).toBeDisabled()
 
   await choose(hero, 'Przedmiot', 'Szabla z brązu')
-  await fill(hero, 'Liczba sztuk', 4)
-  await hero.act('Przetop', 'Nie masz tylu sztuk tego przedmiotu.')
   await fill(hero, 'Liczba sztuk', 2)
-  // Szabla poziomu 10 to 15 sztabek; z jednej udanej wraca najwyżej 12.
+  // Przedmiot poziomu 10 jest wart 20 sztabek; z jednego udanego wraca najwyżej 16.
   await hero.roll(95, 1)
-  await hero.act('Przetop', 'Uzyskałeś: Sztabki brązu: 12.')
+  await hero.act('Przetop', 'Uzyskałeś: Sztabki brązu: 16.')
   await expect(hero.flash).toContainText('0,02 poziomu')
   await expect(hero.flash).toContainText('Zużyłeś na to 8 energii')
-  expect(await hero.resources()).toMatchObject({ bronze: 12, coal: 2 })
+  expect(await hero.resources()).toMatchObject({ bronze: 16, coal: 2 })
   expect((await hero.row()).energy).toBe(22)
 
-  await fill(hero, 'Liczba sztuk', 1)
+  // Przetapia się najwyżej tyle, ile jest w plecaku.
+  await fill(hero, 'Liczba sztuk', 4)
   await hero.roll(100)
   await hero.act('Przetop', 'Nie udało się odzyskać ani jednej sztabki.')
   expect(await itemsOf(game, hero.id)).toMatchObject([{ name: 'Szabla ze stali' }])
@@ -127,8 +129,8 @@ test('przetapianie całej grupy przedmiotów', async ({ game }) => {
   await hero.give('coal', 1)
   await hero.roll(1, 1, 1)
   await hero.act('Przetop wszystko: Zbroje', 'Uzyskałeś:', all)
-  // Zbroja poziomu 10 to 30 sztabek, a odzyskać można 80%.
-  expect(await hero.resources()).toMatchObject({ copper: 24, bronze: 48, coal: 0 })
+  // Zbroja poziomu 10 jest warta 40 sztabek, a odzyskać można 80%.
+  expect(await hero.resources()).toMatchObject({ copper: 32, bronze: 64, coal: 0 })
   expect((await hero.row()).energy).toBe(10)
   expect(await itemsOf(game, hero.id)).toMatchObject([{ name: 'Sipar z miedzi' }])
 

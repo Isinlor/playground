@@ -1,9 +1,8 @@
 import { eq, sql, sum } from 'drizzle-orm'
 import { companion, place } from './company.ts'
-import { legacyRows, legacyRun } from './legacy.ts'
+import { forgetLegacyCache, legacyRows, legacyRun } from './legacy.ts'
 import { modernDb, schema } from './modern.ts'
 import type { Extra, Pair } from './scenario.ts'
-import { forgetLegacyCache } from './world.ts'
 
 /** Władze krainy i to, czym nagradzają albo karzą gracza. */
 

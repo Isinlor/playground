@@ -1,6 +1,7 @@
 import {
   formatDecimal,
   formatNumber,
+  phpRound,
   RESOURCE_LABELS,
   type Resource,
   rules,
@@ -10,11 +11,11 @@ import {
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { type Actor, resourcesOf } from '../../core/actor.ts'
-import { effectiveStats, equippedItems, useSkill } from '../../core/bonuses.ts'
+import { equippedItems, useSkill } from '../../core/bonuses.ts'
 import { fail, must } from '../../core/errors.ts'
 import { addItem, type NewItem, ownItem, removeItem } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
-import { items } from '../../core/schema.ts'
+import { type Item, items } from '../../core/schema.ts'
 import { type ActionResult, action, done, page, router } from '../../core/trpc.ts'
 import type { Executor } from '../../db/client.ts'
 import { astralProcedures } from './astral.ts'
@@ -24,28 +25,31 @@ import {
   artefactCosts,
   artefactName,
   canChooseStat,
+  canReforge,
+  JEWELLER_RINGS,
   PLAIN_RING,
   type RelicOutcome,
   reforgeRing,
   relicChance,
   relicCosts,
-  relicPlan,
   shapeArtefact,
 } from './jewelling.ts'
 import { buyPlan, ownedPlan, ownedPlans, planInput, planShop } from './plans.ts'
-import type { CraftPlan, RingBase } from './schema.ts'
+import { craftStats } from './rings.ts'
+import type { CraftPlan } from './schema.ts'
 import { continueWork, describeWork, findWork, requireNoWork, startWork, type Work } from './works.ts'
 
 const HERE = { at: 'ardulith' } as const
 const CRAFTING = { at: 'ardulith', alive: true } as const
 const ARTISANS_ONLY = 'Tylko rzemieślnik może wykonywać takie pierścienie!'
 const NO_RINGS = 'Nie masz tylu pierścieni.'
+const NO_BONUS_PLAN = 'Nie masz planów pierścieni z premią!'
 const SKILL_NAME = 'jubilerstwo'
 
 const requireArtisan = (actor: Actor): void => {
   if (actor.row.class !== 'artisan') fail(ARTISANS_ONLY)
 }
-const round2 = (value: number): number => Math.round(value * 100) / 100
+const isBonusPlan = (plan: { name: string }): boolean => plan.name !== PLAIN_RING.name
 
 const backpackRings = (db: Executor, playerId: number) =>
   db
@@ -54,19 +58,23 @@ const backpackRings = (db: Executor, playerId: number) =>
     .where(and(eq(items.ownerId, playerId), eq(items.place, 'backpack'), eq(items.type, 'ring')))
     .orderBy(asc(items.name), asc(items.power))
 
-async function plainRings(db: Executor, playerId: number) {
+/** Zwykłe pierścienie, z których korzysta warsztat: tylko pierwszy stos, bez względu na jego cenę. */
+async function plainRings(db: Executor, playerId: number): Promise<Item | null> {
   const rings = await backpackRings(db, playerId)
-  return rings.filter((ring) => ring.name === PLAIN_RING.name && ring.power === PLAIN_RING.power)
+  const plain = rings.filter((ring) => ring.name === PLAIN_RING.name)
+  return plain.sort((a, b) => a.id - b.id)[0] ?? null
 }
-/** Zabiera zwykłe pierścienie, które stają się podstawą artefaktów. */
-async function takePlainRings(actor: Actor, count: number): Promise<void> {
-  let missing = count
-  for (const ring of await plainRings(actor.tx, actor.id)) {
-    const taken = Math.min(ring.amount, missing)
-    if (taken) await removeItem(actor.tx, ring, taken)
-    missing -= taken
+
+async function storePlainRings(actor: Actor, amount: number): Promise<void> {
+  const rings = await plainRings(actor.tx, actor.id)
+  if (rings) {
+    await actor.tx
+      .update(items)
+      .set({ amount: rings.amount + amount })
+      .where(eq(items.id, rings.id))
+  } else {
+    await addItem(actor.tx, { ownerId: actor.id }, PLAIN_RING, { amount })
   }
-  if (missing) fail(NO_RINGS)
 }
 
 /** Zapisuje gotowe pierścienie, sumując identyczne. */
@@ -94,10 +102,9 @@ const missed = (name: string, skillText: string): ActionResult =>
   })
 
 const SKILL_PER_ARTEFACT_LEVEL = 0.02
-async function makeArtefacts(actor: Actor, plan: CraftPlan, stat: Stat, count: number) {
-  const rings = (await equippedItems(actor.tx, actor.id)).filter((item) => item.type === 'ring')
-  const statValue = effectiveStats(actor.row, rings)[stat]
-  const skill = await useSkill(actor, 'jewelling')
+async function makeArtefacts(actor: Actor, plan: CraftPlan, stat: Stat, skill: number, count: number) {
+  const equipped = await equippedItems(actor.tx, actor.id)
+  const statValue = craftStats(actor.row, equipped, JEWELLER_RINGS)[stat]
   const made: NewItem[] = []
   for (let i = 0; i < count; i++) {
     if (rng.int(1, 100) <= artefactChance(skill, plan.level)) {
@@ -108,7 +115,7 @@ async function makeArtefacts(actor: Actor, plan: CraftPlan, stat: Stat, count: n
   const { gains, skillText } = await reward(
     actor,
     plan.level * ARTEFACT_EXP * made.length,
-    round2(SKILL_PER_ARTEFACT_LEVEL * plan.level * (made.length + count)),
+    SKILL_PER_ARTEFACT_LEVEL * plan.level * (made.length + count),
   )
   const name = artefactName(plan, stat)
   if (!made.length) return missed(name, skillText)
@@ -118,23 +125,25 @@ async function makeArtefacts(actor: Actor, plan: CraftPlan, stat: Stat, count: n
   )
 }
 
-async function makeRelics(actor: Actor, ring: RingBase, count: number) {
+async function makeRelics(actor: Actor, ring: Item, count: number) {
   const skill = await useSkill(actor, 'jewelling')
   const outcomes: RelicOutcome[] = Array.from({ length: count }, () => reforgeRing(ring, skill))
   const made = outcomes.flatMap((outcome) => outcome.item ?? [])
   await storeRings(actor, made)
   const { gains, skillText } = await reward(
     actor,
-    Math.round(outcomes.reduce((sum, outcome) => sum + outcome.exp, 0)),
-    round2(outcomes.reduce((sum, outcome) => sum + outcome.skill, 0)),
+    outcomes.reduce((sum, outcome) => sum + outcome.exp, 0),
+    phpRound(
+      outcomes.reduce((sum, outcome) => sum + outcome.skill, 0),
+      2,
+    ),
   )
   if (!made.length) return missed(`relikt z: ${ring.name}`, skillText)
   const names = [...new Set(made.map((relic) => `${relic.name} (+${relic.power})`))].join(', ')
   return done(`Przekułeś [b]${formatNumber(made.length)}[/b] szt.: [b]${names}[/b]. ${gains}`)
 }
 
-const workName = (work: Work): string =>
-  work.ring ? `relikt z: ${work.ring.name}` : artefactName(work.plan, work.variant as Stat)
+const workName = (work: Work): string => artefactName(work.plan, work.variant as Stat)
 
 async function takeMinerals(actor: Actor, costs: Partial<Record<Resource, number>>, count: number) {
   for (const [resource, amount] of Object.entries(costs) as [Resource, number][]) {
@@ -168,7 +177,7 @@ export const jewellerRouter = router({
       hasPlan: plans.some((plan) => plan.name === PLAIN_RING.name),
       adamantium: (await resourcesOf(db, me.id)).adamantium,
       energy: me.energy,
-      owned: (await plainRings(db, me.id)).reduce((sum, ring) => sum + ring.amount, 0),
+      owned: (await plainRings(db, me.id))?.amount ?? 0,
     }
   }),
   makeRings: action
@@ -184,14 +193,15 @@ export const jewellerRouter = router({
       await actor.spendEnergy(amount)
       const chance = Math.min(95, (await useSkill(actor, 'jewelling')) * 100)
       let made = 0
-      for (let i = 0; i < amount; i++) if (rng.int(1, 100) <= chance) made++
-      if (made) await addItem(actor.tx, { ownerId: actor.id }, PLAIN_RING, { amount: made })
+      // Ostro mniejszy rzut: przy pełnej szansie nie udaje się 6 prób na 100, a nie 5.
+      for (let i = 0; i < amount; i++) if (rng.int(1, 100) < chance) made++
+      if (made) await storePlainRings(actor, made)
 
       const factor = actor.row.class === 'artisan' ? 2 : 1
       const { gains, skillText } = await reward(
         actor,
         made * factor,
-        round2((made + amount) * 0.005 * factor),
+        phpRound((made + amount) * 0.005 * factor, 2),
       )
       if (!made) return missed(PLAIN_RING.name, skillText)
       return done(`Wykonałeś zwykłe pierścienie: [b]${formatNumber(made)}[/b]. ${gains}`)
@@ -202,18 +212,16 @@ export const jewellerRouter = router({
     const { adamantium, crystal, meteor } = await resourcesOf(db, me.id)
     return {
       artisan: me.class === 'artisan',
-      plans: plans
-        .filter((plan) => plan.name !== PLAIN_RING.name)
-        .map((plan) => ({
-          id: plan.id,
-          name: plan.name,
-          level: plan.level,
-          maxBonus: plan.maxBonus,
-          costs: artefactCosts(plan.level),
-          canChoose: canChooseStat(me.jewelling, plan.level),
-        })),
+      plans: plans.filter(isBonusPlan).map((plan) => ({
+        id: plan.id,
+        name: plan.name,
+        level: plan.level,
+        maxBonus: plan.maxBonus,
+        costs: artefactCosts(plan.level),
+        canChoose: canChooseStat(me.jewelling, plan.level),
+      })),
       stock: { adamantium, crystal, meteor },
-      rings: (await plainRings(db, me.id)).reduce((sum, ring) => sum + ring.amount, 0),
+      rings: (await plainRings(db, me.id))?.amount ?? 0,
       energy: me.energy,
       work: describeWork(await findWork(db, me.id, 'jeweller'), workName),
     }
@@ -224,17 +232,22 @@ export const jewellerRouter = router({
     .mutation(async ({ ctx: { actor }, input }) => {
       requireArtisan(actor)
       const plan = await ownedPlan(actor, 'jeweller', input.planId)
-      if (plan.name === PLAIN_RING.name) fail('Z tego planu powstają tylko zwykłe pierścienie.')
+      if (!isBonusPlan(plan)) fail('Z tego planu powstają tylko zwykłe pierścienie.')
       await requireNoWork(actor, 'jeweller')
       const { energy: perRing, ...minerals } = artefactCosts(plan.level)
       const count = Math.floor(input.energy / perRing)
       const started = Math.max(count, 1)
-      await actor.spendEnergy(count ? count * perRing : input.energy)
+      const rings = await plainRings(actor.tx, actor.id)
+      if (count > (rings?.amount ?? 0)) fail(NO_RINGS)
+      // Warsztat pobiera całą podaną energię, także tę, która nie starcza na kolejny pierścień.
+      await actor.spendEnergy(input.energy)
       await takeMinerals(actor, minerals, started)
-      await takePlainRings(actor, started)
+      // Pracę na raty można zacząć nawet bez zwykłego pierścienia.
+      if (rings) await removeItem(actor.tx, rings, started)
+      const skill = await useSkill(actor, 'jewelling')
       const chosen = canChooseStat(actor.row.jewelling, plan.level) ? input.stat : null
       const stat = chosen ?? rng.pick(STATS)
-      if (count) return makeArtefacts(actor, plan, stat, count)
+      if (count) return makeArtefacts(actor, plan, stat, skill, count)
       const work = {
         craft: 'jeweller' as const,
         planId: plan.id,
@@ -250,8 +263,9 @@ export const jewellerRouter = router({
     const rings = await backpackRings(db, me.id)
     return {
       artisan: me.class === 'artisan',
+      hasPlan: plans.some(isBonusPlan),
       rings: rings
-        .filter((ring) => relicPlan(ring.name, plans))
+        .filter((ring) => canReforge(ring.name))
         .map((ring) => ({
           id: ring.id,
           name: ring.name,
@@ -263,7 +277,6 @@ export const jewellerRouter = router({
       meteor: (await resourcesOf(db, me.id)).meteor,
       energy: me.energy,
       chance: relicChance(me.jewelling),
-      work: describeWork(await findWork(db, me.id, 'jeweller'), workName),
     }
   }),
   makeRelics: action
@@ -271,46 +284,29 @@ export const jewellerRouter = router({
     .input(z.object({ itemId: rules.id, energy: rules.amount }))
     .mutation(async ({ ctx: { actor, tx }, input }) => {
       requireArtisan(actor)
-      await requireNoWork(actor, 'jeweller')
-      const item = await ownItem(tx, actor.id, input.itemId, 'backpack')
-      const plan = must(
-        relicPlan(item.name, await ownedPlans(tx, 'jeweller', actor.id)),
-        'Nie masz planu tego pierścienia albo nie da się go przekuć.',
-      )
-      const { energy: perRing, meteor } = relicCosts(item.minLevel)
-      const count = Math.floor(input.energy / perRing)
-      const started = Math.max(count, 1)
-      if (item.amount < started) fail(NO_RINGS)
-      await actor.spendEnergy(count ? count * perRing : input.energy)
-      await actor.take('meteor', meteor * started, 'Nie masz takiej ilości brył meteorytu.')
-      await removeItem(tx, item, started)
-      const ring: RingBase = {
-        name: item.name,
-        power: item.power,
-        minLevel: item.minLevel,
-        value: item.value,
-      }
-      if (count) return makeRelics(actor, ring, count)
-      const work = {
-        craft: 'jeweller' as const,
-        planId: plan.id,
-        variant: 'relic',
-        ring,
-        energyUsed: input.energy,
-        energyNeeded: perRing,
-      }
-      return done(await startWork(actor, work, `relikt z: ${ring.name}`), { tone: 'info' })
+      const plans = await ownedPlans(tx, 'jeweller', actor.id)
+      if (!plans.some(isBonusPlan)) fail(NO_BONUS_PLAN)
+      const ring = await ownItem(tx, actor.id, input.itemId, 'backpack')
+      if (ring.type !== 'ring' || !canReforge(ring.name)) fail('Tego przedmiotu nie da się przekuć.')
+      const { energy: perRing, meteor } = relicCosts(ring.minLevel)
+      // Mniejsza ilość energii też oznacza jedną próbę, ale za pełną cenę.
+      const count = Math.max(1, Math.floor(input.energy / perRing))
+      if (ring.amount < count) fail(NO_RINGS)
+      await actor.spendEnergy(count * perRing)
+      await actor.take('meteor', count * meteor, 'Nie masz takiej ilości brył meteorytu.')
+      await removeItem(tx, ring, count)
+      return makeRelics(actor, ring, count)
     }),
 
-  /** Dokańcza zaczęty artefakt albo relikt. */
+  /** Dokańcza zaczęty artefakt. */
   resume: action
     .meta(CRAFTING)
     .input(z.object({ energy: rules.amount }))
     .mutation(async ({ ctx: { actor }, input }) => {
       const progress = await continueWork(actor, 'jeweller', input.energy, workName)
       if (!progress.finished) return done(progress.message, { tone: 'info' })
-      const { ring, plan, variant } = progress.work
-      return ring ? makeRelics(actor, ring, 1) : makeArtefacts(actor, plan, variant as Stat, 1)
+      const skill = await useSkill(actor, 'jewelling')
+      return makeArtefacts(actor, progress.work.plan, progress.work.variant as Stat, skill, 1)
     }),
 
   ...astralProcedures(HERE, 'Y', 'jewelling'),

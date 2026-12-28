@@ -1,13 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
 import { arrange, type Circumstances, offended, record } from '../crime.ts'
-import { insert, legacyRows, legacyRun } from '../legacy.ts'
-import { modernDb, schema } from '../modern.ts'
+import { forgetLegacyCache, insert, legacyReset, legacyRows, legacyRun } from '../legacy.ts'
+import { modernDb, modernReset, schema } from '../modern.ts'
 import { putOutpost, type Twin, takeOutpost } from '../outpost.ts'
 import { type Pair, type Scenario, scenario } from '../scenario.ts'
 import type { ItemState, State } from '../state.ts'
 import { tribeOf } from '../tribe.ts'
-import { forgetLegacyCache, legacyReset, modernReset } from '../world.ts'
 
 /** Łotrzykowie i lochy: `class/rogue.php`, `view.php`, `tribes.php`, targowiska i `jail.php`. */
 

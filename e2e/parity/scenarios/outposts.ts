@@ -1,12 +1,11 @@
 import type { OutpostBonus, OutpostImprovement, Resource } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
-import { type LegacyPlayer, legacyRows } from '../legacy.ts'
-import { type ModernPlayer, modernDb, schema } from '../modern.ts'
+import { type LegacyPlayer, legacyReset, legacyRows } from '../legacy.ts'
+import { type ModernPlayer, modernDb, modernReset, schema } from '../modern.ts'
 import { clearOutpost, type OutpostState, putCore, putOutpost, type Twin, takeOutpost } from '../outpost.ts'
 import { type Pair, type Scenario, scenario } from '../scenario.ts'
 import { tribeOf } from '../tribe.ts'
-import { legacyReset, modernReset } from '../world.ts'
 
 /** Strażnice: `outposts.php`, `class/outpost.php` i ich część resetów. */
 

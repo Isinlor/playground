@@ -14,8 +14,9 @@ export const EVENT_STRENGTH: Record<WorldEvent, number> = {
   antimagic_field: 2, // mnożnik szansy na nieudany czar
   eclipse: 2, // mnożnik szansy akcji łotrzyka
   high_crime: 0.5, // mnożnik szansy na kradzież
-  blood_frenzy: 2, // premia wojownika: siła × poziom
-  rusty_weapons: 2, // mnożnik zużycia broni
+  // Dwa ostatnie w PHP tylko ogłaszano: walka ich nie odczytuje, więc nic nie zmieniają.
+  blood_frenzy: 2,
+  rusty_weapons: 2,
 }
 
 export interface ActiveEvent {

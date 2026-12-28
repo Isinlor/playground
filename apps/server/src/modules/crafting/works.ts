@@ -8,8 +8,6 @@ import { type Craft, type CraftPlan, craftPlans, type UnfinishedWork, unfinished
 export const energyText = (energy: number): string => `${formatDecimal(energy)} energii`
 
 const percentOf = (used: number, needed: number): number => Math.round((used / needed) * 100)
-/** Energia ma dwa miejsca po przecinku; zaokrąglenie usuwa błędy zmiennoprzecinkowe. */
-const round2 = (value: number): number => Math.round(value * 100) / 100
 const ownWork = (playerId: number, craft: Craft) =>
   and(eq(unfinishedWorks.playerId, playerId), eq(unfinishedWorks.craft, craft))
 
@@ -29,7 +27,7 @@ export const describeWork = (work: Work | null, name: (work: Work) => string) =>
   work && {
     name: name(work),
     percent: percentOf(work.energyUsed, work.energyNeeded),
-    energyLeft: round2(work.energyNeeded - work.energyUsed),
+    energyLeft: work.energyNeeded - work.energyUsed,
   }
 
 export async function requireNoWork(actor: Actor, craft: Craft): Promise<void> {
@@ -48,37 +46,39 @@ export async function startWork(
   return (
     `Pracowałeś nad [b]${name}[/b], zużywając ${energyText(work.energyUsed)}, ` +
     `i wykonałeś go w ${percentOf(work.energyUsed, work.energyNeeded)} procentach. ` +
-    `Aby ukończyć przedmiot, potrzebujesz jeszcze ${energyText(round2(work.energyNeeded - work.energyUsed))}.`
+    `Aby ukończyć przedmiot, potrzebujesz jeszcze ${energyText(work.energyNeeded - work.energyUsed)}.`
   )
 }
 
 /**
  * Wkłada energię w zaczęty przedmiot. Gdy to wystarcza, zdejmuje go z warsztatu
- * i zwraca `finished: true`; losowanie wyniku należy do warsztatu.
+ * i zwraca `finished: true`; losowanie wyniku należy do warsztatu. Energię ponad potrzebę
+ * odrzuca albo, z `trimsExcess`, zostawia graczowi (ale musi on ją mieć).
  */
 export async function continueWork(
   actor: Actor,
   craft: Craft,
   energy: number,
   name: (work: Work) => string,
+  trimsExcess = false,
 ): Promise<{ finished: true; work: Work } | { finished: false; message: string }> {
   const work = must(await findWork(actor.tx, actor.id, craft), 'Nie wykonujesz takiego przedmiotu!')
-  const left = round2(work.energyNeeded - work.energyUsed)
-  // Relikty potrzebują ułamkowej energii, a gracz podaje liczbę całkowitą.
-  if (energy > Math.ceil(left)) fail('Nie możesz przeznaczyć na przedmiot więcej energii niż trzeba!')
+  const left = work.energyNeeded - work.energyUsed
+  if (actor.row.energy < energy) fail('Nie masz tyle energii.')
+  if (energy > left && !trimsExcess) fail('Nie możesz przeznaczyć na przedmiot więcej energii niż trzeba!')
   const spent = Math.min(energy, left)
   await actor.spendEnergy(spent)
   if (spent === left) {
     await actor.tx.delete(unfinishedWorks).where(ownWork(actor.id, craft))
     return { finished: true, work }
   }
-  const energyUsed = round2(work.energyUsed + spent)
+  const energyUsed = work.energyUsed + spent
   await actor.tx.update(unfinishedWorks).set({ energyUsed }).where(ownWork(actor.id, craft))
   return {
     finished: false,
     message:
       `Poświęciłeś na wykonanie [b]${name(work)}[/b] kolejne ${energyText(spent)}. ` +
       `Teraz jest on wykonany w ${percentOf(energyUsed, work.energyNeeded)} procentach. ` +
-      `Aby go ukończyć, potrzebujesz ${energyText(round2(left - spent))}.`,
+      `Aby go ukończyć, potrzebujesz ${energyText(left - spent)}.`,
   }
 }

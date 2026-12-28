@@ -7,17 +7,16 @@ import type { Executor } from '../../db/client.ts'
 import { sleepingPlayers } from '../houses/service.ts'
 import {
   type Aftermath,
-  addWear,
-  applyGains,
-  applyReward,
-  applyRingWear,
-  applyStatLoss,
   describeAftermath,
-  describeLostStats,
+  describeLostStat,
+  learn,
+  mourn,
   newAftermath,
+  settle,
+  testRings,
 } from './aftermath.ts'
-import { DEFAULT_RULES, type Fighter, fightOut } from './engine.ts'
-import { hpWithoutBlessing, loadFighter, saveFighter, takeBlessing } from './fighter.ts'
+import { clash, endBlessing, enlist, type Fighter, type Recruit, wipedWeapon } from './engine.ts'
+import { recruit, saveVitals, saveWear, wipePoison } from './fighter.ts'
 import type { Outcome } from './quick-fight.ts'
 import { type FightWinner, fightLogs } from './schema.ts'
 import { isBusyFighting } from './turn-fight.ts'
@@ -26,8 +25,6 @@ import { isBusyFighting } from './turn-fight.ts'
 export const DUEL_MIN_AGE = 3
 /** Część złota pokonanego, którą zabiera zwycięzca. */
 const LOOT_PART = 0.1
-/** Raz na tyle zwycięstw pokonany gubi fragment mapy skarbu. */
-const MAP_LOOT_CHANCE = 20
 
 export const duelEnergy = (defenderLevel: number): number => 1 + defenderLevel / 10
 
@@ -76,15 +73,8 @@ async function checkDuel(actor: Actor, defender: Actor): Promise<void> {
   if (foe.frozenDays > 0) fail('Nie możesz zaatakować tego gracza, ponieważ jego konto jest zamrożone.')
 }
 
-/** Do pojedynku staje się z jednym, gotowym do użycia rodzajem broni. */
-function checkWeapon({ gear, spells, mana }: Fighter): void {
+const checkArrows = ({ gear }: Recruit): void => {
   if (gear.bow && !gear.arrows) fail('Nie możesz walczyć łukiem, ponieważ nie masz strzał w kołczanie!')
-  if ((gear.weapon || gear.bow) && spells.battle) {
-    fail('Nie możesz jednocześnie walczyć bronią i czarem. Wybierz jeden rodzaj walki!')
-  }
-  if (spells.battle && mana <= 0) {
-    fail('Nie możesz atakować przy pomocy czaru, ponieważ nie masz punktów magii!')
-  }
 }
 
 export interface DuelResult {
@@ -101,39 +91,58 @@ interface Duelist {
   aftermath: Aftermath
 }
 
-async function enter(
-  actor: Actor,
-): Promise<Duelist & { blessing: Awaited<ReturnType<typeof takeBlessing>> }> {
-  const blessing = await takeBlessing(actor)
-  const fighter = await loadFighter(actor.tx, actor.row, { blessing })
-  return { actor, fighter, aftermath: newAftermath(), blessing }
+const enter = async (actor: Actor): Promise<Duelist> => ({
+  actor,
+  fighter: enlist(await recruit(actor.tx, actor.row)),
+  aftermath: newAftermath(),
+})
+
+const verdict = (attacker: Duelist, defender: Duelist): FightWinner => {
+  if (attacker.fighter.hp > 0 && defender.fighter.hp > 0) return 'none'
+  return attacker.fighter.hp > 0 ? 'attacker' : 'defender'
 }
 
-/** Zwycięzca bierze część złota, doświadczenie, a czasem fragment mapy skarbu. */
-async function plunder(winner: Duelist, loser: Duelist): Promise<{ map: boolean }> {
-  const { level, gold, mapPieces } = loser.actor.row
-  const loot = Math.floor(Math.max(0, gold) * LOOT_PART)
-  const exp = Math.ceil(rng.int(5, 10) * level * (1 + level / 10))
-  const map = rng.int(1, MAP_LOOT_CHANCE) === MAP_LOOT_CHANCE && mapPieces > 0
-  await applyReward(winner.actor, winner.aftermath, { gold: loot, exp })
+/**
+ * Zwycięzca bierze część złota i doświadczenie, a pokonany traci część cechy. Obu stronom kwotę zaokrągla się
+ * osobno, a obrońcy ucina się ułamek.
+ */
+async function plunder(winner: Duelist, loser: Duelist, raid: boolean): Promise<void> {
+  const { level, gold } = loser.actor.row
+  const share = Math.max(0, gold) * LOOT_PART
+  const loot = raid ? share : Math.floor(share)
+  await loser.actor.update({ gold: Math.round(gold - loot) })
+  winner.aftermath.gold = Math.round(loot)
+  winner.aftermath.exp = Math.round(rng.int(5, 10) * level * (1 + level / 10))
+  endBlessing(loser.fighter)
+  mourn(loser.aftermath, loser.fighter)
+}
+
+/** Zapisuje to, co walka zrobiła z jednym z graczy. */
+async function finish({ actor, fighter, aftermath }: Duelist): Promise<void> {
+  learn(aftermath, fighter)
+  testRings(aftermath, fighter.rings)
+  await actor.update({ blessing: null, blessingValue: 0 })
+  await saveVitals(actor, fighter)
+  aftermath.wear = await saveWear(actor, fighter)
+  const wiped = wipedWeapon(fighter)
+  if (wiped) await wipePoison(actor, wiped)
+  await settle(actor, aftermath)
+}
+/** Dopisuje wynik do dorobku obu graczy. */
+async function score(winner: Duelist, loser: Duelist): Promise<void> {
   await winner.actor.update({
     wins: winner.actor.row.wins + 1,
     lastKilledId: loser.actor.id,
     lastKilledName: loser.actor.name,
-    ...(map && { mapPieces: winner.actor.row.mapPieces + 1 }),
   })
   await loser.actor.update({
-    gold: gold - loot,
     losses: loser.actor.row.losses + 1,
     lastKilledById: winner.actor.id,
     lastKilledByName: winner.actor.name,
-    ...(map && { mapPieces: mapPieces - 1 }),
   })
-  await applyStatLoss(loser.actor, loser.aftermath)
-  return { map }
 }
 
-function victoryLog(winner: Duelist, loser: Duelist, attacked: boolean, map: boolean): string {
+function victoryLog(winner: Duelist, loser: Duelist, attacked: boolean): string {
   const { actor, aftermath } = winner
   const begun = attacked
     ? actor.gendered('Zaatakowałeś', 'Zaatakowałaś')
@@ -141,17 +150,16 @@ function victoryLog(winner: Duelist, loser: Duelist, attacked: boolean, map: boo
   return (
     `${begun} i ${actor.gendered('pokonałeś', 'pokonałaś')} ${playerTag(loser.actor)}. ` +
     `${actor.gendered('Zdobyłeś', 'Zdobyłaś')} [b]${formatNumber(aftermath.exp)}[/b] PD oraz ` +
-    `[b]${formatNumber(aftermath.gold)}[/b] sztuk złota${map ? ' i 1 fragment mapy skarbu' : ''}.`
+    `[b]${formatNumber(aftermath.gold)}[/b] sztuk złota.`
   )
 }
-function defeatLog(loser: Duelist, winner: Duelist, attacked: boolean, map: boolean): string {
+function defeatLog(loser: Duelist, winner: Duelist, attacked: boolean): string {
   const { actor, aftermath } = loser
   const begun = attacked ? actor.gendered('Zaatakowałeś', 'Zaatakowałaś') : `Zaatakowano cię`
   const level = attacked ? '' : ` (poziom atakującego: ${winner.actor.row.level})`
   const lost = [
     `[b]${formatNumber(winner.aftermath.gold)}[/b] sztuk złota`,
-    ...describeLostStats(aftermath.lostStats),
-    ...(map ? ['1 fragment mapy skarbu'] : []),
+    ...(aftermath.lostStat ? [describeLostStat(aftermath.lostStat)] : []),
   ]
   return (
     `${begun} i ${actor.gendered('zostałeś pokonany', 'zostałaś pokonana')} przez ` +
@@ -189,21 +197,24 @@ export async function duel(actor: Actor, defenderId: number): Promise<DuelResult
   if (defenderId === actor.id) fail('Nie możesz atakować samego siebie!')
   const opponent = await lockPlayer(actor.tx, defenderId, 'Nie ma takiego gracza!')
   await checkDuel(actor, opponent)
-  checkWeapon(await loadFighter(actor.tx, actor.row, { staffRolls: { attack: 1, defence: 1 } }))
+  checkArrows(await recruit(actor.tx, actor.row))
   await actor.spendEnergy(duelEnergy(opponent.row.level), 'Nie masz wystarczająco dużo energii.')
 
   const attacker = await enter(actor)
   const defender = await enter(opponent)
+  const both = [attacker, defender]
   const report: string[] = []
-  fightOut([attacker.fighter], [defender.fighter], DEFAULT_RULES, (line) => report.push(line))
-  const winner: FightWinner =
-    defender.fighter.hp <= 0 ? 'attacker' : attacker.fighter.hp <= 0 ? 'defender' : 'none'
-  for (const one of [attacker, defender]) {
-    one.fighter.hp = hpWithoutBlessing(one.fighter.hp, one.blessing)
-    addWear(one.aftermath, await saveFighter(one.actor, one.fighter))
-    await applyGains(one.actor, one.aftermath, one.fighter)
-    await applyRingWear(one.actor, one.aftermath)
+  clash(attacker.fighter, defender.fighter, true, (line) => report.push(line))
+  const first = verdict(attacker, defender)
+  if (first === 'attacker') await plunder(attacker, defender, true)
+  if (first === 'defender') await plunder(defender, attacker, false)
+  for (const { fighter } of both) {
+    fighter.hp = Math.max(0, fighter.hp)
+    endBlessing(fighter)
   }
+  // Komu życie trzymało tylko błogosławieństwo, ten pada, gdy ono mija, i przegrywa choćby wygraną walkę.
+  const winner = verdict(attacker, defender)
+  for (const one of both) await finish(one)
 
   const fight = { attackerId: actor.id, defenderId, winner }
   const attackerReport = actor.preferences.logAttacks ? report : null
@@ -217,9 +228,9 @@ export async function duel(actor: Actor, defenderId: number): Promise<DuelResult
   }
   const won = winner === 'attacker'
   const [victor, loser] = won ? [attacker, defender] : [defender, attacker]
-  const { map } = await plunder(victor, loser)
-  await record(victor, fight, victoryLog(victor, loser, won, map), won ? attackerReport : defenderReport)
-  await record(loser, fight, defeatLog(loser, victor, !won, map), won ? defenderReport : attackerReport)
+  await score(victor, loser)
+  await record(victor, fight, victoryLog(victor, loser, won), won ? attackerReport : defenderReport)
+  await record(loser, fight, defeatLog(loser, victor, !won), won ? defenderReport : attackerReport)
   const ending = won
     ? `i ${actor.gendered('zwyciężyłeś', 'zwyciężyłaś')}!`
     : `i niestety ${actor.gendered('przegrałeś', 'przegrałaś')}.`
@@ -228,6 +239,5 @@ export async function duel(actor: Actor, defenderId: number): Promise<DuelResult
     summary.push(
       `${playerTag(opponent)} zabiera ci [b]${formatNumber(defender.aftermath.gold)}[/b] sztuk złota.`,
     )
-  if (map) summary.push(won ? 'Zdobywasz fragment mapy skarbu!' : 'Tracisz fragment mapy skarbu!')
   return { outcome: won ? 'victory' : 'defeat', report, summary }
 }

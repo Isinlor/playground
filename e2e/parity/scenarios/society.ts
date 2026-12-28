@@ -1,13 +1,12 @@
 import { desc, eq, inArray, or } from 'drizzle-orm'
 import { companion, journal, place, together } from '../company.ts'
 import { arrange, type Circumstances, record } from '../crime.ts'
-import { equipmentRow, insert, legacyRows, legacyRun } from '../legacy.ts'
-import { modernDb, schema } from '../modern.ts'
+import { equipmentRow, insert, legacyReset, legacyRows, legacyRun } from '../legacy.ts'
+import { modernDb, modernReset, schema } from '../modern.ts'
 import { type ChatBan, clearRecord, official, readHoldings, readRecord } from '../offices.ts'
 import { putCore, putOutpost, takeOutpost } from '../outpost.ts'
 import { type Extra, type Pair, type Scenario, scenario } from '../scenario.ts'
 import type { ItemState, State } from '../state.ts'
-import { legacyReset, modernReset } from '../world.ts'
 
 /** Władze i społeczność: `admin.php`, `chapel.php`, `polls.php`, `mail.php`, `log.php` i reset postaci. */
 

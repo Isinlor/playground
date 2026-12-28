@@ -1,4 +1,15 @@
-import type { AstralKind, ItemType, PotionType, Resource, Stat, Town } from '@orodlin/shared'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import {
+  type AstralKind,
+  type ItemType,
+  type PotionType,
+  type Resource,
+  STAT_GENITIVE,
+  type Stat,
+  type Town,
+  type WorldEvent,
+} from '@orodlin/shared'
 import { createPool, type Pool } from 'mariadb'
 import {
   type AstralPiece,
@@ -12,18 +23,21 @@ import {
   type ItemState,
   type PotionState,
   type State,
+  type WorldEventState,
 } from './state.ts'
 
 /** Oryginalna gra w PHP: rozmawia z nią przeglądarkowymi żądaniami, a stan ustawia i czyta w MySQL. */
 
-export const legacyHost = process.env.LEGACY_HOST ?? '172.18.0.2'
+const HOST = process.env.LEGACY_HOST ?? '172.18.0.2'
 /** Zegar gry chodzi po polsku; baza w kontenerze musi go widzieć tak samo, bo PHP porównuje oba. */
 const TIME_ZONE = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Warsaw', timeZoneName: 'longOffset' })
   .formatToParts()
   .find(({ type }) => type === 'timeZoneName')!
   .value.replace('GMT', '')
+/** Kontener ze starą grą; resety uruchamia w niej cron, a nie przeglądarka. */
+const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
 export const legacyDb: Pool = createPool({
-  host: legacyHost,
+  host: HOST,
   user: 'root',
   database: 'orodlin',
   charset: 'utf8',
@@ -222,6 +236,13 @@ const PLAN_TABLE: Record<Craft, string> = {
   sawmill: 'mill',
   jeweller: 'jeweller',
   alchemy: 'alchemy_mill',
+} as const satisfies Record<Craft, string>
+/** Numer planu na sprzedaż w warsztacie. */
+export async function shopPlan(craft: Craft, name: string): Promise<number> {
+  const [row] = await legacyRows<{ id: number }>(
+    `SELECT id FROM ${PLAN_TABLE[craft]} WHERE owner=0 AND name=${quote(name)}`,
+  )
+  return row!.id
 }
 const WORK_TABLE = { smithy: 'smith_work', sawmill: 'mill_work', jeweller: 'jeweller_work' } as const
 const STAT_COLUMN: Record<Stat, string> = {
@@ -238,6 +259,13 @@ const HERB_NAME: Record<Herb, string> = {
   nutari: 'nutari',
   dynallca: 'dynallca',
 }
+/** Drewno albo cecha pierścienia w niedokończonej pracy; kuźnia zapisuje metal tak samo jak nowa gra. */
+const WORK_VARIANT: Record<string, Record<string, string>> = {
+  smithy: {},
+  sawmill: { hazel: 'H', yew: 'Y', elm: 'E', reinforced: 'A', composite: 'C', '': '' },
+  jeweller: STAT_GENITIVE,
+}
+const WORLD_EVENT: Partial<Record<WorldEvent, string>> = { antimagic_field: 'antymagic_field' }
 const DEPOSITS: Deposit[] = ['copper', 'zinc', 'tin', 'iron', 'coal']
 /** Zadania narzucane graczowi; te postacie mają je już za sobą. */
 const QUESTS = [
@@ -352,7 +380,7 @@ export class LegacyPlayer {
 
   // --- żądania ---
   async #fetch(path: string, form?: Record<string, string | number>): Promise<string> {
-    const response = await fetch(`http://${legacyHost}/${path}`, {
+    const response = await fetch(`http://${HOST}/${path}`, {
       method: form ? 'POST' : 'GET',
       redirect: 'manual',
       headers: {
@@ -391,6 +419,16 @@ export class LegacyPlayer {
     const page = await this.#fetch('stats.php')
     if (!page.includes(this.name))
       throw new Error(`Logowanie ${this.name} w PHP: ${plainText(page).slice(0, 500)}`)
+  }
+
+  /** Numer wiersza gracza, np. jego planu, przedmiotu albo zaczętej pracy; bez nazwy pierwszy z brzegu. */
+  async own(table: (typeof OWNED)[number][0], name?: string): Promise<number> {
+    const [, owner] = OWNED.find(([owned]) => owned === table)!
+    const named = name === undefined ? '' : ` AND name=${quote(name)}`
+    const [row] = await legacyRows<{ id: number }>(
+      `SELECT id FROM \`${table}\` WHERE \`${owner}\`=${this.id}${named} ORDER BY id LIMIT 1`,
+    )
+    return row?.id ?? 0
   }
 
   // --- stan ---
@@ -488,11 +526,13 @@ export class LegacyPlayer {
           name: plan,
           n_energy: needed,
           u_energy: used,
-          ...(craft === 'jeweller' ? { bonus: variant, type: 'I' } : { mineral: variant }),
+          ...(craft === 'jeweller'
+            ? { bonus: WORK_VARIANT.jeweller![variant], type: 'N' }
+            : { mineral: WORK_VARIANT[craft]![variant] ?? variant }),
         }),
       ),
       ...(state.smelter ? [insert('smelter', { owner: id, level: state.smelter })] : []),
-      ...(state.licence ? [insert('lumberjack', { owner: id, level: state.licence })] : []),
+      ...(state.licence ? [insert('lumberjack', { owner: id, level: state.licence - 1 })] : []),
       ...(Object.keys(state.deposits).length
         ? [
             insert('mines', {
@@ -529,7 +569,7 @@ export class LegacyPlayer {
           name: HERB_NAME[field.herb],
           age: field.age,
           place: LOCATION[field.town],
-          bonus_event: 0,
+          bonus_event: field.rich ?? 0,
         }),
       ),
       ...(Object.keys(state.trained).length
@@ -548,6 +588,7 @@ export class LegacyPlayer {
       ...state.astralPlans.map(({ kind, tier, amount }) =>
         insert('astral_plans', { owner: id, name: `${kind}${tier + 1}`, amount, location: 'V' }),
       ),
+      `UPDATE premiumPoints SET premiumPoints=${state.valars} WHERE id=${id}`,
     ]
     await legacyRun(sql.join(';'))
   }
@@ -575,6 +616,7 @@ export class LegacyPlayer {
         `SELECT * FROM trained_stats WHERE id=${id}`,
         `SELECT * FROM astral WHERE owner=${id} AND location='V'`,
         `SELECT * FROM astral_plans WHERE owner=${id} AND location='V'`,
+        `SELECT premiumPoints AS balance FROM premiumPoints WHERE id=${id}`,
       ].join(';'),
     )
     const [
@@ -595,6 +637,7 @@ export class LegacyPlayer {
       [trained],
       pieces,
       astralPlans,
+      valars,
     ] = results as unknown as [
       Record<string, never>[],
       Record<string, never>[],
@@ -631,12 +674,13 @@ export class LegacyPlayer {
       works: works!.map((row) => ({
         craft: row.craft!,
         plan: row.name!,
-        variant: row.mineral!,
+        variant: flip(WORK_VARIANT[row.craft!]!)[row.mineral!] ?? row.mineral!,
         used: row.u_energy!,
         needed: row.n_energy!,
       })),
       smelter: smelter?.level ?? 0,
-      licence: licence?.level ?? 0,
+      // Stara gra liczy licencje od zera.
+      licence: licence ? licence.level! + 1 : 0,
       deposits: Object.fromEntries(DEPOSITS.map((deposit) => [deposit, mines?.[deposit] ?? 0])),
       search: search
         ? {
@@ -658,15 +702,45 @@ export class LegacyPlayer {
         herb: String(row.name).toLowerCase() as Herb,
         amount: row.amount!,
         age: row.age!,
+        rich: row.bonus_event!,
       })),
       trained: trained
         ? Object.fromEntries(Object.entries(stats).map(([column, stat]) => [stat, trained[column] ?? 0]))
         : {},
       pieces: pieces!.map(readPiece),
       astralPlans: astralPlans!.map(readAstralPlan),
+      valars: valars?.[0]?.balance ?? 0,
     }
   }
 }
+// --- świat -----------------------------------------------------------------------------------------
+const inContainer = (command: string) =>
+  promisify(execFile)('docker', ['exec', CONTAINER, 'sh', '-c', command], { maxBuffer: 2 ** 26 })
+
+/** Stara gra pamięta wyniki niektórych zapytań nawet przez osiem godzin. */
+export const forgetLegacyCache = () => inContainer('find /data/cache/adodb -name "*.cache" -delete')
+/**
+ * Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). Wraca po nim pierwszy dzień ery, bo
+ * zależą od niego ceny.
+ */
+export async function legacyReset(kind: 'small' | 'main'): Promise<void> {
+  const script = '/var/lib/orodlin/bin/reset.php'
+  const { stdout } = await inContainer(`php -f ${script} ${kind === 'main' ? 'reset' : 'revive'}`)
+  if (/Fatal error|SQL syntax/.test(stdout)) throw new Error(`reset starej gry: ${stdout.slice(0, 500)}`)
+  await legacyRun("UPDATE settings SET value='1' WHERE setting='day'")
+  await forgetLegacyCache()
+}
+/** Kończy trwające zdarzenia świata i zaczyna podane. */
+export async function setLegacyEvents(events: WorldEventState[]): Promise<void> {
+  await legacyRun('UPDATE randevents_global SET time_1=0, time_2=0, location=NULL, additional_type=NULL')
+  for (const { name, main = 0, after = 0, detail = null } of events) {
+    await legacyRun(
+      `UPDATE randevents_global SET time_1=${main}, time_2=${after}, additional_type=${quote(detail)}
+       WHERE name=${quote(WORLD_EVENT[name] ?? name)}`,
+    )
+  }
+}
+
 /** Tekst strony bez znaczników, do czytania przez człowieka. */
 export const plainText = (html: string): string =>
   html

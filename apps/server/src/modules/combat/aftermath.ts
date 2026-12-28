@@ -1,18 +1,26 @@
 import { escapeBBCode, formatDecimal, formatNumber, type Stat } from '@orodlin/shared'
-import { and, eq } from 'drizzle-orm'
+import { inArray } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { items } from '../../core/schema.ts'
-import { type CombatSkill, dodgeGain, type Fighter, type GearSlot, ringBreaks, statLoss } from './engine.ts'
+import {
+  type CombatSkill,
+  dodgeGain,
+  type Fighter,
+  type GearSlot,
+  type Ring,
+  ringBreaks,
+  statLoss,
+} from './engine.ts'
 import type { WearReport } from './fighter.ts'
 
-/** Skutki walki dla jednego gracza; kolejne walki z tej samej akcji sumują się. */
+/** Skutki walki dla jednego gracza; w serii walk sumują się, a zapisuje je na końcu `settle`. */
 export interface Aftermath {
   gold: number
   exp: number
   gains: Record<CombatSkill | 'dodge', number>
   wear: WearReport
-  brokenRings: string[]
-  lostStats: Partial<Record<Stat, number>>
+  brokenRings: Ring[]
+  lostStat: { stat: Stat; amount: number } | null
   /** Opisy zdobytych poziomów. */
   levelUps: string[]
 }
@@ -22,64 +30,47 @@ export const newAftermath = (): Aftermath => ({
   gains: { attack: 0, shooting: 0, magic: 0, dodge: 0 },
   wear: {},
   brokenRings: [],
-  lostStats: {},
+  lostStat: null,
   levelUps: [],
 })
 
-export function addWear(aftermath: Aftermath, wear: WearReport): void {
-  for (const [slot, { points, gone }] of Object.entries(wear) as [
-    GearSlot,
-    WearReport[GearSlot] & object,
-  ][]) {
-    aftermath.wear[slot] = { points: (aftermath.wear[slot]?.points ?? 0) + points, gone }
-  }
-}
-
-/** Umiejętności rosną od celnych ciosów i udanych uników. */
-export async function applyGains(
-  actor: Actor,
-  aftermath: Aftermath,
-  { gains, dodges }: Pick<Fighter, 'gains' | 'dodges'>,
-): Promise<void> {
-  const all = { ...gains, dodge: dodgeGain(dodges) }
-  for (const [skill, gain] of Object.entries(all) as [CombatSkill | 'dodge', number][]) {
-    await actor.raise(skill, gain)
+/** Przepisuje do skutków to, czego gracz nauczył się w walce; w następnej walce z serii już to umie. */
+export function learn(aftermath: Aftermath, fighter: Pick<Fighter, 'skills' | 'gains' | 'dodges'>): void {
+  const gains = { ...fighter.gains, dodge: dodgeGain(fighter.dodges) }
+  for (const [skill, gain] of Object.entries(gains) as [CombatSkill | 'dodge', number][]) {
     aftermath.gains[skill] += gain
+    fighter.skills[skill] += gain
   }
+  fighter.gains = { attack: 0, shooting: 0, magic: 0 }
+  fighter.dodges = 0
+}
+/** Po walce każdy noszony pierścień może pęknąć. */
+export function testRings(aftermath: Aftermath, rings: readonly Ring[]): void {
+  aftermath.brokenRings.push(
+    ...rings.filter((ring) => ringBreaks(ring) && !aftermath.brokenRings.includes(ring)),
+  )
+}
+/** Śmierć w walce odbiera część losowej cechy. */
+export function mourn(aftermath: Aftermath, fallen: Parameters<typeof statLoss>[0]): void {
+  aftermath.lostStat = statLoss(fallen)
 }
 
-export async function applyReward(
-  actor: Actor,
-  aftermath: Aftermath,
-  { gold, exp }: { gold: number; exp: number },
-): Promise<void> {
-  aftermath.gold += gold
-  aftermath.exp += exp
+/** Zapisuje zdobycze i straty: złoto, doświadczenie, umiejętności, pierścienie i utraconą cechę. */
+export async function settle(actor: Actor, aftermath: Aftermath): Promise<void> {
+  const { gold, exp, gains, brokenRings, lostStat } = aftermath
   await actor.earn(gold)
   const levelUp = await actor.gainExp(exp)
   if (levelUp) aftermath.levelUps.push(levelUp)
-}
-
-/** Śmierć w walce odbiera część losowej cechy. */
-export async function applyStatLoss(actor: Actor, aftermath: Aftermath): Promise<void> {
-  const { strength, agility, intelligence, willpower, speed, endurance, level } = actor.row
-  const loss = statLoss(level, { strength, agility, intelligence, endurance, speed, willpower })
-  if (!loss) return
-  await actor.update({ [loss.stat]: Math.round((actor.row[loss.stat] - loss.amount) * 1000) / 1000 })
-  aftermath.lostStats[loss.stat] = (aftermath.lostStats[loss.stat] ?? 0) + loss.amount
-}
-
-/** Po każdej walce noszony pierścień może pęknąć. */
-export async function applyRingWear(actor: Actor, aftermath: Aftermath): Promise<void> {
-  const rings = await actor.tx
-    .select()
-    .from(items)
-    .where(and(eq(items.ownerId, actor.id), eq(items.place, 'equipped'), eq(items.type, 'ring')))
-    .orderBy(items.id)
-  for (const ring of rings) {
-    if (!ringBreaks(ring)) continue
-    await actor.tx.delete(items).where(eq(items.id, ring.id))
-    aftermath.brokenRings.push(ring.name)
+  for (const [skill, gain] of Object.entries(gains) as [CombatSkill | 'dodge', number][]) {
+    await actor.raise(skill, gain)
+  }
+  if (brokenRings.length) {
+    const ids = brokenRings.map(({ id }) => id)
+    await actor.tx.delete(items).where(inArray(items.id, ids))
+  }
+  if (lostStat) {
+    const left = Math.max(0, actor.row[lostStat.stat] - lostStat.amount)
+    await actor.update({ [lostStat.stat]: Math.round(left * 1000) / 1000 })
   }
 }
 
@@ -116,15 +107,13 @@ export const describeWear = (wear: WearReport): string[] =>
     WEAR_LINES[slot](points, gone),
   )
 
-export const describeLostStats = (lost: Aftermath['lostStats']): string[] =>
-  (Object.entries(lost) as [Stat, number][]).map(
-    ([stat, amount]) => `[b]${formatDecimal(amount)}[/b] ${STAT_LOSS_LABELS[stat]}`,
-  )
+export const describeLostStat = ({ stat, amount }: NonNullable<Aftermath['lostStat']>): string =>
+  `[b]${formatDecimal(amount)}[/b] ${STAT_LOSS_LABELS[stat]}`
 
 /** Zdobycze i straty jako kolejne linie BBCode. */
 export function describeAftermath(actor: Actor, aftermath: Aftermath): string[] {
   const lines: string[] = []
-  const { gold, exp, gains, wear, brokenRings, lostStats, levelUps } = aftermath
+  const { gold, exp, gains, wear, brokenRings, lostStat, levelUps } = aftermath
   if (gold || exp) {
     lines.push(
       `[b]${escapeBBCode(actor.name)}[/b] otrzymuje [b]${formatNumber(exp)}[/b] PD oraz ` +
@@ -136,8 +125,7 @@ export function describeAftermath(actor: Actor, aftermath: Aftermath): string[] 
     .map(([skill, gain]) => `[b]${formatDecimal(gain)}[/b] w umiejętności ${GAIN_LABELS[skill]}`)
   if (learnt.length) lines.push(`${actor.gendered('Zdobyłeś', 'Zdobyłaś')}: ${learnt.join(', ')}.`)
   lines.push(...levelUps, ...describeWear(wear))
-  for (const ring of brokenRings) lines.push(`Twój [b]${escapeBBCode(ring)}[/b] ulega zniszczeniu!`)
-  const lost = describeLostStats(lostStats)
-  if (lost.length) lines.push(`${actor.gendered('Straciłeś', 'Straciłaś')} ${lost.join(', ')}.`)
+  for (const { name } of brokenRings) lines.push(`Twój [b]${escapeBBCode(name)}[/b] ulega zniszczeniu!`)
+  if (lostStat) lines.push(`${actor.gendered('Straciłeś', 'Straciłaś')} ${describeLostStat(lostStat)}.`)
   return lines
 }
