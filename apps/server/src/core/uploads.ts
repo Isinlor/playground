@@ -14,7 +14,7 @@ export interface ImageRules {
   maxHeight: number
 }
 interface ImageInfo {
-  extension: 'png' | 'gif' | 'jpg'
+  extension: 'png' | 'gif' | 'jpg' | 'webp'
   width: number
   height: number
 }
@@ -39,6 +39,27 @@ function readJpeg(bytes: Buffer): ImageInfo | null {
   return null
 }
 
+/** WebP ma trzy odmiany: rozszerzoną, bezstratną i zwykłą; każda inaczej zapisuje wymiary. */
+function readWebp(bytes: Buffer): ImageInfo | null {
+  const extension = 'webp'
+  switch (bytes.toString('latin1', 12, 16)) {
+    case 'VP8X':
+      return { extension, width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 }
+    case 'VP8L': {
+      const bits = bytes.readUInt32LE(21)
+      return { extension, width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 }
+    }
+    case 'VP8 ':
+      return {
+        extension,
+        width: bytes.readUInt16LE(26) & 0x3fff,
+        height: bytes.readUInt16LE(28) & 0x3fff,
+      }
+    default:
+      return null
+  }
+}
+
 /** Rozpoznaje obrazek po zawartości; nazwy pliku i nagłówków przeglądarki nie bierzemy pod uwagę. */
 export function readImage(bytes: Buffer): ImageInfo | null {
   if (bytes.length >= 24 && bytes.subarray(0, 8).equals(PNG_SIGNATURE)) {
@@ -48,6 +69,7 @@ export function readImage(bytes: Buffer): ImageInfo | null {
     return { extension: 'gif', width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) }
   }
   if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) return readJpeg(bytes)
+  if (bytes.length >= 30 && /^RIFF.{4}WEBP$/s.test(bytes.toString('latin1', 0, 12))) return readWebp(bytes)
   return null
 }
 
@@ -59,7 +81,7 @@ export async function saveImage(request: FastifyRequest, rules: ImageRules): Pro
   const bytes = await file.toBuffer().catch(() => fail(tooBig))
   if (!bytes.length) fail('Nie wybrałeś pliku!')
   const image = readImage(bytes)
-  if (!image) fail('Zły typ pliku! Dozwolone są obrazki JPG, PNG i GIF.')
+  if (!image) fail('Zły typ pliku! Dozwolone są obrazki JPG, PNG, GIF i WebP.')
   if (image.width > rules.maxWidth || image.height > rules.maxHeight) {
     fail(`Obrazek może mieć najwyżej ${rules.maxWidth} × ${rules.maxHeight} pikseli.`)
   }
@@ -69,7 +91,7 @@ export async function saveImage(request: FastifyRequest, rules: ImageRules): Pro
   return `/uploads/${rules.folder}/${name}`
 }
 
-const UPLOADED = /^\/uploads\/([\w-]+)\/([\w-]+\.(?:png|gif|jpg))$/
+const UPLOADED = /^\/uploads\/([\w-]+)\/([\w-]+\.(?:png|gif|jpg|webp))$/
 
 /** Usuwa wcześniej przesłany obrazek; adresy spoza `/uploads/` zostawia w spokoju. */
 export async function removeImage(path: string | null): Promise<void> {

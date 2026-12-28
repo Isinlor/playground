@@ -231,11 +231,12 @@ export async function addAstralPlan(
     })
 }
 
-/** Zużywa komplet planów. Zwraca false, gdy właściciel go nie ma. */
+/** Zużywa komplety planów. Zwraca false, gdy właściciel nie ma ich tylu. */
 export async function takeAstralPlan(
   tx: Executor,
   owner: Owner,
   key: { kind: AstralKind; tier: number },
+  amount = 1,
 ): Promise<boolean> {
   const where = and(
     'ownerId' in owner ? eq(astralPlans.ownerId, owner.ownerId) : eq(astralPlans.tribeId, owner.tribeId),
@@ -243,12 +244,12 @@ export async function takeAstralPlan(
     eq(astralPlans.tier, key.tier),
   )
   const [row] = await tx.select().from(astralPlans).where(where).for('update')
-  if (!row) return false
-  if (row.amount === 1) await tx.delete(astralPlans).where(eq(astralPlans.id, row.id))
+  if (!row || row.amount < amount) return false
+  if (row.amount === amount) await tx.delete(astralPlans).where(eq(astralPlans.id, row.id))
   else
     await tx
       .update(astralPlans)
-      .set({ amount: row.amount - 1 })
+      .set({ amount: row.amount - amount })
       .where(eq(astralPlans.id, row.id))
   return true
 }
