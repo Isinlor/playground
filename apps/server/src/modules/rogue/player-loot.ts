@@ -1,17 +1,15 @@
 import {
-  astralLabel,
   escapeBBCode,
   formatNumber,
-  isAstralPlanKind,
   RESOURCE_GENITIVE,
   RESOURCE_GROUPS,
   type Resource,
 } from '@orodlin/shared'
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm'
 import { type Actor, lockPlayer } from '../../core/actor.ts'
-import { addAstral, addItem, addPotion, removeItem, removePotion, takeAstral } from '../../core/inventory.ts'
+import { addItem, addPotion, removeItem, removePotion } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
-import { astralPieces, items, potions } from '../../core/schema.ts'
+import { items, potions } from '../../core/schema.ts'
 import { addArrows, QUIVER } from '../equipment/service.ts'
 import type { Scene } from './scene.ts'
 import { type Grip, HEAVY_GRIP, haulOf, type Loot, stolenItem, theftExp } from './theft.ts'
