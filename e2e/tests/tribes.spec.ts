@@ -102,7 +102,7 @@ test('odejście z klanu i przekazanie przywództwa', async ({ game }) => {
   const member = await clan.join()
   const { leader } = clan
   await leader.goto('/moj-klan/akcje')
-  await leader.act('Przekaż przywództwo', 'Wypełnij to pole.', { confirm: true })
+  await leader.act('Przekaż przywództwo', 'To pole nie może być puste', { confirm: true })
   await leader.page.getByLabel('Nowy przywódca').selectOption({ label: member.name })
   await leader.act('Przekaż przywództwo', 'Nowym przywódcą klanu został', { confirm: true })
   expect((await clan.row()).ownerId).toBe(member.id)
@@ -141,7 +141,7 @@ test('usunięcie konta przywódcy oddaje klan następcy, a pusty klan znika', as
   await game.db.transaction((tx) => leaveTribe(tx, clan.leader.id))
   await heir.goto('/moj-klan')
   await expect(heir.page.getByText('Jesteś przywódcą tego klanu.')).toBeVisible()
-  expect(await journalOf(game, heir.id)).toContain('Od teraz Ty przewodzisz klanowi')
+  expect(await journalOf(game, heir.id)).toContain('Od tej chwili Ty dowodzisz klanem')
   await game.db.transaction((tx) => leaveTribe(tx, heir.id))
   await heir.goto(`/klany/${clan.id}`)
   await expect(heir.page.getByRole('main').getByRole('alert')).toContainText('Nie ma takiego klanu.')

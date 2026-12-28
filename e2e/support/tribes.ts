@@ -138,7 +138,7 @@ export async function choose(
 
 /**
  * Odświeża stronę i od tej chwili podaje jej wciąż pierwszą odpowiedź na dane zapytanie
- * (np. `tribes.tavern.room`), jak w karcie otwartej przed zmianą w grze. Zwraca funkcję, która to kończy.
+ * (np. `tribes.forum.topic`), jak w karcie otwartej przed zmianą w grze. Zwraca funkcję, która to kończy.
  */
 export async function freezeQuery(session: Session, procedure: string): Promise<() => Promise<void>> {
   const indexIn = (url: URL) => url.pathname.split('/').at(-1)!.split(',').indexOf(procedure)

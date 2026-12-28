@@ -12,28 +12,19 @@ async function giveComponents(game: Game, clan: Clan) {
   }
 }
 
-test('wyrok karczemny skraca się co reset, a świątynia działa znów po głównym', async ({ game }) => {
-  const clan = await foundClan(game, { buildings: ['tribechat', 'temple'] })
-  const rowdy = await clan.join({ class: 'mage', intelligence: 30, willpower: 30 })
-  const { tribeChatBans } = game.schema
-  await game.db
-    .insert(tribeChatBans)
-    .values({ tribeId: clan.id, playerId: rowdy.id, resetsLeft: 2, reason: 'Hałas' })
+test('świątynia klanowa działa znów dopiero po głównym resecie', async ({ game }) => {
+  const clan = await foundClan(game, { buildings: ['temple'] })
+  const mage = await clan.join({ class: 'mage', intelligence: 30, willpower: 30 })
   await game.reset('small')
-  await rowdy.goto('/moj-klan/karczma')
-  await expect(rowdy.page.getByRole('main').getByRole('alert')).toContainText('Pozostało resetów: 1')
-  await rowdy.goto('/moj-klan/swiatynia')
-  await rowdy.set({ mana: 0 })
-  await rowdy.page.reload()
-  await expect(rowdy.page.getByText('tylko raz dziennie!')).toBeVisible()
+  await mage.set({ mana: 0 })
+  await mage.goto('/moj-klan/swiatynia')
+  await expect(mage.page.getByText('tylko raz dziennie!')).toBeVisible()
 
   await game.reset('main')
-  await rowdy.goto('/moj-klan/karczma')
-  await expect(rowdy.page.getByLabel('Wiadomość', { exact: true })).toBeVisible()
-  await rowdy.set({ mana: 0 })
-  await rowdy.goto('/moj-klan/swiatynia')
-  await rowdy.act('Przywróć punkty many', 'Przywróciłeś połowę')
-  expect((await rowdy.row()).mana).toBe(30)
+  await mage.set({ mana: 0 })
+  await mage.page.reload()
+  await mage.act('Przywróć punkty many', 'Przywróciłeś połowę')
+  expect((await mage.row()).mana).toBe(30)
 })
 
 test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów', async ({ game }) => {

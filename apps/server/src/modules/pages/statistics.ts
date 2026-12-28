@@ -4,36 +4,12 @@ import { playerRefs } from '../../core/player-ref.ts'
 import { type Player, players } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import { bankDeposits } from '../bank/schema.ts'
+import { RANK_WEIGHTS } from '../players/rank-points.ts'
 
 // --- ranking -----------------------------------------------------------------------
-/** Ile punktów cechy lub umiejętności waży tyle co jeden poziom postaci. */
-const WEIGHTS: Record<Stat | Skill, number> = {
-  agility: 40,
-  strength: 40,
-  intelligence: 40,
-  willpower: 40,
-  speed: 40,
-  endurance: 40,
-  herbalism: 40,
-  smithing: 4,
-  fletching: 4,
-  jewelling: 4,
-  alchemy: 4,
-  attack: 4,
-  shooting: 4,
-  magic: 4,
-  breeding: 4,
-  robbery: 4,
-  smelting: 4,
-  dodge: 6,
-  lumberjacking: 6,
-  leadership: 8,
-  mining: 20,
-  espionage: 50,
-}
 const RANKING_SIZE = 50
 const points = sql<number>`(${players.level} + ${sql.join(
-  Object.entries(WEIGHTS).map(([key, weight]) => sql`${players[key as Stat | Skill]} / ${weight}`),
+  Object.entries(RANK_WEIGHTS).map(([key, weight]) => sql`${players[key as Stat | Skill]} / ${weight}`),
   sql` + `,
 )})::float`
 

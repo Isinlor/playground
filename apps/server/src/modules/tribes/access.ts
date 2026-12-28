@@ -43,14 +43,14 @@ async function loadMembership(tx: Executor, playerId: number): Promise<Membershi
 }
 
 /** Jak wyżej, ale z blokadą wiersza klanu: działania jednego klanu wykonują się po kolei. */
-async function lockMembership(tx: Executor, playerId: number): Promise<Membership> {
+export async function lockMembership(tx: Executor, playerId: number): Promise<Membership> {
   const { tribeId } = await loadMembership(tx, playerId)
   await tx.select({ id: tribes.id }).from(tribes).where(eq(tribes.id, tribeId)).for('update')
   return loadMembership(tx, playerId)
 }
 
 /** Siedziby klanów stoją w obu miastach, ale nie w Pirackiej Przystani. */
-const AT_TRIBES = { at: ['altara', 'ardulith'] } as const
+export const AT_TRIBES = { at: ['altara', 'ardulith'] } as const
 
 export const tribesPage = page.meta(AT_TRIBES)
 export const tribesAction = action.meta(AT_TRIBES)

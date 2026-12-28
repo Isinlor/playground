@@ -1,937 +1,261 @@
 [
- {
-  "key": "age_1",
-  "section": "general",
-  "value": "100",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`age`",
-  "unachieved": "Osiągnij określony wiek w krainie",
-  "achieved": "\"Wiek w krainie I\"",
-  "group_name": "Wiek"
- },
- {
-  "key": "age_2",
-  "section": "general",
-  "value": "250",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`age`",
-  "unachieved": "Osiągnij określony wiek w krainie",
-  "achieved": "\"Wiek w krainie II\"",
-  "group_name": "Wiek"
- },
- {
-  "key": "age_3",
-  "section": "general",
-  "value": "1000",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`age`",
-  "unachieved": "Osiągnij określony wiek w krainie",
-  "achieved": "\"Wiek w krainie III\"",
-  "group_name": "Wiek"
- },
- {
-  "key": "reputation_1",
-  "section": "general",
-  "value": "25",
-  "target_table": "`reputation`",
-  "id_in_table": "`reputation`.`player_id`",
-  "field": "SUM(`reputation`.`points`)",
-  "unachieved": "Zdobądź podaną wartość reputacji",
-  "achieved": "\"Reputacja I\"",
-  "group_name": "Reputacja"
- },
- {
-  "key": "reputation_2",
-  "section": "general",
-  "value": "75",
-  "target_table": "`reputation`",
-  "id_in_table": "`reputation`.`player_id`",
-  "field": "SUM(`reputation`.`points`)",
-  "unachieved": "Zdobądź podaną wartość reputacji",
-  "achieved": "\"Reputacja II\"",
-  "group_name": "Reputacja"
- },
- {
-  "key": "reputation_3",
-  "section": "general",
-  "value": "150",
-  "target_table": "`reputation`",
-  "id_in_table": "`reputation`.`player_id`",
-  "field": "SUM(`reputation`.`points`)",
-  "unachieved": "Zdobądź podaną wartość reputacji",
-  "achieved": "\"Reputacja III\"",
-  "group_name": "Reputacja"
- },
- {
-  "key": "logins_1",
-  "section": "general",
-  "value": "1500",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`logins`",
-  "unachieved": "Odwiedź krainę podaną ilość razy",
-  "achieved": "\"Logowania I\"",
-  "group_name": "Logowania"
- },
- {
-  "key": "logins_2",
-  "section": "general",
-  "value": "5000",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`logins`",
-  "unachieved": "Odwiedź krainę podaną ilość razy",
-  "achieved": "\"Logowania II\"",
-  "group_name": "Logowania"
- },
- {
-  "key": "logins_3",
-  "section": "general",
-  "value": "15000",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`logins`",
-  "unachieved": "Odwiedź krainę podaną ilość razy",
-  "achieved": "\"Logowania III\"",
-  "group_name": "Logowania"
- },
- {
-  "key": "level_1",
-  "section": "general",
-  "value": "50",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`level`",
-  "unachieved": "Osiągnij podany poziom postaci",
-  "achieved": "\"Poziom postaci I\"",
-  "group_name": "Poziom postaci"
- },
- {
-  "key": "level_2",
-  "section": "general",
-  "value": "100",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`level`",
-  "unachieved": "Osiągnij podany poziom postaci",
-  "achieved": "\"Poziom postaci II\"",
-  "group_name": "Poziom postaci"
- },
- {
-  "key": "level_3",
-  "section": "general",
-  "value": "160",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`level`",
-  "unachieved": "Osiągnij podany poziom postaci",
-  "achieved": "\"Poziom postaci III\"",
-  "group_name": "Poziom postaci"
- },
- {
-  "key": "valars_1",
-  "section": "general",
-  "value": "250",
-  "target_table": "`premiumPoints`",
-  "id_in_table": "`premiumPoints`.`id`",
-  "field": "`premiumPoints`.`premiumPointsEra`",
-  "unachieved": "Pomoc w promowaniu gry (valary)",
-  "achieved": "\"Promocja gry I\"",
-  "group_name": "Promacja gry"
- },
- {
-  "key": "valars_2",
-  "section": "general",
-  "value": "750",
-  "target_table": "`premiumPoints`",
-  "id_in_table": "`premiumPoints`.`id`",
-  "field": "`premiumPoints`.`premiumPointsEra`",
-  "unachieved": "Pomoc w promowaniu gry (valary)",
-  "achieved": "\"Promocja gry II\"",
-  "group_name": "Promacja gry"
- },
- {
-  "key": "valars_3",
-  "section": "general",
-  "value": "1500",
-  "target_table": "`premiumPoints`",
-  "id_in_table": "`premiumPoints`.`id`",
-  "field": "`premiumPoints`.`premiumPointsEra`",
-  "unachieved": "Pomoc w promowaniu gry (valary)",
-  "achieved": "\"Promocja gry III\"",
-  "group_name": "Promacja gry"
- },
- {
-  "key": "win_1",
-  "section": "general",
-  "value": "250",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wins`",
-  "unachieved": "Pokonaj graczy",
-  "achieved": "\"PvP I\"",
-  "group_name": "PvP"
- },
- {
-  "key": "win_2",
-  "section": "general",
-  "value": "550",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wins`",
-  "unachieved": "Pokonaj graczy",
-  "achieved": "\"PvP II\"",
-  "group_name": "PvP"
- },
- {
-  "key": "win_3",
-  "section": "general",
-  "value": "850",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wins`",
-  "unachieved": "Pokonaj graczy",
-  "achieved": "\"PvP III\"",
-  "group_name": "PvP"
- },
- {
-  "key": "strength_1",
-  "section": "stats",
-  "value": "800",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`strength`",
-  "unachieved": "Osiągnij określoną wartość siły",
-  "achieved": "\"Silniejszy zawsze ma rację\"",
-  "group_name": "Siła"
- },
- {
-  "key": "strength_2",
-  "section": "stats",
-  "value": "1600",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`strength`",
-  "unachieved": "Osiągnij określoną wartość siły",
-  "achieved": "\"Bajceps\"",
-  "group_name": "Siła"
- },
- {
-  "key": "strength_3",
-  "section": "stats",
-  "value": "2500",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`strength`",
-  "unachieved": "Osiągnij określoną wartość siły",
-  "achieved": "\"Bogowie są po stronie silniejszych batalionów\"",
-  "group_name": "Siła"
- },
- {
-  "key": "wisdom_1",
-  "section": "stats",
-  "value": "2600",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wisdom`",
-  "unachieved": "Osiągnij określoną wartość siły woli",
-  "achieved": "\"Ammmm\"",
-  "group_name": "Siła woli"
- },
- {
-  "key": "wisdom_2",
-  "section": "stats",
-  "value": "5200",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wisdom`",
-  "unachieved": "Osiągnij określoną wartość siły woli",
-  "achieved": "\"To nie są droidy, których szukacie\"",
-  "group_name": "Siła woli"
- },
- {
-  "key": "wisdom_3",
-  "section": "stats",
-  "value": "8200",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wisdom`",
-  "unachieved": "Osiągnij określoną wartość siły woli",
-  "achieved": "\"Mentalne pociski\"",
-  "group_name": "Siła woli"
- },
- {
-  "key": "inteligance_1",
-  "section": "stats",
-  "value": "950",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`inteli`",
-  "unachieved": "Osiągnij określoną wartość inteligencji",
-  "achieved": "\"Eureka!\"",
-  "group_name": "Inteligencja"
- },
- {
-  "key": "inteligance_2",
-  "section": "stats",
-  "value": "1900",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`inteli`",
-  "unachieved": "Osiągnij określoną wartość inteligencji",
-  "achieved": "\"Oświecony\"",
-  "group_name": "Inteligencja"
- },
- {
-  "key": "inteligance_3",
-  "section": "stats",
-  "value": "3000",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`inteli`",
-  "unachieved": "Osiągnij określoną wartość inteligencji",
-  "achieved": "\"Wiedza to potęgi klucz!\"",
-  "group_name": "Inteligencja"
- },
- {
-  "key": "agility_1",
-  "section": "stats",
-  "value": "650",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`agility`",
-  "unachieved": "Osiągnij określoną wartość zręczności",
-  "achieved": "\"Linoskoczek\"",
-  "group_name": "Zręczność"
- },
- {
-  "key": "agility_2",
-  "section": "stats",
-  "value": "1300",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`agility`",
-  "unachieved": "Osiągnij określoną wartość zręczności",
-  "achieved": "\"Chodzenie na rzęsach\"",
-  "group_name": "Zręczność"
- },
- {
-  "key": "agility_3",
-  "section": "stats",
-  "value": "2100",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`agility`",
-  "unachieved": "Osiągnij określoną wartość zręczności",
-  "achieved": "\"Szczyt zręczności\"",
-  "group_name": "Zręczność"
- },
- {
-  "key": "speed_1",
-  "section": "stats",
-  "value": "500",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`szyb`",
-  "unachieved": "Osiągnij określoną wartość szybkości",
-  "achieved": "\"But Luzubal\"",
-  "group_name": "Szybkość"
- },
- {
-  "key": "speed_2",
-  "section": "stats",
-  "value": "1000",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`szyb`",
-  "unachieved": "Osiągnij określoną wartość szybkości",
-  "achieved": "\"Do pary\"",
-  "group_name": "Szybkość"
- },
- {
-  "key": "speed_3",
-  "section": "stats",
-  "value": "1550",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`szyb`",
-  "unachieved": "Osiągnij określoną wartość szybkości",
-  "achieved": "\"Prędkości światła\"",
-  "group_name": "Szybkość"
- },
- {
-  "key": "endurance_1",
-  "section": "stats",
-  "value": "2050",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wytrz`",
-  "unachieved": "Osiągnij określoną wartość wytrzymałości",
-  "achieved": "\"Skóra hartowana\"",
-  "group_name": "Wytrzymałość"
- },
- {
-  "key": "endurance_2",
-  "section": "stats",
-  "value": "4100",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wytrz`",
-  "unachieved": "Osiągnij określoną wartość wytrzymałości",
-  "achieved": "\"Granice wytrzymałości?\"",
-  "group_name": "Wytrzymałość"
- },
- {
-  "key": "endurance_3",
-  "section": "stats",
-  "value": "6500",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`wytrz`",
-  "unachieved": "Osiągnij określoną wartość wytrzymałości",
-  "achieved": "\"Grafen\"",
-  "group_name": "Wytrzymałość"
- },
- {
-  "key": "spells_1",
-  "section": "skills",
-  "value": "800",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`magia`",
-  "unachieved": "Osiągnij określoną wartość umiejętności rzucania czarów",
-  "achieved": "\"Jasny grom do nieba\"",
-  "group_name": "Rzucanie czarów"
- },
- {
-  "key": "spells_2",
-  "section": "skills",
-  "value": "1600",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`magia`",
-  "unachieved": "Osiągnij określoną wartość umiejętności rzucania czarów",
-  "achieved": "\"Pożoga\"",
-  "group_name": "Rzucanie czarów"
- },
- {
-  "key": "spells_3",
-  "section": "skills",
-  "value": "2550",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`magia`",
-  "unachieved": "Zdobądź określoną ilość umiejętności rzucania czarów",
-  "achieved": "\"Władca żywiołów\"",
-  "group_name": "Rzucanie czarów"
- },
- {
-  "key": "leadership_1",
-  "section": "skills",
-  "value": "140",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`leadership`",
-  "unachieved": "Osiągnij określoną wartość umiejętności dowodzenia",
-  "achieved": "\"Dowództwo taktyczne\"",
-  "group_name": "Dowództwo"
- },
- {
-  "key": "leadership_2",
-  "section": "skills",
-  "value": "280",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`leadership`",
-  "unachieved": "Osiągnij określoną wartość umiejętności dowodzenia",
-  "achieved": "\"Kości zostały rzucone\"",
-  "group_name": "Dowództwo"
- },
- {
-  "key": "leadership_3",
-  "section": "skills",
-  "value": "450",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`leadership`",
-  "unachieved": "Osiągnij określoną wartość umiejętności dowodzenia",
-  "achieved": "\"Naprzód!\"",
-  "group_name": "Dowództwo"
- },
- {
-  "key": "evasion_1",
-  "section": "skills",
-  "value": "70",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`unik`",
-  "unachieved": "Osiągnij określoną wartość umiejętności uników",
-  "achieved": "\"Mr. Anderson\"",
-  "group_name": "Uniki"
- },
- {
-  "key": "evasion_2",
-  "section": "skills",
-  "value": "150",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`unik`",
-  "unachieved": "Osiągnij określoną wartość umiejętności uników",
-  "achieved": "\"Uniks\"",
-  "group_name": "Uniki"
- },
- {
-  "key": "evasion_3",
-  "section": "skills",
-  "value": "230",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`unik`",
-  "unachieved": "Osiągnij określoną wartość umiejętności uników",
-  "achieved": "\"Can't touch me!\"",
-  "group_name": "Uniki"
- },
- {
-  "key": "weaponskill_1",
-  "section": "skills",
-  "value": "1650",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`atak`",
-  "unachieved": "Osiągnij określoną wartość umiejętności walki bronią",
-  "achieved": "\"Skok wiary\"",
-  "group_name": "Walka bronią białą"
- },
- {
-  "key": "weaponskill_2",
-  "section": "skills",
-  "value": "3350",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`atak`",
-  "unachieved": "Osiągnij określoną wartość umiejętności walki bronią",
-  "achieved": "\"Szermierz natchniony\"",
-  "group_name": "Walka bronią białą"
- },
- {
-  "key": "weaponskill_3",
-  "section": "skills",
-  "value": "5300",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`atak`",
-  "unachieved": "Osiągnij określoną wartość umiejętności walki bronią",
-  "achieved": "\"Fechmistrz\"",
-  "group_name": "Walka bronią białą"
- },
- {
-  "key": "shooting_1",
-  "section": "skills",
-  "value": "2750",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`shoot`",
-  "unachieved": "Osiągnij określoną wartość umiejętności strzelectwa",
-  "achieved": "\"Polowanie\"",
-  "group_name": "Strzelectwo"
- },
- {
-  "key": "shooting_2",
-  "section": "skills",
-  "value": "5500",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`shoot`",
-  "unachieved": "Osiągnij określoną wartość umiejętności strzelectwa",
-  "achieved": "\"Styl Robin Hood'a\"",
-  "group_name": "Strzelectwo"
- },
- {
-  "key": "shooting_3",
-  "section": "skills",
-  "value": "8750",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`shoot`",
-  "unachieved": "Osiągnij określoną wartość umiejętności strzelectwa",
-  "achieved": "\"Strzelec Wyborowy\"",
-  "group_name": "Strzelectwo"
- },
- {
-  "key": "alchemy_1",
-  "section": "prof",
-  "value": "250",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`alchemia`",
-  "unachieved": "Osiągnij określoną wartość umiejętności alchemii",
-  "achieved": "\"Zestaw młodego alchemika\"",
-  "group_name": "Alchemia"
- },
- {
-  "key": "alchemy_2",
-  "section": "prof",
-  "value": "450",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`alchemia`",
-  "unachieved": "Osiągnij określoną wartość umiejętności alchemii",
-  "achieved": "\"Eksperyment... udany!\"",
-  "group_name": "Alchemia"
- },
- {
-  "key": "alchemy_3",
-  "section": "prof",
-  "value": "750",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`alchemia`",
-  "unachieved": "Osiągnij określoną wartość umiejętności alchemii",
-  "achieved": "\"Kamień filozoficzny\"",
-  "group_name": "Alchemia"
- },
- {
-  "key": "smithing_1",
-  "section": "prof",
-  "value": "450",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`ability`",
-  "unachieved": "Osiągnij określoną wartość umiejętności kowalstwa",
-  "achieved": "\"Niezbędnik\"",
-  "group_name": "Kowalstwo"
- },
- {
-  "key": "smithing_2",
-  "section": "prof",
-  "value": "900",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`ability`",
-  "unachieved": "Osiągnij określoną wartość umiejętności kowalstwa",
-  "achieved": "\"Kuźnia przeznaczenia\"",
-  "group_name": "Kowalstwo"
- },
- {
-  "key": "smithing_3",
-  "section": "prof",
-  "value": "1400",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`ability`",
-  "unachieved": "Osiągnij określoną wartość umiejętności kowalstwa",
-  "achieved": "\"Hefajstos\"",
-  "group_name": "Kowalstwo"
- },
- {
-  "key": "smelting_1",
-  "section": "prof",
-  "value": "350",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`hutnictwo`",
-  "unachieved": "Osiągnij określoną wartość umiejętności hutnictwa",
-  "achieved": "\"Ktoś wzywał hutnika?\"",
-  "group_name": "Hutnictwo"
- },
- {
-  "key": "smelting_2",
-  "section": "prof",
-  "value": "700",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`hutnictwo`",
-  "unachieved": "Osiągnij określoną wartość umiejętności hutnictwa",
-  "achieved": "\"Mam je wszystkie\"",
-  "group_name": "Hutnictwo"
- },
- {
-  "key": "smelting_3",
-  "section": "prof",
-  "value": "1100",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`hutnictwo`",
-  "unachieved": "Osiągnij określoną wartość umiejętności hutnictwa",
-  "achieved": "\"Surówka\"",
-  "group_name": "Hutnictwo"
- },
- {
-  "key": "mining_1",
-  "section": "prof",
-  "value": "750",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`mining`",
-  "unachieved": "Osiągnij określoną wartość umiejętności górnictwa",
-  "achieved": "\"Kopalnia odkrywkowa\"",
-  "group_name": "Górnictwo"
- },
- {
-  "key": "mining_2",
-  "section": "prof",
-  "value": "1450",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`mining`",
-  "unachieved": "Osiągnij określoną wartość umiejętności górnictwa",
-  "achieved": "\"Hajer przodowy\"",
-  "group_name": "Górnictwo"
- },
- {
-  "key": "mining_3",
-  "section": "prof",
-  "value": "2300",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`mining`",
-  "unachieved": "Osiągnij określoną wartość umiejętności górnictwa",
-  "achieved": "\"Podróż do wnętrza ziemi\"",
-  "group_name": "Górnictwo"
- },
- {
-  "key": "lumberjack_1",
-  "section": "prof",
-  "value": "350",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`lumberjack`",
-  "unachieved": "Osiągnij określoną wartość umiejętności drwalnictwa",
-  "achieved": "\"Być drwalem...\"",
-  "group_name": "Drwalnictwo"
- },
- {
-  "key": "lumberjack_2",
-  "section": "prof",
-  "value": "750",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`lumberjack`",
-  "unachieved": "Osiągnij określoną wartość umiejętności drwalnictwa",
-  "achieved": "\"Kolejny dzień w pracy\"",
-  "group_name": "Drwalnictwo"
- },
- {
-  "key": "lumberjack_3",
-  "section": "prof",
-  "value": "1150",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`lumberjack`",
-  "unachieved": "Osiągnij określoną wartość umiejętności drwalnictwa",
-  "achieved": "\"Emerytura\"",
-  "group_name": "Drwalnictwo"
- },
- {
-  "key": "jeweller_1",
-  "section": "prof",
-  "value": "450",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`jeweller`",
-  "unachieved": "Osiągnij określoną wartość umiejętności jubilerstwa",
-  "achieved": "\"Klucz małżeństwa\"",
-  "group_name": "Jubilerstwo"
- },
- {
-  "key": "jeweller_2",
-  "section": "prof",
-  "value": "900",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`jeweller`",
-  "unachieved": "Osiągnij określoną wartość umiejętności jubilerstwa",
-  "achieved": "\"Masowa produkcja\"",
-  "group_name": "Jubilerstwo"
- },
- {
-  "key": "jeweller_3",
-  "section": "prof",
-  "value": "1400",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`jeweller`",
-  "unachieved": "Osiągnij określoną wartość umiejętności jubilerstwa",
-  "achieved": "\"Jeden, by rządzić wszystkimi\"",
-  "group_name": "Jubilerstwo"
- },
- {
-  "key": "herbalist_1",
-  "section": "prof",
-  "value": "7400",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`herbalist`",
-  "unachieved": "Osiągnij określoną wartość umiejętności zielarstwa",
-  "achieved": "\"Ziołowa herbatka\"",
-  "group_name": "Zielarstwo"
- },
- {
-  "key": "herbalist_2",
-  "section": "prof",
-  "value": "14800",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`herbalist`",
-  "unachieved": "Osiągnij określoną wartość umiejętności zielarstwa",
-  "achieved": "\"Trujący bluszcz\"",
-  "group_name": "Zielarstwo"
- },
- {
-  "key": "herbalist_3",
-  "section": "prof",
-  "value": "23400",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`herbalist`",
-  "unachieved": "Osiągnij określoną wartość umiejętności zielarstwa",
-  "achieved": "\"Rasta blasta!\"",
-  "group_name": "Zielarstwo"
- },
- {
-  "key": "breeding_1",
-  "section": "prof",
-  "value": "400",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`breeding`",
-  "unachieved": "Osiągnij określoną wartość umiejętności hodowli",
-  "achieved": "\"Oko bestii\"",
-  "group_name": "Hodowla"
- },
- {
-  "key": "breeding_2",
-  "section": "prof",
-  "value": "800",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`breeding`",
-  "unachieved": "Osiągnij określoną wartość umiejętności hodowli",
-  "achieved": "\"Poskramiacz\"",
-  "group_name": "Hodowla"
- },
- {
-  "key": "breeding_3",
-  "section": "prof",
-  "value": "1300",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`breeding`",
-  "unachieved": "Osiągnij określoną wartość umiejętności hodowli",
-  "achieved": "\"Po oczach go, Boo, po oczach!\"",
-  "group_name": "Hodowla"
- },
- {
-  "key": "fletcher_1",
-  "section": "prof",
-  "value": "300",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`fletcher`",
-  "unachieved": "Osiągnij określoną wartość umiejętności stolarstwa",
-  "achieved": "\"W kółko to samo...\"",
-  "group_name": "Stolarstwo"
- },
- {
-  "key": "fletcher_2",
-  "section": "prof",
-  "value": "600",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`fletcher`",
-  "unachieved": "Osiągnij określoną wartość umiejętności stolarstwa",
-  "achieved": "\"Hebel\"",
-  "group_name": "Stolarstwo"
- },
- {
-  "key": "fletcher_3",
-  "section": "prof",
-  "value": "950",
-  "target_table": "`players`",
-  "id_in_table": "`players`.`id`",
-  "field": "`players`.`fletcher`",
-  "unachieved": "Osiągnij określoną wartość umiejętności stolarstwa",
-  "achieved": "\"A może coś oprócz broni?\"",
-  "group_name": "Stolarstwo"
- },
- {
-  "key": "astralmonsters_1",
-  "section": "others",
-  "value": "15",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`astralMonstersKilled`",
-  "unachieved": "Pokonaj astralne potwory",
-  "achieved": "\"Dopiero się rozkręcam...\"",
-  "group_name": "Astralne potwory"
- },
- {
-  "key": "astralmonsters_2",
-  "section": "others",
-  "value": "35",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`astralMonstersKilled`",
-  "unachieved": "Pokonaj astralne potwory",
-  "achieved": "\"Gear over skill\"",
-  "group_name": "Astralne potwory"
- },
- {
-  "key": "astralmonsters_3",
-  "section": "others",
-  "value": "75",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`astralMonstersKilled`",
-  "unachieved": "Pokonaj astralne potwory",
-  "achieved": "\"Gloria victis\"\"",
-  "group_name": "Astralne potwory"
- },
- {
-  "key": "astralcomponents_1",
-  "section": "others",
-  "value": "10",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`astralComponentsCreated`",
-  "unachieved": "Stwórz astralne komponenty",
-  "achieved": "\"Dopiero się rozkręcam...\"",
-  "group_name": "Astralne komponenty"
- },
- {
-  "key": "astralcomponents_2",
-  "section": "others",
-  "value": "25",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`astralComponentsCreated`",
-  "unachieved": "Stwórz astralne komponenty",
-  "achieved": "\"Gear over skill\"",
-  "group_name": "Astralne komponenty"
- },
- {
-  "key": "astralcomponents_3",
-  "section": "others",
-  "value": "50",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`astralComponentsCreated`",
-  "unachieved": "Stwórz astralne komponenty",
-  "achieved": "\"Gloria victis\"\"",
-  "group_name": "Astralne komponenty"
- },
- {
-  "key": "engagements_canceled_1",
-  "section": "others",
-  "value": "1",
-  "target_table": "`statistics`",
-  "id_in_table": "`statistics`.`id`",
-  "field": "`statistics`.`engagements_canceled`",
-  "unachieved": "Zerwij zaręczyny",
-  "achieved": "\"Dopiero się rozkręcam...\"",
-  "group_name": "Prima aprilis"
- }
+  {
+    "section": "general", "name": "Wiek", "metric": "age",
+    "hint": "Osiągnij podany wiek w krainie",
+    "levels": [
+      {"key": "age_1", "goal": 100, "title": "Wiek w krainie I", "icon": "age_1"},
+      {"key": "age_2", "goal": 250, "title": "Wiek w krainie II"},
+      {"key": "age_3", "goal": 1000, "title": "Wiek w krainie III"}
+    ]
+  },
+  {
+    "section": "general", "name": "Reputacja", "metric": "reputation",
+    "hint": "Zdobądź podaną wartość reputacji",
+    "levels": [
+      {"key": "reputation_1", "goal": 25, "title": "Reputacja I"},
+      {"key": "reputation_2", "goal": 75, "title": "Reputacja II"},
+      {"key": "reputation_3", "goal": 150, "title": "Reputacja III"}
+    ]
+  },
+  {
+    "section": "general", "name": "Logowania", "metric": "logins",
+    "hint": "Odwiedź krainę podaną liczbę razy",
+    "levels": [
+      {"key": "logins_1", "goal": 1500, "title": "Logowania I"},
+      {"key": "logins_2", "goal": 5000, "title": "Logowania II"},
+      {"key": "logins_3", "goal": 15000, "title": "Logowania III"}
+    ]
+  },
+  {
+    "section": "general", "name": "Poziom postaci", "metric": "level",
+    "hint": "Osiągnij podany poziom postaci",
+    "levels": [
+      {"key": "level_1", "goal": 50, "title": "Poziom postaci I"},
+      {"key": "level_2", "goal": 100, "title": "Poziom postaci II"},
+      {"key": "level_3", "goal": 160, "title": "Poziom postaci III"}
+    ]
+  },
+  {
+    "section": "general", "name": "Promocja gry", "metric": "valars",
+    "hint": "Zdobądź w tej erze podaną liczbę Valarów za promowanie gry",
+    "levels": [
+      {"key": "valars_1", "goal": 250, "title": "Promocja gry I"},
+      {"key": "valars_2", "goal": 750, "title": "Promocja gry II"},
+      {"key": "valars_3", "goal": 1500, "title": "Promocja gry III"}
+    ]
+  },
+  {
+    "section": "general", "name": "PvP", "metric": "wins",
+    "hint": "Pokonaj podaną liczbę graczy",
+    "levels": [
+      {"key": "win_1", "goal": 250, "title": "PvP I", "icon": "win_1"},
+      {"key": "win_2", "goal": 550, "title": "PvP II", "icon": "win_2"},
+      {"key": "win_3", "goal": 850, "title": "PvP III"}
+    ]
+  },
+  {
+    "section": "stats", "name": "Siła", "metric": "strength",
+    "hint": "Osiągnij podaną wartość siły",
+    "levels": [
+      {"key": "strength_1", "goal": 800, "title": "Silniejszy zawsze ma rację", "icon": "strength_1"},
+      {"key": "strength_2", "goal": 1600, "title": "Bajceps", "icon": "strength_2"},
+      {"key": "strength_3", "goal": 2500, "title": "Bogowie są po stronie silniejszych batalionów", "icon": "strength_3"}
+    ]
+  },
+  {
+    "section": "stats", "name": "Siła woli", "metric": "willpower",
+    "hint": "Osiągnij podaną wartość siły woli",
+    "levels": [
+      {"key": "wisdom_1", "goal": 2600, "title": "Ammmm", "icon": "wisdom_1"},
+      {"key": "wisdom_2", "goal": 5200, "title": "To nie są droidy, których szukacie"},
+      {"key": "wisdom_3", "goal": 8200, "title": "Mentalne pociski"}
+    ]
+  },
+  {
+    "section": "stats", "name": "Inteligencja", "metric": "intelligence",
+    "hint": "Osiągnij podaną wartość inteligencji",
+    "levels": [
+      {"key": "inteligance_1", "goal": 950, "title": "Eureka!", "icon": "inteligance_1"},
+      {"key": "inteligance_2", "goal": 1900, "title": "Oświecony", "icon": "inteligance_2"},
+      {"key": "inteligance_3", "goal": 3000, "title": "Wiedza to potęgi klucz!"}
+    ]
+  },
+  {
+    "section": "stats", "name": "Zręczność", "metric": "agility",
+    "hint": "Osiągnij podaną wartość zręczności",
+    "levels": [
+      {"key": "agility_1", "goal": 650, "title": "Linoskoczek", "icon": "agility_1"},
+      {"key": "agility_2", "goal": 1300, "title": "Chodzenie na rzęsach", "icon": "agility_2"},
+      {"key": "agility_3", "goal": 2100, "title": "Szczyt zręczności", "icon": "agility_3"}
+    ]
+  },
+  {
+    "section": "stats", "name": "Szybkość", "metric": "speed",
+    "hint": "Osiągnij podaną wartość szybkości",
+    "levels": [
+      {"key": "speed_1", "goal": 500, "title": "But Luzubal", "icon": "speed_1"},
+      {"key": "speed_2", "goal": 1000, "title": "Do pary", "icon": "speed_2"},
+      {"key": "speed_3", "goal": 1550, "title": "Prędkości światła", "icon": "speed_3"}
+    ]
+  },
+  {
+    "section": "stats", "name": "Wytrzymałość", "metric": "endurance",
+    "hint": "Osiągnij podaną wartość wytrzymałości",
+    "levels": [
+      {"key": "endurance_1", "goal": 2050, "title": "Skóra hartowana", "icon": "endurance_1"},
+      {"key": "endurance_2", "goal": 4100, "title": "Granice wytrzymałości?", "icon": "endurance_2"},
+      {"key": "endurance_3", "goal": 6500, "title": "Grafen"}
+    ]
+  },
+  {
+    "section": "combat", "name": "Rzucanie czarów", "metric": "magic",
+    "hint": "Osiągnij podaną wartość umiejętności rzucania czarów",
+    "levels": [
+      {"key": "spells_1", "goal": 800, "title": "Jasny grom do nieba", "icon": "spells_1"},
+      {"key": "spells_2", "goal": 1600, "title": "Pożoga"},
+      {"key": "spells_3", "goal": 2550, "title": "Władca żywiołów"}
+    ]
+  },
+  {
+    "section": "combat", "name": "Dowodzenie", "metric": "leadership",
+    "hint": "Osiągnij podaną wartość umiejętności dowodzenia",
+    "levels": [
+      {"key": "leadership_1", "goal": 140, "title": "Dowództwo taktyczne", "icon": "leadership_1"},
+      {"key": "leadership_2", "goal": 280, "title": "Kości zostały rzucone"},
+      {"key": "leadership_3", "goal": 450, "title": "Naprzód!"}
+    ]
+  },
+  {
+    "section": "combat", "name": "Uniki", "metric": "dodge",
+    "hint": "Osiągnij podaną wartość umiejętności uników",
+    "levels": [
+      {"key": "evasion_1", "goal": 70, "title": "Mr. Anderson", "icon": "evasion_1"},
+      {"key": "evasion_2", "goal": 150, "title": "Uniks"},
+      {"key": "evasion_3", "goal": 230, "title": "Can't touch me!"}
+    ]
+  },
+  {
+    "section": "combat", "name": "Walka bronią białą", "metric": "attack",
+    "hint": "Osiągnij podaną wartość umiejętności walki bronią",
+    "levels": [
+      {"key": "weaponskill_1", "goal": 1650, "title": "Skok wiary", "icon": "weaponskill_1"},
+      {"key": "weaponskill_2", "goal": 3350, "title": "Szermierz natchniony", "icon": "weaponskill_2"},
+      {"key": "weaponskill_3", "goal": 5300, "title": "Fechmistrz", "icon": "weaponskill_3"}
+    ]
+  },
+  {
+    "section": "combat", "name": "Strzelectwo", "metric": "shooting",
+    "hint": "Osiągnij podaną wartość umiejętności strzelectwa",
+    "levels": [
+      {"key": "shooting_1", "goal": 2750, "title": "Polowanie", "icon": "shooting_1"},
+      {"key": "shooting_2", "goal": 5500, "title": "Styl Robin Hooda"},
+      {"key": "shooting_3", "goal": 8750, "title": "Strzelec wyborowy"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Alchemia", "metric": "alchemy",
+    "hint": "Osiągnij podaną wartość umiejętności alchemii",
+    "levels": [
+      {"key": "alchemy_1", "goal": 250, "title": "Zestaw młodego alchemika", "icon": "alchemy_1"},
+      {"key": "alchemy_2", "goal": 450, "title": "Eksperyment... udany!"},
+      {"key": "alchemy_3", "goal": 750, "title": "Kamień filozoficzny"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Kowalstwo", "metric": "smithing",
+    "hint": "Osiągnij podaną wartość umiejętności kowalstwa",
+    "levels": [
+      {"key": "smithing_1", "goal": 450, "title": "Niezbędnik", "icon": "smithing_1"},
+      {"key": "smithing_2", "goal": 900, "title": "Kuźnia przeznaczenia"},
+      {"key": "smithing_3", "goal": 1400, "title": "Hefajstos"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Hutnictwo", "metric": "smelting",
+    "hint": "Osiągnij podaną wartość umiejętności hutnictwa",
+    "levels": [
+      {"key": "smelting_1", "goal": 350, "title": "Ktoś wzywał hutnika?", "icon": "smelting_1"},
+      {"key": "smelting_2", "goal": 700, "title": "Mam je wszystkie"},
+      {"key": "smelting_3", "goal": 1100, "title": "Surówka"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Górnictwo", "metric": "mining",
+    "hint": "Osiągnij podaną wartość umiejętności górnictwa",
+    "levels": [
+      {"key": "mining_1", "goal": 750, "title": "Kopalnia odkrywkowa", "icon": "mining_1"},
+      {"key": "mining_2", "goal": 1450, "title": "Hajer przodowy"},
+      {"key": "mining_3", "goal": 2300, "title": "Podróż do wnętrza ziemi"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Drwalnictwo", "metric": "lumberjacking",
+    "hint": "Osiągnij podaną wartość umiejętności drwalnictwa",
+    "levels": [
+      {"key": "lumberjack_1", "goal": 350, "title": "Być drwalem...", "icon": "lumberjack_1"},
+      {"key": "lumberjack_2", "goal": 750, "title": "Kolejny dzień w pracy"},
+      {"key": "lumberjack_3", "goal": 1150, "title": "Emerytura"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Jubilerstwo", "metric": "jewelling",
+    "hint": "Osiągnij podaną wartość umiejętności jubilerstwa",
+    "levels": [
+      {"key": "jeweller_1", "goal": 450, "title": "Klucz małżeństwa", "icon": "jeweller_1"},
+      {"key": "jeweller_2", "goal": 900, "title": "Masowa produkcja"},
+      {"key": "jeweller_3", "goal": 1400, "title": "Jeden, by rządzić wszystkimi"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Zielarstwo", "metric": "herbalism",
+    "hint": "Osiągnij podaną wartość umiejętności zielarstwa",
+    "levels": [
+      {"key": "herbalist_1", "goal": 7400, "title": "Ziołowa herbatka", "icon": "herbalist_1"},
+      {"key": "herbalist_2", "goal": 14800, "title": "Trujący bluszcz"},
+      {"key": "herbalist_3", "goal": 23400, "title": "Rasta blasta!"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Hodowla", "metric": "breeding",
+    "hint": "Osiągnij podaną wartość umiejętności hodowli",
+    "levels": [
+      {"key": "breeding_1", "goal": 400, "title": "Oko bestii", "icon": "breeding_1"},
+      {"key": "breeding_2", "goal": 800, "title": "Poskramiacz"},
+      {"key": "breeding_3", "goal": 1300, "title": "Po oczach go, Boo, po oczach!"}
+    ]
+  },
+  {
+    "section": "crafts", "name": "Stolarstwo", "metric": "fletching",
+    "hint": "Osiągnij podaną wartość umiejętności stolarstwa",
+    "levels": [
+      {"key": "fletcher_1", "goal": 300, "title": "W kółko to samo...", "icon": "fletcher_1"},
+      {"key": "fletcher_2", "goal": 600, "title": "Hebel"},
+      {"key": "fletcher_3", "goal": 950, "title": "A może coś oprócz broni?"}
+    ]
+  },
+  {
+    "section": "other", "name": "Astralne potwory", "metric": "astralMonstersKilled",
+    "hint": "Pokonaj podaną liczbę astralnych potworów",
+    "levels": [
+      {"key": "astralmonsters_1", "goal": 15, "title": "Dopiero się rozkręcam..."},
+      {"key": "astralmonsters_2", "goal": 35, "title": "Gear over skill"},
+      {"key": "astralmonsters_3", "goal": 75, "title": "Gloria victis"}
+    ]
+  },
+  {
+    "section": "other", "name": "Astralne komponenty", "metric": "astralComponentsCreated",
+    "hint": "Stwórz podaną liczbę astralnych komponentów",
+    "levels": [
+      {"key": "astralcomponents_1", "goal": 10, "title": "Dopiero się rozkręcam..."},
+      {"key": "astralcomponents_2", "goal": 25, "title": "Gear over skill"},
+      {"key": "astralcomponents_3", "goal": 50, "title": "Gloria victis"}
+    ]
+  },
+  {
+    "section": "other", "name": "Prima aprilis", "metric": "brokenEngagements",
+    "hint": "Zerwij zaręczyny",
+    "levels": [
+      {"key": "engagements_canceled_1", "goal": 1, "title": "Dopiero się rozkręcam..."}
+    ]
+  }
 ]

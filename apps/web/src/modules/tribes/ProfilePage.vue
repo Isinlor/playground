@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { TRIBE_LOGO, TRIBE_TAG_LENGTH } from '@orodlin/shared'
-import { reactive, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import { useAction, useGameQuery } from '@/lib/query'
-import { ActionButton, ActionForm, BBCodeField, PageSection, TextField, UploadForm } from '@/ui'
+import { useUpload } from '@/lib/upload'
+import { ActionButton, ActionForm, BBCodeField, FileField, PageSection, TextField } from '@/ui'
 import TribePage from './TribePage.vue'
 
 const profile = useGameQuery((api) => api.tribes.profile.form)
@@ -18,6 +19,8 @@ const stop = watch(
   },
   { immediate: true },
 )
+const file = ref<File | null>(null)
+const upload = useUpload('/api/klan/herb')
 const save = useAction((api) => api.tribes.profile.save)
 const removeLogo = useAction((api) => api.tribes.profile.removeLogo)
 </script>
@@ -26,15 +29,16 @@ const removeLogo = useAction((api) => api.tribes.profile.removeLogo)
   <TribePage v-slot="{ data }" title="Profil klanu" :query="profile">
     <PageSection title="Herb klanu">
       <p v-if="data.logo"><img :src="data.logo" :alt="`Herb klanu ${data.name}`" /></p>
-      <UploadForm
-        url="/api/tribes/logo"
-        label="Nowy herb"
-        :hint="`Plik png, jpg, gif lub webp, najwyżej ${TRIBE_LOGO.maxWidth}x${TRIBE_LOGO.maxHeight} px i ${TRIBE_LOGO.maxBytes / 1000} kB.`"
-      >
-        <ActionButton v-if="data.logo" :action="removeLogo" :input="undefined" variant="danger" confirm="Usunąć herb klanu?">
-          Usuń herb
-        </ActionButton>
-      </UploadForm>
+      <ActionForm :action="upload" :input="{ file }" submit="Wyślij" @done="file = null">
+        <FileField
+          v-model="file"
+          label="Nowy herb"
+          :hint="`Plik png, jpg, gif lub webp, najwyżej ${TRIBE_LOGO.maxWidth}x${TRIBE_LOGO.maxHeight} px i ${TRIBE_LOGO.maxBytes / 1024} kB.`"
+        />
+      </ActionForm>
+      <ActionButton v-if="data.logo" :action="removeLogo" :input="undefined" variant="danger" confirm="Usunąć herb klanu?">
+        Usuń herb
+      </ActionButton>
     </PageSection>
     <PageSection title="Dane klanu">
       <ActionForm :action="save" :input="form" submit="Zapisz">

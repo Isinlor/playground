@@ -34,7 +34,8 @@ export const amount = z
   .positive('Podaj liczbę większą od zera')
   .max(1_000_000_000_000, 'Podana liczba jest za duża')
 
-export const id = z.number().int().positive()
+/** Wskazany gracz, przedmiot albo inny wiersz; null z niewypełnionego pola daje zrozumiały błąd. */
+export const id = z.number({ error: 'To pole nie może być puste' }).int().positive()
 
 /** Tekst zapisywany w bazie i wyświetlany jako BBCode. */
 export const text = (max: number, label = 'Tekst') =>

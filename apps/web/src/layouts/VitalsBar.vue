@@ -2,7 +2,7 @@
 import { formatDecimal, formatNumber, LOCATION_LABELS } from '@orodlin/shared'
 import { RouterLink } from 'vue-router'
 import type { Outputs } from '@/lib/trpc'
-import { GameMeter } from '@/ui'
+import VitalMeter from './VitalMeter.vue'
 
 defineProps<{ me: NonNullable<Outputs['shell']['me']> }>()
 </script>
@@ -11,15 +11,15 @@ defineProps<{ me: NonNullable<Outputs['shell']['me']> }>()
   <section class="vitals" aria-label="Stan postaci">
     <div>
       <div class="label"><span>Zdrowie</span></div>
-      <GameMeter label="Zdrowie" :value="me.hp" :max="me.maxHp" tone="hp" />
+      <VitalMeter :bars="me.preferences.graphBars" label="Zdrowie" :value="me.hp" :max="me.maxHp" tone="hp" />
     </div>
     <div v-if="me.maxMana !== null">
       <div class="label"><span>Mana</span></div>
-      <GameMeter label="Mana" :value="me.mana" :max="me.maxMana" tone="mana" />
+      <VitalMeter :bars="me.preferences.graphBars" label="Mana" :value="me.mana" :max="me.maxMana" tone="mana" />
     </div>
     <div>
       <div class="label"><span>Doświadczenie</span><span>Poziom <strong data-testid="level">{{ me.level }}</strong></span></div>
-      <GameMeter label="Doświadczenie" :value="me.exp" :max="me.expNeeded" tone="exp" />
+      <VitalMeter :bars="me.preferences.graphBars" label="Doświadczenie" :value="me.exp" :max="me.expNeeded" tone="exp" />
     </div>
     <div>
       <div class="label"><span>Energia</span><strong data-testid="energy">{{ formatDecimal(me.energy) }}</strong></div>

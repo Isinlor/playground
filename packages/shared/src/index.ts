@@ -1,5 +1,6 @@
 export * from './astral.ts'
 export * from './bbcode.ts'
+export * from './contacts.ts'
 export * from './costs.ts'
 export * from './enums.ts'
 export * from './experience.ts'

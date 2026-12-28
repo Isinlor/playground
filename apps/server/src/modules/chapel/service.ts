@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, or } from 'drizzle-orm'
 import { type PlayerRef, playerRef } from '../../core/player-ref.ts'
 import type { Executor } from '../../db/client.ts'
-import { brokenEngagements, marriages } from './schema.ts'
+import { marriages, widowhoods } from './schema.ts'
 
 /** Związek gracza: własne oświadczyny albo potwierdzone narzeczeństwo czy małżeństwo. */
 export async function relationshipOf(tx: Executor, playerId: number) {
@@ -26,8 +26,32 @@ export async function spouseOf(tx: Executor, playerId: number): Promise<PlayerRe
   return playerRef(tx, proposerId === playerId ? partnerId : proposerId)
 }
 
-/** Liczba zerwanych zaręczyn, potrzebna do osiągnięcia „Prima aprilis”. */
-export async function brokenEngagementCount(tx: Executor, playerId: number): Promise<number> {
-  const [row] = await tx.select().from(brokenEngagements).where(eq(brokenEngagements.playerId, playerId))
-  return row?.count ?? 0
+export interface MaritalStatus {
+  status: 'single' | 'engaged' | 'married' | 'widowed'
+  /** Narzeczony lub małżonek; `null` tylko dla stanu wolnego, a `id: 0`, gdy jego konta już nie ma. */
+  partner: PlayerRef | null
+}
+
+/** Stan cywilny gracza, pokazywany na profilu. Samotne oświadczyny jeszcze go nie zmieniają. */
+export async function maritalStatus(tx: Executor, playerId: number): Promise<MaritalStatus> {
+  const relationship = await relationshipOf(tx, playerId)
+  if (relationship?.confirmedAt) {
+    const { proposerId, partnerId, marriedAt } = relationship
+    return {
+      status: marriedAt ? 'married' : 'engaged',
+      partner: await playerRef(tx, proposerId === playerId ? partnerId : proposerId),
+    }
+  }
+  const [widowhood] = await tx.select().from(widowhoods).where(eq(widowhoods.playerId, playerId))
+  return widowhood
+    ? { status: 'widowed', partner: { id: 0, name: widowhood.spouseName, tag: '', tagSuffix: '' } }
+    : { status: 'single', partner: null }
+}
+
+/** Żona albo mąż gracza, którego konto właśnie znika, zostaje wdową lub wdowcem. */
+export async function widowSpouse(tx: Executor, dying: { id: number; name: string }): Promise<void> {
+  const spouse = await spouseOf(tx, dying.id)
+  if (!spouse) return
+  const values = { playerId: spouse.id, spouseName: dying.name }
+  await tx.insert(widowhoods).values(values).onConflictDoUpdate({ target: widowhoods.playerId, set: values })
 }

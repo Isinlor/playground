@@ -1,5 +1,5 @@
 import { ASTRAL_COMPONENT_KINDS, ASTRAL_MACHINE, tribeLink } from '@orodlin/shared'
-import { eq, gt, lte, or, sql } from 'drizzle-orm'
+import { eq, gt, or, sql } from 'drizzle-orm'
 import type { ModuleHooks } from '../../core/hooks.ts'
 import { takeAstral } from '../../core/inventory.ts'
 import { tribes } from '../../core/schema.ts'
@@ -9,14 +9,8 @@ import type { Tx } from '../../db/client.ts'
 import { publishUpdate } from '../news/service.ts'
 import { addTribeOfFame } from '../pages/service.ts'
 import { hasMachineComponents } from './astral.ts'
-import { tribeAstral, tribeChatBans } from './schema.ts'
+import { tribeAstral } from './schema.ts'
 import { activeMemberIds } from './service.ts'
-
-/** Wyroki na karczmianych awanturników skracają się z każdym resetem. */
-async function shortenBans(tx: Tx): Promise<void> {
-  await tx.update(tribeChatBans).set({ resetsLeft: sql`${tribeChatBans.resetsLeft} - 1` })
-  await tx.delete(tribeChatBans).where(lte(tribeChatBans.resetsLeft, 0))
-}
 
 /** Pierwszy klan, który zgromadzi całą energię i ma komplet części, kończy machinę tej ery. */
 async function completeMachine(tx: Tx, tribeId: number): Promise<boolean> {
@@ -62,7 +56,6 @@ async function buildMachines(tx: Tx): Promise<void> {
 }
 
 export const hooks: ModuleHooks = {
-  every: shortenBans,
   daily: async (tx) => {
     await markNew(tx, 'clanTemple')
     await buildMachines(tx)

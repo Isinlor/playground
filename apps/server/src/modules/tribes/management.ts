@@ -12,12 +12,12 @@ import {
 } from '@orodlin/shared'
 import { and, asc, count, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { fail } from '../../core/errors.ts'
+import { fail, forbid } from '../../core/errors.ts'
 import { playerRefs } from '../../core/player-ref.ts'
 import { tribeMembers, tribeRanks, tribes } from '../../core/schema.ts'
 import { done, router } from '../../core/trpc.ts'
 import { removeImage } from '../../core/uploads.ts'
-import { sendMail } from '../mail/service.ts'
+import { blockingMailFrom, isMailBanned, sendMail } from '../mail/service.ts'
 import { permittedAction, permittedPage } from './access.ts'
 import { lockTribeNames, requireFreeTag, tribeTag } from './directory.ts'
 import { ownRank } from './members.ts'
@@ -151,6 +151,7 @@ export const mailingRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { actor, tx, membership } = ctx
+      if (await isMailBanned(tx, actor.id)) forbid('Władze zabroniły Ci wysyłania wiadomości.')
       const chosen = await tx
         .select({ playerId: tribeMembers.playerId, rankId: tribeMembers.rankId })
         .from(tribeMembers)
@@ -165,17 +166,11 @@ export const mailingRouter = router({
         .filter((playerId) => playerId !== actor.id)
       if (!recipients.length) fail('Wybierz przynajmniej jednego adresata.')
       const refs = await playerRefs(tx, recipients)
-      const report: { player: { id: number; name: string }; delivered: boolean }[] = []
-      for (const toId of recipients) {
-        const delivered = await sendMail(tx, {
-          fromId: actor.id,
-          toId,
-          title: `KLAN: ${input.title}`,
-          body: input.body,
-        })
-        report.push({ player: refs.get(toId)!, delivered })
-      }
-      const sent = report.filter(({ delivered }) => delivered).length
+      const blocking = await blockingMailFrom(tx, actor.id, recipients)
+      const reached = recipients.filter((id) => !blocking.has(id))
+      await sendMail(tx, { from: actor.id, to: reached, subject: `KLAN: ${input.title}`, body: input.body })
+      const report = recipients.map((id) => ({ player: refs.get(id)!, delivered: !blocking.has(id) }))
+      const sent = reached.length
       return done(`Wysłane wiadomości: ${sent} z ${report.length}.`, {
         tone: sent ? ('success' as const) : ('danger' as const),
         report,

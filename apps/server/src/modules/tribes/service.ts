@@ -1,11 +1,12 @@
-import type { LogCategory, TribePermission } from '@orodlin/shared'
+import { escapeBBCode, type LogCategory, type TribePermission } from '@orodlin/shared'
 import { and, asc, eq, ne, or, sql } from 'drizzle-orm'
 import { tribeOf } from '../../core/actor.ts'
 import { playerTopic, publish } from '../../core/bus.ts'
 import { addLog } from '../../core/log.ts'
 import { tribeMembers, tribeRanks, tribes } from '../../core/schema.ts'
+import { removeImage } from '../../core/uploads.ts'
 import type { Executor, Tx } from '../../db/client.ts'
-import { tribeAstral, tribeChatPresence } from './schema.ts'
+import { tribeAstral } from './schema.ts'
 
 export { giveToTribe, takeFromTribe, tribeStock } from './stock.ts'
 
@@ -77,15 +78,14 @@ export async function tribeSafeLevel(tx: Executor, tribeId: number): Promise<num
   return row?.level ?? 0
 }
 
-/** Wykreśla gracza z klanu razem ze śladami po nim w karczmie. */
+/** Wykreśla gracza z klanu. */
 export async function removeMember(tx: Tx, playerId: number): Promise<void> {
   await tx.delete(tribeMembers).where(eq(tribeMembers.playerId, playerId))
-  await tx.delete(tribeChatPresence).where(eq(tribeChatPresence.playerId, playerId))
   await publish(tx, playerTopic(playerId), 'tribes')
 }
 
 /**
- * Usuwa gracza z klanu albo wycofuje jego podanie (przy usuwaniu i zerowaniu konta).
+ * Usuwa gracza z klanu albo wycofuje jego podanie (przy usuwaniu konta).
  * Klan bez przywódcy przejmuje klanowicz o najdłuższym stażu, a pusty klan znika.
  */
 export async function leaveTribe(tx: Tx, playerId: number): Promise<void> {
@@ -105,6 +105,7 @@ export async function leaveTribe(tx: Tx, playerId: number): Promise<void> {
       .limit(1)
     if (!heir) {
       await tx.delete(tribes).where(eq(tribes.id, owned.id))
+      await removeImage(owned.logo)
       await publish(tx, playerTopic(playerId), 'me')
       return
     }
@@ -112,7 +113,7 @@ export async function leaveTribe(tx: Tx, playerId: number): Promise<void> {
     await addLog(
       tx,
       heir.playerId,
-      'Dotychczasowy przywódca klanu odszedł. Od teraz Ty przewodzisz klanowi.',
+      `Dotychczasowy przywódca klanu ${escapeBBCode(owned.name)} opuścił krainę. Od tej chwili Ty dowodzisz klanem.`,
       'tribe',
     )
   }

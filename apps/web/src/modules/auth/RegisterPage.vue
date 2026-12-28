@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAction, useGameQuery } from '@/lib/query'
 import { ActionForm, CheckField, GamePage, TextField } from '@/ui'
 import CaptchaBox from './CaptchaBox.vue'
@@ -17,12 +17,15 @@ const repeated = ref('')
 const rules = ref(false)
 const captcha = ref<string>()
 const mismatch = computed(() => repeated.value !== '' && repeated.value !== password.value)
+/** ID osoby, z której polecenia przychodzi nowy gracz (odnośnik ze strony „Reputacja”). */
+const referrerId = Number(useRoute().query.polecil) || undefined
 const input = computed(() => ({
   name: name.value,
   email: email.value,
   password: password.value,
   rules: rules.value as true,
   captcha: captcha.value,
+  referrerId,
 }))
 </script>
 

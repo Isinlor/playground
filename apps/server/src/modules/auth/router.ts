@@ -31,14 +31,16 @@ export const authRouter = router({
         password: rules.password,
         rules: acceptedRules,
         captcha: z.string().optional(),
+        /** Kto polecił grę (odnośnik ze strony „Reputacja”). */
+        referrerId: rules.id.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const suggestion = suggestEmail(input.email)
       if (suggestion) fail(`Nieprawidłowa domena adresu e-mail. Czy chodziło Ci o: ${suggestion}?`)
       await verifyCaptcha(input.captcha, ctx.req.ip)
-      const { name, email, password } = input
-      await signUp(ctx.tx, { name, email, password }, ctx.req)
+      const { name, email, password, referrerId } = input
+      await signUp(ctx.tx, { name, email, password, referrerId }, ctx.req)
       return done('Twoje konto zostało utworzone. Możesz zalogować się do gry.', { goto: '/logowanie' })
     }),
 

@@ -8,7 +8,6 @@ import { headquartersRouter } from './headquarters.ts'
 import { mailingRouter, profileRouter, ranksRouter } from './management.ts'
 import { homeRouter, membersRouter } from './members.ts'
 import { herbariumRouter, treasuryRouter, warehouseRouter } from './stores.ts'
-import { tavernRouter } from './tavern.ts'
 import { tribeTempleRouter } from './temple.ts'
 import { workshopRouter } from './workshop.ts'
 
@@ -31,7 +30,6 @@ export const tribesRouter = mergeRouters(
     storage: storageRouter,
     barracks: barracksRouter,
     headquarters: headquartersRouter,
-    tavern: tavernRouter,
     forum: forumRouter,
   }),
 )

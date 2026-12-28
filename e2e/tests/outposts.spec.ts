@@ -309,7 +309,7 @@ test('kogo nie można zaatakować', async ({ game }) => {
   await buildOutpost(game, friend.id, { size: 11 })
   await buildOutpost(game, small.id, { size: 5 })
   await hero.goto('/straznica/sztab')
-  await hero.act('Atakuj', 'Wypełnij to pole.')
+  await hero.act('Atakuj', 'To pole nie może być puste')
   await hero.pickPlayer('Właściciel strażnicy', friend)
   await hero.act('Atakuj', 'Nie masz wystarczającej ilości Punktów Akcji.')
   await updateOutpost(game, hero.id, { turns: 3 })

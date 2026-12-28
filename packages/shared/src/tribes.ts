@@ -300,7 +300,7 @@ export const tribeFoundingPrice = (tribeCount: number): number =>
   TRIBE_FOUNDING_PRICE + TRIBE_FOUNDING_PRICE_STEP * tribeCount
 
 export const TRIBE_TAG_LENGTH = 4
-export const TRIBE_LOGO = { maxBytes: 100_000, maxWidth: 255, maxHeight: 300 } as const
+export const TRIBE_LOGO = { maxBytes: 100 * 1024, maxWidth: 255, maxHeight: 300 } as const
 
 /** Sejf na elementy astralne klanu: koszt rozbudowy do kolejnych poziomów. */
 export const TRIBE_SAFE_COSTS = [

@@ -1,87 +1,34 @@
 import { and, eq } from 'drizzle-orm'
 import { expect, type Session, test } from '../support/fixtures.ts'
-import { foundClan, freezeQuery, journalOf } from '../support/tribes.ts'
+import { foundClan, freezeQuery } from '../support/tribes.ts'
 
-const messages = (session: Session) => session.page.getByRole('list', { name: 'Rozmowy' })
-async function say(session: Session, text: string) {
-  await session.page.getByLabel('Wiadomość', { exact: true }).fill(text)
-  await session.page.getByRole('button', { name: 'Wyślij', exact: true }).click()
-}
-
-test('karczma: rozmowa na żywo', async ({ game }) => {
-  const clan = await foundClan(game, { buildings: ['tribechat'] })
+test('karczma klanowa: rozmowa i porządki rangi z uprawnieniem', async ({ game }) => {
+  const clan = await foundClan(game)
   const { leader } = clan
-  const friend = await clan.join()
+  const keeper = await clan.join({}, { chatManage: 'use' })
   await leader.goto('/moj-klan/karczma')
-  await expect(messages(leader)).toContainText('W karczmie panuje cisza.')
-  await friend.goto('/moj-klan/karczma')
-  // Obie strony widzą się nawzajem i dostają wiadomości bez odświeżania.
-  await expect(leader.page.getByText(/W karczmie siedzą \(2\)/)).toContainText(friend.name)
-  await say(friend, 'Piwa dla [b]wszystkich[/b]!')
-  await expect(messages(leader).getByRole('listitem')).toContainText('Piwa dla wszystkich!')
-  await expect(messages(leader).getByRole('listitem')).toContainText(friend.name)
-  await expect(friend.page.getByLabel('Wiadomość', { exact: true })).toHaveValue('')
-  await say(leader, 'Na zdrowie')
-  await expect(messages(friend).getByRole('listitem')).toHaveCount(2)
-  await expect(friend.section('Dla karczmarza')).toBeHidden()
-  await friend.act('Wyślij', 'Wiadomość: to pole nie może być puste')
-})
-
-test('karczma: obsługa, wyrzucanie i sprzątanie', async ({ game }) => {
-  const clan = await foundClan(game, { buildings: ['tribechat'] })
-  const { leader } = clan
-  const rowdy = await clan.join()
-  const keeper = await clan.enlist({}, { chatManage: 'use' })
-  const outsider = await game.createPlayer()
-  await rowdy.goto('/moj-klan/karczma')
-  await leader.goto('/moj-klan/karczma')
-  const announcement = leader.section('Powiedz jako obsługa')
-  await announcement.getByLabel('Kto mówi').fill('Kucharka')
-  await announcement.getByLabel('Co mówi').fill('Zupa gotowa')
-  await announcement.getByRole('button', { name: 'Powiedz' }).click()
-  await expect(messages(rowdy)).toContainText('Kucharka: Zupa gotowa')
-
-  const form = leader.section('Wyrzuć z karczmy')
-  await form.getByLabel('Na ile resetów').fill('3')
-  await leader.pickPlayer('Kogo', outsider, form)
-  await leader.act('Wyrzuć', 'Powód: to pole nie może być puste', { within: form })
-  await form.getByLabel('Powód').fill('Rozbijanie kufli')
-  await leader.act('Wyrzuć', 'Ten gracz nie jest w twoim klanie!', { within: form })
-  await leader.pickPlayer('Kogo', keeper, form)
-  await leader.act('Wyrzuć', 'Nie możesz wyrzucić z karczmy kogoś, kto jej pilnuje.', { within: form })
-  await leader.pickPlayer('Kogo', rowdy, form)
-  await leader.act('Wyrzuć', 'na 3 resety', { within: form })
-  expect(await journalOf(game, rowdy.id)).toContain('Masz zakaz wchodzenia do karczmy klanowej na 3 resety')
-
-  // Otwarte okno wyrzuconego: dopóki się nie odświeży, serwer i tak nie przyjmie wiadomości.
-  await expect(rowdy.page.getByRole('main').getByRole('alert')).toContainText('Rozbijanie kufli')
-  await expect(rowdy.page.getByLabel('Wiadomość', { exact: true })).toHaveCount(0)
-
-  const bans = leader.page.getByRole('table', { name: 'Wyrzuceni z karczmy' })
-  await expect(bans.getByRole('row').nth(1)).toContainText(rowdy.name)
-  await leader.act('Odblokuj', 'Gracz może znów wchodzić do karczmy.', { within: bans })
-  expect(await journalOf(game, rowdy.id)).toContain('odblokował ci możliwość wchodzenia')
-  await freezeQuery(rowdy, 'tribes.tavern.room')
-  await expect(rowdy.page.getByLabel('Wiadomość', { exact: true })).toBeVisible()
-  const { tribeChatBans, tribeChatMessages } = game.schema
-  await game.db
-    .insert(tribeChatBans)
-    .values({ tribeId: clan.id, playerId: rowdy.id, resetsLeft: 1, reason: 'Hałas' })
-  await say(rowdy, 'Mam prawo mówić!')
-  await expect(rowdy.flash).toContainText('zostałeś z niej wyrzucony na 1 reset.')
-
-  const unfreeze = await freezeQuery(leader, 'tribes.tavern.room')
-  await expect(bans).toBeVisible()
-  await game.db.delete(tribeChatBans).where(eq(tribeChatBans.playerId, rowdy.id))
-  await leader.act('Odblokuj', 'Ten gracz może swobodnie wchodzić do karczmy.', { within: bans })
-  await unfreeze()
+  await expect(leader.page.getByText('Twój klan nie wybudował jeszcze karczmy.')).toBeVisible()
+  await clan.build('tribechat')
   await leader.page.reload()
+  await keeper.goto('/moj-klan')
+  await keeper.page.getByRole('link', { name: 'Karczma klanowa' }).click()
+  const talk = (hero: Session) => hero.page.getByRole('log', { name: 'Rozmowa' }).getByRole('listitem')
+  const say = async (hero: Session, text: string) => {
+    const field = hero.page.getByRole('textbox', { name: 'Wiadomość', exact: true })
+    await field.fill(text)
+    await field.press('Enter')
+  }
+  await expect(leader.page.getByRole('list', { name: 'Obecni' })).toContainText(keeper.name)
+  await say(leader, 'Piwa dla wszystkich!')
+  await expect(talk(keeper)).toContainText('Piwa dla wszystkich!')
+  await say(keeper, '!clear')
+  await expect(talk(leader)).toContainText('Karczma wymieciona')
 
-  await leader.act('Posprzątaj karczmę', 'Karczma została posprzątana.', { confirm: true })
-  await expect(messages(leader).getByRole('listitem')).toHaveCount(1)
-  expect(
-    await game.db.select().from(tribeChatMessages).where(eq(tribeChatMessages.tribeId, clan.id)),
-  ).toHaveLength(1)
+  const member = await clan.join()
+  await member.goto('/moj-klan/karczma')
+  await expect(talk(member)).toHaveCount(1)
+  await say(member, '!clear')
+  await expect(member.flash).toContainText('Nie masz uprawnień do używania tej komendy')
 })
 
 test('forum: temat, odpowiedzi, cytowanie i nowe wpisy', async ({ game }) => {

@@ -169,34 +169,49 @@ test('herb klanu', async ({ game }) => {
     await field.setInputFiles({ name, mimeType: 'image/png', buffer })
     await leader.act('Wyślij', message)
   }
-  await leader.act('Wyślij', 'Wybierz plik z obrazkiem.')
+  await leader.act('Wyślij', 'Nie wybrałeś pliku!')
   await upload(
     'herb.png',
     Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>'.padEnd(60)),
-    'Niedozwolony format',
+    'Zły typ pliku!',
   )
-  await upload('herb.png', Buffer.alloc(150_000, 1), 'nie może przekraczać 100 kB')
+  await upload('herb.png', Buffer.alloc(150_000, 1), 'Może mieć najwyżej 100 kB')
   const tall = await image('treasury.png')
   tall.writeUInt32BE(400, 20)
-  await upload('herb.png', tall, 'Obrazek jest zbyt duży')
+  await upload('herb.png', tall, 'najwyżej 255 × 300 pikseli')
   expect((await clan.row()).logo).toBeNull()
 
   await upload('herb.png', await image('treasury.png'), 'Herb klanu został zmieniony.')
   const first = (await clan.row()).logo!
-  expect(first).toMatch(/^\/uploads\/tribes\/.+\.png$/)
+  expect(first).toMatch(/^\/uploads\/herby\/.+\.png$/)
   expect((await fetch(BASE_URL + first)).status).toBe(200)
   await expect(leader.section('Herb klanu').getByRole('img')).toHaveAttribute('src', first)
   await upload('herb.png', await image('temple.png'), 'Herb klanu został zmieniony.')
   expect((await fetch(BASE_URL + first)).status).toBe(404)
 
+  const webp = Buffer.from('RIFF....WEBPVP8X....................', 'latin1')
+  webp.writeUIntLE(99, 24, 3)
+  webp.writeUIntLE(49, 27, 3)
+  await upload('herb.png', webp, 'Herb klanu został zmieniony.')
+  expect((await clan.row()).logo).toMatch(/\.webp$/)
   await leader.act('Usuń herb', 'Usunąłeś herb klanu.', { confirm: true })
   expect((await clan.row()).logo).toBeNull()
 
   const member = await clan.join()
-  const response = await member.page.request.post('/api/tribes/logo', {
+  const response = await member.page.request.post('/api/klan/herb', {
     multipart: { file: { name: 'herb.png', mimeType: 'image/png', buffer: await image('temple.png') } },
   })
   expect(response.status()).toBe(403)
+
+  // Herb rozwiązanego klanu nie zostaje na dysku.
+  await upload('herb.png', await image('temple.png'), 'Herb klanu został zmieniony.')
+  const last = (await clan.row()).logo!
+  const { leaveTribe } = await import('@orodlin/server/modules/tribes/service')
+  await game.db.transaction(async (tx) => {
+    await leaveTribe(tx, member.id)
+    await leaveTribe(tx, leader.id)
+  })
+  expect((await fetch(BASE_URL + last)).status).toBe(404)
 })
 
 test('listy do klanowiczów', async ({ game }) => {
@@ -204,8 +219,8 @@ test('listy do klanowiczów', async ({ game }) => {
   const { leader } = clan
   const ranked = await clan.enlist({}, {})
   const deaf = await clan.enlist()
-  const { mailBlocks, mailMessages } = game.schema
-  await game.db.insert(mailBlocks).values({ playerId: deaf.id, blockedId: leader.id })
+  const { mailBans, mailBlocks, mailMessages, mailThreads } = game.schema
+  await game.db.insert(mailBlocks).values({ ownerId: deaf.id, blockedId: leader.id })
   await leader.goto('/moj-klan/zarzadzanie/listy')
   await leader.page.getByLabel('Tytuł wiadomości').fill('Zbiórka')
   await leader.page.getByLabel('Treść wiadomości', { exact: true }).fill('Jutro o świcie.')
@@ -216,6 +231,16 @@ test('listy do klanowiczów', async ({ game }) => {
   const report = leader.section('Raport z wysyłki')
   await expect(report.getByRole('listitem').filter({ hasText: ranked.name })).toContainText('wysłano')
   await expect(report.getByRole('listitem').filter({ hasText: deaf.name })).toContainText('nie przyjmuje')
-  const mail = await game.db.select().from(mailMessages).where(eq(mailMessages.ownerId, ranked.id))
-  expect(mail).toMatchObject([{ title: 'KLAN: Zbiórka', senderId: leader.id }])
+  const letters = game.db
+    .select({ subject: mailThreads.subject, senderId: mailMessages.senderId, to: mailMessages.recipientId })
+    .from(mailMessages)
+    .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
+    .where(eq(mailMessages.senderId, leader.id))
+  expect(await letters).toEqual([{ subject: 'KLAN: Zbiórka', senderId: leader.id, to: ranked.id }])
+  // Kto ma zakaz pisania listów, nie obejdzie go pocztą klanową.
+  await game.db.insert(mailBans).values({ playerId: leader.id })
+  await leader.page.getByLabel(deaf.name).check()
+  await leader.page.getByLabel('Tytuł wiadomości').fill('Jeszcze raz')
+  await leader.page.getByLabel('Treść wiadomości', { exact: true }).fill('Halo?')
+  await leader.act('Wyślij', 'Władze zabroniły Ci wysyłania wiadomości.')
 })
