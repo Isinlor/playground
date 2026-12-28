@@ -131,7 +131,8 @@ test('pierwszy pogromca Strażnika wybiera artefakt i zostaje bohaterem', async 
   const [announcement] = await game.db.select().from(updates).orderBy(desc(updates.id)).limit(1)
   expect(announcement).toMatchObject({ title: 'Nowa Bohaterka' })
   await hero.page.getByRole('link', { name: 'Zajrzyj do ekwipunku' }).click()
-  await expect(hero.page.getByText('Miecz Orodlinu').first()).toBeVisible()
+  await expect(hero.page).toHaveURL('/ekwipunek')
+  await hero.act('Załóż', 'Założyłaś przedmiot: Miecz Orodlinu')
 
   // Spóźniony zwycięzca wraca z niczym, ale nie zostaje uwięziony w zamku.
   await rival.act('Zbroja Światła', 'Już ktoś wziął przedmiot!', { confirm: true })

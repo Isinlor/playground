@@ -6,7 +6,7 @@ import { bumpSetting, setSetting } from './settings.ts'
 export type ResetKind = 'small' | 'main'
 
 /** Maksymalny zapas energii: 77 dziennych przydziałów. */
-const ENERGY_CAP = 77
+export const ENERGY_CAP = 77
 
 async function restorePlayers(tx: Tx): Promise<void> {
   // Mana maga: (inteligencja + siła woli + pierścienie) × premia szaty.
