@@ -311,10 +311,10 @@ export async function modernReset(kind: 'small' | 'main'): Promise<void> {
 export async function setModernEvents(events: WorldEventState[]): Promise<void> {
   const { worldEvents } = schema
   await modernDb.delete(worldEvents)
-  for (const { name, main = 0, after = 0, detail = null } of events) {
+  for (const { name, main = 0, after = 0, location = null, detail = null } of events) {
     // Czy zdarzenie jest dobre, ma znaczenie tylko dla plotek karczmarza.
     await modernDb
       .insert(worldEvents)
-      .values({ name, good: true, mainResets: main, afterResets: after, detail })
+      .values({ name, good: true, mainResets: main, afterResets: after, location, detail })
   }
 }

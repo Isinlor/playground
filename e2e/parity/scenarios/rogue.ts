@@ -1,3 +1,4 @@
+import type { Location } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
 import { arrange, type Circumstances, offended, record } from '../crime.ts'
@@ -424,7 +425,9 @@ const lairs = new WeakMap<Pair, Twin>()
 function assassinateBeast({
   species,
   ...rest
-}: Pick<Crime, 'name' | 'rogue' | 'refused' | 'rogueIs' | 'trials' | 'victimIs'> & { species: number }) {
+}: Pick<Crime, 'name' | 'rogue' | 'refused' | 'rogueIs' | 'trials' | 'victimIs' | 'events'> & {
+  species: number
+}) {
   scenario({
     trials: rest.refused ? undefined : 300,
     ...rest,
@@ -523,7 +526,7 @@ burglary({ name: 'łotrzyk: włamanie w Pirackiej Przystani', goods: 'bank', rog
 espionage({ name: 'łotrzyk: wywiad z lasu', topic: null, rogue: { location: 'forest' }, trials: 60 })
 
 // --- przeciw klanom ----------------------------------------------------------------------------------
-interface TribeCrime extends Pick<Crime, 'name' | 'refused' | 'rogue' | 'rogueIs' | 'trials'> {
+interface TribeCrime extends Pick<Crime, 'name' | 'refused' | 'rogue' | 'rogueIs' | 'trials' | 'events'> {
   query: (id: number) => string
   act: string
   input?: Record<string, unknown>
@@ -670,6 +673,35 @@ for (const [label, crime] of Object.entries({
   crime({ name: `łotrzyk: ${label}, Piracka Przystań`, rogue: { location: 'town3' }, refused: true })
 }
 
+// --- zdarzenia świata --------------------------------------------------------------------------------
+const ECLIPSE = { events: [{ name: 'eclipse', main: 2 }] } satisfies Partial<Scenario>
+const patrols = (location: Location, main = 2) =>
+  ({ events: [{ name: 'high_crime', main, location }] }) satisfies Partial<Scenario>
+pickpocket({ name: 'łotrzyk: sakiewka podczas zaćmienia', rogue: { robbery: 11 }, ...ECLIPSE })
+pickpocket({ name: 'łotrzyk: sakiewka, wzmożone patrole', ...patrols('altara') })
+pickpocket({ name: 'łotrzyk: sakiewka, patrole w innym mieście', ...patrols('ardulith') })
+burglary({ name: 'łotrzyk: włamanie podczas zaćmienia', goods: 'bank', rogue: { level: 5 }, ...ECLIPSE })
+burglary({ name: 'łotrzyk: włamanie, wzmożone patrole', goods: 'bank', ...patrols('altara') })
+stallTheft({ name: 'łotrzyk: kram podczas zaćmienia', ...ECLIPSE })
+stallTheft({ name: 'łotrzyk: kram, wzmożone patrole', ...patrols('altara') })
+espionage({ name: 'łotrzyk: wywiad podczas zaćmienia', topic: null, rogue: { espionage: 9 }, ...ECLIPSE })
+espionage({ name: 'łotrzyk: wywiad, patrole nie przeszkadzają', topic: null, ...patrols('altara') })
+outpostEspionage({
+  name: 'łotrzyk: wywiad w strażnicy podczas zaćmienia',
+  prepare: (_, victim) => putOutpost(victim, { size: 30, gold: 500 }),
+  ...ECLIPSE,
+})
+assassination({ name: 'łotrzyk: skrytobójstwo podczas zaćmienia', ...ECLIPSE })
+assassination({ name: 'łotrzyk: skrytobójstwo, patrole nie przeszkadzają', ...patrols('altara') })
+assassinateBeast({ name: 'łotrzyk: skrytobójstwo bestii podczas zaćmienia', species: 2, ...ECLIPSE })
+treasury({ name: 'łotrzyk: klanowy skarbiec podczas zaćmienia', rogue: { robbery: 5 }, ...ECLIPSE })
+treasury({
+  name: 'łotrzyk: klanowy skarbiec, wzmożone patrole',
+  rogue: { robbery: 40 },
+  ...patrols('altara'),
+})
+tribeEspionage({ name: 'łotrzyk: wywiad w klanie podczas zaćmienia', ...ECLIPSE })
+
 // --- lochy -------------------------------------------------------------------------------------------
 const SENTENCE = { duration: 5, base: 3, bail: 700, escape: true, attempts: 0, at: 'altara' } as const
 interface Prison extends Omit<Scenario, 'state' | 'legacy' | 'modern' | 'before' | 'extra'> {
@@ -691,6 +723,7 @@ const jailbreak = ({ prisoner, is, ...rest }: Prison) =>
     extra: (pair) => together(record(pair), journal('łotrzyk', pair)),
   })
 jailbreak({ name: 'lochy: ucieczka' })
+jailbreak({ name: 'lochy: ucieczka podczas zaćmienia', ...ECLIPSE })
 jailbreak({
   name: 'lochy: ucieczka, błogosławieństwo zostaje',
   prisoner: { blessing: 'speed', blessingValue: 9 },

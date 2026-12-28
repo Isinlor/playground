@@ -733,9 +733,10 @@ export async function legacyReset(kind: 'small' | 'main'): Promise<void> {
 /** Kończy trwające zdarzenia świata i zaczyna podane. */
 export async function setLegacyEvents(events: WorldEventState[]): Promise<void> {
   await legacyRun('UPDATE randevents_global SET time_1=0, time_2=0, location=NULL, additional_type=NULL')
-  for (const { name, main = 0, after = 0, detail = null } of events) {
+  for (const { name, main = 0, after = 0, location, detail = null } of events) {
     await legacyRun(
-      `UPDATE randevents_global SET time_1=${main}, time_2=${after}, additional_type=${quote(detail)}
+      `UPDATE randevents_global SET time_1=${main}, time_2=${after},
+         location=${quote(location ? LOCATION[location] : null)}, additional_type=${quote(detail)}
        WHERE name=${quote(WORLD_EVENT[name] ?? name)}`,
     )
   }

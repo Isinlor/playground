@@ -115,11 +115,12 @@ export interface State {
   astralPlans: AstralPlan[]
   valars: number
 }
-/** Zdarzenie świata: ile resetów trwa jego działanie, ile echo i czego dotyczy. */
+/** Zdarzenie świata: ile resetów trwa jego działanie, ile echo, gdzie i czego dotyczy. */
 export interface WorldEventState {
   name: WorldEvent
   main?: number
   after?: number
+  location?: Location
   detail?: Deposit
 }
 export const BASE_PLAYER = {
