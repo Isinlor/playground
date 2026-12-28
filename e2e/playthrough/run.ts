@@ -1,0 +1,351 @@
+import { appendFileSync } from 'node:fs'
+import type { Encounter } from '@orodlin/server/core/world'
+import type { TurnFight } from '@orodlin/server/modules/combat/turn-fight'
+import { desc, eq } from 'drizzle-orm'
+import { growthDay, might, preyOf } from './growth.ts'
+import { db, Hero, type Profile, Refusal, schema, sqlClient } from './hero.ts'
+import { Guild } from './machine.ts'
+import { heroOdds } from './trials.ts'
+
+const { runReset } = await import('@orodlin/server/core/resets')
+const { getSetting } = await import('@orodlin/server/core/settings')
+const { grantRole } = await import('@orodlin/server/core/permissions')
+
+/**
+ * Cała gra od pierwszego dnia do obu głównych celów, rozegrana trzema postaciami przez publiczne API:
+ * bez zmian w bazie i z prawdziwymi kośćmi. Pierwsza era: cała trójka buduje Astralną Machinę i każdy
+ * pokonuje Strażnika Skarbu, a skarb zabiera wojownik. W kolejnych erach robią to barbarzynka i czarodziejka.
+ */
+const SMALL_RESETS = 10
+/** Energia rośnie najwyżej przez tydzień, więc przy samym rozwoju wystarczy grać co parę dni. */
+const VISITS = 3
+const EARLY_DAYS = 30
+
+const WARRIOR: Profile = {
+  name: 'Borwid',
+  class: 'warrior',
+  race: 'dwarf',
+  gender: 'male',
+  deity: 'yala',
+  style: 'bow',
+  shares: { strength: 0.4, endurance: 0.52, agility: 0.08 },
+}
+const BARBARIAN: Profile = {
+  name: 'Grzmisława',
+  class: 'barbarian',
+  race: 'dwarf',
+  gender: 'female',
+  deity: 'yala',
+  style: 'sword',
+  shares: { strength: 0.49, endurance: 0.46, agility: 0.05 },
+}
+const MAGE: Profile = {
+  name: 'Mirella',
+  class: 'mage',
+  race: 'elf',
+  gender: 'female',
+  deity: 'dintel',
+  style: 'spell',
+  shares: { intelligence: 0.46, willpower: 0.32, agility: 0.12, speed: 0.04, endurance: 0.06 },
+}
+
+const LOG = process.env.PLAYTHROUGH_LOG
+const started = Date.now()
+function log(text: string): void {
+  const line = `[${Math.round((Date.now() - started) / 1000)}s] ${text}`
+  console.log(line)
+  if (LOG) appendFileSync(LOG, `${line}\n`)
+}
+function check(condition: unknown, what: string): asserts condition {
+  if (!condition) throw new Error(`NIE ZGADZA SIĘ: ${what}`)
+  log(`✓ ${what}`)
+}
+
+const heroes = [new Hero(WARRIOR), new Hero(BARBARIAN), new Hero(MAGE)] as const
+const [warrior, barbarian, mage] = heroes
+const today = () => getSetting(db, 'day')
+const deadline = started + Number(process.env.PLAYTHROUGH_SECONDS ?? 36_000) * 1000
+
+async function enter(hero: Hero): Promise<void> {
+  const known = await db.select().from(schema.players).where(eq(schema.players.email, hero.email))
+  if (!known.length) await hero.register()
+  await hero.login()
+  if (!hero.me.race) await hero.createCharacter()
+}
+/** Odmowy zdarzają się w grze stale (pożar lasu, zawał w kopalni, śmierć w górach); liczy je raport. */
+const refusals = new Map<string, number>()
+async function tolerate(hero: Hero, task: () => Promise<void>): Promise<void> {
+  try {
+    await task()
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error
+    const key = `${hero.me.class} ${error.message}`
+    refusals.set(key, (refusals.get(key) ?? 0) + 1)
+  }
+}
+async function night(): Promise<void> {
+  for (let i = 0; i < SMALL_RESETS; i++) await runReset('small')
+  await runReset('main')
+  for (const hero of heroes) if (hero.me) await hero.look()
+}
+const portrait = (hero: Hero) => {
+  const { me } = hero
+  const prey = preyOf(hero)
+  return `${me.name} p.${me.level} cechy ${Math.round(might(hero))} złoto ${me.gold} energia ${Math.round(me.energy)}/${Math.round(me.maxEnergy)} łup ${prey?.name}(${prey?.level})×${prey?.count} zgony ${hero.deaths.length}`
+}
+
+// --- Strażnik Skarbu -----------------------------------------------------------------------------
+/** Zbiera brakujące kawałki mapy skarbów w kanałach pod stolicą. */
+async function seekMap(hero: Hero, budget: number): Promise<void> {
+  let left = budget
+  while (hero.me.mapPieces < 10 && left > 0 && hero.energy >= 1) {
+    if (!(await hero.heal(0.6)) || !(await hero.goTo('altara'))) return
+    const before = hero.energy
+    if (!(await hero.attempt('exploration.sewers.explore'))) return
+    left -= before - hero.energy
+  }
+}
+/** Odpoczywa, uzupełnia zapasy i idzie za starcem do zamku Pierwszych. */
+async function stand(hero: Hero): Promise<void> {
+  if (!(await hero.goTo('altara'))) throw new Error(`${hero.me.name} nie dotarł do stolicy`)
+  await hero.heal(1)
+  await hero.attempt('equipment.repairWorn')
+  if (hero.profile.style === 'spell') {
+    const { missing, perRest } = await hero.ask<{ missing: number; perRest: number }>('equipment.restInfo')
+    const times = Math.min(Math.ceil(missing / perRest), Math.floor(hero.energy * 5))
+    if (times > 0) await hero.act('equipment.rest', { times })
+  }
+  await hero.act('exploration.stable.followOldMan')
+}
+/** Prawdziwa walka turowa ze Strażnikiem: każda decyzja to osobna akcja gracza. */
+async function defeatGuardian(hero: Hero): Promise<boolean> {
+  const maxMana = hero.me.mana
+  await hero.raw('portal.treasure.fight')
+  let actions = 0
+  let rounds = 0
+  for (let encounter: Encounter | null = await hero.encounter(); encounter?.kind === 'fight'; actions++) {
+    rounds = (encounter.state as TurnFight).round
+    await hero.fightOn(encounter)
+    encounter = await hero.encounter()
+    if (actions > 5000) throw new Error('Walka ze Strażnikiem nie ma końca')
+  }
+  const won = (await hero.encounter())?.kind === 'treasure'
+  const { strength, agility, speed, endurance, intelligence, willpower } = hero.me
+  const stats = Object.entries({ strength, agility, speed, endurance, intelligence, willpower })
+  log(
+    `${hero.me.name} ${won ? 'POKONAŁ(A)' : 'przegrał(a) ze'} Strażnika: poziom ${hero.me.level}, ` +
+      `${stats.map(([stat, value]) => `${stat} ${Math.round(value)}`).join(', ')}; ` +
+      `${rounds} rund, ${actions} decyzji, życie ${hero.me.hp}/${hero.me.maxHp}, mana ${hero.me.mana}/${maxMana}`,
+  )
+  return won
+}
+async function claim(hero: Hero, prize: string, first: boolean): Promise<void> {
+  const answer = await hero.raw('portal.treasure.claim', { prize })
+  log(`${hero.me.name} o nagrodzie: ${answer.message}`)
+  const [entry] = await db.select().from(schema.famousHeroes).orderBy(desc(schema.famousHeroes.id)).limit(1)
+  const items = await hero.items()
+  const relic = items.find(({ power, value, magic }) => magic && value === 1 && power >= 500)
+  check(hero.me.location === 'altara' && !(await hero.encounter()), `${hero.me.name} wraca do stolicy`)
+  if (!first) {
+    check(answer.message.startsWith('Już ktoś wziął przedmiot!') && !relic, 'drugi zwycięzca nic nie dostaje')
+    return
+  }
+  check(relic, `${hero.me.name} ma artefakt: ${relic?.name}`)
+  check((await getSetting(db, 'heroId')) === hero.id, 'era ma bohatera')
+  check(entry?.playerId === hero.id, `galeria bohaterów pamięta: ${entry?.name}, ${entry?.fame}`)
+  if (hero.energy < 1) await runReset('small')
+  await hero.look()
+  await hero.act('equipment.equip', { id: relic.id })
+  check(
+    (await hero.worn()).some(({ id }) => id === relic.id),
+    'artefakt daje się założyć',
+  )
+}
+
+// --- era ------------------------------------------------------------------------------------------
+interface EraPlan {
+  players: readonly Hero[]
+  machine: boolean
+  winner: Hero
+  prize: string
+}
+async function playEra({ players, machine, winner, prize }: EraPlan): Promise<void> {
+  const guild = new Guild(players, {
+    smith: warrior,
+    jeweller: barbarian,
+    alchemist: mage,
+    smelter: mage,
+  })
+  if (machine) await guild.resume()
+  const ready = new Set<Hero>()
+  let machineDone = !machine || (await getSetting(db, 'astralTribeId')) !== null
+  for (;;) {
+    if (Date.now() > deadline) throw new Error('Koniec czasu')
+    const day = await today()
+    const busy = machine && !machineDone && players.every((hero) => hero.me.level >= 40)
+    if (busy && day % 2 === 0) await guildDay(guild, ready)
+    else if (day <= EARLY_DAYS || day % VISITS === 0) {
+      await Promise.all(players.filter((hero) => !busy || !ready.has(hero)).map((hero) => growthDay(hero)))
+    }
+    if (day % 6 === 0) {
+      for (const hero of players) {
+        if (ready.has(hero) || might(hero) < 28_000 || (await heroOdds(hero)) < 0.95) continue
+        ready.add(hero)
+        log(`dzień ${day}: ${hero.me.name} jest gotów na Strażnika`)
+      }
+    }
+    await Promise.all([...ready].map((hero) => seekMap(hero, machineDone ? 10_000 : 100)))
+    if (day % 25 === 0) {
+      log(`dzień ${day} | ${players.map(portrait).join(' | ')}`)
+      if (guild.tribeId !== null) log(`   ${report(guild)}`)
+      if (refusals.size)
+        log(`   odmowy: ${[...refusals].map(([text, times]) => `${times}× ${text}`).join(' | ')}`)
+      refusals.clear()
+    }
+    if (machine && !machineDone && (await getSetting(db, 'astralTribeId')) !== null) {
+      machineDone = true
+      await checkMachine(guild)
+    }
+    if (machineDone && players.every((hero) => ready.has(hero) && hero.me.mapPieces >= 10)) break
+    await night()
+  }
+  for (const hero of players) await stand(hero)
+  const winners: Hero[] = []
+  for (const hero of players) if (await defeatGuardian(hero)) winners.push(hero)
+  check(
+    winners.length === players.length,
+    `Strażnika pokonali: ${winners.map(({ me }) => me.name).join(', ')}`,
+  )
+  await claim(winner, prize, true)
+  for (const hero of players) if (hero !== winner) await claim(hero, prize, false)
+  for (const hero of players) log(`${hero.me.name} energia: ${expenses(hero)}`)
+}
+const expenses = (hero: Hero) =>
+  [...hero.spent]
+    .sort((a, b) => b[1] - a[1])
+    .map(([path, energy]) => `${path.split('.').at(-1)} ${Math.round(energy)}`)
+    .join(', ')
+
+// --- Astralna Machina ----------------------------------------------------------------------------
+function report(guild: Guild): string {
+  const { components, missing, machine, plans, pieces } = guild.state
+  const lists = Object.entries(components).map(([kind, owned]) => `${kind}[${owned.join(',')}]`)
+  const lacks = Object.entries(missing).filter(([, amount]) => amount > 0)
+  return (
+    `machina ${machine.used}+${machine.directed} ${lists.join(' ')} plany ${[...plans.keys()].length} ` +
+    `fragmenty ${[...pieces.values()].reduce((sum, n) => sum + n, 0)} brak ${guild.fragmentsMissing} | ` +
+    `kow ${Math.round(warrior.me.smithing)} hut ${Math.round(mage.me.smelting)} gór ${heroes.map(({ me }) => Math.round(me.mining)).join('/')} ` +
+    `drw ${Math.round(mage.me.lumberjacking)} jub ${Math.round(barbarian.me.jewelling)} alch ${Math.round(mage.me.alchemy)} ziel ${Math.round(mage.me.herbalism)} | ` +
+    `brakuje ${lacks.map(([name, amount]) => `${name} ${amount}`).join(', ')}`
+  )
+}
+/**
+ * Część energii, którą gracz oddaje klanowi, zanim dorośnie do Strażnika. Energia rośnie z poziomem,
+ * więc żołnierze najpierw się rozwijają, a pracę zaczyna mag, który dojrzewa najszybciej.
+ */
+const TITHE = { mage: 0.3, soldier: 0.1 }
+/** Dzień pracy dla klanu; kto jest już gotów na Strażnika, poświęca jej cały czas. */
+async function guildDay(guild: Guild, ready: ReadonlySet<Hero>): Promise<void> {
+  const { smith, jeweller, alchemist, smelter } = guild.roles
+  await Promise.all(guild.party.map((hero) => hero.heal(0.5)))
+  if (guild.party.some((hero) => !hero.alive)) return
+  const settled = await guild.found()
+  if (settled) await guild.sortAstralGoods()
+  await guild.share()
+  await guild.poolGold()
+  await guild.buyGoods()
+  if (settled && guild.complete) return guild.power()
+  await Promise.all(
+    guild.party.map(async (hero) => {
+      const craft = hero === smith ? 'P' : hero === jeweller ? 'Y' : 'R'
+      let purse = hero.energy * (ready.has(hero) ? 1 : hero === mage ? TITHE.mage : TITHE.soldier)
+      const work = async (part: number, task: (energy: number) => Promise<void>) => {
+        if (!(await hero.heal(0.5)) || purse <= 0) return
+        const before = hero.energy
+        await tolerate(hero, () => task(Math.min(purse * part, hero.energy)))
+        purse -= Math.max(0, before - hero.energy)
+      }
+      await work(1, () => guild.sendGeologist(hero))
+      if (hero === alchemist) await work(1, () => guild.farm(hero))
+      await work(1, () => guild.pray(hero, craft))
+      await work(1, () => guild.visitPlanes(hero))
+      await work(1, () => guild.craft(hero, craft))
+      await work(0.3, (energy) => guild.dig(hero, energy))
+      if (hero === smelter) await work(0.4, (energy) => guild.smelt(hero, energy))
+      if (hero === alchemist) await work(0.5, (energy) => guild.wander(hero, energy))
+      await work(ready.has(hero) ? 0.6 : 0.3, (energy) => guild.practise(hero, craft, energy))
+      if (hero !== smith) await work(0.4, (energy) => guild.chop(hero, energy))
+      await work(0.5, (energy) => guild.prospect(hero, energy))
+      await work(1, (energy) => guild.wander(hero, energy))
+      await work(1, (energy) => guild.dig(hero, energy))
+      if (!ready.has(hero)) await growthDay(hero)
+    }),
+  )
+}
+async function checkMachine(guild: Guild): Promise<void> {
+  log(`dzień ${await today()}: klan ukończył Astralną Machinę`)
+  check((await getSetting(db, 'astralTribeId')) === guild.tribeId, 'era ma klan zwycięzców')
+  const [fame] = await db.select().from(schema.famousTribes)
+  check(fame?.members === 3, `galeria klanów pamięta: ${fame?.name}, członków ${fame?.members}`)
+  const left = await db.select().from(schema.astralPieces)
+  const used = left.filter(({ kind }) => ['C', 'O', 'T', 'J'].includes(kind))
+  check(
+    used.every(({ amount }) => amount <= 5),
+    `machina zużyła komponenty (zostało ${used.length})`,
+  )
+  await guild.power().then(
+    () => {
+      throw new Error('Druga machina w tej samej erze nie powinna być możliwa')
+    },
+    (error) => check(error instanceof Refusal, `kolejnej machiny już nie można zbudować: ${error.message}`),
+  )
+}
+async function newEra(admin: Hero): Promise<void> {
+  await admin.raw('admin.world.setAdminGate', { open: false, reason: 'Zmiana ery' })
+  const { message } = await admin.raw('admin.world.newEra', { phrase: 'NOWA ERA' })
+  await admin.raw('admin.world.setAdminGate', { open: true, reason: '' })
+  log(message)
+  for (const hero of heroes) {
+    await hero.look()
+    check(hero.me.level === 1 && !hero.me.class && !hero.me.mapPieces, `${hero.me.name} zaczyna od nowa`)
+    hero.spent.clear()
+    await hero.createCharacter()
+  }
+  check(
+    (await getSetting(db, 'heroId')) === null && (await getSetting(db, 'astralTribeId')) === null,
+    'cele wracają',
+  )
+}
+
+async function administrator(): Promise<Hero> {
+  const admin = new Hero({ ...WARRIOR, name: 'Kronikarz', class: 'artisan' })
+  const known = await db.select().from(schema.players).where(eq(schema.players.email, admin.email))
+  if (!known.length) await admin.register()
+  await admin.login()
+  await db.transaction((tx) => grantRole(tx, admin.id, 1, true))
+  return admin
+}
+
+for (const hero of heroes) await enter(hero)
+const eras: EraPlan[] = [
+  { players: heroes, machine: true, winner: warrior, prize: 'armor' },
+  { players: [barbarian], machine: false, winner: barbarian, prize: 'sword' },
+  { players: [mage], machine: false, winner: mage, prize: 'staff' },
+]
+const only = process.env.PLAYTHROUGH_ERAS?.split(',').map(Number) ?? [1, 2, 3]
+try {
+  for (const [index, era] of eras.entries()) {
+    if (!only.includes(index + 1)) continue
+    log(`=== Era ${index + 1}: ${era.players.map(({ me }) => me.name).join(', ')} ===`)
+    await playEra(era)
+    if (index < eras.length - 1 && only.includes(index + 2)) await newEra(await administrator())
+  }
+  log('=== Oba cele osiągnięte ===')
+} catch (error) {
+  log(`PRZERWANE: ${error instanceof Error ? error.stack : error}`)
+  for (const hero of heroes)
+    log(`${hero.me.name} energia: ${expenses(hero)}; zgony: ${hero.deaths.slice(-3).join(' / ')}`)
+  process.exitCode = 1
+} finally {
+  await sqlClient.end()
+}

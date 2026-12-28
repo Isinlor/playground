@@ -324,10 +324,10 @@ test('zdarzenia świata wpływają na broń, czary i wojowników', async ({ game
   // Czar 5. poziomu nie udaje się w 5% rzutów, a w polu antymagicznym w 10%.
   await happen({ name: 'antimagic_field', location: 'altara' })
   await mage.set({ mana: 10, magic: 0 })
-  await mage.roll(...summoned(20, 2), 1000, 7, 80)
+  await mage.roll(...summoned(20, 2), 1000, 7)
   await mage.act('Walcz', 'zwyciężyłeś')
   await expect(mage.section('Przebieg walki')).toContainText(
-    'traci koncentrację, a z nią wszystkie punkty magii.',
+    'nie udaje się opanować mocy. Traci przez to 5 punktów magii.',
   )
   await game.db.delete(worldEvents)
 })

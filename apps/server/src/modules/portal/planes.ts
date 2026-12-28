@@ -28,7 +28,7 @@ interface Plane {
   skillGain: number
 }
 /** Plany w kolejności map z `ASTRAL.M`. */
-const PLANES: readonly Plane[] = [
+export const PLANES: readonly Plane[] = [
   {
     monster: 'Glabrezu',
     level: 40,
@@ -98,7 +98,7 @@ const ENTRY_ENERGY = 1
 const fightEnergy = ({ level }: Plane): number => 1 + level / 5
 const planeAt = (tier: number): Plane => PLANES[tier]!
 
-const guardianOf = ({ monster, level, power, hp, exp }: Plane): MonsterSpec => ({
+export const guardianOf = ({ monster, level, power, hp, exp }: Plane): MonsterSpec => ({
   id: null,
   name: monster,
   level,
@@ -111,6 +111,7 @@ const guardianOf = ({ monster, level, power, hp, exp }: Plane): MonsterSpec => (
   expMax: exp[1],
   goldMin: 0,
   goldMax: 0,
+  exact: true,
 })
 
 /** Portale w stajni otwierają się dla każdej skompletowanej mapy astralnej. */

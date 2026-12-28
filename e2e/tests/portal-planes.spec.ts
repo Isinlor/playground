@@ -12,7 +12,7 @@ import {
 } from '../support/exploration.ts'
 import { expect, type Game, type Session, test } from '../support/fixtures.ts'
 
-const GLABREZU = [0, 800, 0, 0, 0, 0]
+const GLABREZU = [0, 800]
 
 /** Przechodzi przez portal w stajni i rozpoczyna walkę ze strażnikiem pierwszego planu. */
 async function charge(game: Game, hero: Session): Promise<void> {

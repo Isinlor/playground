@@ -322,29 +322,15 @@ function drainMana(fighter: Fighter, points: number): void {
   if (fighter.mana === 0) refresh(fighter)
 }
 
-/** Czar może się wymknąć spod kontroli: zabiera wtedy manę albo rani samego maga. */
+/** Czar może się nie udać: przepada wtedy tura i mana, którą kosztował. */
 function misfires(mage: Fighter, report: Report): boolean {
   const { values } = mage
   if (rng.int(1, 100) >= values.misfireChance) return false
-  const outcome = rng.int(1, 100)
-  const name = bold(mage.name)
-  if (outcome <= 70) {
-    report(
-      `${name} próbuje rzucić czar, ale nie udaje się opanować mocy. Traci przez to ` +
-        `${bold(values.spellCost)} punktów magii.`,
-    )
-    drainMana(mage, values.spellCost)
-  } else if (outcome <= 90) {
-    report(`${name} próbuje rzucić czar, ale traci koncentrację, a z nią wszystkie punkty magii.`)
-    drainMana(mage, mage.mana)
-  } else {
-    const damage = Math.max(1, Math.floor(values.damage))
-    mage.hp -= damage
-    report(
-      `${name} całkowicie traci panowanie nad czarem! Czar wybucha prosto w twarz i zabiera ` +
-        `${bold(damage)} punktów życia! ${hpLeft(mage)}`,
-    )
-  }
+  report(
+    `${bold(mage.name)} próbuje rzucić czar, ale nie udaje się opanować mocy. Traci przez to ` +
+      `${bold(values.spellCost)} punktów magii.`,
+  )
+  drainMana(mage, values.spellCost)
   return true
 }
 
@@ -539,13 +525,14 @@ export interface MonsterSpec {
   expMax: number
   goldMin: number
   goldMax: number
+  /** Strażnicy portali są zawsze dokładnie tacy, jak ich wzorzec. */
+  exact?: boolean
 }
-
-/** Każdy potwór jest o maksymalnie 10% słabszy lub silniejszy od wzorca. */
-const variation = () => 1 + rng.int(-10, 10) / 100
 
 /** Powołuje do walki stado `size` jednakowych potworów. */
 export function summon(spec: MonsterSpec, size = 1): Beast {
+  // Każdy inny potwór jest o maksymalnie 10% słabszy lub silniejszy od wzorca.
+  const variation = () => (spec.exact ? 1 : 1 + rng.int(-10, 10) / 100)
   const gold = rng.int(spec.goldMin, spec.goldMax)
   const exp = rng.int(spec.expMin, spec.expMax)
   const endurance = spec.endurance * variation()

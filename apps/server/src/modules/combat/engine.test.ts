@@ -93,6 +93,16 @@ const beast = (fields: Partial<MonsterSpec> = {}, size = 1): Beast => {
 const silent = () => {}
 const NO_CRITICAL = 1000
 
+describe('przywoływanie potworów', () => {
+  it('potwór odbiega od wzorca, a strażnik jest zawsze taki sam', () => {
+    const wild = rolled([10, 5, 10, -10, 0, 0], () => summon(RAT))
+    expect(wild.actionPoints).toBeCloseTo(11)
+    expect(wild.values).toMatchObject({ damage: 9, defence: 11 })
+    const guardian = rolled([10, 5], () => summon({ ...RAT, exact: true }))
+    expect(guardian.values).toMatchObject({ damage: 10, hit: 10, dodge: 10, speed: 10, defence: 10 })
+  })
+})
+
 describe('wartości bojowe', () => {
   it('broń ma pierwszeństwo przed łukiem i czarem, a bez niczego zostają pięści', () => {
     const spell = { name: 'Pocisk', level: 1, power: 1 }
@@ -243,15 +253,11 @@ describe('czary', () => {
     rolled([1, 1, 1, 4], () => attack(rat, hero, DEFAULT_RULES, silent))
     expect(hero.mana).toBe(25)
   })
-  it.each([
-    [1, 100, 20],
-    [80, 100, 0],
-    [95, 80, 30],
-  ])('nieudany czar przy rzucie %i zostawia %i życia i %i many', (roll, hp, mana) => {
+  it('nieudany czar kosztuje podwójną manę, ale nie rani maga', () => {
     const hero = mage()
     const rat = beast()
-    rolled([NO_CRITICAL, 1, roll], () => attack(hero, rat, DEFAULT_RULES, silent))
-    expect(hero).toMatchObject({ hp, mana })
+    rolled([NO_CRITICAL, 1], () => attack(hero, rat, DEFAULT_RULES, silent))
+    expect(hero).toMatchObject({ hp: 100, mana: 20 })
     expect(rat.hp).toBe(30)
   })
   it('barbarzyńca silniej uderza w tarczę maga', () => {

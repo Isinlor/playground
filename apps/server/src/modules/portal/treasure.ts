@@ -17,7 +17,7 @@ export const TREASURE = 'treasure'
 const GUARDIAN_FIGHT = 'treasure-guardian'
 const HERO_ROLE = 19
 
-const GUARDIAN: MonsterSpec = {
+export const GUARDIAN: MonsterSpec = {
   id: null,
   name: 'Strażnik Skarbu',
   level: 1,
@@ -30,6 +30,7 @@ const GUARDIAN: MonsterSpec = {
   expMax: 1_000_000,
   goldMin: 5_000_000,
   goldMax: 5_000_000,
+  exact: true,
 }
 
 export type Prize = NonNullable<SettingValue<'portalPrize'>>

@@ -4,8 +4,8 @@ import { changeBehind, encounterOf, leaveFight, MIGHT, TITAN } from '../support/
 import { expect, type Game, type Session, test } from '../support/fixtures.ts'
 
 const KILL = punch(MIGHT)
-/** Strażnik ma zawsze to samo złoto i doświadczenie; losowe są tylko odchylenia. */
-const GUARDIAN = [5_000_000, 1_000_000, 0, 0, 0, 0]
+/** Złoto i doświadczenie Strażnika; jego cechy nie podlegają losowaniu. */
+const GUARDIAN = [5_000_000, 1_000_000]
 const SEEKER = { ...TITAN, location: 'altara', mapPieces: 12 } as const
 
 test.beforeEach(async ({ game }) => {

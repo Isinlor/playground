@@ -22,11 +22,11 @@ type Costs = Partial<Record<Resource, number>>
 type CraftSkill = Extract<Skill, 'smithing' | 'fletching' | 'alchemy' | 'jewelling'>
 
 /** Energia na próbę, zależnie od poziomu komponentu. */
-const ENERGY = [50, 75, 100, 125, 150]
+export const ASTRAL_ENERGY = [50, 75, 100, 125, 150]
 const BASE_EXP = [2000, 3000, 4000, 5000, 7000]
 const EXP_FACTOR = 1.5
 const SKILL_GAIN = [1, 1.5, 2, 2.5, 3]
-const TIERS = ENERGY.length
+const TIERS = ASTRAL_ENERGY.length
 const MAX_CHANCE = 95
 
 /** Rozpisuje wiersze „surowiec → ilość na każdym z pięciu poziomów” na koszty poziomów. */
@@ -42,7 +42,7 @@ interface AstralCraft {
   skills: readonly CraftSkill[]
   costs: readonly Costs[]
 }
-const CRAFTS: Record<'P' | 'R' | 'Y', AstralCraft> = {
+export const ASTRAL_CRAFTS: Record<'P' | 'R' | 'Y', AstralCraft> = {
   P: {
     makes: 'O',
     skills: ['smithing', 'fletching'],
@@ -91,7 +91,7 @@ const CRAFTS: Record<'P' | 'R' | 'Y', AstralCraft> = {
   },
 }
 
-const chanceOf = (player: Player, craft: AstralCraft, tier: number): number => {
+export const astralChance = (player: Player, craft: AstralCraft, tier: number): number => {
   const skill = craft.skills.reduce((sum, key) => sum + player[key], 0)
   return Math.min(Math.floor((skill * (TIERS - tier)) / 20), MAX_CHANCE)
 }
@@ -120,7 +120,7 @@ const costsText = (costs: Costs, energy: number): string =>
 
 /** Strona i akcja wytwarzania astralnych komponentów z kompletnych planów danego rodzaju. */
 export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', raises: CraftSkill) => {
-  const craft = CRAFTS[kind]
+  const craft = ASTRAL_CRAFTS[kind]
   return {
     astral: page.meta(here).query(async ({ ctx: { db, me } }) => ({
       resources: await resourcesOf(db, me.id),
@@ -130,8 +130,8 @@ export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', rai
         amount,
         name: astralLabel(craft.makes, tier),
         costs: craft.costs[tier]!,
-        energy: ENERGY[tier]!,
-        chance: chanceOf(me, craft, tier),
+        energy: ASTRAL_ENERGY[tier]!,
+        chance: astralChance(me, craft, tier),
       })),
     })),
 
@@ -152,7 +152,7 @@ export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', rai
         if (!plans.some((plan) => plan.tier === tier)) {
           fail('Nie posiadasz żadnych kompletnych planów przedmiotów, jakie mógłbyś tu wykonywać!')
         }
-        const energy = ENERGY[tier]!
+        const energy = ASTRAL_ENERGY[tier]!
         const costs = craft.costs[tier]!
         const stock = await actor.resources()
         for (const [resource, amount] of Object.entries(costs) as [Resource, number][]) {
@@ -161,7 +161,7 @@ export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', rai
         await actor.spendEnergy(energy, 'Nie masz takiej ilości energii.')
 
         const name = astralLabel(craft.makes, tier)
-        const success = rng.int(1, 100) <= chanceOf(actor.row, craft, tier)
+        const success = rng.int(1, 100) <= astralChance(actor.row, craft, tier)
         const share = success
           ? 1
           : Math.min(1, lossShare(rng.int(1, 20)) * (actor.row.class === 'artisan' ? 2 : 1))
