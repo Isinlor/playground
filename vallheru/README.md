@@ -2,6 +2,7 @@
 
 Tools for finding the fastest way to kill the Guardian of the Treasure (*Strażnik Skarbu*), the end goal of
 [Vallheru](https://github.com/Isinlor/vallheru-engine), with three cooperating accounts.
+[The same for Orodlin](../orodlin/README.md), a descendant of this game, comes with a comparison of the two.
 
 ## Results
 

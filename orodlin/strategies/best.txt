@@ -1,4 +1,4 @@
-# 98.3 days on average (6,000 simulated games, 20,000 casino hands a day); 99 of 100 done by day 105
+# 98.4 days on average (6,000 simulated games, 20,000 casino hands a day); 99 of 100 done by day 105
 players = hobbit mage, human artisan, gnome artisan
 int1       = 0.6591    # ability points of the mage per point of wisdom, by level
 int30      = 2.363     # ability points of the mage per point of wisdom, by level
