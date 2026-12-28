@@ -129,8 +129,8 @@ const STORIES: Story[] = [
   {
     name: 'górnik czeka na potwory i ginie',
     quest: 'mine-gas',
-    from: ANYWHERE,
-    setup: { location: 'altara' },
+    from: '/kopalnia-gorska',
+    setup: { location: 'mountains' },
     opening: 'spluwasz na dłonie',
     steps: [
       [NEXT, 'kanapki z jajkiem'],
@@ -142,7 +142,7 @@ const STORIES: Story[] = [
   {
     name: 'szybki górnik ucieka przed wybuchem',
     quest: 'mine-gas',
-    from: ANYWHERE,
+    from: '/kopalnia-gorska',
     setup: { location: 'mountains', speed: 41, level: 5, exp: 0, resources: { mithril: 0 } },
     opening: 'spluwasz na dłonie',
     rolls: [40, 77],
@@ -161,7 +161,7 @@ const STORIES: Story[] = [
   {
     name: 'ranny górnik wychodzi z kopalni z mithrilem',
     quest: 'mine-gas',
-    from: ANYWHERE,
+    from: '/kopalnia-gorska',
     setup: { location: 'mountains', speed: 40, hp: 31, level: 5, exp: 0, resources: { mithril: 0 } },
     opening: 'spluwasz na dłonie',
     rolls: [40, 30, 50],
@@ -178,7 +178,7 @@ const STORIES: Story[] = [
   {
     name: 'wybuch zabija powolnego górnika',
     quest: 'mine-gas',
-    from: ANYWHERE,
+    from: '/kopalnia-gorska',
     setup: { location: 'mountains', speed: 1, hp: 30 },
     opening: 'spluwasz na dłonie',
     rolls: [1, 200],
@@ -506,7 +506,7 @@ const STORIES: Story[] = [
   {
     name: 'zgliszcza składu bez pytań',
     quest: 'fire-warehouse',
-    from: ANYWHERE,
+    from: '/krolewski-sklad',
     opening: 'obraz niesamowitego zniszczenia',
     steps: [
       [NEXT, 'Wszystko stracone'],
@@ -518,7 +518,7 @@ const STORIES: Story[] = [
   {
     name: 'opowieść gnoma ze składu',
     quest: 'fire-warehouse',
-    from: ANYWHERE,
+    from: '/krolewski-sklad',
     opening: 'obraz niesamowitego zniszczenia',
     steps: [
       [NEXT, 'Wszystko stracone'],

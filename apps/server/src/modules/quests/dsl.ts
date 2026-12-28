@@ -23,25 +23,44 @@ export interface Quest<Node extends string = string> {
 }
 
 /** Miejsca, w których może się zacząć zadanie: strony gry i dwa szczególne przypadki. */
-export const QUEST_PLACES = {
-  anywhere: 'Dowolne miejsce',
-  sewers: 'Kanały (podczas zwiedzania)',
-  city: 'Miasto',
-  forest: 'Las Krętych Ścieżek',
-  mountains: 'Góry Migotliwe',
-  mountainMine: 'Górska kopalnia',
-  updates: 'Wieści',
-  gossip: 'Plotki',
-  tavern: 'Tawerna',
-  market: 'Targowisko',
-  warehouse: 'Królewski Skład',
-  monuments: 'Posągi',
-  staff: 'Sala audiencyjna',
-  temple: 'Świątynia',
-  library: 'Biblioteka',
-  jail: 'Lochy',
-} as const satisfies Partial<Record<PlaceKey | 'anywhere', string>>
-export type QuestPlace = keyof typeof QUEST_PLACES
+export const QUEST_PLACE_KEYS = [
+  'anywhere',
+  'sewers',
+  'city',
+  'forest',
+  'mountains',
+  'mountainMine',
+  'updates',
+  'gossip',
+  'tavern',
+  'market',
+  'warehouse',
+  'monuments',
+  'staff',
+  'temple',
+  'library',
+  'jail',
+] as const satisfies readonly (PlaceKey | 'anywhere')[]
+export type QuestPlace = (typeof QUEST_PLACE_KEYS)[number]
+/** `at`: gdzie trzeba wtedy być, bo adres strony można wpisać i na drugim końcu krainy. */
+export const QUEST_PLACES: Record<QuestPlace, { label: string; at?: Location | 'town' }> = {
+  anywhere: { label: 'Dowolne miejsce' },
+  sewers: { label: 'Kanały (podczas zwiedzania)' },
+  city: { label: 'Miasto', at: 'town' },
+  forest: { label: 'Las Krętych Ścieżek', at: 'forest' },
+  mountains: { label: 'Góry Migotliwe', at: 'mountains' },
+  mountainMine: { label: 'Górska kopalnia', at: 'mountains' },
+  updates: { label: 'Wieści' },
+  gossip: { label: 'Plotki' },
+  tavern: { label: 'Tawerna', at: 'town' },
+  market: { label: 'Targowisko', at: 'town' },
+  warehouse: { label: 'Królewski Skład', at: 'town' },
+  monuments: { label: 'Posągi', at: 'town' },
+  staff: { label: 'Sala audiencyjna', at: 'town' },
+  temple: { label: 'Świątynia', at: 'town' },
+  library: { label: 'Biblioteka', at: 'town' },
+  jail: { label: 'Lochy' },
+}
 
 export interface QuestSettings {
   enabled: boolean

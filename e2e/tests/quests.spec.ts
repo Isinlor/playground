@@ -261,3 +261,15 @@ test('martwy, zajęty i pechowy nie spotykają zadań', async ({ game }) => {
   expect(row).toMatchObject({ kind: 'quest', state: { quest: 'sewer-boulder', node: 'junk' } })
   expect(await lookAround(game, hero, 'sewers')).toBeNull()
 })
+
+test('adres strony nie wystarczy, by spotkać zadanie z drugiego końca krainy', async ({ game }) => {
+  await openQuest(game, 'mine-gas')
+  const hero = await game.play({ quests: ['mine-gas'] })
+  await hero.goto('/kopalnia-gorska')
+  await expect(hero.page.getByTestId('gold')).toBeVisible()
+  await hero.goto('/miasto')
+  expect(await inEncounter(game, hero)).toBe(false)
+  await hero.set({ location: 'mountains' })
+  await hero.goto('/kopalnia-gorska')
+  await expect(hero.page).toHaveURL('/zadanie')
+})

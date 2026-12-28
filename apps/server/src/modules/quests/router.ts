@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { fail, notFound } from '../../core/errors.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
 import { allSettings, visitPage, voluntaryQuests } from './dispatcher.ts'
-import { QUEST_PLACES, type QuestPlace } from './dsl.ts'
+import { QUEST_PLACE_KEYS, QUEST_PLACES } from './dsl.ts'
 import { listChanges, RIDDLE_ATTEMPTS, tell } from './engine.ts'
 import { beginQuest, forfeitQuest, getJourney, leaveQuest, moveInQuest, QUEST_KIND } from './journey.ts'
 import { QUESTS } from './registry.ts'
@@ -19,7 +19,6 @@ const move = z.discriminatedUnion('type', [
 /** Samouczek pomaga także tym, którzy dopiero tworzą postać. */
 const inQuest = action.meta({ during: QUEST_KIND, incomplete: true })
 
-const places = Object.keys(QUEST_PLACES) as [QuestPlace, ...QuestPlace[]]
 const isCalendarDay = (day: string) => {
   const date = new Date(`2024-${day}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(5, 10) === day
@@ -27,7 +26,7 @@ const isCalendarDay = (day: string) => {
 const settingsInput = z.object({
   quest: z.string(),
   enabled: z.boolean(),
-  place: z.enum(places),
+  place: z.enum(QUEST_PLACE_KEYS),
   chance: z.number('Podaj szansę w procentach.').int().min(0).max(100, 'Szansa to najwyżej 100%.'),
   day: z
     .string()
@@ -100,7 +99,7 @@ export const questsRouter = router({
       ).map(({ quest, players }) => [quest, players]),
     )
     return {
-      places: places.map((value) => ({ value, label: QUEST_PLACES[value] })),
+      places: QUEST_PLACE_KEYS.map((value) => ({ value, label: QUEST_PLACES[value].label })),
       quests: Object.entries(QUESTS).map(([id, { title, teaser }]) => {
         const { enabled, place, chance, day } = settings.get(id)!
         return {

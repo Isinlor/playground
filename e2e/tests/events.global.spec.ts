@@ -61,11 +61,10 @@ test('gracz dowiaduje się o zdarzeniu z dziennika, wieści i kronik', async ({ 
   const hero = await game.play()
   // Klęska nr 9: pożar, dwa dni ognia i pięć dni reperkusji.
   await game.reset('main', [EVENTFUL, BAD, 9, 2, 5])
-  expect(await news(game, hero.id)).toEqual([
-    `${RUMOUR} Zajrzyj do [url=/kroniki/zdarzenia]Kronik Orodlinu[/url].`,
-  ])
-  await hero.goto('/kroniki/zdarzenia')
-  await expect(hero.page.getByTestId('unread-log')).toHaveText('1')
+  await hero.goto('/dziennik')
+  await expect(hero.page.getByText(RUMOUR)).toBeVisible()
+  await hero.page.getByRole('link', { name: 'Kronik Orodlinu' }).click()
+  await expect(hero.page).toHaveURL('/kroniki/zdarzenia')
   const active = hero.section('Aktywne').getByRole('row').filter({ hasText: 'Pożar w lesie' })
   await expect(active).toContainText('cała kraina')
   await expect(active).toContainText('22')

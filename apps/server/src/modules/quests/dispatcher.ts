@@ -1,4 +1,4 @@
-import { PLACES } from '@orodlin/shared'
+import { isTown, PLACES } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { rng } from '../../core/rng.ts'
@@ -6,7 +6,7 @@ import type { Player } from '../../core/schema.ts'
 import { getEncounter } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { env } from '../../env.ts'
-import type { Quest, QuestPlace, QuestSettings } from './dsl.ts'
+import { QUEST_PLACE_KEYS, QUEST_PLACES, type Quest, type QuestPlace, type QuestSettings } from './dsl.ts'
 import { beginQuest } from './journey.ts'
 import { QUESTS } from './registry.ts'
 import { questSettings, takenQuests } from './schema.ts'
@@ -68,10 +68,14 @@ async function lurking(tx: Executor, player: Player, places: readonly string[]):
   return open.filter(({ quest, place, suits }) => !quest.teaser && suits && places.includes(place))
 }
 
-/** Zadanie z kanałów trafia się podczas zwiedzania, a nie po samym wejściu na stronę. */
-function placesOf(path: string): QuestPlace[] {
-  const entry = Object.entries(PLACES).find(([key, place]) => place.path === path && key !== 'sewers')
-  return ['anywhere', ...(entry ? [entry[0] as QuestPlace] : [])]
+/** Miejsca, w których jest gracz oglądający stronę `path`. Kanały trzeba zwiedzać, nie tylko oglądać. */
+function placesOf(player: Player, path: string): QuestPlace[] {
+  return QUEST_PLACE_KEYS.filter((place) => {
+    if (place === 'anywhere') return true
+    if (place === 'sewers' || PLACES[place].path !== path) return false
+    const { at } = QUEST_PLACES[place]
+    return at === 'town' ? isTown(player.location) : (at ?? player.location) === player.location
+  })
 }
 
 /** Zaproszenia do zadań na stronie `path` oraz odpowiedź, czy jakieś może się tu zacząć samo. */
@@ -81,9 +85,8 @@ export async function questTeasers(
   path: string,
 ): Promise<{ teasers: { id: string; teaser: string }[]; mayStart: boolean }> {
   if (player.hp <= 0) return { teasers: [], mayStart: false }
-  const here = (await openQuests(tx, player)).filter(
-    ({ place, suits }) => suits && placesOf(path).includes(place),
-  )
+  const places = placesOf(player, path)
+  const here = (await openQuests(tx, player)).filter(({ place, suits }) => suits && places.includes(place))
   return {
     teasers: here.flatMap(({ id, quest }) => (quest.teaser ? [{ id, teaser: quest.teaser }] : [])),
     mayStart: here.some(({ quest }) => !quest.teaser),
@@ -126,5 +129,5 @@ export async function startRandomQuest(actor: Actor, place: string): Promise<str
 /** Gracz wszedł na stronę `path`: może tu na niego czekać zadanie. */
 export async function visitPage(actor: Actor, path: string): Promise<string | null> {
   if (await getEncounter(actor.tx, actor.id)) return null
-  return meetOneOf(actor, await lurking(actor.tx, actor.row, placesOf(path)), 1)
+  return meetOneOf(actor, await lurking(actor.tx, actor.row, placesOf(actor.row, path)), 1)
 }
