@@ -1,4 +1,4 @@
-import { formatNumber, PLACES } from '@orodlin/shared'
+import { formatNumber, LOCATION_PATHS, PLACES } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
 import { rng } from '../../core/rng.ts'
@@ -11,6 +11,7 @@ import { describeLoot, type Loot } from './finds.ts'
 /** Przebieg: gracz stoi przed strażnikiem Mostu Śmierci. */
 export const BRIDGE = 'bridge'
 const QUESTIONS = 3
+const DEAD = 'Martwi nie odpowiadają na pytania.'
 
 interface BridgeState {
   /** Numer opowieści w `BRIDGE_TALES`. */
@@ -52,6 +53,7 @@ async function current(actor: Actor): Promise<BridgeState> {
 
 export async function acceptChallenge(actor: Actor) {
   const state = await current(actor)
+  actor.requireAlive(DEAD)
   if (state.riddles.length) fail('Pytania już padły. Nie ma odwrotu.')
   const pool = [...RIDDLES]
   const riddles = Array.from({ length: QUESTIONS }, () => pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
@@ -60,6 +62,14 @@ export async function acceptChallenge(actor: Actor) {
 }
 export async function declineChallenge(actor: Actor) {
   const { riddles } = await current(actor)
+  if (!actor.alive) {
+    // Gracza zabił ktoś inny, gdy ten stał przed mostem.
+    await endEncounter(actor.tx, actor.id)
+    return done('Postać w kapturze pochyla się nad twoim ciałem, kręci głową i odchodzi.', {
+      tone: 'info',
+      goto: LOCATION_PATHS[actor.row.location],
+    })
+  }
   if (riddles.length) fail('Pytania już padły. Nie ma odwrotu.')
   await endEncounter(actor.tx, actor.id)
   return done('Rezygnujesz z wyzwania i idziesz dalej.', { tone: 'info' })
@@ -71,6 +81,7 @@ const normalized = (answer: string): string =>
 
 export async function answerRiddle(actor: Actor, answer: string) {
   const state = await current(actor)
+  actor.requireAlive(DEAD)
   const riddle = state.riddles[state.answered] ?? fail('Nikt jeszcze o nic nie zapytał.')
   const tale = BRIDGE_TALES[state.tale]!
   if (normalized(answer) !== normalized(riddle.answer)) {

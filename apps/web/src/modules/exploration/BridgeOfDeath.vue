@@ -4,7 +4,10 @@ import { useAction } from '@/lib/query'
 import type { Outputs } from '@/lib/trpc'
 import { ActionButton, ActionForm, PageSection, RichText, TextField } from '@/ui'
 
-defineProps<{ bridge: NonNullable<Outputs['exploration']['expedition']['overview']['bridge']> }>()
+defineProps<{
+  bridge: NonNullable<Outputs['exploration']['expedition']['overview']['bridge']>
+  dead: boolean
+}>()
 const emit = defineEmits<{ ended: [story: string] }>()
 const answer = ref('')
 const accept = useAction((api) => api.exploration.bridge.accept)
@@ -19,7 +22,11 @@ const reply = useAction((api) => api.exploration.bridge.answer, {
 
 <template>
   <PageSection title="Most Śmierci">
-    <template v-if="bridge.offer">
+    <template v-if="dead">
+      <p>Twoje ciało leży przed mostem, a dusza nie potrafi od niego odejść.</p>
+      <ActionButton :action="decline">Porzuć wyzwanie</ActionButton>
+    </template>
+    <template v-else-if="bridge.offer">
       <RichText :source="bridge.offer" />
       <div class="actions">
         <ActionButton :action="accept">Tak</ActionButton>

@@ -8,7 +8,7 @@ import { rng } from '../../core/rng.ts'
 import { astralPlans } from '../../core/schema.ts'
 import { bumpStatistic } from '../../core/statistics.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
-import { type Encounter, getEncounter, saveEncounter } from '../../core/world.ts'
+import { type Encounter, endEncounter, getEncounter, saveEncounter } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { type FightEnd, type MonsterSpec, onFightEnd, startTurnFight } from '../combat/service.ts'
 import { tire } from '../exploration/finds.ts'
@@ -151,6 +151,11 @@ export function describePlane(encounter: Encounter | null) {
 export async function fightGuardian(actor: Actor): Promise<ActionResult> {
   const encounter = (await getEncounter(actor.tx, actor.id)) ?? fail('Nikt tu na ciebie nie czeka.')
   const tier = tierOf(encounter)
+  if (!actor.alive) {
+    // Gracza zabił ktoś inny, zanim ten ruszył do walki.
+    await endEncounter(actor.tx, actor.id)
+    return done('', await leavePlane(actor, { outcome: 'defeat', data: { tier } }))
+  }
   const goto = await startTurnFight(actor, [guardianOf(planeAt(tier))], {
     returnTo: LOCATION_PATHS.altara,
     origin: ASTRAL_PLANE,
@@ -204,7 +209,10 @@ const RETREATS = {
     'miejską krzątaninę.',
 } as const
 
-async function leavePlane(actor: Actor, { outcome, data }: FightEnd): Promise<Partial<ActionResult>> {
+async function leavePlane(
+  actor: Actor,
+  { outcome, data }: Pick<FightEnd, 'outcome' | 'data'>,
+): Promise<Partial<ActionResult>> {
   const { tier } = data as { tier: number }
   await tire(actor, fightEnergy(planeAt(tier)))
   await actor.update({ location: 'altara' })

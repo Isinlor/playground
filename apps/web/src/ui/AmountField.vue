@@ -12,9 +12,10 @@ const props = withDefaults(defineProps<FieldProps & { max?: number; step?: numbe
 const model = defineModel<number | null>({ required: true })
 const { id, error, attrs } = useField(props)
 
-const text = ref(model.value?.toString() ?? '')
+const written = (value: number | null) => value?.toString().replace('.', ',') ?? ''
+const text = ref(written(model.value))
 watch(model, (value) => {
-  if (value !== parseAmount(text.value, props.step)) text.value = value?.toString() ?? ''
+  if (value !== parseAmount(text.value, props.step)) text.value = written(value)
 })
 function update(value: string) {
   text.value = value
@@ -39,7 +40,7 @@ function update(value: string) {
       class="btn quiet"
       :title="formatNumber(max)"
       :aria-label="`${label}: wszystko (${formatNumber(max)})`"
-      @click="update(String(max))"
+      @click="update(written(max))"
     >
       Wszystko
     </button>

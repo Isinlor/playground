@@ -33,9 +33,9 @@ const WHERE = {
   <GamePage v-slot="{ data }" title="Wyprawa" :query="expedition">
     <PageSection v-if="story" title="Most Śmierci"><RichText :source="story" /></PageSection>
     <FightReport v-if="fight" :report="fight.report" :summary="fight.summary" />
-    <p v-if="data.dead">Nie możesz wędrować {{ WHERE[data.place] }}, bo nie ma w tobie życia.</p>
-    <MonsterMeeting v-else-if="data.meeting" :meeting="data.meeting" @fought="fight = $event" />
-    <BridgeOfDeath v-else-if="data.bridge" :bridge="data.bridge" @ended="story = $event" />
+    <MonsterMeeting v-if="data.meeting" :meeting="data.meeting" @fought="fight = $event" />
+    <BridgeOfDeath v-else-if="data.bridge && !story" :bridge="data.bridge" :dead="data.dead" @ended="story = $event" />
+    <p v-else-if="data.dead">Nie możesz wędrować {{ WHERE[data.place] }}, bo nie ma w tobie życia.</p>
     <p v-else-if="data.closed">Las płonie! Nie możesz go zwiedzać.</p>
     <template v-else>
       <p v-if="fight || story">Czy chcesz zwiedzać dalej?</p>
