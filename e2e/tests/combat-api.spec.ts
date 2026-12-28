@@ -229,6 +229,6 @@ test('mikstury wypijane w trakcie walki', async ({ game }) => {
   await hero.page.getByLabel('Mikstura').selectOption({ label: 'mikstura mocy (K) (moc 5, ilość 1)' })
   await hero.roll(1)
   await hero.act('Wypij miksturę', 'Giniesz w walce…')
-  await expect(hero.section('Koniec walki')).toContainText('Napój okazał się trucizną!')
+  await expect(hero.section('Koniec walki')).toContainText('Napój okazał się trucizną.')
   expect((await fightState(game, hero))!.result!.outcome).toBe('defeat')
 })
