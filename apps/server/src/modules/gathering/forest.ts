@@ -119,7 +119,11 @@ export async function chopWood(
     )
   }
   if (!dead && lost > hurt) {
-    report.push(`Błogosławieństwo zdrowia opuszcza Cię razem z ${formatNumber(lost - hurt)} punktami życia.`)
+    const taken = lost - hurt
+    report.push(
+      `Błogosławieństwo zdrowia opuszcza Cię i zabiera Ci jeszcze ${formatNumber(taken)} ` +
+        `${plural(taken, 'punkt', 'punkty', 'punktów')} życia.`,
+    )
   }
   return { message: report.join('\n'), tone: actor.alive ? 'success' : 'danger' }
 }

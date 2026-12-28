@@ -119,11 +119,12 @@ test('pożar zamyka las, a pogorzelisko i wiatrołomy zmieniają urobek', async 
   await game.db.delete(worldEvents)
 })
 
-test('zawał blokuje szyb, potem zmniejsza wydobycie, a bogata żyła je zwiększa', async ({ game }) => {
+test('zawał zamyka szyb, a bogata żyła zwiększa wydobycie rud', async ({ game }) => {
   const { worldEvents, mineDeposits } = game.schema
   const hero = await game.play({ location: 'ardulith' })
   await game.db.insert(mineDeposits).values([
     { playerId: hero.id, deposit: 'copper', amount: 500 },
+    { playerId: hero.id, deposit: 'zinc', amount: 500 },
     { playerId: hero.id, deposit: 'coal', amount: 500 },
   ])
   const digging = hero.section('Wydobywanie złóż')
@@ -138,20 +139,24 @@ test('zawał blokuje szyb, potem zmniejsza wydobycie, a bogata żyła je zwięks
   await expect(digging).toBeVisible()
   await game.db.insert(worldEvents).values([
     { name: 'cave_in', good: false, mainResets: 1, afterResets: 1, detail: 'copper' },
-    { name: 'rich_mine', good: true, mainResets: 0, afterResets: 1, detail: 'coal' },
+    { name: 'rich_mine', good: true, mainResets: 0, afterResets: 1, detail: 'zinc' },
   ])
-  // ceil(20 × 1,0005 - 1) = 20 sztuk.
   await dig('copper', 'natrafiasz na blokadę ze skał - przejście jest zablokowane')
   const mines = hero.section('Złoża')
   await expect(mines.getByRole('row', { name: /miedzi/ })).toContainText('kopalnia zablokowana')
-  await expect(mines.getByRole('row', { name: /węgla/ })).toContainText('zwiększone wydobycie')
+  await expect(mines.getByRole('row', { name: /cynku/ })).toContainText('zwiększone wydobycie')
   await expect(digging.getByRole('option', { name: 'Kopalnia miedzi' })).toHaveCount(0)
-  await dig('coal', 'Zdobyłeś w zamian 30 sztuk brył węgla')
+  // ceil(20 / 2 × 1,0005 - 2) = 9 sztuk, z bogatej żyły o połowę więcej.
+  await dig('zinc', 'Zdobyłeś w zamian 13 sztuk rudy cynku')
   await game.db.update(worldEvents).set({ mainResets: 0 })
+  await game.db.update(worldEvents).set({ detail: 'coal' }).where(eq(worldEvents.name, 'rich_mine'))
   await hero.goto('/kopalnia')
+  // Zawalony szyb jest zamknięty, dopóki trwa zdarzenie, a bogata żyła węgla nic nie daje.
   await expect(mines.getByRole('row', { name: /miedzi/ })).toContainText('zmniejszone wydobycie')
-  await dig('copper', 'Zdobyłeś w zamian 16 sztuk rudy miedzi')
-  expect(await depositsOf(game, hero)).toEqual({ copper: 480, coal: 480 })
+  await expect(digging.getByRole('option', { name: 'Kopalnia miedzi' })).toHaveCount(0)
+  await expect(mines.getByRole('row', { name: /węgla/ })).toContainText('zwiększone wydobycie')
+  await dig('coal', 'Zdobyłeś w zamian 20 sztuk brył węgla')
+  expect(await depositsOf(game, hero)).toEqual({ copper: 500, zinc: 491, coal: 480 })
   await game.db.delete(worldEvents)
 })
 
@@ -159,7 +164,8 @@ test('losowe zdarzenia na farmie: urodzaj i powódź', async ({ game }) => {
   const hero = await game.play()
   const idle = await game.play()
   await plant(game, hero, [{ age: 5 }, { age: 6, amount: 3 }])
-  expect(await inTx(game, playersWithFields)).toContain(hero.id)
+  // Każde pole to osobny los.
+  expect((await inTx(game, playersWithFields)).filter((id) => id === hero.id)).toHaveLength(2)
   expect(await inTx(game, playersWithFields)).not.toContain(idle.id)
   expect(await inTx(game, (tx) => harvestDay(tx, idle.id))).toBe(false)
   expect(await inTx(game, (tx) => flood(tx, idle.id))).toBe(false)
