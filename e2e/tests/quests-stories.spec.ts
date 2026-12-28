@@ -359,7 +359,7 @@ const STORIES: Story[] = [
   {
     name: 'ostrożny wędrowiec wraca do Agarakar',
     quest: 'prophet',
-    from: ANYWHERE,
+    from: '/gory',
     setup: { location: 'mountains' },
     opening: 'śmierci Proroka',
     steps: [
@@ -372,7 +372,7 @@ const STORIES: Story[] = [
   {
     name: 'znalazca noża ginie w zasadzce',
     quest: 'prophet',
-    from: ANYWHERE,
+    from: '/gory',
     setup: { location: 'mountains' },
     opening: 'śmierci Proroka',
     steps: [
@@ -387,7 +387,7 @@ const STORIES: Story[] = [
   {
     name: 'łapówka dla strażników',
     quest: 'prophet',
-    from: ANYWHERE,
+    from: '/gory',
     setup: { location: 'mountains', gold: 2500 },
     opening: 'śmierci Proroka',
     steps: [
@@ -719,10 +719,11 @@ for (const story of STORIES) {
     const hero = await game.play({ ...setup, quests: [quest] })
     if (from) await hero.goto(from)
     else {
-      // Szczęście: 31 logowań nie dzieli się przez 5, a 30 już tak; drugi rzut to pełnia szczęścia.
+      // Liczba logowań dzieli się przez wylosowaną piątkę, a szczęście jest pełne: 500 na 500.
       await hero.set({ logins: 30 })
-      expect(await lookAround(game, hero, 'sewers', [5, 500, 100])).toBe('/zadanie')
-      await hero.goto('/zadanie')
+      await hero.goto('/kanaly')
+      await hero.roll(5, 500, 100)
+      await hero.page.getByRole('button', { name: 'Tak, zwiedzaj kanały' }).click()
     }
     await expect(hero.page).toHaveURL('/zadanie')
     await expect(hero.page.getByRole('article')).toContainText(opening)
@@ -742,9 +743,9 @@ for (const story of STORIES) {
 }
 
 test('prophet: kłamstwo wobec strażników kończy się w lochach', async ({ game }) => {
-  await openQuest(game, 'prophet', { place: 'anywhere' })
+  await openQuest(game, 'prophet')
   const hero = await game.play({ quests: ['prophet'], location: 'mountains', level: 7, gold: 1999 })
-  await hero.goto(ANYWHERE)
+  await hero.goto('/gory')
   await follow(hero, [
     [NEXT, 'Nie wchodzić! Miejsce zbrodni!'],
     ['Bez względu na konsekwencje', 'domyślać się położenia ciała'],
