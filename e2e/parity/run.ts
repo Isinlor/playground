@@ -5,6 +5,8 @@
  *   pnpm parity:serve --fresh                                    # nowa gra, w osobnym terminalu
  *   LEGACY_HOST=… pnpm parity [fragment nazwy scenariusza…]
  *
+ * Scenariusze z resetami potrzebują też nazwy kontenera starej gry w LEGACY_CONTAINER.
+ *
  * `--trials` zmienia liczbę prób, `--first` numer pierwszej postaci w starej grze, a `--verbose` wypisuje,
  * co akcja zmieniła.
  */
@@ -14,11 +16,11 @@ import { parseArgs } from 'node:util'
 import { changes, compare } from './compare.ts'
 import type { Outcome } from './modern.ts'
 import type { Pair, Scenario } from './scenario.ts'
-import { BASE_PLAYER, EMPTY, type Flat, flatten, type State } from './state.ts'
+import { BASE_PLAYER, EMPTY, type Flat, flatten, type State, type WorldEventState } from './state.ts'
 
 // Dopiero po ustawieniu portu, bo od niego zależy baza nowej gry.
-const { LegacyPlayer, legacyDb, plainText } = await import('./legacy.ts')
-const { ModernPlayer, sqlClient } = await import('./modern.ts')
+const { LegacyPlayer, legacyDb, plainText, setLegacyEvents } = await import('./legacy.ts')
+const { ModernPlayer, setModernEvents, sqlClient } = await import('./modern.ts')
 const { scenarios } = await import('./scenario.ts')
 
 const { values: options, positionals } = parseArgs({
@@ -43,6 +45,10 @@ for (let i = 0; i < Number(options.workers); i++) {
   pairs.push(pair)
 }
 
+const setEvents = (events: WorldEventState[]) =>
+  Promise.all([setLegacyEvents(events), setModernEvents(events)])
+await setEvents([])
+
 const failures: string[] = []
 const isOutcome = (value: unknown): value is Outcome => typeof value === 'object' && !!value && 'ok' in value
 async function run(scenario: Scenario): Promise<void> {
@@ -55,6 +61,7 @@ async function run(scenario: Scenario): Promise<void> {
   let said = ''
   let answer = ''
   let left = trials
+  if (scenario.events) await setEvents(scenario.events)
   await Promise.all(
     crew.map(async (pair) => {
       while (left-- > 0) {
@@ -80,6 +87,7 @@ async function run(scenario: Scenario): Promise<void> {
       }
     }),
   )
+  if (scenario.events) await setEvents([])
   const initial = compare([start!.legacy], [start!.modern])
   const all = compare(legacy, modern)
   const differences = all.filter(({ key }) => !(key in (scenario.accepted ?? {})))
