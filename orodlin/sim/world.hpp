@@ -219,7 +219,7 @@ private:
         if (!released && (bank > std::pow(10, SET("hold")) || opt.hands == 0)) released = true;
     }
     void shop() {
-        const double free = std::max(0., bank - (opt.hands ? SET("reserve") * 1000 * P[2].level : 0));
+        const double free = std::max(0., bank - (opt.hands ? SET("reserve") * 1000 * P[2].level : 0)), before = bank;
         budget = free * (bank < 2e5 ? SET("spendPoor") : SET("spendRich"));
         const int L = P[0].level; const double top = bLevel ? free * SET("buy") : bank;
         for (auto it = SPELLS.rbegin(); it != SPELLS.rend(); ++it)
@@ -228,7 +228,7 @@ private:
             if (it->level <= L && it->level > staff) { if (it->price <= top * .7) { if (live) { send("staff %d", it->level); stale = true; break; } bank -= it->price; staff = it->level; stale = true; } break; }
         // Building needs 10 mithril and 20 pine for every storey below; the store has 10,000 and 20,000 and gets no more.
         if (opt.house) for (int h = 0; h < 2; h++) {
-            const double top = free * SET("house"); int &b = build[h], &p = points[h]; if (h && b + 1 > SET("house2") * build[0]) continue;
+            const double top = std::max(0., free - (before - bank)) * SET("house"); int &b = build[h], &p = points[h]; if (h && b + 1 > SET("house2") * build[0]) continue;
             if (live) {                                               // play.py buys the wood and the mithril
                 const char* what = !b ? p >= 50 && top > 13000 ? "new" : 0 : !bedroom[h] ? p >= 50 && top > 28000 ? "bedroom" : 0 : "";
                 if (what && *what) send("house %d %s", h, what);
@@ -476,7 +476,7 @@ private:
         if (!full && !feed) {
             auto resets = [&](int k) { return P[k].energy / P[k].maxE; };
             if (p.level >= m.level + SET("wait") && p.energy < 70 * p.maxE) return false;
-            if (auto& o = P[3 - i]; o.level < caps[3 - i] && p.level > o.level + (o.level > 1 ? 2 : 0)) return false;     // nor leave the other helper behind for good
+            if (auto& o = P[3 - i]; o.level < caps[3 - i] && p.level > o.level + std::min(2, (o.level - 1) / 3)) return false;     // nor leave the other helper behind for good: at low levels two are too many
             int poor = -1; for (int j = 0; j < 3; j++) if (j != i && P[j].level == p.level && P[j].age >= 3 && (!j || p.level < caps[j]) && resets(i) > resets(j) + SET("carry") && (poor < 0 || resets(j) < resets(poor))) poor = j;
             if (poor >= 0 && p.energy >= fightCost(poor) && odds(i, poor, true).lose > .5 && canDie(poor)) { duel(i, poor, true); return true; }
             int v = victimOf(i); if (v >= 0 && canDie(v)) { duel(i, v); return true; }

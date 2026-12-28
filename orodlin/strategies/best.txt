@@ -1,4 +1,4 @@
-# 98.3 days on average (22,000 simulated games, 20,000 casino hands a day); 99 of 100 done by day 105
+# 98.3 days on average (6,000 simulated games, 20,000 casino hands a day); 99 of 100 done by day 105
 players = hobbit mage, human artisan, gnome artisan
 int1       = 0.6591    # ability points of the mage per point of wisdom, by level
 int30      = 2.363     # ability points of the mage per point of wisdom, by level
@@ -25,7 +25,7 @@ cap2       = 46.96     # the same for helper 2
 carry      = 66.5      # a helper lets an equal win when it has this many resets of energy more
 spare      = 0.8424    # how readily the helpers kill the mage (deaths cost ability points)
 hunt       = 0.9986    # the mage hunts instead of waiting for a victim when hunting pays this share of a duel
-bet        = 0.00432   # casino: stake as a share of the bank
+bet        = 0.0076    # casino: stake as a share of the bank
 modest     = 0.2417    # the mage only attacks helpers at least this many levels ahead, so that they are never level and turn on it
 lead       = 0         # levels the mage may be ahead before the helpers climb after them
 wait       = 6.76      # levels the helpers may be ahead of the mage, who has to beat them
