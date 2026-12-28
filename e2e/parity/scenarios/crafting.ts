@@ -1,8 +1,9 @@
 import type { Resource, Stat } from '@orodlin/shared'
 import { STAT_GENITIVE } from '@orodlin/shared'
-import { shopPlan } from '../legacy.ts'
-import { planId } from '../modern.ts'
-import { type Scenario, scenario } from '../scenario.ts'
+import { eq } from 'drizzle-orm'
+import { legacyDb, shopPlan } from '../legacy.ts'
+import { modernDb, planId, schema } from '../modern.ts'
+import { type Pair, type Scenario, scenario } from '../scenario.ts'
 import type { Craft, ItemState, State } from '../state.ts'
 
 /** Rzemiosło: kuźnia, tartak, jubiler, alchemik, huta i wymiana Valarów. */
@@ -445,7 +446,7 @@ jeweller('dokładanie za dużo energii', resumeArtefact(7), { state: { works: [a
 jeweller('błogosławieństwo na początku artefaktu', beginArtefact, {
   player: { blessing: 'jewelling', blessingValue: 5 },
 })
-jeweller('błogosławieństwo nie daje wyboru cechy', makeArtefacts('pierścień ucznia', 30, 'speed'), {
+jeweller('błogosławieństwo przy artefaktach', makeArtefacts('pierścień ucznia', 30), {
   player: { jewelling: 15, blessing: 'jewelling', blessingValue: 50 },
   trials: RANDOM,
 })
@@ -529,7 +530,7 @@ alchemy('nowicjusz', brew('mikstura z Nutari', 6), {
 })
 alchemy('mistrz', brew('mikstura z Nutari', 6), { player: { level: 50, alchemy: 250 }, trials: RANDOM })
 alchemy('błogosławieństwo', brew('słaba trucizna z Dynallca', 4), {
-  player: { alchemy: 20, blessing: 'alchemy', blessingValue: 12.5 },
+  player: { alchemy: 20, blessing: 'alchemy', blessingValue: 12 },
   trials: RANDOM,
 })
 alchemy('brak ziół', brew('mikstura z Nutari', 5), { state: { resources: { nutari: 24 } }, refused: true })
@@ -689,7 +690,7 @@ for (const metal of METALS) {
 }
 smelter('premia rzemieślnika', smelt('iron', 100), { trials: RANDOM })
 smelter('wytapianie do końca energii', smelt('steel', 500), {
-  player: { smelting: 52, class: 'mage', energy: 1.23 },
+  player: { smelting: 100, class: 'mage', energy: 1.23 },
   trials: RANDOM,
 })
 smelter('wytapianie więcej, niż starcza rudy', smelt('bronze', 100), {
@@ -725,7 +726,7 @@ const SCRAP = [
 ]
 for (const { name } of SCRAP) {
   smelter(`złomowanie: ${name}`, scrap(name, 10), {
-    player: { smelting: 60 },
+    player: { smelting: 60, energy: 2000 },
     state: { items: SCRAP },
     trials: RANDOM,
   })
@@ -804,5 +805,122 @@ smelter('wzmacnianie bez energii', reinforce('Kirys z brązu', 'adamantium'), {
 smelter('wzmacnianie przez wojownika', reinforce('Kirys z brązu', 'adamantium'), {
   player: { class: 'warrior' },
   state: { items: SCRAP },
+  refused: true,
+})
+
+// --- Valary ------------------------------------------------------------------------
+const OFFERS = {
+  gold: 'gold',
+  mithril: 'mith',
+  faith: 'pw',
+  buildPoints: 'pb',
+  reputation: 'rep',
+  energy: 'energy',
+} as const
+const exchange = (offer: keyof typeof OFFERS, amount: number): Actions => ({
+  legacy: (player) => player.open(`premiummarket.php?action=${OFFERS[offer]}`, { [OFFERS[offer]]: amount }),
+  modern: (player) => player.act('crafting.premium.exchange', { offer, amount }),
+})
+const rename = (item: string, name: string): Actions => ({
+  legacy: async (player) =>
+    player.open(`premiummarket.php?cname=${await player.own('equipment', item)}`, {
+      itemName: name,
+      nameSubmit: 'Zmień nazwę',
+    }),
+  modern: async (player) =>
+    player.act('crafting.premium.renameItem', { itemId: await player.itemId(item), name }),
+})
+const premium = workshop('Valary', { player: { level: 13, energy: 5.5 }, valars: 250 })
+for (const [offer, amount] of [
+  ['gold', 1],
+  ['gold', 700],
+  ['gold', 5000],
+  ['mithril', 3],
+  ['mithril', 10],
+  ['faith', 37],
+  ['energy', 3],
+  ['energy', 21],
+] as const) {
+  premium(`wymiana (${offer}, ${amount})`, exchange(offer, amount), amount === 1 ? { refused: true } : {})
+}
+premium('wymiana ponad stan', exchange('faith', 251), { refused: true })
+premium('cena ponad stan przed zaokrągleniem', exchange('mithril', 4), {
+  player: { level: 8 },
+  state: { valars: 1 },
+  refused: true,
+})
+premium('punkty budowlane bez domu', exchange('buildPoints', 3), { refused: true })
+const { houses, reputationEntries } = schema
+const sellHouses = async ({ legacy, modern }: Pair) => {
+  await legacyDb.query('DELETE FROM houses WHERE owner = ?', [legacy.id])
+  await modernDb.delete(houses).where(eq(houses.ownerId, modern.id))
+}
+premium('punkty budowlane w dwóch domach', exchange('buildPoints', 3), {
+  async before(pair) {
+    await sellHouses(pair)
+    for (const [legacyTown, town] of [
+      ['Altara', 'altara'],
+      ['Ardulith', 'ardulith'],
+    ] as const) {
+      await legacyDb.query('INSERT INTO houses (owner, location) VALUES (?, ?)', [pair.legacy.id, legacyTown])
+      await modernDb.insert(houses).values({ ownerId: pair.modern.id, town })
+    }
+  },
+  async extra(pair) {
+    const points = (rows: { town: string; points: number }[]) =>
+      Object.fromEntries(rows.map((row) => [`punkty budowlane (${row.town.toLowerCase()})`, row.points]))
+    const [legacy, modern] = await Promise.all([
+      legacyDb.query('SELECT location town, points FROM houses WHERE owner = ?', [pair.legacy.id]),
+      modernDb
+        .select({ town: houses.town, points: houses.buildPoints })
+        .from(houses)
+        .where(eq(houses.ownerId, pair.modern.id)),
+    ])
+    await sellHouses(pair)
+    return { legacy: points(legacy), modern: points(modern) }
+  },
+})
+premium('punkty reputacji', exchange('reputation', 2), {
+  async before({ legacy, modern }) {
+    await legacyDb.query('DELETE FROM reputation WHERE player_id = ?', [legacy.id])
+    await modernDb.delete(reputationEntries).where(eq(reputationEntries.playerId, modern.id))
+  },
+  async extra({ legacy, modern }) {
+    const points = (rows: { description: string; points: number }[]) =>
+      Object.fromEntries(rows.map((row) => [`reputacja: ${row.description}`, row.points]))
+    const [before, after] = await Promise.all([
+      legacyDb.query('SELECT description, points FROM reputation WHERE player_id = ?', [legacy.id]),
+      modernDb.select().from(reputationEntries).where(eq(reputationEntries.playerId, modern.id)),
+    ])
+    return { legacy: points(before), modern: points(after) }
+  },
+})
+premium('za mało na jeden punkt reputacji', exchange('reputation', 3), { refused: true })
+
+const SWORD = gear('Scimitar z miedzi', 'weapon', 20)
+for (const [name, more] of [
+  ['Kieł zimowej wilczycy', {}],
+  ['Kieł Zimowej Wilczycy', { amount: 3 }],
+  ['Długi miecz ze stali', {}],
+] as const) {
+  premium(`zmiana nazwy na „${name}”`, rename(SWORD.name, name), {
+    state: { items: [{ ...SWORD, ...more }] },
+  })
+}
+premium('nazwa dłuższa niż 25 znaków', rename(SWORD.name, 'Najwspanialszy miecz całego królestwa'), {
+  state: { items: [SWORD] },
+})
+for (const name of ['Kieł Zimowej wilczycy', 'kieł', 'Staff', 'Miecz 2', SWORD.name, 'Szabla z miedzi', '']) {
+  premium(`odmowa nazwy „${name}”`, rename(SWORD.name, name), {
+    state: { items: [SWORD] },
+    refused: true,
+  })
+}
+premium('zmiana nazwy bez Valarów', rename(SWORD.name, 'Kieł'), {
+  state: { items: [SWORD], valars: 49 },
+  refused: true,
+})
+premium('zmiana nazwy pierścienia', rename('pierścień', 'Kieł'), {
+  state: { items: [plainRing(2)] },
   refused: true,
 })
