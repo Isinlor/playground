@@ -21,6 +21,7 @@ const { addItem, addPotion } = await import('@orodlin/server/core/inventory')
 const { grantRole } = await import('@orodlin/server/core/permissions')
 const { runReset } = await import('@orodlin/server/core/resets')
 const { getSetting, setSetting } = await import('@orodlin/server/core/settings')
+const { QUESTS } = await import('@orodlin/server/modules/quests/registry')
 
 type NewItem = Parameters<typeof addItem>[2]
 type NewPotion = Parameters<typeof addPotion>[2]
@@ -30,7 +31,11 @@ export interface PlayerSetup extends PlayerFields {
   resources?: Partial<Record<Resource, number>>
   /** ID rang nadawanych dodatkowo (1 = Administrator); listę zawiera roles.json. */
   roles?: number[]
+  /** Zadania, których postać jeszcze nie spotkała; wszystkie inne ma już za sobą, by nie przerywały testu. */
+  quests?: string[]
 }
+/** Od tylu logowań gra nie zaprasza już do samouczka. */
+const EXPERIENCED_LOGINS = 31
 
 export const PASSWORD = 'haslo1'
 /** Jeden skrót wystarcza wszystkim postaciom; liczenie Argon2 dla każdej spowalniałoby testy. */
@@ -136,7 +141,7 @@ export class Game {
 
   /** Tworzy gotową do gry postać bez otwierania przeglądarki. */
   async createPlayer(setup: PlayerSetup = {}): Promise<Player> {
-    const { resources = {}, roles = [], ...fields } = setup
+    const { resources = {}, roles = [], quests = [], ...fields } = setup
     const name = fields.name ?? uniqueName()
     const player = await createPlayer(db, {
       email: `${name.toLowerCase().replaceAll(/[^a-z]/g, '')}@example.test`,
@@ -145,6 +150,7 @@ export class Game {
       gender: 'male',
       homeland: 'altara',
       maxEnergy: 7,
+      logins: EXPERIENCED_LOGINS,
       ...fields,
       name,
       passwordHash: await sharedHash(),
@@ -159,6 +165,8 @@ export class Game {
         })
     }
     for (const role of roles) await grantRole(db, player.id, role, true)
+    const taken = Object.keys(QUESTS).filter((quest) => !quests.includes(quest))
+    await db.insert(schema.takenQuests).values(taken.map((quest) => ({ playerId: player.id, quest })))
     return player
   }
 

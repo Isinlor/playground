@@ -1,11 +1,3 @@
-import type { Player } from '../../core/schema.ts'
-import type { Executor } from '../../db/client.ts'
+/** Publiczne API zadań dla innych modułów. Jak napisać nowe, opisuje `docs/ARCHITECTURE.md`. */
 
-/** Zadania, które gracz może podjąć na stronie `path` (dawny QuestDispatcher). */
-export async function questTeasers(
-  _tx: Executor,
-  _player: Player,
-  _path: string,
-): Promise<{ id: string; teaser: string }[]> {
-  return []
-}
+export { questTeasers, startRandomQuest } from './dispatcher.ts'

@@ -38,6 +38,7 @@ const panels = computed(() =>
     { to: '/panel/administracja', label: 'Panel administracyjny', can: ['adminStuff', 'techStuff'] as const },
     { to: '/panel/ksiecia', label: 'Panel księcia', can: ['princeStuff'] as const },
     { to: '/panel/sedziego', label: 'Panel sędziego', can: ['judgeStuff'] as const },
+    { to: '/panel/zadania', label: 'Panel zadań', can: ['gamemasterStuff'] as const },
     { to: '/panel/karczmarza', label: 'Panel karczmarza', can: ['innkeeperStuff'] as const },
   ].filter((panel) => panel.can.some((permission) => props.me.permissions.includes(permission))),
 )

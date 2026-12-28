@@ -145,9 +145,11 @@ export const shellRouter = router({
   /** Pasek ogłoszeń nad treścią strony. */
   announcements: page.meta({ incomplete: true }).query(({ ctx }) => latestAnnouncements(ctx.db)),
 
+  /** Zaproszenia do zadań na odwiedzanej stronie i odpowiedź, czy jakieś może się tu samo zacząć. */
   quests: page
+    .meta({ incomplete: true })
     .input(z.object({ path: z.string().max(100) }))
-    .query(({ ctx, input }) => (ctx.me.hp > 0 ? questTeasers(ctx.db, ctx.me, input.path) : [])),
+    .query(({ ctx, input }) => questTeasers(ctx.db, ctx.me, input.path)),
 
   /** Podpowiedzi przy wpisywaniu odbiorcy: początek imienia albo ID. */
   findPlayers: page

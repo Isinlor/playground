@@ -2,10 +2,13 @@ import type { FastifyInstance } from 'fastify'
 import { recordedCalls } from './core/coverage.ts'
 import { testOutbox } from './core/mailer.ts'
 import { forceRolls, pendingRolls } from './core/rng.ts'
+import { defineQuest } from './modules/quests/dsl.ts'
+import { QUESTS } from './modules/quests/registry.ts'
 import { appRouter } from './router.ts'
 
 /** Punkty wejścia dla testów E2E; rejestrowane tylko przy TEST_SUPPORT=true. */
 export async function testSupport(app: FastifyInstance): Promise<void> {
+  QUESTS.trial = trialQuest
   app.post<{ Body: { playerId: number; values: number[] } }>('/rolls', async ({ body }) => {
     forceRolls(`player:${body.playerId}`, body.values)
     return { ok: true }
@@ -58,3 +61,32 @@ async function fakeOAuth(app: FastifyInstance): Promise<void> {
     JSON.parse(Buffer.from((headers.authorization ?? '').replace('Bearer ', ''), 'base64url').toString()),
   )
 }
+
+/** Żadna przygoda nie używa dziś zagadek ani walk, więc sprawdza je ta: otwiera się tylko w testach. */
+const trialQuest = defineQuest({
+  title: 'Dziadek z Mostu',
+  defaults: { enabled: false, place: 'anywhere', chance: 0, day: null },
+  start: 'riddle',
+  nodes: {
+    riddle: {
+      type: 'riddle',
+      text: 'Cegła waży dwa kilo i pół cegły. Ile kilo waży cegła?',
+      answer: 'cztery',
+      pass: 'weasel',
+      fail: 'thrownOff',
+    },
+    thrownOff: { type: 'end', text: 'Dziadek spycha Cię z mostu.', goto: 'city' },
+    weasel: {
+      type: 'fight',
+      text: 'Za mostem czeka łasica.',
+      monsters: [1, 1],
+      victory: 'won',
+      defeat: 'lost',
+      draw: 'lost',
+      escape: 'fled',
+    },
+    won: { type: 'end', text: 'Droga wolna.', effects: { exp: 1000, mana: 1 }, goto: 'city' },
+    lost: { type: 'end', text: 'Łasica była silniejsza.', goto: 'hospital' },
+    fled: { type: 'end', text: 'Uciekasz przed łasicą.', goto: 'city' },
+  },
+})
