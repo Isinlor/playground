@@ -23,4 +23,7 @@ export const hooks: ModuleHooks = {
         ),
       )
   },
+  async newEra(tx) {
+    for (const table of [rogueEscapes, rogueOffences]) await tx.delete(table)
+  },
 }

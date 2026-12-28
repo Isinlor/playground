@@ -23,4 +23,7 @@ export const hooks: ModuleHooks = {
     await tx.delete(trainedStats).where(eq(trainedStats.playerId, playerId))
     await tx.delete(fightLogs).where(eq(fightLogs.ownerId, playerId))
   },
+  newEra: async (tx) => {
+    for (const table of [trainedStats, fightLogs]) await tx.delete(table)
+  },
 }

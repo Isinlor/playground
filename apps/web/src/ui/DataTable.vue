@@ -25,6 +25,8 @@ const props = defineProps<{
   rowKey: (row: Row) => string | number
   empty?: string
   remote?: boolean
+  /** Karty na telefonie także przy czterech kolumnach lub mniej. */
+  foldable?: boolean
 }>()
 defineSlots<{ [column: string]: (props: { row: Row; value: string | number | null }) => unknown }>()
 
@@ -53,7 +55,7 @@ const ariaSort = (key: string) =>
 <template>
   <p v-if="!rows.length" class="empty">{{ empty ?? 'Nic tu nie ma.' }}</p>
   <div v-else class="table-wrap">
-    <table class="table" :class="{ foldable: columns.length > 4 }" :aria-label="label">
+    <table class="table" :class="{ foldable: foldable || columns.length > 4 }" :aria-label="label">
       <thead>
         <tr>
           <th v-for="column in columns" :key="column.key" scope="col" :class="{ num: column.numeric, sortable: column.sortable }" :aria-sort="ariaSort(column.key)">

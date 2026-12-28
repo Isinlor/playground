@@ -35,11 +35,14 @@ const land: PlaceKey[] = [
 ]
 const panels = computed(() =>
   [
-    { to: '/panel/administracja', label: 'Panel administracyjny', can: ['adminStuff', 'techStuff'] as const },
-    { to: '/panel/ksiecia', label: 'Panel księcia', can: ['princeStuff'] as const },
-    { to: '/panel/sedziego', label: 'Panel sędziego', can: ['judgeStuff'] as const },
-    { to: '/panel/karczmarza', label: 'Panel karczmarza', can: ['innkeeperStuff'] as const },
-  ].filter((panel) => panel.can.some((permission) => props.me.permissions.includes(permission))),
+    { to: '/panel/administracja', label: 'Panel administracyjny', can: 'adminStuff' as const },
+    { to: '/panel/ksiecia', label: 'Panel księcia', can: 'princeStuff' as const },
+    { to: '/panel/sedziego', label: 'Panel sędziego', can: 'judgeStuff' as const },
+    { to: '/panel/karczmarza', label: 'Panel karczmarza', can: 'innkeeperStuff' as const },
+    { to: '/panel/mistrza-gry', label: 'Panel Mistrza Gry', can: 'gamemasterStuff' as const },
+    { to: '/panel/techniczny', label: 'Panel techniczny', can: 'techStuff' as const },
+    { to: '/panel/role', label: 'Rangi i uprawnienia', can: 'viewGroups' as const },
+  ].filter((panel) => props.me.permissions.includes(panel.can)),
 )
 </script>
 
@@ -47,6 +50,7 @@ const panels = computed(() =>
   <GamePanel :title="me.name" class="side">
     <PlayerAvatar v-if="me.avatar" :avatar="me.avatar" />
     <ul>
+      <li><RouterLink to="/start">Start</RouterLink></li>
       <li><RouterLink to="/wiadomosci">Wiadomości</RouterLink> <span v-if="me.unreadMail" class="badge" data-testid="unread-mail">{{ me.unreadMail }}</span></li>
       <li><RouterLink to="/dziennik">Dziennik</RouterLink> <span v-if="me.unreadLog" class="badge" data-testid="unread-log">{{ me.unreadLog }}</span></li>
       <li v-for="place in character" :key="place"><RouterLink :to="PLACES[place].path">{{ PLACES[place].label }}</RouterLink><template v-if="place === 'achievements'"> ({{ me.achievements.done }}/{{ me.achievements.all }})</template></li>

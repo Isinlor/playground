@@ -41,6 +41,9 @@ export function toRoman(n: number): string {
   return out || '0'
 }
 
+/** Niedokładność dzielenia ułamków, którą wybaczamy przy zaokrąglaniu w dół. */
+const ROUNDING = 1e-9
+
 /**
  * Odczytuje kwotę wpisaną przez gracza. Rozumie spacje („10 000”) oraz skróty:
  * „10k” = 10 000, „2kk” i „2m” = 2 000 000, „1,5k” = 1500. Zwraca null, gdy to nie liczba.
@@ -51,5 +54,8 @@ export function parseAmount(text: string, step = 1): number | null {
   if (!match) return null
   const suffix = match[2]!.toLowerCase()
   const thousands = suffix === 'm' ? 2 : suffix.length
-  return Math.floor((Number(match[1]!.replace(',', '.')) * 1000 ** thousands) / step) * step
+  const value = Number(match[1]!.replace(',', '.')) * 1000 ** thousands
+  // Ułamki dziesiętne nie mają dokładnego zapisu: bez poprawki 1,15 co 0,05 dałoby 1,1.
+  const steps = Math.floor(value / step + ROUNDING)
+  return Number((steps * step).toFixed(6))
 }

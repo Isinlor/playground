@@ -14,6 +14,9 @@ interface ItemPlanSeed extends PlanSeed {
   twoHanded: boolean
 }
 
+/** Co rzemieślnik ma na własność. */
+const BELONGINGS = [playerCraftPlans, unfinishedWorks, smelters, lumberLicences]
+
 export const hooks: ModuleHooks = {
   async seed(tx) {
     const smith = await content<ItemPlanSeed & { bars: number }>('smith-plans')
@@ -53,8 +56,11 @@ export const hooks: ModuleHooks = {
   },
 
   async resetPlayer(tx, playerId) {
-    for (const table of [playerCraftPlans, unfinishedWorks, smelters, lumberLicences]) {
+    for (const table of BELONGINGS) {
       await tx.delete(table).where(eq(table.playerId, playerId))
     }
+  },
+  async newEra(tx) {
+    for (const table of BELONGINGS) await tx.delete(table)
   },
 }

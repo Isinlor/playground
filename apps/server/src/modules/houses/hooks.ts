@@ -13,4 +13,7 @@ export const hooks: ModuleHooks = {
     await tx.update(houses).set({ lodgerMovedOut: false }).where(eq(houses.lodgerMovedOut, true))
   },
   resetPlayer: giveUpHouses,
+  async newEra(tx) {
+    await tx.delete(houses)
+  },
 }
