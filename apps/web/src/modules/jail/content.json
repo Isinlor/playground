@@ -1,0 +1,15 @@
+{
+  "intro": "– Skazaniec numer jeden, pod mur! Natychmiast! – Strażnicy popatrzyli na siebie. Wiedzieli, co się za chwilę stanie. Naokoło stał lud w milczeniu. Tego dnia padał deszcz.\n\n– Zaraz będzie egzekucja... – Można było usłyszeć ciche głosy. Nikt nawet nie próbował się śmiać.\n– Jak zwykle tego dnia odbywa się egzekucja. Ci oto, skazani za ciężkie swe grzechy, zostaną ścięci. Niech to będzie przestroga dla wszystkich! – Strażnik wzniósł głos, aby każdy mógł go usłyszeć. Rozejrzał się dookoła...\n\nStali na placu. Był bardzo duży, aby więźniowie mieli więcej swobody podczas marszu. Obok placu wznosiły się trzy budynki: jeden ogromny i dwa nieco mniejsze. W budynkach pobocznych znajdowały się sale do spotkań, stołówka, biura strażników i cele więźniów, którzy popełnili małe wykroczenia i zostali skazani na kilka dni aresztu. Mieszkańcy mogli odwiedzać skazanych, jak również wpłacać kaucje, by ich uwolnić. W budynku głównym znajdowały się cele skazanych za poważne wykroczenia lub osób czekających na egzekucję. Tam oprócz strażników nie miał dostępu nikt...",
+  "rights": [
+    "Każdy reset skraca wyrok o jeden. Po ostatnim strażnicy sami wypuszczą Cię do miasta.",
+    "Kaucję może wpłacić za Ciebie każdy mieszkaniec. Poproś o pomoc w liście: poczta działa także w celi.",
+    "Więzienny wikt przywraca ćwierć zdrowia na reset, a całe o północy. Energia w celi nie przybywa.",
+    "Możesz przeglądać akta w Gmachu Sądu i wpłacać kaucje za współwięźniów."
+  ],
+  "rogueRights": [
+    "Jako łotrzyk odzyskujesz w celi piątą część energii na reset i możesz wykupić się za własne złoto, płacąc o 25% więcej.",
+    "Możesz próbować ucieczki, najwyżej dwa razy podczas jednej odsiadki. Nieudana próba kończy się utratą przytomności, podwojeniem kaucji i co najmniej dwa razy dłuższym wyrokiem.",
+    "Po udanej ucieczce strażnicy pamiętają Cię przez 10 resetów. Jeżeli w tym czasie znowu Cię złapią, do wyroku doliczą czas, którego nie odsiedziałeś.",
+    "Nikt nie zabrania Ci zaglądać do sakiewek współwięźniów."
+  ]
+}

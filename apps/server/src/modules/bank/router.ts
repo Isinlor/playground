@@ -29,8 +29,8 @@ import { describeItem } from '../../core/items.ts'
 import { addLog } from '../../core/log.ts'
 import { astralPieces, astralPlans, items, players, potions } from '../../core/schema.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
-import type { Executor } from '../../db/client.ts'
 import { bankDeposits, bankSafes } from './schema.ts'
+import { safeLevel } from './service.ts'
 
 /** Cena kolejnych poziomów zabezpieczeń skrytki. */
 const SAFE_UPGRADES = [
@@ -52,11 +52,6 @@ const inTown = page.meta({ at: 'town' })
 const act = action.meta({ at: 'town' })
 const atDwarves = action.meta({ at: 'ardulith' })
 const gift = { playerId: rules.id, amount: rules.amount, note: z.string().trim().max(50).default('') }
-
-const safeLevel = async (tx: Executor, playerId: number): Promise<number> => {
-  const [safe] = await tx.select().from(bankSafes).where(eq(bankSafes.playerId, playerId))
-  return safe?.level ?? 0
-}
 
 async function recipient(actor: Actor, id: number) {
   if (id === actor.id) fail('Nie możesz dotować sam siebie!')
