@@ -1,4 +1,8 @@
+import { existsSync } from 'node:fs'
 import { z } from 'zod'
+
+// Zmienne ustawione w środowisku mają pierwszeństwo przed plikiem `.env`.
+if (process.env.NODE_ENV !== 'test' && existsSync('.env')) process.loadEnvFile('.env')
 
 const flag = z
   .enum(['true', 'false', '1', '0'])
