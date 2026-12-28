@@ -1,0 +1,20 @@
+{
+  "district": {
+    "altara": [
+      "Zgiełk miasta powoli maleje. Nachodzi Cię myśl, że ten dzień można już zakończyć z czystym sumieniem. Wykonałeś swoje obowiązki. Kierując się w stronę swojej siedziby, mijasz różne zabudowania. Widzisz małe elfiątka bawiące się na drodze. Po chwili pojawia się straszna rudera, zrujnowany barak, który zdaje się być składzikiem buraków. Podchodzisz bliżej i myślisz sobie: [i]Najważniejsze to mieć dach nad głową…[/i]",
+      "Słońce leniwie przesuwa się ku zachodowi, pokrywając miasto czerwienią. Hałas na ulicach zaczyna ustępować ciszy. Opuściłeś już główne ulice Meredith, kierując się w stronę dzielnicy mieszkalnej. Domy, które mijasz, zbudowane są w najróżniejszych stylach. Po prawej, wśród bujnych konarów drzew, znajduje się wielki pałac, którego motywem przewodnim jest liść. Marmurowe kolumny ozdobione są szmaragdowymi ornamentami. Tuż za bramą dostrzegasz dwie wspaniałe fontanny, a przy podjeździe wykonany z niezwykłym kunsztem kryształowy pomnik. Okrągłe okna nadają tej budowli nieco zabawnego charakteru, jednocześnie wzbudzając odrobinę zazdrości. Wchodzisz w jedną z bocznych uliczek, mijając po drodze kilka mniejszych pałacyków. W oddali zaczynasz dostrzegać znajome zarysy i myślisz sobie: [i]Nareszcie w domu…[/i]"
+    ],
+    "ardulith": [
+      "Stoisz przed sadem złożonym z olbrzymich drzew. Na gałęziach każdego z nich znajdują się dziesiątki różnych domów. Widzisz domki w elfim stylu, ale nie brakuje domów typowych dla ludzi, krasnoludów czy niziołków. Po dłuższej chwili zauważasz nawet dwie czy trzy posiadłości jaszczuroludzi.\n\nCo robisz?",
+      "Zgiełk miasta powoli maleje. Nachodzi Cię myśl, że ten dzień można już zakończyć z czystym sumieniem. Wykonałeś swoje obowiązki. Kierując się w stronę swojej siedziby, mijasz różne zabudowania. Widzisz małe elfiątka bawiące się na drodze. Po chwili pojawia się straszna rudera, zrujnowany barak, który zdaje się być składzikiem buraków. Podchodzisz bliżej i myślisz sobie: [i]Najważniejsze to mieć dach nad głową…[/i]"
+    ]
+  },
+  "land": "Witaj w sklepie z parcelami. Tutaj możesz kupić ziemię pod swój dom. Jeżeli jeszcze nie posiadasz ziemi, musisz zapłacić 20 sztuk mithrilu. Aby móc w przyszłości rozbudowywać dom, również potrzebujesz pod niego nowych terenów. Wtedy jednak owe tereny będą kosztować coraz więcej złota oraz mithrilu.",
+  "workshop": "Witaj w warsztacie budowlanym. Możesz tutaj rozbudowywać swój dom oraz upiększać go. Każda rozbudowa kosztuje oprócz złota również specjalne punkty budowlane. Owe punkty przychodzą po 2 na reset. Każdy dobudowany pokój obniża wartość domu o 1 punkt.",
+  "beauty": "Tutaj możesz upiększać swój dom. Każde podniesienie jego wartości o 1 wymaga 10 punktów budowlanych oraz złota i surowców.",
+  "list": "Podchodzisz do ozdobnej tablicy stojącej przy wejściu do dzielnicy mieszkalnej. Oczom Twym ukazuje się lista pięćdziesięciu największych domów znajdujących się w mieście:",
+  "home": "Witaj w swoim domu. Możesz tutaj przechowywać przedmioty - jedna szafa pomieści ich 100. Jeżeli posiadasz sypialnię, możesz iść spać, dzięki czemu, gdy opuścisz Orodlin, nikt nie będzie mógł Cię zaatakować. Dodatkowo możesz odpocząć w sypialni i nieco zregenerować nadwątlone siły.",
+  "bedroom": "W sypialni możesz odpocząć, aby zregenerować nadwątlone siły. Odpoczynek pozwala Ci odzyskać część punktów energii, zdrowie oraz manę. Możesz odpoczywać jedynie raz na dzień. Ilość odzyskanej energii zależy od rozmiaru i piękna Twojego domu. Oprócz tego, jeżeli wylogujesz się z gry w tym miejscu, Twoja postać pójdzie spać i nikt nie będzie mógł Cię zaatakować. Co chcesz robić?",
+  "sale": "Tutaj możesz sprzedać swój dom. Jednak zanim to zrobisz, zabierz z niego wszystkie przedmioty: nie dostaniesz się do nich, dopóki znów nie zamieszkasz w tym mieście. Po wystawieniu domu na sprzedaż nie możesz już z niego korzystać, a współlokator musi się wyprowadzić.",
+  "wardrobe": "W szafach w domu możesz przechowywać przedmioty. W jednej szafie mieści się 100 przedmiotów."
+}

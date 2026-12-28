@@ -5,7 +5,7 @@
 
 export { type DuelResult, duel } from './duel.ts'
 export { type FightRules, type MonsterSpec, staffDice } from './engine.ts'
-export { drinkPotion, healingCost, pricePerHp, resurrect } from './healing.ts'
+export { healingCost, pricePerHp, resurrect } from './healing.ts'
 export { findMonster, type MonsterFilter, monsterSpec, type PickOptions, pickMonsters } from './monsters.ts'
 export {
   escapeBeforeFight,
