@@ -1,0 +1,653 @@
+import type { AstralKind, ItemType, PotionType, Resource, Stat, Town } from '@orodlin/shared'
+import { createPool, type Pool } from 'mariadb'
+import {
+  BASE_PLAYER,
+  type Craft,
+  type Deposit,
+  EMPTY,
+  type FullPlayer,
+  type Herb,
+  type ItemState,
+  type State,
+} from './state.ts'
+
+/** Oryginalna gra w PHP: rozmawia z nią przeglądarkowymi żądaniami, a stan ustawia i czyta w MySQL. */
+
+const HOST = process.env.LEGACY_HOST ?? '172.18.0.2'
+export const legacyDb: Pool = createPool({
+  host: HOST,
+  user: 'root',
+  database: 'orodlin',
+  charset: 'utf8',
+  multipleStatements: true,
+  decimalAsNumber: true,
+  bigIntAsNumber: true,
+  insertIdAsNumber: true,
+  dateStrings: true,
+  connectionLimit: 8,
+})
+type Loose = Record<string, unknown>
+const quote = (value: unknown): string =>
+  typeof value === 'number'
+    ? String(value)
+    : value === null
+      ? 'NULL'
+      : `'${String(value).replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`
+
+export async function legacyRows<T = Loose>(sql: string): Promise<T[]> {
+  return legacyDb.query<T[]>(sql)
+}
+export const legacyRun = (sql: string) => legacyDb.query(sql)
+const insert = (table: string, row: Loose) =>
+  `INSERT INTO \`${table}\` (${Object.keys(row)
+    .map((key) => `\`${key}\``)
+    .join(',')}) VALUES (${Object.values(row).map(quote).join(',')})`
+
+// --- słowniki --------------------------------------------------------------------------------------
+const flip = <K extends string>(map: Record<K, string>) =>
+  Object.fromEntries(Object.entries(map).map(([key, value]) => [value, key])) as Record<string, K>
+
+const RACE = {
+  human: 'Człowiek',
+  elf: 'Elf',
+  dwarf: 'Krasnolud',
+  hobbit: 'Hobbit',
+  lizardman: 'Jaszczuroczłek',
+  gnome: 'Gnom',
+}
+const CLASS = {
+  warrior: 'Wojownik',
+  mage: 'Mag',
+  barbarian: 'Barbarzyńca',
+  rogue: 'rogue',
+  artisan: 'Rzemieślnik',
+}
+const DEITY = {
+  tartus: 'Tartus',
+  anea: 'Anea',
+  meltis: 'Meltis',
+  dintel: 'Dintel',
+  yala: 'Yala',
+  unrod: 'Unrod',
+  luzubal: 'Luzubal',
+  gulgard: 'Gulgard',
+  artis: 'Artis',
+  veldorn: 'Veldorn',
+}
+export const LOCATION = {
+  altara: 'Altara',
+  ardulith: 'Ardulith',
+  town3: 'Town3',
+  forest: 'Las',
+  mountains: 'Góry',
+  beach: 'beach',
+  cave: 'cave',
+  jail: 'Lochy',
+  travel: 'Podróż',
+  portal: 'Portal',
+  astral_plane: 'Astralny plan',
+}
+const ITEM_TYPE = {
+  weapon: 'W',
+  bow: 'B',
+  arrows: 'R',
+  armor: 'A',
+  helmet: 'H',
+  legs: 'L',
+  shield: 'S',
+  staff: 'T',
+  cape: 'C',
+  ring: 'I',
+} satisfies Record<ItemType, string>
+const POTION_TYPE = { healing: 'H', mana: 'M', poison: 'P', antidote: 'A' } satisfies Record<
+  PotionType,
+  string
+>
+const POISON = { dynallca: 'D', nutari: 'N', illani: 'I' }
+const BLESSING = {
+  strength: 'strength',
+  agility: 'agility',
+  intelligence: 'inteli',
+  willpower: 'wisdom',
+  speed: 'szyb',
+  endurance: 'wytrz',
+  hp: 'hp',
+  attack: 'atak',
+  shooting: 'shoot',
+  dodge: 'unik',
+  magic: 'magia',
+  leadership: 'leadership',
+  smithing: 'ability',
+  fletching: 'fletcher',
+  jewelling: 'jeweller',
+  alchemy: 'alchemia',
+  smelting: 'hutnictwo',
+  mining: 'mining',
+  lumberjacking: 'lumberjack',
+  herbalism: 'herbalist',
+  breeding: 'breeding',
+}
+/** Kolumny tabeli `players`, które przechodzą bez tłumaczenia wartości. */
+const COLUMNS = {
+  level: 'level',
+  exp: 'exp',
+  ap: 'ap',
+  hp: 'hp',
+  maxHp: 'max_hp',
+  mana: 'pm',
+  energy: 'energy',
+  maxEnergy: 'max_energy',
+  gold: 'credits',
+  bank: 'bank',
+  faith: 'pw',
+  mapPieces: 'maps',
+  age: 'age',
+  wins: 'wins',
+  losses: 'losses',
+  blessingValue: 'blessval',
+  antidoteDynallca: 'antidote_d',
+  antidoteNutari: 'antidote_n',
+  antidoteIllani: 'antidote_i',
+  resurrectionCharm: 'resurect',
+  strength: 'strength',
+  agility: 'agility',
+  intelligence: 'inteli',
+  willpower: 'wisdom',
+  speed: 'szyb',
+  endurance: 'wytrz',
+  attack: 'atak',
+  shooting: 'shoot',
+  magic: 'magia',
+  dodge: 'unik',
+  leadership: 'leadership',
+  smithing: 'ability',
+  fletching: 'fletcher',
+  jewelling: 'jeweller',
+  alchemy: 'alchemia',
+  smelting: 'hutnictwo',
+  mining: 'mining',
+  lumberjacking: 'lumberjack',
+  herbalism: 'herbalist',
+  breeding: 'breeding',
+  robbery: 'robbery',
+  espionage: 'espionage',
+} satisfies Partial<Record<keyof FullPlayer, string>>
+const MINERAL: Partial<Record<Resource, string>> = {
+  coal: 'coal',
+  copper_ore: 'copperore',
+  zinc_ore: 'zincore',
+  tin_ore: 'tinore',
+  iron_ore: 'ironore',
+  crystal: 'crystal',
+  adamantium: 'adamantium',
+  meteor: 'meteor',
+  copper: 'copper',
+  bronze: 'bronze',
+  brass: 'brass',
+  iron: 'iron',
+  steel: 'steel',
+  pine: 'pine',
+  hazel: 'hazel',
+  yew: 'yew',
+  elm: 'elm',
+}
+const HERB: Partial<Record<Resource, string>> = {
+  illani: 'illani',
+  illanias: 'illanias',
+  nutari: 'nutari',
+  dynallca: 'dynallca',
+  illani_seeds: 'illani_seeds',
+  illanias_seeds: 'illanias_seeds',
+  nutari_seeds: 'nutari_seeds',
+  dynallca_seeds: 'dynallca_seeds',
+}
+/** Nazwa surowca w PHP. */
+export const legacyResource = (resource: Resource): string =>
+  resource === 'mithril' ? 'mithril' : (MINERAL[resource] ?? HERB[resource]!)
+const PLAN_TABLE: Record<Craft, string> = {
+  smithy: 'smith',
+  sawmill: 'mill',
+  jeweller: 'jeweller',
+  alchemy: 'alchemy_mill',
+}
+const WORK_TABLE = { smithy: 'smith_work', sawmill: 'mill_work', jeweller: 'jeweller_work' } as const
+const STAT_COLUMN: Record<Stat, string> = {
+  strength: 'strength',
+  agility: 'agility',
+  intelligence: 'inteli',
+  willpower: 'wisdom',
+  speed: 'szyb',
+  endurance: 'wytrz',
+}
+const HERB_NAME: Record<Herb, string> = {
+  illani: 'illani',
+  illanias: 'illanias',
+  nutari: 'nutari',
+  dynallca: 'dynallca',
+}
+const DEPOSITS: Deposit[] = ['copper', 'zinc', 'tin', 'iron', 'coal']
+/** Zadania narzucane graczowi; te postacie mają je już za sobą. */
+const QUESTS = [
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => `miniquests/mquest_${n}`),
+  'fabular_events/missing_ships/pirates',
+  'awanturnik',
+  'globalquests/sniedziad',
+  'globalquests/philostone',
+  'tutorial/tutorial_obowiazkowy',
+  '20.04.2012-prorok',
+]
+const OWNED = [
+  ['equipment', 'owner'],
+  ['potions', 'owner'],
+  ['czary', 'gracz'],
+  ['smith', 'owner'],
+  ['mill', 'owner'],
+  ['jeweller', 'owner'],
+  ['alchemy_mill', 'owner'],
+  ['smith_work', 'owner'],
+  ['mill_work', 'owner'],
+  ['jeweller_work', 'owner'],
+  ['smelter', 'owner'],
+  ['lumberjack', 'owner'],
+  ['mines', 'owner'],
+  ['mines_search', 'player'],
+  ['farms', 'owner'],
+  ['farm', 'owner'],
+  ['trained_stats', 'id'],
+  ['log', 'owner'],
+  ['jail', 'prisoner'],
+] as const
+
+const equipmentRow = (owner: number, item: ItemState): Loose => ({
+  owner,
+  name: item.name,
+  type: ITEM_TYPE[item.type],
+  power: item.power ?? 0,
+  minlev: item.minLevel ?? 1,
+  zr: item.agilityPenalty ?? 0,
+  szyb: item.speedBonus ?? 0,
+  wt: item.durability ?? 1,
+  maxwt: item.maxDurability ?? item.durability ?? 1,
+  cost: item.value ?? 1,
+  repair: item.repairCost ?? 0,
+  magic: item.magic ? 'Y' : 'N',
+  twohand: item.twoHanded ? 'Y' : 'N',
+  wzmocnienie: item.reinforced ? 'Y' : 'N',
+  poison: item.poison ?? 0,
+  ptype: item.poisonKind ? POISON[item.poisonKind] : '',
+  amount: item.amount ?? 1,
+  status: item.place === 'equipped' ? 'E' : 'U',
+  location: 'Altara',
+  lang: 'pl',
+})
+
+// --- gracz -----------------------------------------------------------------------------------------
+const AGENT = 'parity'
+export class LegacyPlayer {
+  #cookies = new Map<string, string>()
+  constructor(
+    readonly id: number,
+    readonly name: string,
+  ) {}
+  get email(): string {
+    return `parity${this.id}@example.test`
+  }
+
+  // --- żądania ---
+  async #fetch(path: string, form?: Record<string, string | number>): Promise<string> {
+    const response = await fetch(`http://${HOST}/${path}`, {
+      method: form ? 'POST' : 'GET',
+      redirect: 'manual',
+      headers: {
+        'user-agent': AGENT,
+        cookie: [...this.#cookies].map((pair) => pair.join('=')).join('; '),
+        ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}),
+      },
+      ...(form
+        ? {
+            body: new URLSearchParams(
+              Object.entries(form).map(([key, value]) => [key, String(value)]),
+            ).toString(),
+          }
+        : {}),
+    })
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(';')
+      const at = pair!.indexOf('=')
+      this.#cookies.set(pair!.slice(0, at), pair!.slice(at + 1))
+    }
+    const body = await response.text()
+    if (!body && response.status === 200) throw new Error(`${path}: pusta strona`)
+    if (response.status >= 500) throw new Error(`${path}: ${response.status}\n${body.slice(0, 500)}`)
+    return body
+  }
+  /** Klika odnośnik albo wysyła formularz, jak gracz w przeglądarce. Zwraca treść strony. */
+  open(path: string, form?: Record<string, string | number>): Promise<string> {
+    return this.#fetch(path, form)
+  }
+  /** Zapomina o sesji, np. żeby porzucić rozpoczętą walkę, i loguje się od nowa. */
+  async login(): Promise<void> {
+    this.#cookies.clear()
+    await legacyRun('DELETE FROM `DoS_Protect`')
+    // Pierwsze logowanie nowego konta kończy się przekierowaniem, więc strona jest dopiero za nim.
+    await this.#fetch('stats.php', { email: this.email, pass: 'root' })
+    const page = await this.#fetch('stats.php')
+    if (!page.includes(this.name))
+      throw new Error(`Logowanie ${this.name} w PHP: ${plainText(page).slice(0, 500)}`)
+  }
+
+  // --- stan ---
+  /** Zakłada konto tak, jak robi to `Player::create`. */
+  async create(): Promise<void> {
+    const { id } = this
+    await legacyRun(
+      [
+        ...['players', 'minerals', 'herbs', 'statistics', 'premiumPoints', 'blackjack_stats'].map(
+          (table) => `DELETE FROM \`${table}\` WHERE \`id\`=${id}`,
+        ),
+        `DELETE FROM rbacUsersGroups WHERE userId=${id}`,
+        `DELETE FROM taken_quests WHERE player_id=${id}`,
+        ...QUESTS.map((quest) => insert('taken_quests', { player_id: id, quest })),
+        insert('players', { id, user: this.name, email: this.email, pass: '', lang: 'pl', logins: 50 }),
+        `UPDATE players SET pass=(SELECT p FROM (SELECT pass AS p FROM players WHERE id=1) AS x) WHERE id=${id}`,
+        ...['minerals', 'herbs', 'statistics', 'premiumPoints', 'blackjack_stats'].map(
+          (table) => `INSERT INTO \`${table}\` (\`id\`) VALUES (${id})`,
+        ),
+      ].join(';'),
+    )
+    await this.put({ ...EMPTY, player: { ...BASE_PLAYER } })
+    await this.login()
+  }
+  async put(state: State): Promise<void> {
+    const { id } = this
+    const p: FullPlayer = { ...BASE_PLAYER, ...state.player }
+    const row: Loose = {
+      rasa: RACE[p.race],
+      klasa: CLASS[p.class],
+      gender: p.gender === 'female' ? 'F' : 'M',
+      deity: p.deity && DEITY[p.deity],
+      homeland: LOCATION[p.homeland],
+      miejsce: LOCATION[p.location],
+      bless: p.blessing ? BLESSING[p.blessing as keyof typeof BLESSING] : '',
+      platinum: state.resources.mithril ?? 0,
+      fight: 0,
+      immu: 'N',
+      corepass: 'N',
+      rest: 'N',
+      freeze: 0,
+      ...Object.fromEntries(
+        Object.entries(COLUMNS).map(([key, column]) => [column, p[key as keyof typeof COLUMNS]]),
+      ),
+    }
+    const assign = (values: Loose) =>
+      Object.entries(values)
+        .map(([key, value]) => `\`${key}\`=${quote(value)}`)
+        .join(',')
+    const stock = (columns: Partial<Record<Resource, string>>) =>
+      Object.fromEntries(
+        Object.entries(columns).map(([key, column]) => [column, state.resources[key as Resource] ?? 0]),
+      )
+    const sql = [
+      `UPDATE players SET ${assign(row)} WHERE id=${id}`,
+      `UPDATE minerals SET ${assign(stock(MINERAL))} WHERE id=${id}`,
+      `UPDATE herbs SET ${assign(stock(HERB))} WHERE id=${id}`,
+      ...OWNED.map(([table, owner]) => `DELETE FROM \`${table}\` WHERE \`${owner}\`=${id}`),
+      `DELETE FROM astral WHERE owner=${id} AND location='V'`,
+      `DELETE FROM astral_plans WHERE owner=${id} AND location='V'`,
+      ...state.items.map((item) => insert('equipment', equipmentRow(id, item))),
+      ...state.potions.map((potion) =>
+        insert('potions', {
+          owner: id,
+          name: potion.name,
+          type: POTION_TYPE[potion.type],
+          efect: potion.effect,
+          power: potion.power,
+          amount: potion.amount,
+          status: 'K',
+          lang: 'pl',
+          cost: 0,
+        }),
+      ),
+      ...state.spells.map(
+        ({ name, equipped }) =>
+          `INSERT INTO czary (nazwa,gracz,cena,poziom,typ,obr,status,lang) SELECT nazwa,${id},cena,poziom,typ,obr,'${equipped ? 'E' : 'U'}',lang FROM czary WHERE gracz=0 AND nazwa=${quote(name)}`,
+      ),
+      ...state.plans.map(({ craft, name }) => {
+        const table = PLAN_TABLE[craft]
+        const columns = {
+          smithy: 'name,type,cost,amount,level,lang,twohand',
+          sawmill: 'name,type,cost,amount,level,lang,twohand',
+          jeweller: 'name,type,cost,level,bonus,lang',
+          alchemy: 'name,illani,illanias,nutari,dynallca,cost,level,lang',
+        }[craft]
+        const extra = craft === 'alchemy' ? [',status', ",'N'"] : ['', '']
+        return `INSERT INTO ${table} (owner,${columns}${extra[0]}) SELECT ${id},${columns}${extra[1]} FROM ${table} WHERE owner=0 AND name=${quote(name)}`
+      }),
+      ...state.works.map(({ craft, plan, variant, used, needed }) =>
+        insert(WORK_TABLE[craft as keyof typeof WORK_TABLE], {
+          owner: id,
+          name: plan,
+          n_energy: needed,
+          u_energy: used,
+          ...(craft === 'jeweller' ? { bonus: variant, type: 'I' } : { mineral: variant }),
+        }),
+      ),
+      ...(state.smelter ? [insert('smelter', { owner: id, level: state.smelter })] : []),
+      ...(state.licence ? [insert('lumberjack', { owner: id, level: state.licence })] : []),
+      ...(Object.keys(state.deposits).length
+        ? [
+            insert('mines', {
+              owner: id,
+              ...Object.fromEntries(DEPOSITS.map((deposit) => [deposit, state.deposits[deposit] ?? 0])),
+            }),
+          ]
+        : []),
+      ...(state.search
+        ? [
+            insert('mines_search', {
+              player: id,
+              days: state.search.daysLeft,
+              mineral: state.search.deposit,
+              searchdays: state.search.interval,
+              times: state.search.reportsLeft,
+            }),
+          ]
+        : []),
+      ...state.farms.map((farm) =>
+        insert('farms', {
+          owner: id,
+          lands: farm.lands,
+          glasshouse: farm.glasshouses,
+          irrigation: farm.irrigation,
+          creeper: farm.creepers,
+          place: LOCATION[farm.town],
+        }),
+      ),
+      ...state.fields.map((field) =>
+        insert('farm', {
+          owner: id,
+          amount: field.amount,
+          name: HERB_NAME[field.herb],
+          age: field.age,
+          place: LOCATION[field.town],
+          bonus_event: 0,
+        }),
+      ),
+      ...(Object.keys(state.trained).length
+        ? [
+            insert('trained_stats', {
+              id,
+              ...Object.fromEntries(
+                Object.entries(state.trained).map(([stat, value]) => [STAT_COLUMN[stat as Stat], value]),
+              ),
+            }),
+          ]
+        : []),
+      ...state.pieces.map(({ kind, tier, piece, amount }) =>
+        insert('astral', { owner: id, type: `${kind}${tier}`, number: piece, amount, location: 'V' }),
+      ),
+      ...state.astralPlans.map(({ kind, tier, amount }) =>
+        insert('astral_plans', { owner: id, name: `${kind}${tier + 1}`, amount, location: 'V' }),
+      ),
+    ]
+    await legacyRun(sql.join(';'))
+  }
+  async take(): Promise<State> {
+    const { id } = this
+    const results = await legacyDb.query<unknown[]>(
+      [
+        `SELECT * FROM players WHERE id=${id}`,
+        `SELECT * FROM minerals WHERE id=${id}`,
+        `SELECT * FROM herbs WHERE id=${id}`,
+        `SELECT * FROM equipment WHERE owner=${id} AND status IN ('U','E') ORDER BY id`,
+        `SELECT * FROM potions WHERE owner=${id} AND status='K'`,
+        `SELECT * FROM czary WHERE gracz=${id}`,
+        `SELECT 'smithy' AS craft, name FROM smith WHERE owner=${id} UNION ALL SELECT 'sawmill', name FROM mill WHERE owner=${id}
+         UNION ALL SELECT 'jeweller', name FROM jeweller WHERE owner=${id} UNION ALL SELECT 'alchemy', name FROM alchemy_mill WHERE owner=${id}`,
+        `SELECT 'smithy' AS craft, name, n_energy, u_energy, mineral FROM smith_work WHERE owner=${id}
+         UNION ALL SELECT 'sawmill', name, n_energy, u_energy, mineral FROM mill_work WHERE owner=${id}
+         UNION ALL SELECT 'jeweller', name, n_energy, u_energy, bonus FROM jeweller_work WHERE owner=${id}`,
+        `SELECT level FROM smelter WHERE owner=${id}`,
+        `SELECT level FROM lumberjack WHERE owner=${id}`,
+        `SELECT * FROM mines WHERE owner=${id}`,
+        `SELECT * FROM mines_search WHERE player=${id}`,
+        `SELECT * FROM farms WHERE owner=${id}`,
+        `SELECT * FROM farm WHERE owner=${id}`,
+        `SELECT * FROM trained_stats WHERE id=${id}`,
+        `SELECT * FROM astral WHERE owner=${id} AND location='V'`,
+        `SELECT * FROM astral_plans WHERE owner=${id} AND location='V'`,
+      ].join(';'),
+    )
+    const [
+      [player],
+      [minerals],
+      [herbs],
+      equipment,
+      potions,
+      spells,
+      plans,
+      works,
+      [smelter],
+      [licence],
+      [mines],
+      [search],
+      farms,
+      fields,
+      [trained],
+      pieces,
+      astralPlans,
+    ] = results as unknown as [
+      Record<string, never>[],
+      Record<string, never>[],
+      Record<string, never>[],
+      ...Record<string, never>[][],
+    ]
+    if (!player) throw new Error(`Brak gracza ${id} w PHP`)
+    const places = flip(LOCATION)
+    const itemTypes = flip(ITEM_TYPE)
+    const potionTypes = flip(POTION_TYPE)
+    const poisons = flip(POISON)
+    const stats = flip(STAT_COLUMN)
+    const stock = (columns: Partial<Record<Resource, string>>, row: Record<string, never> | undefined) =>
+      Object.fromEntries(Object.entries(columns).map(([key, column]) => [key, row?.[column] ?? 0]))
+    return {
+      player: {
+        ...Object.fromEntries(
+          Object.entries(COLUMNS).map(([key, column]) => [key, Number(player[column] ?? 0)]),
+        ),
+        race: flip(RACE)[player.rasa!]!,
+        class: flip(CLASS)[player.klasa!]!,
+        gender: player.gender === 'F' ? 'female' : 'male',
+        deity: player.deity ? flip(DEITY)[player.deity]! : null,
+        homeland: places[player.homeland!]!,
+        location: places[player.miejsce!]!,
+        blessing: player.bless ? flip(BLESSING)[player.bless]! : null,
+      },
+      resources: {
+        mithril: player.platinum,
+        ...stock(MINERAL, minerals),
+        ...stock(HERB, herbs),
+      },
+      items: equipment!.map((row) => ({
+        name: row.name!,
+        type: itemTypes[row.type!]!,
+        power: row.power,
+        minLevel: row.minlev,
+        agilityPenalty: row.zr,
+        speedBonus: row.szyb,
+        durability: row.wt,
+        maxDurability: row.maxwt,
+        value: row.cost,
+        repairCost: row.repair,
+        magic: row.magic === 'Y',
+        twoHanded: row.twohand === 'Y',
+        reinforced: row.wzmocnienie === 'Y',
+        poison: row.poison,
+        poisonKind: row.ptype ? poisons[row.ptype]! : null,
+        amount: row.amount,
+        place: row.status === 'E' ? 'equipped' : 'backpack',
+      })),
+      potions: potions!.map((row) => ({
+        name: row.name!,
+        type: potionTypes[row.type!]!,
+        effect: row.efect!,
+        power: row.power!,
+        amount: row.amount!,
+      })),
+      spells: spells!.map((row) => ({ name: row.nazwa!, equipped: row.status === 'E' })),
+      plans: plans!.map((row) => ({ craft: row.craft!, name: row.name! })),
+      works: works!.map((row) => ({
+        craft: row.craft!,
+        plan: row.name!,
+        variant: row.mineral!,
+        used: row.u_energy!,
+        needed: row.n_energy!,
+      })),
+      smelter: smelter?.level ?? 0,
+      licence: licence?.level ?? 0,
+      deposits: Object.fromEntries(DEPOSITS.map((deposit) => [deposit, mines?.[deposit] ?? 0])),
+      search: search
+        ? {
+            deposit: search.mineral!,
+            interval: search.searchdays!,
+            daysLeft: search.days!,
+            reportsLeft: search.times!,
+          }
+        : null,
+      farms: farms!.map((row) => ({
+        town: places[row.place!]! as Town,
+        lands: row.lands!,
+        glasshouses: row.glasshouse!,
+        irrigation: row.irrigation!,
+        creepers: row.creeper!,
+      })),
+      fields: fields!.map((row) => ({
+        town: places[row.place!]! as Town,
+        herb: String(row.name).toLowerCase() as Herb,
+        amount: row.amount!,
+        age: row.age!,
+      })),
+      trained: trained
+        ? Object.fromEntries(Object.entries(stats).map(([column, stat]) => [stat, trained[column] ?? 0]))
+        : {},
+      pieces: pieces!.map((row) => ({
+        kind: String(row.type)[0] as AstralKind,
+        tier: Number(String(row.type).slice(1)),
+        piece: row.number!,
+        amount: row.amount!,
+      })),
+      astralPlans: astralPlans!.map((row) => ({
+        kind: String(row.name)[0] as AstralKind,
+        tier: Number(String(row.name).slice(1)) - 1,
+        amount: row.amount!,
+      })),
+    }
+  }
+}
+/** Tekst strony bez znaczników, do czytania przez człowieka. */
+export const plainText = (html: string): string =>
+  html
+    .replaceAll(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/&nbsp;|\s+/g, ' ')
+    .trim()

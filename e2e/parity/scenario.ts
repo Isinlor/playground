@@ -1,0 +1,29 @@
+import type { LegacyPlayer } from './legacy.ts'
+import type { ModernPlayer } from './modern.ts'
+import type { State } from './state.ts'
+
+/** Jedna akcja wykonana w obu grach z tego samego stanu. */
+export interface Scenario {
+  name: string
+  state: Partial<State>
+  /** Ile powtórzeń; akcje losowe potrzebują setek, żeby porównać rozkłady. */
+  trials?: number
+  /** Dodatkowe przygotowanie świata przed każdą próbą. */
+  before?: (players: Pair) => Promise<unknown>
+  legacy: (player: LegacyPlayer) => Promise<unknown>
+  modern: (player: ModernPlayer) => Promise<unknown>
+  /** Dodatkowe cechy świata do porównania, np. stan klanu. */
+  extra?: (players: Pair) => Promise<{ legacy: Record<string, number>; modern: Record<string, number> }>
+  /** Obie gry mają odmówić i niczego nie zmienić. */
+  refused?: boolean
+  /** Uzasadnione różnice: cecha → powód. */
+  accepted?: Record<string, string>
+  /** Świata nie da się dzielić, więc scenariusz idzie na jednej parze graczy. */
+  serial?: boolean
+}
+export interface Pair {
+  legacy: LegacyPlayer
+  modern: ModernPlayer
+}
+export const scenarios: Scenario[] = []
+export const scenario = (definition: Scenario) => void scenarios.push(definition)

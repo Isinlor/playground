@@ -7,6 +7,8 @@
     "e2e": "node --import tsx all.ts",
     "e2e:only": "playwright test --trace off",
     "playthrough": "node --import tsx playthrough/start.ts",
+    "parity": "node --import tsx parity/run.ts",
+    "parity:serve": "node --import tsx parity/serve.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
@@ -15,6 +17,7 @@
     "@playwright/test": "1.63.0",
     "@types/node": "^22",
     "drizzle-orm": "^0.45.4",
+    "mariadb": "^3.5.6",
     "tsx": "^4.23.16"
   }
 }

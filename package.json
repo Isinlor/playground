@@ -19,6 +19,8 @@
     "test": "vitest run",
     "e2e": "pnpm --filter @orodlin/e2e e2e",
     "playthrough": "pnpm --filter @orodlin/e2e playthrough",
+    "parity": "pnpm --filter @orodlin/e2e parity",
+    "parity:serve": "pnpm --filter @orodlin/e2e parity:serve",
     "db:generate": "pnpm --filter @orodlin/server db:generate",
     "db:migrate": "pnpm --filter @orodlin/server db:migrate",
     "db:seed": "pnpm --filter @orodlin/server db:seed"
