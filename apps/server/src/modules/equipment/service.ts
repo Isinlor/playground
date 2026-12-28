@@ -7,4 +7,4 @@ export {
   potionPrice,
 } from './potions.ts'
 export { sellPrice } from './trade.ts'
-export { equipItem, fillQuiver, takeOffItem } from './wear.ts'
+export { equipItem, fillQuiver, rearm, takeOffItem } from './wear.ts'

@@ -5,7 +5,7 @@ import { ownItem } from '../../core/inventory.ts'
 import type { ActionResult, Tone } from '../../core/trpc.ts'
 import { endEncounter, getEncounter, saveEncounter } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
-import { drinkPotion, equipItem } from '../equipment/service.ts'
+import { drinkPotion, rearm } from '../equipment/service.ts'
 import {
   describeAftermath,
   describeWear,
@@ -340,7 +340,7 @@ async function prepare(actor: Actor, action: FightAction): Promise<string | null
   const { type } = await ownItem(actor.tx, actor.id, action.itemId, 'backpack')
   const fits = action.type === 'reload' ? type === 'arrows' : type === 'weapon' || type === 'bow'
   if (!fits) fail('Tego nie da się teraz użyć.')
-  return equipItem(actor, action.itemId)
+  return rearm(actor, action.itemId)
 }
 
 export async function actInFight(actor: Actor, action: FightAction): Promise<ActionResult> {
