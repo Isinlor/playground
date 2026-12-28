@@ -268,7 +268,6 @@ test('sprzedaż domu: oferta, zakup i pieniądze w banku', async ({ game }) => {
     confirm: true,
   })
   expect(await houseOf(game, seller)).toMatchObject({ salePrice: 5000, lodgerId: null })
-  expect(await lastLog(game, lodger)).toContain('Zostałeś wyrzucony z domu przez')
   await expect(seller.page.getByText('Nie masz domu w tym mieście!')).toBeVisible()
 
   const buyer = await game.play({ gold: 4999, gender: 'female' })

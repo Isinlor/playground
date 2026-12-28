@@ -3,15 +3,9 @@ import { type Actor, lockPlayer } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
 import { addLog } from '../../core/log.ts'
 import { homeOf, requireHome, requireOwnHome, updateHouse } from './home.ts'
-import type { House } from './schema.ts'
 
 /** Po wyprowadzce miejsce jest zajęte przez walizki aż do następnego dnia. */
 const MOVED_OUT = { lodgerId: null, lodgerMovedOut: true }
-
-export async function evict(owner: Actor, house: House, lodgerId: number): Promise<void> {
-  await updateHouse(owner.tx, house, MOVED_OUT)
-  await addLog(owner.tx, lodgerId, `Zostałeś wyrzucony z domu przez [b]${playerTag(owner)}[/b].`, 'house')
-}
 
 export async function addLodger(actor: Actor, playerId: number): Promise<string> {
   const house = await requireOwnHome(actor)
@@ -45,7 +39,13 @@ export async function addLodger(actor: Actor, playerId: number): Promise<string>
 export async function removeLodger(actor: Actor): Promise<string> {
   const house = await requireOwnHome(actor)
   if (!house.lodgerId) fail('Nie masz współlokatora!')
-  await evict(actor, house, house.lodgerId)
+  await updateHouse(actor.tx, house, MOVED_OUT)
+  await addLog(
+    actor.tx,
+    house.lodgerId,
+    `Zostałeś wyrzucony z domu przez [b]${playerTag(actor)}[/b].`,
+    'house',
+  )
   return 'Usunąłeś współlokatora z domu.'
 }
 

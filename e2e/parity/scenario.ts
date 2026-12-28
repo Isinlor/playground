@@ -13,7 +13,7 @@ export interface Scenario {
   legacy: (player: LegacyPlayer) => Promise<unknown>
   modern: (player: ModernPlayer) => Promise<unknown>
   /** Dodatkowe cechy świata do porównania, np. stan klanu. */
-  extra?: (players: Pair) => Promise<{ legacy: Record<string, number>; modern: Record<string, number> }>
+  extra?: (players: Pair) => Promise<{ legacy: Traits; modern: Traits }>
   /** Obie gry mają odmówić i niczego nie zmienić. */
   refused?: boolean
   /** Uzasadnione różnice: cecha → powód. */
@@ -21,6 +21,7 @@ export interface Scenario {
   /** Świata nie da się dzielić, więc scenariusz idzie na jednej parze graczy. */
   serial?: boolean
 }
+type Traits = Record<string, number | string>
 export interface Pair {
   legacy: LegacyPlayer
   modern: ModernPlayer

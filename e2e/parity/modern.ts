@@ -1,8 +1,16 @@
 import '../env.ts'
-import { and, eq, inArray, isNull, or } from 'drizzle-orm'
+import { eq, or } from 'drizzle-orm'
 import { BASE_URL } from '../env.ts'
 import type { Craft as _Craft } from './state.ts'
-import { BASE_PLAYER, EMPTY, type FullPlayer, type State } from './state.ts'
+import {
+  BASE_PLAYER,
+  EMPTY,
+  FULL_QUIVER,
+  type FullPlayer,
+  type HouseState,
+  type ItemState,
+  type State,
+} from './state.ts'
 
 /** Nowa gra: akcje idą przez publiczne API, a stan jest ustawiany i czytany w Postgresie. */
 
@@ -20,6 +28,16 @@ const planId = (craft: _Craft, name: string) => {
   const id = planIds.get(`${craft}/${name}`)
   if (!id) throw new Error(`Nieznany plan ${craft}/${name}`)
   return id
+}
+
+/** Nowa gra trzyma pełne kołczany i ten napoczęty w osobnych wierszach. */
+function quivers(item: ItemState): ItemState[] {
+  const { amount = 1, durability } = item
+  if (item.type !== 'arrows' || amount === 1 || durability === FULL_QUIVER) return [item]
+  return [
+    { ...item, amount: amount - 1, durability: FULL_QUIVER },
+    { ...item, amount: 1 },
+  ]
 }
 
 export interface Outcome {
@@ -70,8 +88,12 @@ export class ModernPlayer {
     await modernDb
       .insert(schema.takenQuests)
       .values(Object.keys(QUESTS).map((quest) => ({ playerId: this.id, quest })))
-    this.#cookie = `${SESSION_COOKIE}=${await issueSession(modernDb, this.id)}`
+    await this.login()
     await this.put({ ...EMPTY, player: { ...BASE_PLAYER } })
+  }
+  /** Zaczyna nową sesję, np. gdy akcja wylogowała gracza. */
+  async login(): Promise<void> {
+    this.#cookie = `${SESSION_COOKIE}=${await issueSession(modernDb, this.id)}`
   }
   async put(state: State): Promise<void> {
     const { id } = this
@@ -79,7 +101,7 @@ export class ModernPlayer {
     await modernDb.transaction(async (tx) => {
       await tx
         .update(schema.players)
-        .set({ ...player, blessing: player.blessing as never, immune: false, corePass: false })
+        .set({ ...player, blessing: player.blessing as never, immune: false })
         .where(eq(schema.players.id, id))
       for (const [table, owner] of [
         [schema.items, schema.items.ownerId],
@@ -99,6 +121,12 @@ export class ModernPlayer {
         [schema.encounters, schema.encounters.playerId],
         [schema.jailSentences, schema.jailSentences.playerId],
         [schema.logEntries, schema.logEntries.playerId],
+        [schema.houses, schema.houses.ownerId],
+        [schema.resourceOffers, schema.resourceOffers.ownerId],
+        [schema.astralOffers, schema.astralOffers.ownerId],
+        [schema.bankDeposits, schema.bankDeposits.playerId],
+        [schema.bankSafes, schema.bankSafes.playerId],
+        [schema.cores, schema.cores.ownerId],
       ] as const) {
         await tx.delete(table).where(eq(owner, id))
       }
@@ -113,7 +141,7 @@ export class ModernPlayer {
       )
       await add(
         schema.items as never,
-        state.items.map(({ poisonKind, ...item }) => ({
+        state.items.flatMap(quivers).map(({ poisonKind, ...item }) => ({
           ownerId: id,
           durability: 1,
           maxDurability: item.durability ?? 1,
@@ -176,6 +204,27 @@ export class ModernPlayer {
         schema.astralPlans as never,
         state.astralPlans.map((plan) => ({ ownerId: id, ...plan })),
       )
+      await add(
+        schema.houses as never,
+        state.houses.map((house) => ({ ownerId: id, name: 'Zacisze', ...house })),
+      )
+      await add(
+        schema.resourceOffers as never,
+        state.resourceOffers.map((offer) => ({ ownerId: id, ...offer })),
+      )
+      await add(
+        schema.astralOffers as never,
+        state.astralOffers.map((offer) => ({ ownerId: id, ...offer })),
+      )
+      await add(
+        schema.bankDeposits as never,
+        state.bankDeposits.map((deposit) => ({ playerId: id, ...deposit })),
+      )
+      if (state.bankSafe) await tx.insert(schema.bankSafes).values({ playerId: id, level: state.bankSafe })
+      await add(
+        schema.cores as never,
+        state.cores.map((core) => ({ ownerId: id, ...core })),
+      )
     })
   }
   async take(): Promise<State> {
@@ -203,17 +252,17 @@ export class ModernPlayer {
       trained,
       pieces,
       astralPlans,
+      houses,
+      resourceOffers,
+      astralOffers,
+      bankDeposits,
+      [safe],
+      cores,
     ] = await Promise.all([
       db.select().from(schema.players).where(eq(schema.players.id, id)),
       db.select().from(schema.playerResources).where(mine(schema.playerResources)),
-      db
-        .select()
-        .from(schema.items)
-        .where(and(eq(schema.items.ownerId, id), inArray(schema.items.place, ['backpack', 'equipped']))),
-      db
-        .select()
-        .from(schema.potions)
-        .where(and(eq(schema.potions.ownerId, id), isNull(schema.potions.marketPrice))),
+      db.select().from(schema.items).where(eq(schema.items.ownerId, id)),
+      db.select().from(schema.potions).where(eq(schema.potions.ownerId, id)),
       db.select().from(schema.playerSpells).where(mine(schema.playerSpells)),
       db.select().from(schema.playerCraftPlans).where(mine(schema.playerCraftPlans)),
       db.select().from(schema.unfinishedWorks).where(mine(schema.unfinishedWorks)),
@@ -229,6 +278,12 @@ export class ModernPlayer {
         .from(schema.astralPieces)
         .where(or(eq(schema.astralPieces.ownerId, id))),
       db.select().from(schema.astralPlans).where(eq(schema.astralPlans.ownerId, id)),
+      db.select().from(schema.houses).where(eq(schema.houses.ownerId, id)),
+      db.select().from(schema.resourceOffers).where(eq(schema.resourceOffers.ownerId, id)),
+      db.select().from(schema.astralOffers).where(eq(schema.astralOffers.ownerId, id)),
+      db.select().from(schema.bankDeposits).where(mine(schema.bankDeposits)),
+      db.select().from(schema.bankSafes).where(mine(schema.bankSafes)),
+      db.select().from(schema.cores).where(eq(schema.cores.ownerId, id)),
     ])
     const player = Object.fromEntries(
       Object.keys(BASE_PLAYER).map((key) => [key, row![key as keyof typeof row]]),
@@ -259,6 +314,20 @@ export class ModernPlayer {
       trained: Object.fromEntries(trained.map(({ stat, amount }) => [stat, amount])),
       pieces,
       astralPlans,
+      houses: houses.map(
+        ({ id: _, ownerId: __, lodgerId: ___, name: ____, ...house }) => house as HouseState,
+      ),
+      resourceOffers,
+      astralOffers,
+      bankDeposits: bankDeposits.map(({ amount, interest, resetsLeft }) => ({
+        amount,
+        interest,
+        resetsLeft,
+      })),
+      bankSafe: safe?.level ?? 0,
+      cores: cores.map(
+        ({ id: _, ownerId: __, name: ___, separatePen: ____, wins: _____, losses: ______, ...core }) => core,
+      ),
     }
   }
 }
