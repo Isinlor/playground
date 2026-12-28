@@ -17,6 +17,11 @@ import {
 /** Oryginalna gra w PHP: rozmawia z nią przeglądarkowymi żądaniami, a stan ustawia i czyta w MySQL. */
 
 export const legacyHost = process.env.LEGACY_HOST ?? '172.18.0.2'
+/** Zegar gry chodzi po polsku; baza w kontenerze musi go widzieć tak samo, bo PHP porównuje oba. */
+const TIME_ZONE = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Warsaw', timeZoneName: 'longOffset' })
+  .formatToParts()
+  .find(({ type }) => type === 'timeZoneName')!
+  .value.replace('GMT', '')
 export const legacyDb: Pool = createPool({
   host: legacyHost,
   user: 'root',
@@ -28,7 +33,10 @@ export const legacyDb: Pool = createPool({
   insertIdAsNumber: true,
   dateStrings: true,
   connectionLimit: 8,
+  sessionVariables: { time_zone: TIME_ZONE, tx_isolation: 'READ-COMMITTED' },
 })
+// Słabsza izolacja, bo przy kilku parach graczy naraz stara gra zakleszczałaby się o jedyną tabelę InnoDB.
+await legacyDb.query(`SET GLOBAL time_zone='${TIME_ZONE}', GLOBAL tx_isolation='READ-COMMITTED'`)
 type Loose = Record<string, unknown>
 type Row = Record<string, never>
 const quote = (value: unknown): string =>

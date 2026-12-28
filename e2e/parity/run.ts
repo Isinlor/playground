@@ -67,7 +67,8 @@ async function run(scenario: Scenario): Promise<void> {
   let said = ''
   let answer = ''
   let left = trials
-  await Promise.all(
+  let crashed = 0
+  const work = await Promise.allSettled(
     crew.map(async (pair) => {
       while (left-- > 0) {
         await Promise.all([pair.legacy.put(state), pair.modern.put(state)])
@@ -75,9 +76,16 @@ async function run(scenario: Scenario): Promise<void> {
         start ??= await look(scenario, pair)
         const [page, outcome] = await Promise.all([
           // Strona, która się przewróciła, też jest odmową; zdradza to dopiero nietknięty stan.
-          scenario.refused ? scenario.legacy(pair.legacy).catch(String) : scenario.legacy(pair.legacy),
+          scenario.refused || scenario.crashes
+            ? scenario.legacy(pair.legacy).catch((error: Error) => (scenario.refused ? String(error) : error))
+            : scenario.legacy(pair.legacy),
           scenario.modern(pair.modern),
         ])
+        if (page instanceof Error) {
+          if (++crashed > trials) throw page
+          left++
+          continue
+        }
         said ||= typeof page === 'string' ? page : ''
         if (isOutcome(outcome)) answer ||= `${outcome.ok ? 'zgoda' : 'odmowa'}: ${outcome.message}`
         const after = await look(scenario, pair)
@@ -86,6 +94,8 @@ async function run(scenario: Scenario): Promise<void> {
       }
     }),
   )
+  // Dopiero gdy skończą wszyscy, bo ich postaci czekają na następny scenariusz.
+  for (const result of work) if (result.status === 'rejected') throw result.reason
   const initial = compare([start!.legacy], [start!.modern])
   const all = compare(legacy, modern)
   const differences = all.filter(({ key }) => !(key in (scenario.accepted ?? {})))
@@ -93,7 +103,9 @@ async function run(scenario: Scenario): Promise<void> {
   const idle = !moved.length !== !!scenario.refused
   const ok = !differences.length && !idle && !initial.length
   if (!ok) failures.push(scenario.name)
-  console.log(`${ok ? '✓' : '✗'} ${scenario.name}${trials > 1 ? ` (${trials} prób)` : ''}`)
+  console.log(
+    `${ok ? '✓' : '✗'} ${scenario.name}${trials > 1 ? ` (${trials} prób${crashed ? `, bez ${crashed} przerwanych błędem PHP` : ''})` : ''}`,
+  )
   if (initial.length) console.log('    stan początkowy się różni:', initial)
   if (idle) {
     console.log(`    PHP ${moved.length ? 'coś zmieniło, choć miało odmówić' : 'nic nie zmieniło'}`)

@@ -16,7 +16,14 @@ import { type ModernPlayer, modernDb, type Outcome, schema } from '../modern.ts'
 import type { Extra, Pair, Scenario } from '../scenario.ts'
 import { scenario } from '../scenario.ts'
 import type { AstralPiece, ItemState, PotionState } from '../state.ts'
-import { clearTribes, legacyBuilding, type TribeState, tribeOf } from '../tribe.ts'
+import {
+  type ArmyState,
+  clearTribes,
+  legacyBuilding,
+  type Member,
+  type TribeState,
+  tribeOf,
+} from '../tribe.ts'
 import { forgetLegacyCache, legacyReset, modernReset } from '../world.ts'
 
 /** Postać ze scenariusza dowodzi klanem, chyba że podano innych członków. */
@@ -1215,3 +1222,417 @@ scenario({
   extra: raceResult,
   ...reset('main'),
 })
+
+// --- koszary i magazyn wojskowy --------------------------------------------------------------------------
+
+for (const [label, places, count, granted] of [
+  ['skoszarowanie dwóch', 1, 2, true],
+  ['skoszarowanie jedenastu w dziesięciu miejscach', 1, 11, true],
+  ['skoszarowanie jedenastu, gdy trwa rozbudowa', { level: 2, energyNeeded: 10 }, 11, true],
+  ['skoszarowanie jedenastu w dwudziestu miejscach', 2, 11, true],
+  ['bez uprawnień', 1, 2, false],
+] as const) {
+  clanScenario({
+    name: `koszary: ${label}`,
+    before: async (pair) => {
+      const members: Member[] = [{ pair, grants: [] }]
+      for (let nth = 1; nth < count; nth++) members.push({ pair: await companion(pair, nth) })
+      const leader = { pair: await companion(pair, 11) }
+      await tribeOf(pair).put({ buildings: { barracks: places } }, granted ? members : [leader, ...members])
+    },
+    refused: !granted || label.startsWith('skoszarowanie jedenastu') === !(places === 2),
+    run: (pair) => {
+      const everyone = async (game: 'legacy' | 'modern') => {
+        const ids = [pair[game].id]
+        for (let nth = 1; nth < count; nth++) ids.push((await companion(pair, nth))[game].id)
+        return ids
+      }
+      return {
+        legacy: async () => {
+          const ids = await everyone('legacy')
+          const boxes = Object.fromEntries(ids.map((id, i) => [`id[${i}]`, id]))
+          return pair.legacy.open('tribes.php?action=barracks', { action: 'add', ...boxes })
+        },
+        modern: async () => pair.modern.act('tribes.barracks.add', { playerIds: await everyone('modern') }),
+      }
+    },
+  })
+}
+clanScenario({
+  name: 'koszary: zwolnienie z koszar',
+  before: async (pair) => {
+    const mates: Member[] = [
+      { pair, inBarracks: true },
+      { pair: await companion(pair), inBarracks: true },
+    ]
+    await tribeOf(pair).put({ buildings: { barracks: 1 } }, mates)
+  },
+  run: (pair) => ({
+    legacy: () =>
+      pair.legacy.open('tribes.php?action=barracks', { action: 'remove', 'id[0]': pair.legacy.id }),
+    modern: () => pair.modern.act('tribes.barracks.remove', { playerIds: [pair.modern.id] }),
+  }),
+})
+for (const [label, amounts] of [
+  ['część mieczy i cały pancerz', [2, 1]],
+  ['więcej, niż jest', [7, 1]],
+] as const) {
+  const armor: ItemState = { name: 'Zbroja z miedzi', type: 'armor', power: 4, minLevel: 6 }
+  clanScenario({
+    name: `magazyn wojskowy: ${label}`,
+    state: { items: [sword, armor, { ...sword, name: 'Miecz z żelaza', place: 'equipped', amount: 1 }] },
+    before: serve({ buildings: { storage: 1 }, gear: { weapon: [10, 3] } }),
+    extra: clanAndLeader,
+    run: (pair) => ({
+      legacy: async () => {
+        const owner = `owner=${pair.legacy.id}`
+        await pair.legacy.open('tribes.php?action=storage&mode=ajax', {
+          'id[0]': await legacyId('equipment', owner, sword.name),
+          'id[1]': await legacyId('equipment', owner, armor.name),
+          'amount[0]': amounts[0],
+          'amount[1]': amounts[1],
+        })
+      },
+      modern: async () => {
+        const find = (name: string) => modernId(pair.modern, 'tribes.storage.overview', 'backpack', name)
+        await pair.modern.act('tribes.storage.donate', {
+          items: [
+            { itemId: await find(sword.name), amount: amounts[0] },
+            { itemId: await find(armor.name), amount: amounts[1] },
+          ],
+        })
+      },
+    }),
+  })
+}
+
+// --- kwatera główna --------------------------------------------------------------------------------------
+
+const hq = { headquarters: 1 } as const
+const hire = (what: 'Generals' | 'Mercenaries', amount: number): Pick<Scenario, 'legacy' | 'modern'> => ({
+  legacy: (player) => player.open('tribes.php?action=headquaters', { function: `buy${what}`, amount }),
+  modern: act(`headquarters.hire${what}`, { amount }),
+})
+for (const [label, amount, state, refused] of [
+  ['pierwszy', 1, { gold: 10_000, resources: { mithril: 10 } }, false],
+  ['trzech, stać na dwóch', 3, { gold: 69_999, resources: { mithril: 1000 } }, false],
+  ['piąty', 1, { gold: 200_000, resources: { mithril: 160 }, generals: 4 }, false],
+  ['brakuje złota', 1, { gold: 9999, resources: { mithril: 10 } }, true],
+  ['brakuje mithrilu', 1, { gold: 10_000, resources: { mithril: 9 } }, true],
+] as const) {
+  scenario({
+    name: `kwatera główna: dowódcy, ${label}`,
+    state: {},
+    before: serve({ buildings: hq, ...state }, ['headquartersManage']),
+    // Stara gra ogłaszała zaciąg także wtedy, gdy nikt się nie zaciągnął.
+    extra: refused ? clan : clanAndLeader,
+    refused,
+    ...hire('Generals', amount),
+  })
+}
+for (const [label, amount, state] of [
+  ['na co do sztuki', 7, { gold: 7000, resources: { mithril: 70 } }],
+  ['mniej niż można', 3, { gold: 7000, resources: { mithril: 700 }, mercenaries: 5 }],
+  ['reszta złota wystarcza na pół', 10, { gold: 2500, resources: { mithril: 999 } }],
+  ['reszta złota poniżej połowy', 10, { gold: 2499, resources: { mithril: 999 } }],
+  ['reszta mithrilu powyżej połowy', 10, { gold: 99_999, resources: { mithril: 27 } }],
+] as const) {
+  scenario({
+    name: `kwatera główna: najemnicy, ${label}`,
+    state: {},
+    before: serve({ buildings: hq, ...state }, ['headquartersManage']),
+    extra: clanAndLeader,
+    ...hire('Mercenaries', amount),
+  })
+}
+scenario({
+  name: 'kwatera główna: najemnicy bez uprawnień',
+  state: {},
+  before: serve({ buildings: hq, gold: 9000, resources: { mithril: 900 } }, []),
+  extra: clan,
+  refused: true,
+  ...hire('Mercenaries', 1),
+})
+
+/** Klan ze sprzętem dla najemników: najlepsze sztuki idą na wyprawę, ale liczą się wszystkie. */
+const arsenal: Partial<TribeState> = {
+  buildings: hq,
+  gold: 5000,
+  resources: { mithril: 100 },
+  generals: 2,
+  mercenaries: 6,
+  gear: { weapon: [3, 9, 9, 1], armor: [5, 2], helmet: [4], shield: [8, 8, 8], legs: [7] },
+}
+const enemy = (pair: Pair) => tribeOf(pair, 1)
+const friend = (pair: Pair) => tribeOf(pair, 2)
+const both = async (pair: Pair) => together(clan(pair), enemy(pair).take('wróg'))
+const manyWeapons = Array.from({ length: 300 }, () => 1)
+for (const [label, amount, mission, state, result] of [
+  ['atak', 3, 'attack', {}, 'ok'],
+  ['obrona', 2, 'defence', {}, 'ok'],
+  ['więcej ludzi niż broni', 6, 'attack', {}, 'ok'],
+  ['więcej broni niż ludzi', 9, 'attack', { mercenaries: 2 }, 'ok'],
+  ['bez najemników', 3, 'attack', { mercenaries: 0 }, 'ok'],
+  ['trzystu najemników', 300, 'attack', { mercenaries: 400, gear: { weapon: manyWeapons } }, 'ok'],
+  ['brakuje złota', 4, 'attack', { gold: 7 }, 'ok'],
+  ['brakuje mithrilu', 4, 'attack', { resources: {} }, 'ok'],
+  ['bez broni', 4, 'attack', { gear: { armor: [3] } }, 'refused'],
+  ['bez dowódcy', 4, 'attack', { generals: 0 }, 'refused'],
+] as const) {
+  clanScenario({
+    name: `kwatera główna: nowa armia, ${label}`,
+    before: async (pair) => {
+      await serve({ ...arsenal, ...state } as Partial<TribeState>, ['headquartersManage'])(pair)
+      await enemy(pair).put({}, [{ pair: await companion(pair, 2) }])
+    },
+    extra: async (pair) => together(both(pair), journal('przywódca', await companion(pair))),
+    refused: result === 'refused',
+    run: (pair) => ({
+      legacy: () =>
+        pair.legacy.open('tribes.php?action=headquaters&hq=newArmy', {
+          amount,
+          army_name: 'Kruki',
+          password: 'sekret',
+          target_clan: enemy(pair).legacyId,
+          mission: mission === 'defence' ? 'defense' : 'attack',
+        }),
+      modern: () =>
+        pair.modern.act('tribes.headquarters.createArmy', {
+          mercenaries: amount,
+          name: 'Kruki',
+          password: 'sekret',
+          targetTribeId: enemy(pair).modernId,
+          mission,
+        }),
+    }),
+  })
+}
+const crows = (pair: Pair, change: Partial<ArmyState> = {}): ArmyState => ({
+  name: 'Kruki',
+  password: 'sekret',
+  mission: 'attack',
+  mercenaries: 40,
+  attack: 900,
+  defence: 100,
+  minutes: 0,
+  target: enemy(pair),
+  gear: { weapon: [9, 9], armor: [5] },
+  ...change,
+})
+for (const [label, army, mission, refused] of [
+  ['druga na ten sam klan', {}, 'attack', true],
+  ['druga na ten sam klan, ale z inną misją', {}, 'defence', false],
+  ['gdy pierwsza już wraca', { returning: true, minutes: 30 }, 'attack', false],
+] as const) {
+  clanScenario({
+    name: `kwatera główna: nowa armia, ${label}`,
+    before: async (pair) => {
+      await enemy(pair).put({}, [{ pair: await companion(pair, 2) }])
+      await tribeOf(pair).put({ ...arsenal, armies: [crows(pair, army)] }, [{ pair }])
+    },
+    extra: both,
+    refused,
+    run: (pair) => ({
+      legacy: () =>
+        pair.legacy.open('tribes.php?action=headquaters&hq=newArmy', {
+          amount: 2,
+          army_name: 'Wrony',
+          password: '',
+          target_clan: enemy(pair).legacyId,
+          mission: mission === 'defence' ? 'defense' : 'attack',
+        }),
+      modern: () =>
+        pair.modern.act('tribes.headquarters.createArmy', {
+          mercenaries: 2,
+          name: 'Wrony',
+          password: '',
+          targetTribeId: enemy(pair).modernId,
+          mission,
+        }),
+    }),
+  })
+}
+
+/** Numer jedynej armii klanu w obu grach. */
+const armyIds = async (pair: Pair) => {
+  const [legacy] = await legacyRows<{ id: number }>(
+    `SELECT id FROM clan_armies WHERE clan_id=${tribeOf(pair).legacyId}`,
+  )
+  const [modern] = await modernDb
+    .select()
+    .from(schema.tribeArmies)
+    .where(eq(schema.tribeArmies.tribeId, tribeOf(pair).modernId))
+  return { legacy: legacy!.id, modern: modern!.id }
+}
+const command = (form: 'return' | 'attack', path: string) => (pair: Pair) => ({
+  legacy: async () =>
+    pair.legacy.open('tribes.php?action=headquaters&hq=armies', { [form]: (await armyIds(pair)).legacy }),
+  modern: async () =>
+    pair.modern.act(`tribes.headquarters.${path}`, { armyId: (await armyIds(pair)).modern }),
+})
+for (const [label, army] of [
+  ['w drodze od kwadransa', { minutes: 45 }],
+  ['tuż przed celem', { minutes: 2 }],
+  ['już na miejscu', { minutes: -20 }],
+  ['stacjonująca u sojusznika', { minutes: -20, mission: 'defence' }],
+] as const) {
+  clanScenario({
+    name: `kwatera główna: odwrót armii, ${label}`,
+    before: async (pair) => {
+      await enemy(pair).put({}, [{ pair: await companion(pair, 2) }])
+      await tribeOf(pair).put({ ...arsenal, armies: [crows(pair, army)] }, [{ pair }])
+    },
+    extra: both,
+    run: command('return', 'retreat'),
+  })
+}
+clanScenario({
+  name: 'kwatera główna: powrót armii oddaje sprzęt',
+  before: async (pair) => {
+    await enemy(pair).put({}, [{ pair: await companion(pair, 2) }])
+    await tribeOf(pair).put({ ...arsenal, armies: [crows(pair, { returning: true, minutes: -1 })] }, [
+      { pair },
+    ])
+  },
+  run: (pair) => ({
+    legacy: () =>
+      pair.legacy.open('tribes.php?action=headquaters', { function: 'buyMercenaries', amount: 1 }),
+    modern: () => pair.modern.act('tribes.headquarters.hireMercenaries', { amount: 1 }),
+  }),
+})
+
+// --- wojna -----------------------------------------------------------------------------------------------
+
+const RICH: Partial<TribeState> = {
+  gold: 40_000,
+  resources: { mithril: 3000, pine: 14, coal: 15, illani: 777, steel: 100 },
+  mercenaries: 5,
+  gear: { weapon: [4, 6, 2], armor: [10, 1, 7, 3], shield: [5], helmet: [2, 2], legs: [6, 3, 9] },
+  pieces: [
+    { kind: 'M', tier: 0, piece: 1, amount: 2 },
+    { kind: 'R', tier: 2, piece: 7, amount: 3 },
+    { kind: 'C', tier: 6, piece: 0, amount: 4 },
+  ],
+}
+interface War {
+  army?: Partial<ArmyState>
+  victim?: Partial<TribeState>
+  /** Sojusznik atakującego z tym samym hasłem. */
+  ally?: Partial<ArmyState>
+  /** Armia broniąca wroga. */
+  guard?: Partial<ArmyState>
+  winner?: Partial<TribeState>
+}
+/** Klan postaci idzie na wroga, być może z sojusznikiem, a wroga może bronić czwarty klan. */
+const wage =
+  ({ army, victim, ally, guard, winner }: War) =>
+  async (pair: Pair) => {
+    const general = await companion(pair, 1)
+    const defender = await companion(pair, 2)
+    const mateOfDefender = await companion(pair, 3)
+    const helper = await companion(pair, 4)
+    const guardian = await companion(pair, 5)
+    const strong = { level: 3, strength: 21, agility: 13, endurance: 8 }
+    await place(general, { player: strong })
+    await place(defender, { player: { level: 2, endurance: 16.5, agility: 9 } })
+    await place(mateOfDefender, { player: { level: 4, class: 'mage', willpower: 11.25, agility: 6 } })
+    await place(helper, { player: { ...strong, strength: 34 } })
+    await place(guardian, { player: { level: 3, strength: 12, agility: 4, endurance: 40 } })
+    await enemy(pair).put({ ...RICH, ...victim }, [
+      { pair: defender, grants: ALL_NOTIFY },
+      { pair: mateOfDefender },
+    ])
+    await tribeOf(pair).put({ ...arsenal, ...winner, armies: [crows(pair, army)] }, [
+      { pair: general, grants: ALL_NOTIFY },
+      { pair, grants: ['headquartersManage'] },
+    ])
+    await friend(pair).put(
+      { gold: 100, armies: ally ? [crows(pair, { name: 'Wrony', attack: 700, minutes: 0, ...ally })] : [] },
+      [{ pair: helper, grants: ALL_NOTIFY }],
+    )
+    await tribeOf(pair, 3).put(
+      {
+        armies: guard ? [crows(pair, { name: 'Sowy', mission: 'defence', password: 'inne', ...guard })] : [],
+      },
+      [{ pair: guardian, grants: ALL_NOTIFY }],
+    )
+  }
+const warResult = async (pair: Pair) =>
+  together(
+    clan(pair),
+    enemy(pair).take('wróg'),
+    friend(pair).take('sojusznik'),
+    tribeOf(pair, 3).take('obrońca'),
+    journal('przywódca', await companion(pair, 1)),
+    journal('wrogi przywódca', await companion(pair, 2)),
+    journal('sojusznik', await companion(pair, 4)),
+    journal('obrońca', await companion(pair, 5)),
+  )
+const FORTRESS: TribeState['buildings'] = {
+  fort: 1,
+  palisade: 1,
+  moat: 1,
+  watchtower: 10,
+  citadel: 1,
+  fortifications: 1,
+  walls: 1,
+  drawbridge: 1,
+  guardtower: 6,
+  bastille: 2,
+}
+for (const [label, trials, war] of [
+  ['wygrana', 200, {}],
+  ['wygrana, gdy zwycięzca ma już takie fragmenty', 200, { winner: { pieces: RICH.pieces } }],
+  [
+    'wygrana nad klanem z machiną',
+    200,
+    { victim: { ...RICH, machine: { used: 5, directed: 100, ready: true } } },
+  ],
+  ['wygrana z sojusznikiem', 200, { ally: { minutes: -5 }, army: { minutes: -9 } }],
+  ['sojusznik jeszcze w drodze', 60, { ally: { minutes: 5 } }],
+  ['wygrana mimo armii obrońców', 60, { guard: {}, army: { attack: 5000 } }],
+  ['przegrana', 3, { army: { attack: 10 } }],
+  [
+    'przegrana z sojusznikiem',
+    3,
+    {
+      army: { attack: 10, minutes: -9 },
+      ally: { attack: 10, minutes: -5 },
+      victim: { ...RICH, buildings: FORTRESS },
+    },
+  ],
+] as [string, number, War][]) {
+  clanScenario({
+    name: `wojna klanów: ${label}`,
+    state: { player: { level: 5, strength: 30, agility: 11, endurance: 5 } },
+    trials,
+    before: wage(war),
+    extra: warResult,
+    crashes:
+      'los raz na trzydzieści trzy zwycięstwa dawał dodatkowe fragmenty zapytaniem, które się wywracało',
+    run: command('attack', 'attack'),
+  })
+}
+/** Siła obu stron bliska sobie, więc wynik zależy od losu: z odsetka wygranych widać, jak ją liczyć. */
+for (const [label, war] of [
+  ['bez umocnień', { army: { attack: 60 } }],
+  ['za murami', { army: { attack: 210 }, victim: { ...RICH, buildings: FORTRESS } }],
+  ['z armią obrońców', { army: { attack: 250 }, guard: { defence: 77, attack: 13 } }],
+  ['z sojusznikiem', { army: { attack: 20, minutes: -9 }, ally: { attack: 45, minutes: -5 } }],
+] as [string, War][]) {
+  clanScenario({
+    name: `wojna klanów: wyrównana walka, ${label}`,
+    state: { player: { level: 1, strength: 1, agility: 1, endurance: 1 } },
+    trials: 200,
+    before: wage(war),
+    extra: async (pair) => {
+      const { legacy, modern } = await enemy(pair).take('wróg')
+      const lost = (flat: Extra['legacy']): Extra['legacy'] => ({
+        'wróg obroniony': flat['wróg: gold'] === 40_000 ? 1 : 0,
+      })
+      return { legacy: lost(legacy), modern: lost(modern) }
+    },
+    crashes: 'jak wyżej',
+    run: command('attack', 'attack'),
+  })
+}

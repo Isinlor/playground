@@ -251,8 +251,9 @@ export const headquartersRouter = router({
       if (!(await takeFromTribe(tx, tribeId, 'mithril', size.mithril))) return short('mithrilu')
 
       // Do siły armii liczy się cały wolny sprzęt klanu, choć najemnicy zabiorą tylko najlepsze sztuki.
+      const carried = mercenaries ? gear : []
       const power = (...types: GearType[]) =>
-        gear.reduce((sum, pile) => sum + (types.includes(pile.type) ? pile.power * pile.amount : 0), 0)
+        carried.reduce((sum, pile) => sum + (types.includes(pile.type) ? pile.power * pile.amount : 0), 0)
       await tx
         .update(tribeArmies)
         .set({

@@ -430,7 +430,7 @@ export class Tribe {
     const ranks = await legacyRows(`SELECT r.name, r.tag_post, p.type, p.permission FROM tribe_ranks r
       LEFT JOIN tribe_permissions p ON p.rank_id=r.id AND p.tribe_id=r.tribe_id AND p.permission>0
       WHERE r.tribe_id=${id}`)
-    const armies = await legacyRows(`SELECT *, CEIL(TIMESTAMPDIFF(SECOND,NOW(),act_time)/60) AS minutes
+    const armies = await legacyRows(`SELECT *, ROUND(TIMESTAMPDIFF(SECOND,NOW(),act_time)/60) AS minutes
       FROM clan_armies WHERE clan_id=${id}`)
     const gear = await legacyRows(`SELECT * FROM clan_mercs_equipment WHERE id=${id}`)
     const belongings: Partial<State> = {
@@ -542,7 +542,7 @@ export class Tribe {
         ...army,
         id: String(army.id),
         mission: army.returning ? 'powrót' : army.mission,
-        minutes: Math.ceil((army.arrivesAt.getTime() - Date.now()) / 60_000),
+        minutes: Math.round((army.arrivesAt.getTime() - Date.now()) / 60_000),
       })),
       gear: gear.map((row) => ({ ...row, armyId: row.armyId ? String(row.armyId) : null })),
       belongings: {

@@ -14,6 +14,8 @@ export interface Scenario {
   modern: (player: ModernPlayer) => Promise<unknown>
   /** Dodatkowe cechy świata do porównania, np. stan klanu; oglądane przed akcją i po niej. */
   extra?: (players: Pair) => Promise<Extra>
+  /** Dlaczego strona PHP czasem kończy się błędem; takie próby są powtarzane, a nie porównywane. */
+  crashes?: string
   /** Obie gry mają odmówić i niczego nie zmienić. */
   refused?: boolean
   /** Uzasadnione różnice: cecha → powód. */
