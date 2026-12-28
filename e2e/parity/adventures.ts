@@ -1,11 +1,10 @@
-import type { Location, WorldEvent } from '@orodlin/shared'
 import { and, eq, isNull } from 'drizzle-orm'
-import { type LegacyPlayer, LOCATION, legacyRows, legacyRun } from './legacy.ts'
+import { type LegacyPlayer, legacyRows, legacyRun } from './legacy.ts'
 import { type ModernPlayer, modernDb, type Outcome, schema } from './modern.ts'
 import type { Pair } from './scenario.ts'
 import type { State } from './state.ts'
 
-/** Stan świata i przebiegi przygód, które scenariusze ustawiają jednakowo w obu grach. */
+/** Skarb i przebiegi przygód, które scenariusze ustawiają jednakowo w obu grach. */
 
 const { setSetting, getSetting } = await import('@orodlin/server/core/settings')
 const { saveEncounter, getEncounter } = await import('@orodlin/server/core/world')
@@ -79,52 +78,6 @@ export async function heroes({ legacy, modern }: Pair) {
       'galeria sław': await modernDb.$count(famousHeroes, eq(famousHeroes.playerId, modern.id)),
       ogłoszenie: await modernDb.$count(updates, isNull(updates.authorId)),
     },
-  }
-}
-
-/** Nazwy zdarzeń świata w PHP, w kolejności jego tabeli. */
-export const WORLD_EVENTS: Record<WorldEvent, string> = {
-  fire_in_forest: 'fire_in_forest',
-  cave_in: 'cave_in',
-  antimagic_field: 'antymagic_field',
-  high_crime: 'high_crime',
-  rusty_weapons: 'rusty_weapons',
-  trees_on_ground: 'trees_on_ground',
-  rich_mine: 'rich_mine',
-  magic_breakthrough: 'magic_breakthrough',
-  eclipse: 'eclipse',
-  blood_frenzy: 'blood_frenzy',
-}
-export interface ActiveEvent {
-  name: WorldEvent
-  main: number
-  after: number
-  location?: Location
-  detail?: string
-}
-/** Trwają tylko podane zdarzenia. */
-export async function setEvents(active: ActiveEvent[] = []): Promise<void> {
-  await legacyRun(
-    [
-      'UPDATE randevents_global SET time_1=0, time_2=0, location=NULL, additional_type=NULL',
-      ...active.map(({ name, main, after, location, detail }) => {
-        const text = (value: string | undefined) => (value ? `'${value}'` : 'NULL')
-        return `UPDATE randevents_global SET time_1=${main}, time_2=${after}, location=${text(location && LOCATION[location])},
-          additional_type=${text(detail)} WHERE name='${WORLD_EVENTS[name]}'`
-      }),
-    ].join(';'),
-  )
-  await modernDb
-    .update(schema.worldEvents)
-    .set({ mainResets: 0, afterResets: 0, location: null, detail: null })
-  for (const { name, main, after, location = null, detail = null } of active) {
-    await modernDb
-      .insert(schema.worldEvents)
-      .values({ name, good: false, mainResets: main, afterResets: after, location, detail })
-      .onConflictDoUpdate({
-        target: schema.worldEvents.name,
-        set: { mainResets: main, afterResets: after, location, detail },
-      })
   }
 }
 

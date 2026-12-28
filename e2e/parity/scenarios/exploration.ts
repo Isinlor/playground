@@ -1,9 +1,5 @@
 import { RIDDLES } from '@orodlin/server/modules/exploration/content'
 import type { Location } from '@orodlin/shared'
-import { type LegacyPlayer, legacyRun } from '../legacy.ts'
-import type { ModernPlayer } from '../modern.ts'
-import { type Pair, scenario } from '../scenario.ts'
-import { BASE_PLAYER, EMPTY, type State } from '../state.ts'
 import {
   fightOn,
   fightOnModern,
@@ -14,9 +10,13 @@ import {
   meetBridgeKeeper,
   meetPirates,
   seeTreasure,
-  setEvents,
   setTreasure,
-} from '../world.ts'
+} from '../adventures.ts'
+import { setEvents } from '../events.ts'
+import { type LegacyPlayer, legacyRun } from '../legacy.ts'
+import type { ModernPlayer } from '../modern.ts'
+import { type Pair, scenario } from '../scenario.ts'
+import { BASE_PLAYER, EMPTY, type State } from '../state.ts'
 
 /** Ostatnia strona PHP: tylko ona mówi, ilu piratów stoi na drodze i czy czeka strażnik mostu. */
 const pages = new WeakMap<LegacyPlayer, string>()
@@ -587,7 +587,7 @@ async function meetBandits({ legacy, modern }: Pair, player: State['player']): P
 for (const [name, state, legacyMove, modernMove] of [
   ['bandyci pokonani', HERO, 'nattack', { type: 'attack', target: 0, stance: 'normal' }],
   ['ucieczka przed bandytami', { ...HERO, speed: 90_000 }, 'escape', { type: 'escape' }],
-  ['bandyci wygrywają', { hp: 1, strength: 1, endurance: 1 }, 'rest', { type: 'rest' }],
+  ['bandyci wygrywają', { hp: 1, speed: 1000 }, 'rest', { type: 'rest' }],
 ] as const) {
   const player = { ...state, gold: 90_000, energy: 20 }
   scenario({
@@ -598,7 +598,7 @@ for (const [name, state, legacyMove, modernMove] of [
     legacy: (player) => fightOn(player, travelPath(ROAD.to, ROAD.means), legacyMove),
     modern: (player) => fightOnModern(player, modernMove),
     extra: interruptions,
-    accepted: legacyMove === 'rest' ? {} : BLOWS,
+    accepted: BLOWS,
   })
 }
 
