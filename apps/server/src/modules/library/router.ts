@@ -285,7 +285,7 @@ export const libraryRouter = router({
           'Możesz kontynuować tylko własne serie.',
         )
       } else if (input.newSeries) {
-        const title = await censor(tx, input.newSeries, ctx.permissions)
+        const title = await censor(tx, input.newSeries)
         if (series.some((own) => own.title.toLowerCase() === title.toLowerCase())) {
           fail('Masz już serię o tej nazwie. Wybierz ją z listy.')
         }
@@ -294,8 +294,8 @@ export const libraryRouter = router({
       }
       await tx.insert(libraryTexts).values({
         kind: input.kind,
-        title: await censor(tx, input.title, ctx.permissions),
-        body: await censor(tx, input.body, ctx.permissions),
+        title: await censor(tx, input.title),
+        body: await censor(tx, input.body),
         authorId: actor.id,
         authorName: actor.name,
         seriesId,

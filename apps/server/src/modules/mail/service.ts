@@ -1,5 +1,6 @@
 import { and, count, eq, inArray, isNull, notExists, type SQL, sql } from 'drizzle-orm'
 import { playerTopic, publish } from '../../core/bus.ts'
+import { censor } from '../../core/censor.ts'
 import type { Executor } from '../../db/client.ts'
 import { mailBans, mailBlocks, mailCopies, mailMessages, mailThreads } from './schema.ts'
 
@@ -49,7 +50,12 @@ export async function addMessage(
 ): Promise<void> {
   const [row] = await tx
     .insert(mailMessages)
-    .values({ threadId, senderId: message.from, recipientId: message.to, body: message.body })
+    .values({
+      threadId,
+      senderId: message.from,
+      recipientId: message.to,
+      body: await censor(tx, message.body),
+    })
     .returning({ id: mailMessages.id })
   const messageId = row!.id
   await tx.insert(mailCopies).values({ messageId, ownerId: message.to })

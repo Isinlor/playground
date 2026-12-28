@@ -1,4 +1,3 @@
-import type { Permission } from '@orodlin/shared'
 import type { Executor } from '../db/client.ts'
 import { badWords } from './schema.ts'
 
@@ -23,13 +22,8 @@ export function censorWords(text: string, words: readonly string[]): string {
   return joined.replace(new RegExp(`[\\p{L}\\p{N}]*(?:${pattern})[\\p{L}\\p{N}]*`, 'giu'), CENSORED)
 }
 
-/** Cenzuruje tekst gracza słowami z listy władz. Kto ma prawo pomijać cenzurę, pisze, co chce. */
-export async function censor(
-  tx: Executor,
-  text: string,
-  permissions?: ReadonlySet<Permission>,
-): Promise<string> {
-  if (permissions?.has('omitCenshorship')) return text
+/** Cenzuruje tekst słowami z listy władz. Nikt nie jest z tego zwolniony, nawet same władze. */
+export async function censor(tx: Executor, text: string): Promise<string> {
   const words = await tx.select().from(badWords)
   return censorWords(
     text,

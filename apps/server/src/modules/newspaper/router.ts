@@ -153,8 +153,8 @@ export const newspaperRouter = router({
     requireSection(input.section, ctx.permissions)
     await ctx.tx.insert(articles).values({
       section: input.section,
-      title: await censor(ctx.tx, input.title, ctx.permissions),
-      body: await censor(ctx.tx, input.body, ctx.permissions),
+      title: await censor(ctx.tx, input.title),
+      body: await censor(ctx.tx, input.body),
       authorId: ctx.actor.id,
     })
     return ctx.permissions.has('editorStuff')

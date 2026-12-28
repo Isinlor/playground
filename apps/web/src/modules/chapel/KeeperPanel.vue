@@ -42,7 +42,7 @@ const line = ref<{ room: 'inside' | 'outside' | null; voice: string; body: strin
 
 <template>
   <div class="columns">
-    <PageSection v-if="ceremony.isPriest" title="Kapłan">
+    <PageSection title="Ceremonia">
       <p v-if="!ceremony.couple.marriedAt">
         <ActionButton :action="marry" confirm="Czy udzielić ślubu tej parze?">Udziel ślubu</ActionButton>
       </p>

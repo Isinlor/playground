@@ -1,6 +1,7 @@
 import { rules } from '@orodlin/shared'
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { censor } from '../../core/censor.ts'
 import { must } from '../../core/errors.ts'
 import { playersWith } from '../../core/permissions.ts'
 import { playerRefs, withAuthors } from '../../core/player-ref.ts'
@@ -57,7 +58,11 @@ export const courtRouter = router({
   }),
 
   add: judge.input(courtText.extend({ kind: z.enum(COURT_KINDS) })).mutation(async ({ ctx, input }) => {
-    const [text] = await ctx.tx.insert(courtTexts).values(input).returning()
+    const body = await censor(ctx.tx, input.body)
+    const [text] = await ctx.tx
+      .insert(courtTexts)
+      .values({ ...input, body })
+      .returning()
     return done('Dodano tekst.', { goto: `/sad/${text!.id}` })
   }),
 
@@ -65,7 +70,7 @@ export const courtRouter = router({
     const { id, ...fields } = input
     const [text] = await ctx.tx
       .update(courtTexts)
-      .set({ ...fields, updatedAt: new Date() })
+      .set({ ...fields, body: await censor(ctx.tx, input.body), updatedAt: new Date() })
       .where(eq(courtTexts.id, id))
       .returning()
     must(text, 'Nie ma takiego tekstu.')
@@ -80,7 +85,8 @@ export const courtRouter = router({
         .from(courtTexts)
         .where(and(eq(courtTexts.id, input.textId), eq(courtTexts.kind, 'case')))
       must(text, 'Rozprawa toczy się tylko w sprawach.')
-      await ctx.tx.insert(courtStatements).values({ ...input, authorId: ctx.actor.id })
+      const body = await censor(ctx.tx, input.body)
+      await ctx.tx.insert(courtStatements).values({ ...input, body, authorId: ctx.actor.id })
       return done('Wypowiedź dodana!')
     }),
 

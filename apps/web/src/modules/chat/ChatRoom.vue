@@ -98,7 +98,10 @@ async function whisper(playerId: number) {
       <summary>Komendy</summary>
       <ul>
         <li><code>!w ID wiadomość</code>: szepnij do wybranego gracza</li>
-        <li><code>Karczmarzu, piwo dla ID</code>: postaw komuś kolejkę</li>
+        <template v-if="!room.startsWith('klan-')">
+          <li><code>Karczmarzu piwo dla ID</code>: postaw komuś kolejkę</li>
+          <li><code>Karczmarzu piwo dla wszystkich!</code>: postaw kolejkę całej sali</li>
+        </template>
         <template v-if="chat.data.value.canModerate">
           <li><code>!ban ID resety powód</code>: wyrzuć gracza z pokoju</li>
           <li><code>!unban ID</code>: wpuść gracza z powrotem</li>

@@ -22,7 +22,7 @@ import {
   type Marriage,
   marriages,
 } from './schema.ts'
-import { relationshipOf } from './service.ts'
+import { isWidowed, relationshipOf } from './service.ts'
 
 /** Porządku pilnuje i w sprawach kaplicy przemawia. */
 const INQUISITOR = 'Inkwizytor'
@@ -31,11 +31,12 @@ const PRESENCE_MS = 30_000
 /** Zaproszenie do kaplicy wygasa przy najbliższym resecie. */
 const INVITATION_RESETS = 1
 
-/** Do kaplicy wchodzą obywatele, którzy biorą udział w fabule, oraz jej opiekunowie. */
-const VISITORS: Permission[] = ['viewFable', 'priestStuff', 'innkeeperStuff']
+/** Do kaplicy wchodzą tylko ci, którzy biorą udział w fabule; dotyczy to także jej opiekunów. */
+const VISITORS: Permission = 'viewFable'
 const believer = page.meta({ can: VISITORS })
 const believerAction = action.meta({ can: VISITORS })
 const priest = action.meta({ can: 'priestStuff' })
+/** Ceremonii pilnują kapłani i karczmarze. */
 const keeper = action.meta({ can: ['priestStuff', 'innkeeperStuff'] })
 const byId = z.object({ id: rules.id })
 
@@ -120,16 +121,16 @@ export const chapelRouter = router({
         fail('Ten gracz jest tej samej płci co Ty! Upewnij się, że ID jest poprawne.')
       }
       const taken = 'lub planujesz ślub z kimś innym.'
-      if (await relationshipOf(tx, actor.id)) {
+      if ((await relationshipOf(tx, actor.id)) || (await isWidowed(tx, actor.id))) {
         fail(`Nie można zgłosić ślubu, ponieważ masz już ${actor.gendered('żonę', 'męża')} ${taken}`)
       }
       const theirs = await relationshipOf(tx, chosen.id)
+      if (theirs ? theirs.partnerId !== actor.id : await isWidowed(tx, chosen.id)) {
+        fail(`Nie można zgłosić ślubu, ponieważ ${chosen.name} planuje już ślub z kimś innym.`)
+      }
       if (!theirs) {
         await tx.insert(marriages).values({ proposerId: actor.id, partnerId: chosen.id })
         return done('Twoje zgłoszenie zostało dodane. Teraz musi zostać potwierdzone przez drugą osobę.')
-      }
-      if (theirs.partnerId !== actor.id) {
-        fail(`Nie można zgłosić ślubu, ponieważ ${chosen.name} planuje już ślub z kimś innym.`)
       }
       await tx.update(marriages).set({ confirmedAt: new Date() }).where(eq(marriages.id, theirs.id))
       await tellFiance(actor, chosen)
@@ -155,14 +156,15 @@ export const chapelRouter = router({
       const abandoned = mine.proposerId === actor.id ? mine.partnerId : mine.proposerId
       const withdrew = actor.gendered('wycofał', 'wycofała')
       await addLog(tx, abandoned, `${playerTag(actor)} ${withdrew} swoje oświadczyny.`)
-      await tx
-        .insert(brokenEngagements)
-        .values(bothOf(mine).map((playerId) => ({ playerId, count: 1 })))
-        .onConflictDoUpdate({
-          target: brokenEngagements.playerId,
-          set: { count: sql`${brokenEngagements.count} + 1` },
-        })
     }
+    // Zerwanie zapisuje się na koncie obu osób, nawet gdy wybrana jeszcze nie odpowiedziała na oświadczyny.
+    await tx
+      .insert(brokenEngagements)
+      .values(bothOf(mine).map((playerId) => ({ playerId, count: 1 })))
+      .onConflictDoUpdate({
+        target: brokenEngagements.playerId,
+        set: { count: sql`${brokenEngagements.count} + 1` },
+      })
     return done(`${actor.gendered('Odwołałeś', 'Odwołałaś')} swoje oświadczyny.`)
   }),
 
@@ -181,7 +183,6 @@ export const chapelRouter = router({
     .mutation(async ({ ctx, input }) => {
       const couple = await lockCouple(ctx.tx, input.id)
       const weddingAt = new Date(input.weddingAt)
-      if (weddingAt <= new Date()) fail('Data ślubu musi być w przyszłości.')
       await ctx.tx.update(marriages).set({ weddingAt }).where(eq(marriages.id, couple.id))
       const news = `Data twojego ślubu została ustalona na: ${weddingDate.format(weddingAt)}.`
       for (const id of bothOf(couple)) await addLog(ctx.tx, id, news)
@@ -257,9 +258,8 @@ export const chapelRouter = router({
       guests: [...guests.values()],
       invited: invited.map((row) => refs.get(row.id)!),
       banned: banned.map((ban) => ({ ...refs.get(ban.playerId)!, resets: ban.resets })),
-      maySpeakInside: isPriest || bothOf(couple).includes(me.id) || invited.some((row) => row.id === me.id),
+      maySpeakInside: isPriest || invited.some((row) => row.id === me.id),
       bannedFor: banned.find((ban) => ban.playerId === me.id)?.resets ?? 0,
-      isPriest,
       isKeeper: isPriest || permissions.has('innkeeperStuff'),
     }
   }),
@@ -286,13 +286,10 @@ export const chapelRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { tx, actor, permissions } = ctx
-      const couple = await requireCeremony(tx)
+      await requireCeremony(tx)
       if (input.room === 'inside') {
-        const mayspeak =
-          permissions.has('priestStuff') ||
-          bothOf(couple).includes(actor.id) ||
-          (await isInvited(tx, actor.id))
-        if (!mayspeak) forbid('Nie możesz pisać w kaplicy, ponieważ nie zaprosił Cię kapłan.')
+        const maySpeak = permissions.has('priestStuff') || (await isInvited(tx, actor.id))
+        if (!maySpeak) forbid('Nie możesz pisać w kaplicy, ponieważ nikt Cię do niej nie zaprosił.')
       } else {
         const resets = await banOf(tx, actor.id)
         if (resets) {
@@ -308,12 +305,13 @@ export const chapelRouter = router({
         room: input.room,
         authorId: actor.id,
         recipientId: input.recipientId,
-        body: await censor(tx, input.body, permissions),
+        body: await censor(tx, input.body),
       })
       return done(input.recipientId ? 'Szepczesz na ucho.' : 'Wiadomość wysłana.')
     }),
 
-  invite: priest.input(z.object({ playerId: rules.id })).mutation(async ({ ctx, input }) => {
+  /** Nikt poza kapłanem nie mówi w kaplicy bez zaproszenia, nawet para młoda. */
+  invite: keeper.input(z.object({ playerId: rules.id })).mutation(async ({ ctx, input }) => {
     const guest = await lockPlayer(ctx.tx, input.playerId, 'Użytkownik o podanym ID nie istnieje.')
     await ctx.tx
       .insert(chapelInvitations)
@@ -322,7 +320,7 @@ export const chapelRouter = router({
     return done(`Dostęp przyznany: ${guest.name}.`)
   }),
 
-  dismiss: priest.input(z.object({ playerId: rules.id })).mutation(async ({ ctx, input }) => {
+  dismiss: keeper.input(z.object({ playerId: rules.id })).mutation(async ({ ctx, input }) => {
     const [row] = await ctx.tx
       .delete(chapelInvitations)
       .where(eq(chapelInvitations.playerId, input.playerId))
@@ -332,7 +330,7 @@ export const chapelRouter = router({
   }),
 
   /** Udziela ślubu. Kaplica pozostaje otwarta do najbliższego resetu, żeby goście mogli złożyć życzenia. */
-  marry: priest.mutation(async ({ ctx }) => {
+  marry: keeper.mutation(async ({ ctx }) => {
     const { tx } = ctx
     const couple = await requireCeremony(tx)
     if (couple.marriedAt) fail('Ta para jest już małżeństwem.')

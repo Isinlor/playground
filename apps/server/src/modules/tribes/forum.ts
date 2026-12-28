@@ -1,6 +1,7 @@
 import { rules } from '@orodlin/shared'
 import { and, asc, desc, eq, exists, ilike, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { censor } from '../../core/censor.ts'
 import { must } from '../../core/errors.ts'
 import { DEAD_SOUL, type PlayerRef, playerRefs } from '../../core/player-ref.ts'
 import { done, router } from '../../core/trpc.ts'
@@ -105,7 +106,13 @@ export const forumRouter = router({
       if (input.sticky) membership.require('forumManage')
       const [topic] = await tx
         .insert(tribeTopics)
-        .values({ ...input, tribeId: membership.tribeId, authorId: actor.id })
+        .values({
+          title: await censor(tx, input.title),
+          body: await censor(tx, input.body),
+          sticky: input.sticky,
+          tribeId: membership.tribeId,
+          authorId: actor.id,
+        })
         .returning()
       await tx.insert(tribeTopicReads).values({ playerId: actor.id, topicId: topic!.id })
       return done('Temat dodany.', { goto: `/moj-klan/forum/${topic!.id}` })
@@ -114,7 +121,9 @@ export const forumRouter = router({
   reply: anywhereMemberAction.input(topicId.extend({ body })).mutation(async ({ ctx, input }) => {
     const { actor, tx, membership } = ctx
     const topic = await ownTopic(tx, membership.tribeId, input.topicId)
-    await tx.insert(tribeReplies).values({ topicId: topic.id, authorId: actor.id, body: input.body })
+    await tx
+      .insert(tribeReplies)
+      .values({ topicId: topic.id, authorId: actor.id, body: await censor(tx, input.body) })
     await tx.update(tribeTopics).set({ activeAt: sql`now()` }).where(eq(tribeTopics.id, topic.id))
     return done('Odpowiedź dodana.')
   }),

@@ -64,8 +64,8 @@ export const chroniclesRouter = router({
     .mutation(async ({ ctx, input }) => {
       await ctx.tx.insert(chronicleProposals).values({
         days: input.days,
-        title: await censor(ctx.tx, input.title, ctx.permissions),
-        body: await censor(ctx.tx, input.body, ctx.permissions),
+        title: await censor(ctx.tx, input.title),
+        body: await censor(ctx.tx, input.body),
         authorId: ctx.actor.id,
       })
       return done('Dane wprowadzono pomyślnie.', { goto: '/kroniki' })

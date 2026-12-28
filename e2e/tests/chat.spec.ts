@@ -127,35 +127,13 @@ test('komendy właściciela karczmy: wyrzucanie, cudzy głos i sprzątanie', asy
   await expect(talk(guest)).toHaveCount(1)
 })
 
-test('karczmarz odpowiada na zaczepki i zamówienia', async ({ game }) => {
-  const [hero, friend] = [await game.play(), await game.createPlayer()]
+test('w karczmie klanowej nikt nie przyjmuje zamówień', async ({ game }) => {
+  const hero = await game.play()
   await buildTribe(game, hero)
   await hero.goto('/tawerna/klan')
-  const ask = (text: string, answer: string | RegExp) => speak(hero, `Karczmarzu, ${text}`, answer)
-  await ask(`piwo dla ${friend.id}`, `Karczmarz: Proszę, ${friend.name}, oto piwo od: ${hero.name}.`)
-  await ask('miód dla 999999999', `Proszę, ${hero.name}, oto miód od: ${hero.name}.`)
-  await ask('piwo dla wszystkich!', `Uwaga! ${hero.name} stawia wszystkim piwo!`)
-  await ask('o której jest reset?', 'Resety są codziennie o godzinach: 0, 8, 10')
-  await ask('jakieś wieści?', 'Nic ciekawego się nie wydarzyło ostatnio')
-  await hero.roll(0)
-  await ask('potrzebuję pomocy', 'Dlaczego potrzebujesz pomocy?')
-  await hero.roll(1)
-  await ask('co sądzisz o mnie?', 'Dlaczego pytasz mnie o Ciebie?')
-  await hero.roll(2)
-  await ask('witaj', 'A, znowu Ty.')
-  await hero.roll(4)
-  await ask('abrakadabra', 'Pytania są tendencyjne.')
-})
-
-test('gdy na sali jest prawdziwy karczmarz, Barnaba odsyła do niego', async ({ game }) => {
-  const hero = await game.play()
-  const boss = await game.play({ roles: [4] })
-  await buildTribe(game, hero, boss)
-  await hero.goto('/tawerna/klan')
-  await expect(hero.page.getByTestId('chat-players')).toHaveText('1')
-  await boss.goto('/tawerna/klan')
-  await expect(hero.page.getByTestId('chat-players')).toHaveText('2')
-  await speak(hero, 'Karczmarzu, daj piwo', `Barnaba: Karczmarza nie ma, teraz ${boss.name} tutaj rządzi.`)
+  await expect(hero.page.getByText('Karczmarzu piwo dla ID')).toHaveCount(0)
+  await speak(hero, 'Karczmarzu piwo dla wszystkich!')
+  await expect(talk(hero)).toHaveCount(1)
 })
 
 test('obce karczmy klanowe są zamknięte', async ({ game }) => {

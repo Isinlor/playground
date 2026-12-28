@@ -24,8 +24,10 @@ export interface ChatRoomRules {
   bouncer: string
   cleaner: string
   texts: { kicked: (name: string, reason: string) => string; cleared: string }
-  /** Czy na zaczepki „Karczmarzu…” odpowiada karczmarz. */
+  /** Czy w pokoju obsługuje karczmarz, który przyjmuje zamówienia „Karczmarzu …”. */
   innkeeper: boolean
+  /** Czy zakaz wypowiadania się obejmuje także tych, którzy pilnują pokoju. */
+  silencesModerators: boolean
 }
 
 const TAVERN_STAFF = {
@@ -35,7 +37,6 @@ const TAVERN_STAFF = {
     kicked: (name: string, reason: string) => `Gracz ${name} został wyrzucony z karczmy z powodu: ${reason}`,
     cleared: 'Karczma wymieciona, nie bałaganić mi tu!',
   },
-  innkeeper: true,
 }
 export const TAVERN_ROOMS = {
   izba: {
@@ -52,6 +53,8 @@ export const TAVERN_ROOMS = {
 const rooms: ChatRoomRules[] = [
   {
     ...TAVERN_STAFF,
+    innkeeper: true,
+    silencesModerators: true,
     pattern: /^(izba|piwnica)$/,
     async open(_tx, room, player) {
       return {
@@ -62,6 +65,8 @@ const rooms: ChatRoomRules[] = [
   },
   {
     ...TAVERN_STAFF,
+    innkeeper: false,
+    silencesModerators: false,
     pattern: /^klan-\d+$/,
     async open(tx, room, player) {
       const tribeId = Number(room.slice('klan-'.length))

@@ -12,6 +12,7 @@ import {
 } from '@orodlin/shared'
 import { and, asc, count, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { censor } from '../../core/censor.ts'
 import { fail, forbid } from '../../core/errors.ts'
 import { playerRefs } from '../../core/player-ref.ts'
 import { tribeMembers, tribeRanks, tribes } from '../../core/schema.ts'
@@ -102,7 +103,14 @@ export const profileRouter = router({
       const { actor, tx, membership } = ctx
       await lockTribeNames(tx)
       await requireFreeTag(tx, input.tag, membership.tribeId)
-      await tx.update(tribes).set(input).where(eq(tribes.id, membership.tribeId))
+      await tx
+        .update(tribes)
+        .set({
+          ...input,
+          publicMessage: await censor(tx, input.publicMessage),
+          privateMessage: await censor(tx, input.privateMessage),
+        })
+        .where(eq(tribes.id, membership.tribeId))
       await notifyTribe(
         tx,
         membership.tribeId,

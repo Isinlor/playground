@@ -1,6 +1,7 @@
 import { rules } from '@orodlin/shared'
 import { desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { censor } from '../../core/censor.ts'
 import { must } from '../../core/errors.ts'
 import { withAuthors } from '../../core/player-ref.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
@@ -21,14 +22,16 @@ export const changesRouter = router({
   })),
 
   add: maintainer.input(change).mutation(async ({ ctx, input }) => {
-    await ctx.tx.insert(changes).values({ ...input, authorId: ctx.actor.id })
+    const body = await censor(ctx.tx, input.body)
+    await ctx.tx.insert(changes).values({ ...input, body, authorId: ctx.actor.id })
     await markNew(ctx.tx, 'changes')
     return done('Dodano informację o zmianach.')
   }),
 
   edit: maintainer.input(change.extend({ id: rules.id })).mutation(async ({ ctx, input }) => {
-    const { id, ...fields } = input
-    const [row] = await ctx.tx.update(changes).set(fields).where(eq(changes.id, id)).returning()
+    const { id, place } = input
+    const body = await censor(ctx.tx, input.body)
+    const [row] = await ctx.tx.update(changes).set({ place, body }).where(eq(changes.id, id)).returning()
     must(row, 'Nie ma takiego wpisu.')
     return done('Wpis o nowościach został zmieniony pomyślnie.')
   }),

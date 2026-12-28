@@ -35,7 +35,7 @@ useIntervalFn(() => void api.chapel.attend.mutate().catch(() => undefined), PRES
           room.room === 'inside'
             ? data.maySpeakInside
               ? ''
-              : 'Nie możesz pisać w kaplicy, ponieważ nie zaprosił Cię kapłan.'
+              : 'Nie możesz pisać w kaplicy, ponieważ nikt Cię do niej nie zaprosił.'
             : data.bannedFor
               ? `Nie możesz tutaj pisać, ponieważ masz zakaz. Resetów do końca zakazu: ${data.bannedFor}.`
               : ''
@@ -49,7 +49,7 @@ useIntervalFn(() => void api.chapel.attend.mutate().catch(() => undefined), PRES
         </template>
       </p>
       <p v-else class="muted">Goście dopiero się schodzą.</p>
-      <p v-if="data.invited.some((guest) => guest.id === me?.id)">Kapłan zaprosił Cię do środka.</p>
+      <p v-if="data.invited.some((guest) => guest.id === me?.id)">Zaproszono Cię do środka.</p>
     </PageSection>
     <KeeperPanel v-if="data.isKeeper" :ceremony="data" />
     <RouterLink to="/kaplica">Wyjdź z kaplicy</RouterLink>

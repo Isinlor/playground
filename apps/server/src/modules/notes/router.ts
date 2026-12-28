@@ -1,6 +1,7 @@
 import { rules } from '@orodlin/shared'
 import { and, count, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
+import { censor } from '../../core/censor.ts'
 import { must } from '../../core/errors.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
 import { notes } from './schema.ts'
@@ -26,14 +27,14 @@ export const notesRouter = router({
   }),
 
   add: action.input(z.object({ body })).mutation(async ({ ctx, input }) => {
-    await ctx.tx.insert(notes).values({ playerId: ctx.actor.id, body: input.body })
+    await ctx.tx.insert(notes).values({ playerId: ctx.actor.id, body: await censor(ctx.tx, input.body) })
     return done('Notatka dodana pomyślnie.')
   }),
 
   edit: action.input(z.object({ id: rules.id, body })).mutation(async ({ ctx, input }) => {
     const [note] = await ctx.tx
       .update(notes)
-      .set({ body: input.body, updatedAt: new Date() })
+      .set({ body: await censor(ctx.tx, input.body), updatedAt: new Date() })
       .where(ownNote(ctx.actor.id, input.id))
       .returning()
     must(note, 'Nie ma takiego wpisu!')

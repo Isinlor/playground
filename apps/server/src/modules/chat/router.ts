@@ -7,12 +7,12 @@ import { tribeHasBuilding, tribeOf } from '../../core/actor.ts'
 import { chatTopic, publish, subscribe } from '../../core/bus.ts'
 import { censor } from '../../core/censor.ts'
 import { fail, forbid } from '../../core/errors.ts'
-import { permissionsOf, playersWith } from '../../core/permissions.ts'
+import { permissionsOf } from '../../core/permissions.ts'
 import { DEAD_SOUL, playerRefs } from '../../core/player-ref.ts'
-import { players } from '../../core/schema.ts'
+import { playerRoles, players } from '../../core/schema.ts'
 import { action, done, page, publicPage, router } from '../../core/trpc.ts'
 import { db, type Executor } from '../../db/client.ts'
-import { INNKEEPER, innkeeperAnswer } from './innkeeper.ts'
+import { callsInnkeeper, INNKEEPER, innkeeperAnswer } from './innkeeper.ts'
 import { type ChatRoomRules, type OpenRoom, openRoom, TAVERN_ROOMS } from './rooms.ts'
 import { chatMessages, chatPresence } from './schema.ts'
 import {
@@ -31,6 +31,8 @@ const VISIBLE_MESSAGES = 50
 const HEARTBEAT_MS = 20_000
 const MAX_MESSAGE = 500
 const MAX_BAN_RESETS = 10_000
+/** Ranga sędziego. */
+const JUDGE = 8
 
 const room = z.string().max(40)
 const view = page.meta({ incomplete: true })
@@ -135,17 +137,28 @@ async function runCommand(talk: Talk, opened: OpenRoom, text: string): Promise<s
   return fail('Taka komenda nie istnieje.')
 }
 
-/** Gdy w pokoju siedzi prawdziwy karczmarz, Barnaba odsyła do niego. */
+/** Gdy w pokoju siedzi sędzia, to on zastępuje karczmarza, a Barnaba tylko odsyła do niego. */
 async function answerAsInnkeeper({ actor, room, rules }: Talk, text: string): Promise<void> {
-  const answer = await innkeeperAnswer(actor.tx, text, actor.name)
+  if (!callsInnkeeper(text)) return
+  const [deputy] = await actor.tx
+    .select({ name: players.name })
+    .from(chatPresence)
+    .innerJoin(
+      playerRoles,
+      and(eq(playerRoles.playerId, chatPresence.playerId), eq(playerRoles.roleId, JUDGE)),
+    )
+    .innerJoin(players, eq(players.id, chatPresence.playerId))
+    .where(and(eq(chatPresence.room, room), isPresent()))
+    .limit(1)
+  const answer = deputy
+    ? `Karczmarza nie ma, teraz ${deputy.name} tutaj rządzi.`
+    : await innkeeperAnswer(actor.tx, text, actor.name)
   if (answer === null) return
-  const innkeepers = new Set(await playersWith(actor.tx, 'innkeeperStuff'))
-  const onDuty = (await presentPlayers(actor.tx, room)).find((p) => p.id !== actor.id && innkeepers.has(p.id))
   await postMessage(actor.tx, {
     room,
     senderId: null,
-    speaker: onDuty ? rules.bouncer : INNKEEPER,
-    body: onDuty ? `Karczmarza nie ma, teraz ${onDuty.name} tutaj rządzi.` : answer,
+    speaker: deputy ? rules.bouncer : INNKEEPER,
+    body: answer,
   })
 }
 
@@ -225,11 +238,12 @@ export const chatRouter = router({
         id: actor.id,
         permissions: ctx.permissions,
       })
-      const ban = opened.canModerate ? null : await activeChatBan(tx, actor.id, input.room)
+      const aboveBans = opened.canModerate && !roomRules.silencesModerators
+      const ban = aboveBans ? null : await activeChatBan(tx, actor.id, input.room)
       if (ban) fail(`Nie możesz tutaj pisać, ponieważ jesteś zbanowany jeszcze przez ${ban.resets} resetów.`)
       const talk = { actor, room: input.room, rules: roomRules }
       if (input.text.startsWith('!')) return done(await runCommand(talk, opened, input.text))
-      const text = await censor(tx, input.text, ctx.permissions)
+      const text = await censor(tx, input.text)
       await postMessage(tx, { room: input.room, senderId: actor.id, body: formatMessage(text) })
       if (roomRules.innkeeper) await answerAsInnkeeper(talk, text)
       return done('')

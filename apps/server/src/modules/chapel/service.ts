@@ -26,6 +26,14 @@ export async function spouseOf(tx: Executor, playerId: number): Promise<PlayerRe
   return playerRef(tx, proposerId === playerId ? partnerId : proposerId)
 }
 
+async function widowhoodOf(tx: Executor, playerId: number) {
+  const [row] = await tx.select().from(widowhoods).where(eq(widowhoods.playerId, playerId))
+  return row ?? null
+}
+/** Małżeństwo zawiera się raz na całe życie: śmierć współmałżonka nie pozwala na następne. */
+export const isWidowed = async (tx: Executor, playerId: number): Promise<boolean> =>
+  (await widowhoodOf(tx, playerId)) !== null
+
 export interface MaritalStatus {
   status: 'single' | 'engaged' | 'married' | 'widowed'
   /** Narzeczony lub małżonek; `null` tylko dla stanu wolnego, a `id: 0`, gdy jego konta już nie ma. */
@@ -42,7 +50,7 @@ export async function maritalStatus(tx: Executor, playerId: number): Promise<Mar
       partner: await playerRef(tx, proposerId === playerId ? partnerId : proposerId),
     }
   }
-  const [widowhood] = await tx.select().from(widowhoods).where(eq(widowhoods.playerId, playerId))
+  const widowhood = await widowhoodOf(tx, playerId)
   return widowhood
     ? { status: 'widowed', partner: { id: 0, name: widowhood.spouseName, tag: '', tagSuffix: '' } }
     : { status: 'single', partner: null }
