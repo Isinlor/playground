@@ -44,6 +44,7 @@ const signed = (amount: number) => (amount > 0 ? '+' : '−') + formatNumber(Mat
     <ActionForm v-else-if="scene.type === 'riddle'" :action="move" :input="step({ type: 'answer', answer })" submit="Wyślij">
       <TextField
         v-model="answer"
+        name="move"
         label="Twoja odpowiedź"
         :hint="`Próba ${scene.attempt} z ${scene.attempts}`"
         :maxlength="100"

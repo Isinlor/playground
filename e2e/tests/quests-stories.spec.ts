@@ -18,6 +18,8 @@ interface Story {
   after?: (hero: Session) => Promise<void>
 }
 const NEXT = 'Dalej'
+/** Zadania z miejsc, których strony należą do innych testów, zaczynają się tu gdziekolwiek. */
+const ANYWHERE = '/notatnik'
 
 const STORIES: Story[] = [
   {
@@ -127,7 +129,7 @@ const STORIES: Story[] = [
   {
     name: 'górnik czeka na potwory i ginie',
     quest: 'mine-gas',
-    from: '/kopalnia-gorska',
+    from: ANYWHERE,
     setup: { location: 'altara' },
     opening: 'spluwasz na dłonie',
     steps: [
@@ -140,7 +142,7 @@ const STORIES: Story[] = [
   {
     name: 'szybki górnik ucieka przed wybuchem',
     quest: 'mine-gas',
-    from: '/kopalnia-gorska',
+    from: ANYWHERE,
     setup: { location: 'mountains', speed: 41, level: 5, exp: 0, resources: { mithril: 0 } },
     opening: 'spluwasz na dłonie',
     rolls: [40, 77],
@@ -159,7 +161,7 @@ const STORIES: Story[] = [
   {
     name: 'ranny górnik wychodzi z kopalni z mithrilem',
     quest: 'mine-gas',
-    from: '/kopalnia-gorska',
+    from: ANYWHERE,
     setup: { location: 'mountains', speed: 40, hp: 31, level: 5, exp: 0, resources: { mithril: 0 } },
     opening: 'spluwasz na dłonie',
     rolls: [40, 30, 50],
@@ -176,7 +178,7 @@ const STORIES: Story[] = [
   {
     name: 'wybuch zabija powolnego górnika',
     quest: 'mine-gas',
-    from: '/kopalnia-gorska',
+    from: ANYWHERE,
     setup: { location: 'mountains', speed: 1, hp: 30 },
     opening: 'spluwasz na dłonie',
     rolls: [1, 200],
@@ -357,7 +359,7 @@ const STORIES: Story[] = [
   {
     name: 'ostrożny wędrowiec wraca do Agarakar',
     quest: 'prophet',
-    from: '/gory',
+    from: ANYWHERE,
     setup: { location: 'mountains' },
     opening: 'śmierci Proroka',
     steps: [
@@ -370,7 +372,7 @@ const STORIES: Story[] = [
   {
     name: 'znalazca noża ginie w zasadzce',
     quest: 'prophet',
-    from: '/gory',
+    from: ANYWHERE,
     setup: { location: 'mountains' },
     opening: 'śmierci Proroka',
     steps: [
@@ -385,7 +387,7 @@ const STORIES: Story[] = [
   {
     name: 'łapówka dla strażników',
     quest: 'prophet',
-    from: '/gory',
+    from: ANYWHERE,
     setup: { location: 'mountains', gold: 2500 },
     opening: 'śmierci Proroka',
     steps: [
@@ -504,7 +506,7 @@ const STORIES: Story[] = [
   {
     name: 'zgliszcza składu bez pytań',
     quest: 'fire-warehouse',
-    from: '/krolewski-sklad',
+    from: ANYWHERE,
     opening: 'obraz niesamowitego zniszczenia',
     steps: [
       [NEXT, 'Wszystko stracone'],
@@ -516,7 +518,7 @@ const STORIES: Story[] = [
   {
     name: 'opowieść gnoma ze składu',
     quest: 'fire-warehouse',
-    from: '/krolewski-sklad',
+    from: ANYWHERE,
     opening: 'obraz niesamowitego zniszczenia',
     steps: [
       [NEXT, 'Wszystko stracone'],
@@ -530,7 +532,7 @@ const STORIES: Story[] = [
     name: 'heroldowie ogłaszają zmiany',
     quest: 'fire-heralds',
     from: '/wiesci',
-    opening: 'jak tylko wybiło południe',
+    opening: 'tylko wybiło południe',
     steps: [
       [NEXT, 'kolejny papirus'],
       [NEXT, 'na wpół zgniła rzepa'],
@@ -631,7 +633,7 @@ const STORIES: Story[] = [
   {
     name: 'nadpalona Sala audiencyjna: ciche wyjście',
     quest: 'fire-audience-hall',
-    from: '/wladze',
+    from: ANYWHERE,
     opening: 'zniszczone zdobienia',
     steps: [
       [NEXT, 'opartego o jedną z kolumn elfa'],
@@ -642,7 +644,7 @@ const STORIES: Story[] = [
   {
     name: 'nadpalona Sala audiencyjna: dość utyskiwania',
     quest: 'fire-audience-hall',
-    from: '/wladze',
+    from: ANYWHERE,
     setup: { gender: 'female' },
     opening: 'zniszczone zdobienia',
     steps: [
@@ -657,7 +659,7 @@ const STORIES: Story[] = [
   {
     name: 'nadpalona Sala audiencyjna: znawca sztuki',
     quest: 'fire-audience-hall',
-    from: '/wladze',
+    from: ANYWHERE,
     opening: 'zniszczone zdobienia',
     steps: [
       [NEXT, 'opartego o jedną z kolumn elfa'],
@@ -671,19 +673,19 @@ const STORIES: Story[] = [
   },
   ...(
     [
-      ['fire-audience-notice', '/wladze', 'wszystkie audiencje zostają odwołane'],
-      ['fire-monuments-notice', '/posagi', 'kawałków szkliwa'],
-      ['fire-jail-notice', '/lochy', 'Wszyscy przestępcy uciekli'],
-      ['fire-library-notice', '/biblioteka', 'bastion kultury'],
-      ['fire-temple-notice', '/swiatynia', 'Pożar, jaki zapanował w mieście'],
+      ['fire-audience-notice', '/wladze', ANYWHERE, 'wszystkie audiencje zostają odwołane'],
+      ['fire-monuments-notice', '/posagi', '/posagi', 'kawałków szkliwa'],
+      ['fire-jail-notice', '/lochy', ANYWHERE, 'Wszyscy przestępcy uciekli'],
+      ['fire-library-notice', '/biblioteka', '/biblioteka', 'bastion kultury'],
+      ['fire-temple-notice', '/swiatynia', '/swiatynia', 'Pożar, jaki zapanował w mieście'],
     ] as const
-  ).map(([quest, path, opening]) => ({
-    name: `obwieszczenie ${path}`,
+  ).map(([quest, to, from, opening]) => ({
+    name: `obwieszczenie ${to}`,
     quest,
-    from: path,
+    from,
     opening,
     steps: [],
-    to: path,
+    to,
   })),
 
   ...(
@@ -713,7 +715,7 @@ const STORIES: Story[] = [
 for (const story of STORIES) {
   test(`${story.quest}: ${story.name}`, async ({ game }) => {
     const { quest, from, setup, opening, rolls = [], steps, changes = [], to } = story
-    await openQuest(game, quest, { day: null })
+    await openQuest(game, quest, { day: null, ...(from === ANYWHERE && { place: 'anywhere' }) })
     const hero = await game.play({ ...setup, quests: [quest] })
     if (from) await hero.goto(from)
     else {
@@ -740,9 +742,9 @@ for (const story of STORIES) {
 }
 
 test('prophet: kłamstwo wobec strażników kończy się w lochach', async ({ game }) => {
-  await openQuest(game, 'prophet')
+  await openQuest(game, 'prophet', { place: 'anywhere' })
   const hero = await game.play({ quests: ['prophet'], location: 'mountains', level: 7, gold: 1999 })
-  await hero.goto('/gory')
+  await hero.goto(ANYWHERE)
   await follow(hero, [
     [NEXT, 'Nie wchodzić! Miejsce zbrodni!'],
     ['Bez względu na konsekwencje', 'domyślać się położenia ciała'],
