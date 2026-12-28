@@ -25,7 +25,8 @@ const champion = (player: Player, items: ItemState[], tactic: () => Tactic): Cha
   state: {
     player: { energy: 500, hp: player.maxHp, attack: 700, shooting: 700, dodge: 300, ...player },
     items,
-    spells: [{ name: SPELL }, { name: 'Bastion mocy', equipped: true }],
+    // Czary bojowe i obronne kupuje i przygotowuje tylko mag.
+    spells: player.class === 'mage' ? [{ name: SPELL }, { name: 'Bastion mocy', equipped: true }] : [],
   },
   tactic,
 })
