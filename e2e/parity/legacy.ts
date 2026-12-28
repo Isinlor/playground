@@ -494,6 +494,7 @@ export class LegacyPlayer {
   }
   async take(): Promise<State> {
     const { id } = this
+    type Rows = Record<string, never>[]
     const results = await legacyDb.query<unknown[]>(
       [
         `SELECT * FROM players WHERE id=${id}`,
@@ -537,10 +538,23 @@ export class LegacyPlayer {
       pieces,
       astralPlans,
     ] = results as unknown as [
-      Record<string, never>[],
-      Record<string, never>[],
-      Record<string, never>[],
-      ...Record<string, never>[][],
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
+      Rows,
     ]
     if (!player) throw new Error(`Brak gracza ${id} w PHP`)
     const places = flip(LOCATION)
