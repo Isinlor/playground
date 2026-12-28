@@ -4,7 +4,7 @@ import { fail } from '../../core/errors.ts'
 import { tribeStock } from '../tribes/service.ts'
 import { firstRefusal } from './common.ts'
 import { commitEspionage, cunning, factsLearned, learnSome, MAX_ESPIONAGES } from './espionage.ts'
-import { approachTribe, type TribeScene, tribeRefusal } from './tribe-scene.ts'
+import { approachTribe, guardedEnergy, type TribeScene, tribeRefusal } from './tribe-scene.ts'
 
 /** Wywiad w siedzibie klanu: ile czego leży w skarbcu i magazynach. */
 
@@ -14,7 +14,7 @@ const BAIL_PER_LEVEL = 500
 const EXP_PER_LEVEL = 7
 
 export const tribeEspionageEnergy = ({ confidants }: Pick<TribeScene, 'confidants'>): number =>
-  confidants.level / 200
+  guardedEnergy(0, confidants)
 
 export function tribeEspionageChance({
   rogue,

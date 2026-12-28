@@ -16,6 +16,9 @@ test('reset uwalnia duszę ofiary zamachu, więc uzdrowiciel znów może pomóc'
 
   await game.reset('small')
   expect(await offencesOf(game, rogue, victim)).toEqual([])
+  expect((await victim.row()).hp).toBeGreaterThan(0)
+  // Kolejna śmierć jest już zwyczajna.
+  await victim.set({ hp: 0 })
   await victim.goto(PLACES.hospital.path)
   await victim.act('Wskrześ mnie', 'Zostałeś wskrzeszony')
   expect((await victim.row()).hp).toBeGreaterThan(0)

@@ -94,6 +94,10 @@ export async function approachTribe({ tx, row }: Actor, tribeId: number): Promis
   return describeScene(tx, row, must(tribe, NO_SUCH_TRIBE))
 }
 
+/** Trud przestępstwa rośnie z poziomem strażników; energię liczy się co do setnych, więc nic nie jest za darmo. */
+export const guardedEnergy = (base: number, { level }: Pick<Guards, 'level'>): number =>
+  Math.round((base + level / 200) * 100) / 100
+
 /** Przeszkody wspólne dla wszystkich przestępstw przeciw klanom. */
 export const tribeRefusal = (
   { rogue, isOwn }: Pick<TribeScene, 'rogue' | 'isOwn'>,

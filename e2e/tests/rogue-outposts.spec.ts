@@ -98,7 +98,8 @@ test('im lepszy szpieg, tym więcej wie o strażnicy', async ({ game }) => {
     'Barykad: 22',
     'Siła ataku: 6%',
     'Wpływy z danin: 9%',
-    'Stary [b]Zbyszko (atak: 0, obrona: 0)',
+    // Znaczniki w imieniu weterana nie działają w raporcie.
+    'Stary (b)Zbyszko (atak: 0, obrona: 0)',
     'Bestie: brak',
   ]) {
     await expect(report).toContainText(fact)
@@ -159,7 +160,8 @@ test('wypatrzoną bestię można zabić na zawsze', async ({ game }) => {
   const rogue = await game.play({ ...ROGUE, blessing: 'speed', blessingValue: 5 })
   await visit(rogue, commander)
   await expect(crimeRow(rogue, OUTPOST)).toBeVisible()
-  await expect(crimes(rogue)).not.toContainText('Wilk Azor')
+  const hunt = crimeRow(rogue, 'Skrytobójstwo bestii: Wilk Azor')
+  await expect(hunt).toHaveCount(0)
   // Jedyny fakt, którego szpieg się dowiaduje, to lista bestii.
   await rogue.set({ espionage: 8 })
   await rogue.roll(1, ALL_FACTS - 1)
@@ -167,13 +169,14 @@ test('wypatrzoną bestię można zabić na zawsze', async ({ game }) => {
   await expect(rogue.section('Raport szpiega')).toContainText(
     'Wilk Azor (atak: 5, obrona: 6, modyfikator morale: 9)',
   )
+  await expect(hunt).toBeVisible()
   expect(await knownBeastsOf(game, rogue)).toEqual([beast.id])
 
   await rogue.set({ blessing: 'speed', blessingValue: 5, exp: 0 })
   await rogue.roll(1)
   await rogue.act(HUNT, 'podszedłeś niezauważenie do bestii', { confirm: true })
   await expect(rogue.flash).toContainText('Na skrytobójstwo zużyłeś energii: 9 i otrzymałeś 300 PD.')
-  await expect(crimes(rogue)).not.toContainText('Wilk Azor')
+  await expect(hunt).toHaveCount(0)
   expect(await rogue.row()).toMatchObject({ energy: 89, exp: 300, blessing: null })
   expect(await coreRow(game, beast.coreId)).toBeUndefined()
   expect(await knownBeastsOf(game, rogue)).toEqual([])

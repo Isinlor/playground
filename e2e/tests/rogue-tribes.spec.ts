@@ -209,13 +209,15 @@ test('im lepszy szpieg, tym więcej wie o majątku klanu', async ({ game }) => {
   await expect(report).toContainText('Bryły węgla: 77')
 })
 
-test('nie każdy i nie zawsze może skrzywdzić klan', async ({ game }) => {
-  const clan = await foundClan(game, { leader: LEADER, gold: 1000 })
-  const rogue = await game.play({ ...ROGUE, energy: 100 })
-  const healthy = { hp: (await rogue.row()).hp, energy: 100, immune: false, location: 'altara' } as const
-  const { rogueOffences, tribeMembers } = game.schema
-  for (const button of [TREASURY, STORE, SPY]) {
+for (const button of [TREASURY, STORE, SPY]) {
+  test(`„${button}”: nie każdy i nie zawsze może skrzywdzić klan`, async ({ game }) => {
+    const clan = await foundClan(game, { leader: LEADER, gold: 1000 })
+    const rogue = await game.play(ROGUE)
+    const { hp } = await rogue.row()
+    const healthy = { hp, energy: 100, immune: false, location: 'altara' } as const
+    const { rogueOffences, tribeMembers } = game.schema
     const offer = crimes(rogue).getByRole('button', { name: button })
+    /** Okoliczności zmieniają się już po otwarciu strony, więc odmawia sama akcja, a zaraz potem także strona. */
     const refuse = async (message: string, change: () => Promise<unknown>) => {
       await rogue.set(healthy)
       await inspect(rogue, clan)
@@ -232,32 +234,28 @@ test('nie każdy i nie zawsze może skrzywdzić klan', async ({ game }) => {
       game.db.insert(tribeMembers).values({ playerId: rogue.id, tribeId: clan.id, active: true }),
     )
     await game.db.delete(tribeMembers).where(eq(tribeMembers.playerId, rogue.id))
-  }
-  await rogue.set(healthy)
-  await inspect(rogue, clan)
-  await expect(crimes(rogue).getByRole('button', { name: SPY })).toBeVisible()
-  await game.db.insert(rogueOffences).values({
-    rogueId: rogue.id,
-    kind: 'tribe_espionage',
-    targetId: clan.id,
-    times: 3,
-  })
-  await rogue.act(SPY, 'więcej niż 3 razy na reset')
-
-  // Siedziby klanów stoją tylko w miastach.
-  for (const button of [TREASURY, STORE]) {
-    await rogue.set({ location: 'altara' })
+    if (button === SPY) {
+      await refuse('więcej niż 3 razy na reset', () =>
+        game.db
+          .insert(rogueOffences)
+          .values({ rogueId: rogue.id, kind: 'tribe_espionage', targetId: clan.id, times: 3 }),
+      )
+      await forgetOffences(game, rogue)
+    }
+    // Siedziby klanów stoją tylko w miastach.
+    await rogue.set(healthy)
     await inspect(rogue, clan)
-    await expect(crimes(rogue).getByRole('button', { name: button })).toBeVisible()
+    await expect(offer).toBeVisible()
     await rogue.set({ location: 'forest' })
-    await crimes(rogue).getByRole('button', { name: button }).click()
-    await expect(crimes(rogue)).toHaveCount(0)
-  }
+    await offer.click()
+    await expect(offer).toHaveCount(0)
 
-  await rogue.set({ location: 'altara', class: 'mage' })
-  await inspect(rogue, clan)
-  await expect(rogue.section('Członkowie')).toBeVisible()
-  await expect(crimes(rogue)).toHaveCount(0)
-  expect(await rogue.row()).toMatchObject({ energy: 100, exp: 0 })
-  expect((await clan.row()).gold).toBe(1000)
-})
+    await rogue.set({ ...healthy, class: 'mage' })
+    await inspect(rogue, clan)
+    await expect(rogue.section('Członkowie')).toBeVisible()
+    await expect(crimes(rogue)).toHaveCount(0)
+    expect(await rogue.row()).toMatchObject({ energy: 100, exp: 0 })
+    expect((await clan.row()).gold).toBe(1000)
+    expect(await offencesOf(game, rogue, clan)).toEqual([])
+  })
+}

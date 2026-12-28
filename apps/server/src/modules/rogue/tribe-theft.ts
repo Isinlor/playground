@@ -14,7 +14,7 @@ import {
   repeatedTheftChance,
   theftExp,
 } from './theft.ts'
-import { approachTribe, type TribeScene, tribeRefusal } from './tribe-scene.ts'
+import { approachTribe, guardedEnergy, type TribeScene, tribeRefusal } from './tribe-scene.ts'
 import { grabAstral, openBoxes, pieceLesson } from './vault.ts'
 
 /** Włamania do skarbca i magazynów klanu. */
@@ -32,7 +32,7 @@ export const treasuryBail = (level: number): number => 200 * level ** 2 + 10_000
 export const storeBail = (level: number): number => 140 * level ** 2 + 7000
 
 export const tribeTheftEnergy = ({ watchmen }: Pick<TribeScene, 'watchmen'>): number =>
-  1 + watchmen.level / 200
+  guardedEnergy(1, watchmen)
 
 export function treasuryChance({
   rogue,

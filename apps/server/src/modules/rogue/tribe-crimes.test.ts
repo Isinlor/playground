@@ -77,6 +77,8 @@ test('wywiad w klanie i w strażnicy', () => {
   expect(tribeEspionageChance(scene({ rogue: { espionage: 500 }, members: 100 }))).toBe(75)
   expect(tribeEspionageChance(scene({ rogue: { espionage: 0 } }))).toBe(5)
   expect(tribeEspionageEnergy(scene())).toBe(0.05)
+  // Nawet najsłabszy klan kosztuje szpiega choć odrobinę energii.
+  expect(tribeEspionageEnergy({ confidants: { level: 1, intelligence: 1, willpower: 1 } })).toBe(0.01)
   // 100 * 36,91 / 200 + 60 = 78,45
   expect(outpostEspionageChance(scene(), 200)).toBe(78)
   expect(outpostEspionageChance(scene(), 0)).toBe(90)
