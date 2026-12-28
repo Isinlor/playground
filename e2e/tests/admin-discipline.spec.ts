@@ -12,7 +12,7 @@ test('książę wtrąca do lochów, a władca uwalnia', async ({ game }) => {
     (await game.db.select().from(jailSentences).where(eq(jailSentences.playerId, thug.id)))[0]
   await prince.goto('/panel/lochy')
   await prince.act('Dodaj', /.+/)
-  await expect(prince.page.getByText('Podaj', { exact: false }).first()).toBeVisible()
+  await expect(prince.page.getByRole('combobox', { name: 'Gracz' })).toHaveAttribute('aria-invalid', 'true')
 
   const imprison = async (days: string, bail: string, reason: string) => {
     await prince.pickPlayer('Gracz', thug)
@@ -27,7 +27,7 @@ test('książę wtrąca do lochów, a władca uwalnia', async ({ game }) => {
   expect(jailed!.location).toBe('jail')
   expect((await logOf(game, thug.id))[0]!.body).toContain('Zostałaś wtrącona do więzienia na 2 dni')
   const row = prince.page.getByRole('row').filter({ hasText: thug.name })
-  await expect(row).toContainText('bójka [b]w karczmie[/b]')
+  await expect(row).toContainText('bójka (b)w karczmie(/b)')
   await expect(row.getByRole('button', { name: 'Uwolnij' })).toHaveCount(0)
 
   await imprison('1', '0', 'ucieczka')
@@ -86,7 +86,7 @@ test('grzywna może wpędzić w długi, a poszkodowany dowiaduje się o karze', 
   await prince.page.getByLabel('Przyczyna').fill('kradzież')
   await prince.pickPlayer('Poszkodowany', thief)
   await prince.act('Zabierz', /.+/, { confirm: true })
-  await expect(prince.page.getByText('Poszkodowany i ukarany to ta sama osoba')).toBeVisible()
+  await expect(prince.page.locator('.error')).toHaveText('Poszkodowany i ukarany to ta sama osoba')
   await prince.pickPlayer('Poszkodowany', victim)
   await prince.act('Zabierz', `250 sztuk złota zostało zabranych ID: ${thief.id}.`, { confirm: true })
   const { players } = game.schema
@@ -105,7 +105,7 @@ test('blokada poczty i jej zniesienie', async ({ game }) => {
     await spammer.pickPlayer('Odbiorca', prince)
     await spammer.page.getByLabel('Temat').fill('Kup')
     await spammer.page.getByRole('textbox', { name: 'Treść' }).fill('Tanio')
-    await spammer.act('Wyślij', message)
+    await spammer.act('Napisz', message)
   }
   await prince.goto('/panel/blokada-poczty')
   await prince.pickPlayer('Gracz', spammer)
@@ -115,10 +115,10 @@ test('blokada poczty i jej zniesienie', async ({ game }) => {
   await send('Władze zabroniły Ci wysyłania wiadomości.')
   expect((await logOf(game, spammer.id))[0]!.body).toContain('zablokował Ci możliwość wysyłania wiadomości')
 
-  const row = prince.page.getByRole('listitem').filter({ hasText: spammer.name })
+  const row = prince.section('Zablokowani').getByRole('listitem').filter({ hasText: spammer.name })
   await prince.act('Odblokuj', 'Odblokowałeś wysyłanie wiadomości na poczcie', { within: row })
   await expect(row).toHaveCount(0)
-  await send('wysłan')
+  await send('Wiadomość wysłana.')
   expect((await actionsOf(game, prince)).map((entry) => entry.body)).toEqual([
     'Zniesienie zakazu wysyłania wiadomości.',
     'Zakaz wysyłania wiadomości.',
@@ -137,7 +137,7 @@ test('karczmarz wyrzuca z karczmy, wpuszcza z powrotem i czyta archiwum', async 
   await innkeeper.page.getByRole('link', { name: 'Archiwum' }).click()
   await expect(innkeeper.page.getByRole('heading', { name: 'Panel Karczmarza' })).toBeVisible()
   await expect(innkeeper.section('Archiwum karczmy')).toContainText(`Piwa dla ID ${drunk.id}!`)
-  await innkeeper.page.getByLabel('Izba').selectOption('Piwnica')
+  await innkeeper.page.getByLabel('Izba').selectOption('Dom czarnych płaszczy')
   await expect(innkeeper.section('Archiwum karczmy')).not.toContainText(`Piwa dla ID ${drunk.id}!`)
   await expect(innkeeper.page.getByRole('button', { name: 'Wyczyść karczmę' })).toHaveCount(0)
 

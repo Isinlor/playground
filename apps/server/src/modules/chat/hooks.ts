@@ -1,6 +1,6 @@
 import { lte, sql } from 'drizzle-orm'
 import type { ModuleHooks } from '../../core/hooks.ts'
-import { chatBans, chatMessages } from './schema.ts'
+import { chatBans, chatMessages, chatPresence } from './schema.ts'
 
 export const hooks: ModuleHooks = {
   /** Zakazy wygasają po odsiedzeniu podanej liczby resetów. */
@@ -9,6 +9,6 @@ export const hooks: ModuleHooks = {
     await tx.delete(chatBans).where(lte(chatBans.resets, 0))
   },
   async newEra(tx) {
-    for (const table of [chatMessages, chatBans]) await tx.delete(table)
+    for (const table of [chatMessages, chatPresence, chatBans]) await tx.delete(table)
   },
 }

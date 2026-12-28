@@ -1,11 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { expect, type Game, test, uniqueName } from '../support/fixtures.ts'
-import { actionsOf, RANK } from '../support/staff.ts'
+import { actionsOf, PNG, RANK } from '../support/staff.ts'
 
-const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-  'base64',
-)
 /** Ranga bez członków, założona wprost w bazie. */
 async function createRole(game: Game, permissions: [string, boolean][] = []) {
   const { roles, rolePermissions } = game.schema
@@ -60,7 +56,7 @@ test('administrator tworzy rangę, nadaje jej uprawnienia i kasuje ją', async (
 
   const permissions = admin.section('Uprawnienia')
   const set = async (labels: string[], button: string) => {
-    for (const label of labels) await permissions.getByLabel(`Zaznacz: ${label}`).check({ force: true })
+    for (const label of labels) await permissions.getByLabel(`Zaznacz: ${label}`).check()
     await admin.act(button, 'Pomyślnie zmieniono uprawnienia.')
   }
   await set(['Panel Karczmarza', 'Szpiegowanie IP'], 'Dozwól')
@@ -92,7 +88,7 @@ test('administrator tworzy rangę, nadaje jej uprawnienia i kasuje ją', async (
   await admin.act('Usuń obrazek', 'Pomyślnie zmieniono ustawienia obrazków.', { within: icon, confirm: true })
   expect((await row()).maleIcon).toBe('/images/icons/ranks/small/male.png')
 
-  await admin.page.getByLabel(`Zaznacz: ${helper.name}`).check({ force: true })
+  await admin.page.getByLabel(`Zaznacz: ${helper.name}`).check()
   await admin.act('Odbierz zaznaczonym', 'Pomyślnie usunięto użytkownika z grupy.')
   expect(await rolesOf(game, helper.id)).toEqual({ [RANK.resident]: true })
   // Skasowana ranga główna ustępuje domyślnej.
@@ -153,10 +149,10 @@ test('rozdający uprawnienia dysponuje tylko własnymi', async ({ game }) => {
   const chief = await game.play({ roles: [RANK.chiefBuilder] })
   const plain = await createRole(game)
   await chief.goto(`/panel/role/${plain.id}`)
-  await chief.section('Uprawnienia').getByLabel('Zaznacz: Panel Księcia').check({ force: true })
+  await chief.section('Uprawnienia').getByLabel('Zaznacz: Panel Księcia').check()
   await chief.act('Dozwól', 'Możesz rozporządzać tylko tymi uprawnieniami, które masz.')
-  await chief.section('Uprawnienia').getByLabel('Zaznacz: Panel Księcia').uncheck({ force: true })
-  await chief.section('Uprawnienia').getByLabel('Zaznacz: Panel techniczny').check({ force: true })
+  await chief.section('Uprawnienia').getByLabel('Zaznacz: Panel Księcia').uncheck()
+  await chief.section('Uprawnienia').getByLabel('Zaznacz: Panel techniczny').check()
   await chief.act('Dozwól', 'Pomyślnie zmieniono uprawnienia.')
   expect(await permissionsOf(game, plain.id)).toEqual({ techStuff: true })
 })
@@ -169,7 +165,7 @@ test('ranga domyślna jest zawsze jedna i bez uprawnień', async ({ game }) => {
   const settings = admin.section('Ustawienia rangi')
   await settings.getByLabel('Domyślna dla nowych użytkowników').uncheck()
   await admin.act('Zapisz ustawienia', 'Zawsze jedna ranga musi być domyślna.')
-  await admin.section('Uprawnienia').getByLabel('Zaznacz: Podgląd adresów IP graczy').check({ force: true })
+  await admin.section('Uprawnienia').getByLabel('Zaznacz: Podgląd adresów IP graczy').check()
   await admin.act('Dozwól', 'Ranga domyślna nie może dawać uprawnień.')
   const post = (procedure: string, data: object) =>
     admin.page.request.post(`/api/trpc/admin.roles.${procedure}`, { data })

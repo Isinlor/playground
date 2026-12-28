@@ -1,7 +1,15 @@
 import { eq, lte, sql } from 'drizzle-orm'
 import type { ModuleHooks } from '../../core/hooks.ts'
 import { getSetting, setSetting } from '../../core/settings.ts'
-import { chapelBans, chapelInvitations, chapelMessages, marriages, widowhoods } from './schema.ts'
+import {
+  brokenEngagements,
+  chapelBans,
+  chapelGuests,
+  chapelInvitations,
+  chapelMessages,
+  marriages,
+  widowhoods,
+} from './schema.ts'
 
 export const hooks: ModuleHooks = {
   /** Mijają zaproszenia i zakazy, a świeżo zawarte małżeństwo zwalnia kaplicę. */
@@ -16,7 +24,15 @@ export const hooks: ModuleHooks = {
     if (!couple || couple.marriedAt) await setSetting(tx, 'currentMarriage', null)
   },
   async newEra(tx) {
-    for (const table of [marriages, widowhoods, chapelMessages, chapelInvitations, chapelBans]) {
+    for (const table of [
+      marriages,
+      brokenEngagements,
+      widowhoods,
+      chapelMessages,
+      chapelInvitations,
+      chapelBans,
+      chapelGuests,
+    ]) {
       await tx.delete(table)
     }
   },

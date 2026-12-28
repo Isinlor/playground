@@ -40,7 +40,10 @@ const error = computed(() => (groups.error.value ? toApiError(groups.error.value
         Znaleziono {{ groups.data.value.total }}
         {{ plural(groups.data.value.total, 'grupę', 'grupy', 'grup') }} podobnych kont.
       </p>
-      <DossierTable v-for="group in groups.data.value.groups" :key="group.key" :label="group.key" :accounts="group.accounts" />
+      <template v-for="group in groups.data.value.groups" :key="group.key">
+        <h3>{{ group.key }}</h3>
+        <DossierTable :label="group.key" :accounts="group.accounts" />
+      </template>
       <PageNav v-model="page" :pages="groups.data.value.pages" />
     </template>
   </PageSection>

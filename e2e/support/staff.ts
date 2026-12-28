@@ -16,6 +16,12 @@ export const RANK = {
   chiefBuilder: 22,
 } as const
 
+/** Najmniejszy możliwy obrazek. */
+export const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 /** Wpisy, które osoba z władz zostawiła w dzienniku władz, od najnowszego. */
 export const actionsOf = (game: Game, official: Session) => {
   const { staffActions } = game.schema

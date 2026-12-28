@@ -3,26 +3,23 @@ import { ref, watch } from 'vue'
 import { formatDateTime } from '@/lib/dates'
 import { useGameQuery } from '@/lib/query'
 import { PageNav, PageSection, PlayerLink, RichText, SelectField } from '@/ui'
+import { TAVERN_ROOMS, type TavernRoom } from './rooms'
 
-const ROOMS = [
-  { value: 'izba', label: 'Główna izba' },
-  { value: 'piwnica', label: 'Piwnica' },
-] as const
-const room = ref<(typeof ROOMS)[number]['value']>('izba')
+const room = ref<TavernRoom | null>('izba')
 const page = ref(1)
 watch(room, () => {
   page.value = 1
 })
 const archive = useGameQuery(
   (api) => api.admin.discipline.tavernArchive,
-  () => ({ room: room.value, page: page.value }),
+  () => ({ room: room.value ?? 'izba', page: page.value }),
   { keepPrevious: true },
 )
 </script>
 
 <template>
   <PageSection title="Archiwum karczmy">
-    <SelectField v-model="room" label="Izba" :options="ROOMS" />
+    <div class="form"><SelectField v-model="room" label="Izba" :options="TAVERN_ROOMS" /></div>
     <template v-if="archive.data.value">
       <ol v-if="archive.data.value.messages.length" class="plain stack" aria-label="Rozmowy">
         <li v-for="message in archive.data.value.messages" :key="message.id">

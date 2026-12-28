@@ -73,10 +73,18 @@ const save: GameAction<Monster> = {
     @done="monster || load()"
   >
     <TextField v-model="name" name="name" label="Nazwa" :maxlength="60" />
-    <div class="columns">
+    <div class="traits">
       <AmountField v-for="{ key, label, ...field } in NUMBERS" :key="key" v-model="traits[key]" :name="key" :label="label" v-bind="field" />
     </div>
     <SelectField v-model="home" name="location" label="Okolica" :options="HOME_OPTIONS" />
     <TextAreaField v-model="description" name="description" label="Opis" :rows="4" :maxlength="10000" />
   </ActionForm>
 </template>
+
+<style scoped>
+.traits {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+</style>

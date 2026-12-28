@@ -35,7 +35,7 @@ const columns = computed<Column<Request>[]>(() => [
       wcześniej zgłoszeniami. Możesz przypisać zgłoszenie do siebie, jeśli jest wolne. Decyzję podejmiesz na profilu
       postaci.
     </p>
-    <SelectField v-model="list" label="Lista zgłoszeń" :options="LISTS" />
+    <div class="form"><SelectField v-model="list" label="Lista zgłoszeń" :options="LISTS" /></div>
     <DataTable label="Zgłoszenia" :columns="columns" :rows="rows" :row-key="(row) => row.id" empty="Brak zgłoszeń na tej liście.">
       <template #player="{ row }"><PlayerLink :player="row.player" /></template>
       <template #createdAt="{ row }">{{ formatDateTime(row.createdAt) }}</template>

@@ -52,7 +52,7 @@ const columns = computed<Column<Prisoner>[]>(() => [
       <ActionForm :action="imprison" :input="form" :confirm="confirm" submit="Dodaj" @done="form = empty()">
         <PlayerField v-model="form.playerId" name="playerId" label="Gracz" />
         <AmountField v-model="form.days" name="days" label="Czas (w dniach)" />
-        <AmountField v-model="form.bail" name="bail" label="Kaucja" hint="Zero oznacza więźnia, którego nie można wykupić" />
+        <AmountField v-model="form.bail" name="bail" label="Kaucja" hint="Za tyle można wykupić więźnia; przy zerze uwolni go każdy za darmo" />
         <TextField v-model="form.reason" name="reason" label="Przyczyna" :maxlength="250" />
       </ActionForm>
     </PageSection>

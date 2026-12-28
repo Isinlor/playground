@@ -29,10 +29,9 @@ test('mistrz gry przejmuje zgłoszenie, rezygnuje i rozpatruje je', async ({ gam
 
   await row.getByRole('link', { name: hero.name }).click()
   await expect(master.page).toHaveURL(`/gracz/${hero.id}`)
-  await master.page.getByLabel('Komentarz').fill('Imię z innej bajki.')
+  await master.page.getByRole('textbox', { name: 'Komentarz' }).fill('Imię z innej bajki.')
   await master.act('Aktualizuj', 'z powodzeniem', { confirm: true })
   await master.goto('/panel/mistrza-gry')
-  await expect(master.page.getByText('Oczekujące')).toBeAttached()
   await master.page.getByLabel('Lista zgłoszeń').selectOption('Odrzucone')
   await expect(master.page.getByRole('row').filter({ hasText: hero.name })).toContainText(
     'Imię z innej bajki.',

@@ -50,7 +50,7 @@ const columns = computed<Column<Entry>[]>(() => [
 <template>
   <GamePage v-slot="{ data }" title="Logi graczy" :query="logs">
     <p>Tutaj możesz przeglądać logi z niektórych akcji graczy.</p>
-    <RadioField v-model="source" label="Źródło" :options="SOURCES" />
+    <RadioField v-model="source" class="source" label="Źródło" :options="SOURCES" />
     <FilterForm :listing="listing">
       <TextField v-model="listing.filters.ids" label="ID graczy" hint="Oddzielone przecinkami, np. 1, 2, 17" autocomplete="off" />
       <TextField v-model="listing.filters.text" label="Treść" hint="Gwiazdka zastępuje dowolny tekst" autocomplete="off" />
@@ -64,7 +64,7 @@ const columns = computed<Column<Entry>[]>(() => [
       :row-key="(row) => row.id"
       empty="Nie ma takich wpisów."
     >
-      <template #time="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+      <template #time="{ row }"><span class="date">{{ formatDateTime(row.createdAt) }}</span></template>
       <template #author="{ row }"><PlayerLink :player="row.author" /></template>
       <template #player="{ row }"><PlayerLink v-if="row.player" :player="row.player" /></template>
       <template #text="{ row }"><RichText :source="row.body" /></template>
@@ -78,3 +78,12 @@ const columns = computed<Column<Entry>[]>(() => [
     </p>
   </GamePage>
 </template>
+
+<style scoped>
+.source {
+  margin-bottom: 0.75rem;
+}
+.date {
+  white-space: nowrap;
+}
+</style>

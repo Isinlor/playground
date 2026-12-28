@@ -15,6 +15,7 @@ import {
   PlayerLink,
   TextField,
 } from '@/ui'
+import { roomLabel } from './rooms'
 import TavernArchive from './TavernArchive.vue'
 
 type Ban = Outputs['admin']['discipline']['chatBans'][number]
@@ -26,13 +27,12 @@ const clear = useAction((api) => api.admin.discipline.clearTavern)
 
 const empty = () => ({ playerId: null as number | null, days: 1 as number | null, reason: '' })
 const form = ref(empty())
-const ROOMS: Record<string, string> = { izba: 'Główna izba', piwnica: 'Piwnica' }
 const columns: Column<Ban>[] = [
   { key: 'player', label: 'Gracz', value: (row) => row.player.name },
   {
     key: 'room',
     label: 'Gdzie',
-    value: (row) => (row.room === null ? 'Wszędzie' : (ROOMS[row.room] ?? row.room)),
+    value: (row) => (row.room === null ? 'Wszędzie' : roomLabel(row.room)),
   },
   { key: 'resets', label: 'Resety', numeric: true },
   { key: 'reason', label: 'Przyczyna' },

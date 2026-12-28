@@ -35,3 +35,10 @@ const visible = computed(() =>
     </PageSection>
   </div>
 </template>
+
+<style scoped>
+/* W siatce odstępy robi `gap`, a nie margines, który sekcje mają na zwykłej stronie. */
+.card {
+  margin: 0;
+}
+</style>

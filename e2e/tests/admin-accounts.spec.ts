@@ -14,9 +14,9 @@ test('blokady po adresie, imieniu, ID i IP', async ({ game }) => {
     await admin.act('Zbanuj', message)
   }
   await ban('IP', '300.1.2.3', /.+/)
-  await expect(admin.page.getByText('To nie jest adres IP')).toBeVisible()
+  await expect(admin.page.locator('.error')).toHaveText('To nie jest adres IP')
   await ban('ID', 'dwa', /.+/)
-  await expect(admin.page.getByText('To nie jest numer ID')).toBeVisible()
+  await expect(admin.page.locator('.error')).toHaveText('To nie jest numer ID')
   await ban('ID', String(admin.id), 'Ta blokada objęłaby Ciebie.')
   await ban('Imię', admin.name, 'Ta blokada objęłaby Ciebie.')
 

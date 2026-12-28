@@ -1,7 +1,7 @@
 import type { Permission } from '@orodlin/shared'
 import { BASE_URL } from '../env.ts'
 import { expect, type Session, test } from '../support/fixtures.ts'
-import { RANK } from '../support/staff.ts'
+import { PNG, RANK } from '../support/staff.ts'
 
 const { appRouter } = await import('@orodlin/server')
 
@@ -27,7 +27,7 @@ test('zwykły gracz nie użyje żadnego narzędzia władz', async ({ game }) => 
     expect(await response.text(), path).toContain('Nie masz uprawnień, by tu wejść.')
   }
   const upload = await player.page.request.post(`${BASE_URL}/api/panel/role/1/obrazek/male`, {
-    multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('x') } },
+    multipart: { file: { name: 'a.png', mimeType: 'image/png', buffer: PNG } },
   })
   expect(upload.status()).toBe(403)
 })
@@ -117,12 +117,13 @@ test('panel administracyjny otwiera wszystkie swoje narzędzia', async ({ game }
   }
 })
 
-test('panel Namiestnika pomija to, czego mu nie wolno', async ({ game }) => {
+test('panele pomijają to, czego ich gospodarzowi nie wolno', async ({ game }) => {
+  const chief = await game.play({ roles: [RANK.chiefBuilder] })
+  await chief.goto('/panel/administracja')
+  const tools = chief.section('Opcje moderatora')
+  await expect(tools.getByRole('link', { name: 'Wyczyść karczmę' })).toBeVisible()
+  await expect(tools.getByRole('link', { name: 'Archiwum karczmy' })).toHaveCount(0)
   const viceroy = await game.play({ roles: [RANK.viceroy] })
-  await viceroy.goto('/panel/administracja')
-  const tools = viceroy.section('Opcje administracyjne')
-  await expect(tools.getByRole('link', { name: 'Edytuj znaczniki meta' })).toBeVisible()
-  await expect(tools.getByRole('link', { name: 'Dodaj wpis o zmianach w grze' })).toHaveCount(0)
   await viceroy.goto('/panel/ksiecia')
   await expect(viceroy.page.getByText('Witaj w panelu Księcia. Co chcesz zrobić?')).toBeVisible()
   await expect(viceroy.page.getByRole('link', { name: 'Zabierz złoto graczowi' })).toBeVisible()

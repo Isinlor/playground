@@ -50,6 +50,7 @@ const CHANGES = [
           <span class="visually-hidden">Zaznacz: {{ row.label }}</span>
         </CheckField>
       </template>
+      <template #state="{ row }"><span class="nowrap">{{ row.state }}</span></template>
     </DataTable>
     <div v-if="editable" class="actions">
       <ActionButton
@@ -66,3 +67,9 @@ const CHANGES = [
     </div>
   </PageSection>
 </template>
+
+<style scoped>
+.nowrap {
+  white-space: nowrap;
+}
+</style>

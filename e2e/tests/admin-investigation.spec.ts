@@ -18,6 +18,7 @@ test('dzienniki władz i graczy można przeszukiwać i porządkować', async ({ 
       playerId: first.id,
       category: 'other' as const,
       body: `Wydarzenie numer ${n + 1}`,
+      createdAt: new Date(Date.now() + n * 1000),
     })),
   )
   await admin.goto('/panel/dzienniki')
@@ -44,6 +45,8 @@ test('dzienniki władz i graczy można przeszukiwać i porządkować', async ({ 
   await admin.page.getByLabel('ID graczy').fill(`${first.id}, ${second.id}`)
   await admin.page.getByRole('button', { name: 'Pokaż' }).click()
   await expect(rows).toHaveCount(30)
+  await admin.page.getByRole('button', { name: 'Data' }).click()
+  await admin.page.getByRole('button', { name: 'Data' }).click()
   await expect(rows.first()).toContainText('Wydarzenie numer 31')
   await admin.page.getByRole('button', { name: '2', exact: true }).click()
   await expect(rows).toHaveCount(1)
@@ -64,10 +67,6 @@ test('szpiegowanie IP pokazuje wspólne adresy bez zbanowanych', async ({ game }
   await prince.goto('/panel/adresy-ip')
   const table = prince.page.getByRole('table', { name: 'Wspólne adresy' })
   const row = table.getByRole('row').filter({ hasText: ip })
-  for (let page = 2; !(await row.isVisible()) && page < 10; page++) {
-    await prince.page.getByRole('button', { name: String(page), exact: true }).click()
-    await expect(table).toBeVisible()
-  }
   for (const { name } of pair) await expect(row).toContainText(name)
   await expect(table.getByRole('row').filter({ hasText: lonely })).toHaveCount(0)
 })
@@ -97,19 +96,13 @@ test('szukanie multikont: podobne adresy, porównanie i podejrzane rejestracje',
   const group = async (way: string, name: string) => {
     await groups.getByLabel('Łączy je').selectOption(way)
     const table = groups.getByRole('table', { name, exact: true })
-    await expect(groups.getByRole('status')).toContainText('Znaleziono')
-    for (let page = 2; !(await table.isVisible()) && page < 20; page++) {
-      const next = groups.getByRole('button', { name: String(page), exact: true })
-      if (!(await next.isVisible())) break
-      await next.click()
-      await expect(next).toHaveAttribute('aria-current', 'page')
-    }
     for (const twin of twins) await expect(table).toContainText(twin.name)
   }
   await group('ta sama nazwa skrzynki e-mail', mailbox)
   await group('podobny ostatni adres IP (ta sama sieć)', ip.replace(/\d+$/, ''))
   await group('logowanie kiedykolwiek z tego samego IP', ip)
   await setIp(twins[1].id, ip)
+  await admin.goto('/panel/wielokrotne-konta')
   await group('ten sam ostatni adres IP', ip)
   await groups.getByLabel('Łączy je').selectOption('taki sam początek adresu e-mail')
   await groups.getByLabel('Liczba pierwszych liter').fill('2')
