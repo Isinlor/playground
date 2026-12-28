@@ -12,6 +12,7 @@ import {
   StatList,
   TextAreaField,
 } from '@/ui'
+import { tribeActions } from './slots'
 
 const props = defineProps<{ id: string }>()
 const tribe = useGameQuery(
@@ -65,6 +66,7 @@ const withdraw = useAction((api) => api.tribes.withdrawPetition)
       <p>Twoje podanie do tego klanu czeka na rozpatrzenie.</p>
       <ActionButton :action="withdraw" :input="undefined" variant="danger">Wycofaj podanie</ActionButton>
     </PageSection>
+    <component :is="actions" v-for="(actions, path) in tribeActions" :key="`${path}-${data.id}`" :tribe="data" />
     <RouterLink to="/klany">Powrót do listy klanów</RouterLink>
   </GamePage>
 </template>
