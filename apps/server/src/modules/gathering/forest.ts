@@ -1,13 +1,20 @@
-import { formatDecimal, formatNumber, plural, RESOURCE_GENITIVE, RESOURCE_GROUPS } from '@orodlin/shared'
+import {
+  formatDecimal,
+  formatNumber,
+  phpRound,
+  plural,
+  RESOURCE_GENITIVE,
+  RESOURCE_GROUPS,
+} from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { useSkill } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
 import { rng } from '../../core/rng.ts'
 import type { Tone } from '../../core/trpc.ts'
-import { type ActiveEvent, activeEvent } from '../../core/world.ts'
+import { activeEvent } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { lumberLicence } from '../crafting/service.ts'
-import { accidentDamage, fatalAccident, healthShield } from './accidents.ts'
+import { accidentDamage, fatalAccident, useHealthBlessing } from './accidents.ts'
 
 export const WOODS = RESOURCE_GROUPS.woods
 export type Wood = (typeof WOODS)[number]
@@ -19,10 +26,13 @@ export const FOREST_ON_FIRE = 'Las płonie. Nie możesz teraz rąbać drzew.'
 export const NO_LICENCE =
   'Nie masz licencji na wyrąb drewna w lesie! Wróć do Meredith i zakup ją w [url=/tartak]Tartaku[/url].'
 
-/** Zdarzenie, które zmienia teraz urobek: pogorzelisko albo wiatrołomy. */
-export async function forestEvent(tx: Executor): Promise<ActiveEvent | null> {
-  const fire = await activeEvent(tx, 'fire_in_forest')
-  return fire ?? (await activeEvent(tx, 'trees_on_ground'))
+/** Mnożnik urobku: pogorzelisko go zmniejsza, a jeśli las nie płonął, zwiększają go wiatrołomy. */
+async function woodMultiplier(tx: Executor): Promise<number> {
+  for (const name of ['fire_in_forest', 'trees_on_ground'] as const) {
+    const event = await activeEvent(tx, name)
+    if (event?.after) return event.strength
+  }
+  return 1
 }
 export const forestOnFire = async (tx: Executor): Promise<boolean> =>
   (await activeEvent(tx, 'fire_in_forest'))?.main ?? false
@@ -43,12 +53,11 @@ export async function chopWood(
   if (actor.row.energy < energy) fail('Nie masz tyle energii!')
 
   const skill = await useSkill(actor, 'lumberjacking')
-  const shield = await healthShield(actor)
-  const endurance = actor.row.hp + shield
+  const { hp } = actor.row
+  const blessing = await useHealthBlessing(actor)
   const logs = WOODS.map(() => 0)
-  let [spent, gold, gain, exp, lost, trees] = [0, 0, 0, 0, 0, 0]
-  while (spent < energy && lost < endurance) {
-    spent++
+  let [spent, gold, gain, exp, hurt, trees] = [0, 0, 0, 0, 0, 0]
+  for (; spent < energy; spent++) {
     const roll = rng.int(1, 8)
     if (roll === 5 || roll === 6) {
       const index = rng.int(0, hardest)
@@ -58,27 +67,29 @@ export async function chopWood(
       gain += SKILL_PER_TREE
       exp += actor.row.level + skill / 50
     } else if (roll === 7) {
-      gold += rng.int(1, 100 + Math.round(skill))
+      gold += rng.int(1, 100 + phpRound(skill))
     } else if (roll === 8) {
       trees++
-      lost += accidentDamage()
+      hurt += accidentDamage()
+      // Próba, której gracz nie przeżył, nie kosztuje energii.
+      if (hurt >= hp) break
     }
   }
 
-  const event = await forestEvent(tx)
-  const loot = WOODS.map((wood, i) => ({
-    wood,
-    amount: event ? Math.floor(logs[i]! * event.strength) : logs[i]!,
-  })).filter(({ amount }) => amount > 0)
-  gain = Math.round(gain * 10) / 10
-  exp = Math.floor(exp)
+  const dead = hurt >= hp
+  // Błogosławieństwo zdrowia tu szkodzi: zabiera tyle życia, ile jest warte, chyba że wypadki zabrały więcej.
+  const lost = Math.max(hurt, blessing)
+  const multiplier = await woodMultiplier(tx)
+  const loot = WOODS.map((wood, i) => ({ wood, amount: Math.floor(logs[i]! * multiplier) })).filter(
+    ({ amount }) => amount > 0,
+  )
+  exp = Math.trunc(exp)
   await actor.spendEnergy(spent)
   await actor.earn(gold)
   for (const { wood, amount } of loot) await actor.give(wood, amount)
   await actor.raise('lumberjacking', gain)
   const levels = await actor.gainExp(exp)
-  const dead = lost >= endurance
-  await actor.damage(Math.max(0, lost - shield))
+  await actor.damage(lost)
 
   const pieces = (n: number) => `${formatNumber(n)} ${plural(n, 'sztukę', 'sztuki', 'sztuk')}`
   const found = loot.map(({ wood, amount }) => `${pieces(amount)} ${RESOURCE_GENITIVE[wood]}`)
@@ -96,10 +107,10 @@ export async function chopWood(
   if (levels) report.push(levels)
   if (dead) {
     report.push(await fatalAccident('forest'))
-  } else if (lost) {
+  } else if (hurt) {
     report.push(
       'Podczas wyrębu przewróciło się na Ciebie drzewo. Niestety nie udało Ci się go uniknąć. ' +
-        `Spadając, zadało Ci ${formatNumber(lost)} obrażeń.`,
+        `Spadając, zadało Ci ${formatNumber(hurt)} obrażeń.`,
     )
   } else if (trees) {
     report.push(
@@ -107,5 +118,12 @@ export async function chopWood(
         'jednak przerwało to na moment Twoją pracę.',
     )
   }
-  return { message: report.join('\n'), tone: dead ? 'danger' : 'success' }
+  if (!dead && lost > hurt) {
+    const taken = lost - hurt
+    report.push(
+      `Błogosławieństwo zdrowia opuszcza Cię i zabiera Ci jeszcze ${formatNumber(taken)} ` +
+        `${plural(taken, 'punkt', 'punkty', 'punktów')} życia.`,
+    )
+  }
+  return { message: report.join('\n'), tone: actor.alive ? 'success' : 'danger' }
 }

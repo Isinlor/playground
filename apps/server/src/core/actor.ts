@@ -2,6 +2,8 @@ import {
   applyExperience,
   isTown,
   type LogCategory,
+  mysqlRound,
+  phpRound,
   plural,
   RESOURCE_LABELS,
   type Resource,
@@ -21,6 +23,19 @@ import {
   tribeBuildings,
   tribeMembers,
 } from './schema.ts'
+
+/** Walka i cechy mają w oryginalnej bazie trzy miejsca po przecinku, a te umiejętności dwa. */
+const COARSE_SKILLS: ReadonlySet<Skill | Stat> = new Set([
+  'smithing',
+  'fletching',
+  'jewelling',
+  'alchemy',
+  'mining',
+  'lumberjacking',
+  'herbalism',
+  'breeding',
+  'leadership',
+])
 
 type PlayerPatch = Partial<typeof players.$inferInsert>
 
@@ -105,7 +120,8 @@ export class Actor {
   // --- rozwój ------------------------------------------------------------------
   async raise(key: Skill | Stat, by: number): Promise<void> {
     if (by <= 0) return
-    await this.update({ [key]: Math.round((this.row[key] + by) * 1000) / 1000 })
+    const raised = this.row[key] + phpRound(by, 3)
+    await this.update({ [key]: mysqlRound(raised, COARSE_SKILLS.has(key) ? 2 : 3) })
   }
   /**
    * Dodaje doświadczenie i ewentualne poziomy. Zwraca gotowy opis awansu
@@ -113,9 +129,9 @@ export class Actor {
    */
   async gainExp(exp: number): Promise<string> {
     if (exp <= 0) return ''
-    const next = applyExperience(this.row, Math.round(exp))
+    const next = applyExperience(this.row, exp)
     await this.update({
-      exp: next.exp,
+      exp: phpRound(next.exp),
       level: next.level,
       ap: this.row.ap + next.ap,
       maxHp: this.row.maxHp + next.maxHp,

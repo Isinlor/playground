@@ -2,10 +2,14 @@ import { STAT_GENITIVE, type Stat } from '@orodlin/shared'
 import { ringStat } from '../../core/bonuses.ts'
 import type { NewItem } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
-import type { CraftPlan, RingBase } from './schema.ts'
+import type { Item } from '../../core/schema.ts'
+import type { CraftPlan } from './schema.ts'
 
 export const PLAIN_RING: NewItem = { name: 'pierścień', type: 'ring', minLevel: 1, power: 0, value: 3 }
 const MAX_CHANCE = 95
+
+/** Pierścienie, które wzmacniają cechy jubilera; siły woli wśród nich nie ma. */
+export const JEWELLER_RINGS: readonly Stat[] = ['strength', 'intelligence', 'agility', 'speed', 'endurance']
 
 // --- artefakty: pierścienie z premią do cechy --------------------------------------
 /** Surowce i energia na jeden artefakt. */
@@ -49,18 +53,10 @@ const RELIC_PREFIXES: Record<Stat, string> = {
   intelligence: 'Gnomi',
   willpower: 'Gnomi',
 }
-const isRelic = (name: string): boolean =>
-  [GOD_PREFIX, ...Object.values(RELIC_PREFIXES)].some((prefix) => name.startsWith(`${prefix} `))
-
-/** Plan, z którego powstał pierścień; null, gdy pierścienia nie da się przekuć na relikt. */
-export function relicPlan<P extends Pick<CraftPlan, 'name'>>(
-  ringName: string,
-  plans: readonly P[],
-): P | null {
-  const stat = ringStat(ringName)
-  if (!stat || isRelic(ringName)) return null
-  return plans.find((plan) => artefactName(plan, stat) === ringName) ?? null
-}
+/** Przekuć można każdy pierścień oprócz zwykłego i gotowego reliktu. */
+export const canReforge = (name: string): boolean =>
+  name !== PLAIN_RING.name &&
+  ![GOD_PREFIX, ...Object.values(RELIC_PREFIXES)].some((prefix) => name.startsWith(`${prefix} `))
 
 /** Mnożniki energii: ile doświadczenia i umiejętności daje próba przekucia. */
 const RELIC_REWARDS = {
@@ -81,11 +77,14 @@ function rollRelic(skill: number): keyof typeof RELIC_REWARDS {
 }
 
 /** Jedna próba przekucia pierścienia. Pierścień przepada także wtedy, gdy się nie uda. */
-export function reforgeRing(ring: RingBase, skill: number): RelicOutcome {
+export function reforgeRing(
+  ring: Pick<Item, 'name' | 'power' | 'minLevel' | 'value'>,
+  skill: number,
+): RelicOutcome {
   const { energy } = relicCosts(ring.minLevel)
   const outcome = rollRelic(skill)
   const reward = RELIC_REWARDS[outcome]
-  const prefix = outcome === 'god' ? GOD_PREFIX : RELIC_PREFIXES[ringStat(ring.name)!]
+  const prefix = outcome === 'god' ? GOD_PREFIX : RELIC_PREFIXES[ringStat(ring.name) ?? 'agility']
   const item: NewItem = {
     name: `${prefix} ${ring.name}`,
     type: 'ring',

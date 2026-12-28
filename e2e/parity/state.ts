@@ -12,6 +12,7 @@ import type {
   Skill,
   Stat,
   Town,
+  WorldEvent,
 } from '@orodlin/shared'
 
 /** Stan gracza opisany jednym językiem dla obu wersji gry. */
@@ -107,10 +108,19 @@ export interface State {
   deposits: Partial<Record<Deposit, number>>
   search: { deposit: Deposit; interval: number; daysLeft: number; reportsLeft: number } | null
   farms: { town: Town; lands: number; glasshouses: number; irrigation: number; creepers: number }[]
-  fields: { town: Town; herb: Herb; amount: number; age: number }[]
+  /** `rich` to obszary, które dzięki dniowi urodzaju dadzą podwójny plon. */
+  fields: { town: Town; herb: Herb; amount: number; age: number; rich?: number }[]
   trained: Partial<Record<Stat, number>>
   pieces: AstralPiece[]
   astralPlans: AstralPlan[]
+  valars: number
+}
+/** Zdarzenie świata: ile resetów trwa jego działanie, ile echo i czego dotyczy. */
+export interface WorldEventState {
+  name: WorldEvent
+  main?: number
+  after?: number
+  detail?: Deposit
 }
 export const BASE_PLAYER = {
   race: 'human',
@@ -181,6 +191,7 @@ export const EMPTY: Omit<State, 'player'> = {
   trained: {},
   pieces: [],
   astralPlans: [],
+  valars: 0,
 }
 export const FULL_QUIVER = 35
 
@@ -242,9 +253,14 @@ export function flatten(state: State): Flat {
   for (const { town, ...farm } of state.farms) {
     for (const [key, value] of Object.entries(farm)) set(`farma ${town} ${key}`, value)
   }
-  for (const field of state.fields) add(`pole ${field.town} ${field.herb} wiek ${field.age}`, field.amount)
+  for (const field of state.fields) {
+    const key = `pole ${field.town} ${field.herb} wiek ${field.age}`
+    add(key, field.amount)
+    add(`${key} urodzaj`, field.rich ?? 0)
+  }
   for (const [key, value] of Object.entries(state.trained)) set(`trening ${key}`, value)
   for (const piece of state.pieces) add(`fragment ${piece.kind}${piece.tier}/${piece.piece}`, piece.amount)
   for (const plan of state.astralPlans) add(`plan astralny ${plan.kind}${plan.tier}`, plan.amount)
+  set('valary', state.valars)
   return flat
 }

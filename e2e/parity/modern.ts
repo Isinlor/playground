@@ -2,7 +2,7 @@ import '../env.ts'
 import { and, eq, inArray, isNull, or } from 'drizzle-orm'
 import { BASE_URL } from '../env.ts'
 import type { Craft as _Craft } from './state.ts'
-import { BASE_PLAYER, EMPTY, type FullPlayer, type State } from './state.ts'
+import { BASE_PLAYER, EMPTY, type FullPlayer, type State, type WorldEventState } from './state.ts'
 
 /** Nowa gra: akcje idą przez publiczne API, a stan jest ustawiany i czytany w Postgresie. */
 
@@ -10,13 +10,15 @@ export const { db: modernDb, sqlClient } = await import('@orodlin/server/db/clie
 export const schema = await import('@orodlin/server/db/schema')
 const { createPlayer } = await import('@orodlin/server/core/new-player')
 const { issueSession, SESSION_COOKIE } = await import('@orodlin/server/core/session')
+const { runReset } = await import('@orodlin/server/core/resets')
+const { setSetting } = await import('@orodlin/server/core/settings')
 const { QUESTS } = await import('@orodlin/server/modules/quests/registry')
 
 const spellIds = new Map((await modernDb.select().from(schema.spells)).map(({ id, name }) => [name, id]))
 const planIds = new Map(
   (await modernDb.select().from(schema.craftPlans)).map(({ id, craft, name }) => [`${craft}/${name}`, id]),
 )
-const planId = (craft: _Craft, name: string) => {
+export const planId = (craft: _Craft, name: string) => {
   const id = planIds.get(`${craft}/${name}`)
   if (!id) throw new Error(`Nieznany plan ${craft}/${name}`)
   return id
@@ -53,6 +55,30 @@ export class ModernPlayer {
   ask(path: string, input?: unknown): Promise<Outcome> {
     const query = input === undefined ? '' : `?input=${encodeURIComponent(JSON.stringify(input))}`
     return this.#request(path + query, { method: 'GET' })
+  }
+
+  /** Numer przedmiotu gracza o tej nazwie. */
+  async itemId(name: string): Promise<number> {
+    const { items } = schema
+    const [row] = await modernDb
+      .select({ id: items.id })
+      .from(items)
+      .where(and(eq(items.ownerId, this.id), eq(items.name, name)))
+      .orderBy(items.id)
+      .limit(1)
+    return row?.id ?? 0
+  }
+
+  /** Numer pierwszego obsianego pola gracza. */
+  async fieldId(): Promise<number> {
+    const { farmFields } = schema
+    const [row] = await modernDb
+      .select({ id: farmFields.id })
+      .from(farmFields)
+      .where(eq(farmFields.playerId, this.id))
+      .orderBy(farmFields.id)
+      .limit(1)
+    return row?.id ?? 0
   }
 
   // --- stan ---
@@ -99,6 +125,7 @@ export class ModernPlayer {
         [schema.encounters, schema.encounters.playerId],
         [schema.jailSentences, schema.jailSentences.playerId],
         [schema.logEntries, schema.logEntries.playerId],
+        [schema.valars, schema.valars.playerId],
       ] as const) {
         await tx.delete(table).where(eq(owner, id))
       }
@@ -162,7 +189,7 @@ export class ModernPlayer {
       )
       await add(
         schema.farmFields as never,
-        state.fields.map((field) => ({ playerId: id, ...field })),
+        state.fields.map(({ rich = 0, ...field }) => ({ playerId: id, richFields: rich, ...field })),
       )
       await add(
         schema.trainedStats as never,
@@ -176,6 +203,7 @@ export class ModernPlayer {
         schema.astralPlans as never,
         state.astralPlans.map((plan) => ({ ownerId: id, ...plan })),
       )
+      if (state.valars) await tx.insert(schema.valars).values({ playerId: id, balance: state.valars })
     })
   }
   async take(): Promise<State> {
@@ -203,6 +231,7 @@ export class ModernPlayer {
       trained,
       pieces,
       astralPlans,
+      [valars],
     ] = await Promise.all([
       db.select().from(schema.players).where(eq(schema.players.id, id)),
       db.select().from(schema.playerResources).where(mine(schema.playerResources)),
@@ -229,6 +258,7 @@ export class ModernPlayer {
         .from(schema.astralPieces)
         .where(or(eq(schema.astralPieces.ownerId, id))),
       db.select().from(schema.astralPlans).where(eq(schema.astralPlans.ownerId, id)),
+      db.select().from(schema.valars).where(mine(schema.valars)),
     ])
     const player = Object.fromEntries(
       Object.keys(BASE_PLAYER).map((key) => [key, row![key as keyof typeof row]]),
@@ -255,10 +285,28 @@ export class ModernPlayer {
       deposits: Object.fromEntries(deposits.map(({ deposit, amount }) => [deposit, amount])),
       search: search ?? null,
       farms: farms.map(({ playerId: _, ...farm }) => farm),
-      fields,
+      fields: fields.map(({ richFields, ...field }) => ({ ...field, rich: richFields })),
       trained: Object.fromEntries(trained.map(({ stat, amount }) => [stat, amount])),
       pieces,
       astralPlans,
+      valars: valars?.balance ?? 0,
     }
+  }
+}
+// --- świat -----------------------------------------------------------------------------------------
+/** Po resecie wraca pierwszy dzień ery, żeby ceny w scenariuszach nie zależały od liczby resetów. */
+export async function modernReset(kind: 'small' | 'main'): Promise<void> {
+  await runReset(kind)
+  await setSetting(modernDb, 'day', 1)
+}
+/** Kończy trwające zdarzenia świata i zaczyna podane. */
+export async function setModernEvents(events: WorldEventState[]): Promise<void> {
+  const { worldEvents } = schema
+  await modernDb.delete(worldEvents)
+  for (const { name, main = 0, after = 0, detail = null } of events) {
+    // Czy zdarzenie jest dobre, ma znaczenie tylko dla plotek karczmarza.
+    await modernDb
+      .insert(worldEvents)
+      .values({ name, good: true, mainResets: main, afterResets: after, detail })
   }
 }

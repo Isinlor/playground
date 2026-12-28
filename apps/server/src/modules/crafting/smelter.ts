@@ -1,5 +1,13 @@
-import { formatDecimal, formatNumber, plural, RESOURCE_LABELS, type Resource, rules } from '@orodlin/shared'
-import { and, asc, desc, eq, inArray, lte } from 'drizzle-orm'
+import {
+  formatDecimal,
+  formatNumber,
+  phpRound,
+  plural,
+  RESOURCE_LABELS,
+  type Resource,
+  rules,
+} from '@orodlin/shared'
+import { and, asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { type Actor, resourcesOf } from '../../core/actor.ts'
 import { artisanBonus, useSkill } from '../../core/bonuses.ts'
@@ -13,6 +21,7 @@ import {
   energyPerBar,
   MAX_SMELTER_LEVEL,
   meltOre,
+  meltScrap,
   metalOf,
   metalRank,
   REINFORCER_TRAITS,
@@ -27,9 +36,9 @@ import {
   type SmithItem,
   scrapCosts,
   scrapExp,
-  scrapItems,
+  smeltingChance,
 } from './metallurgy.ts'
-import { craftPlans, smelters } from './schema.ts'
+import { smelters } from './schema.ts'
 import { METALS, type Metal } from './smithing.ts'
 import { energyText } from './works.ts'
 
@@ -49,70 +58,53 @@ const smithItems = (db: Executor, playerId: number, types: readonly SmithItem[] 
     .orderBy(asc(items.type), asc(items.minLevel), asc(items.name))
 const isSmithItem = (item: Item): boolean => (SMITH_ITEMS as readonly string[]).includes(item.type)
 
-/** Sztabki zużyte na wykucie takiego przedmiotu (według planu kowalskiego). */
-async function barsIn(db: Executor, item: Item): Promise<number> {
-  const [plan] = await db
-    .select({ bars: craftPlans.materials })
-    .from(craftPlans)
-    .where(
-      and(
-        eq(craftPlans.craft, 'smithy'),
-        eq(craftPlans.type, item.type),
-        lte(craftPlans.level, Math.max(item.minLevel, 1)),
-      ),
-    )
-    .orderBy(desc(craftPlans.level))
-    .limit(1)
-  return plan!.bars
-}
-
-interface ScrapTotals {
-  recovered: number
-  maxBars: number
-  energy: number
-}
-async function scrap(actor: Actor, batch: readonly { item: Item; amount: number }[]) {
+/**
+ * Przetapia stosy jednego lub wielu przedmiotów. Przy całej grupie (`bulk`) PD dają tylko metale,
+ * z których coś odzyskano, a jeśli nie odzyskano niczego, węgiel zostaje.
+ */
+async function scrap(actor: Actor, stacks: readonly Item[], bulk = false) {
   const level = await smelterLevel(actor.tx, actor.id)
   let coal = 0
   let energy = 0
-  for (const { item, amount } of batch) {
-    const metal = metalOf(item.name)
-    if (metalRank(metal) > level) fail(TOO_LOW)
-    const costs = scrapCosts(metal, item.type, item.minLevel)
-    coal += costs.coal * amount
-    energy += costs.energy * amount
+  for (const stack of stacks) {
+    if (metalRank(metalOf(stack.name)) > level) fail(TOO_LOW)
+    const costs = scrapCosts(stack)
+    coal += costs.coal
+    energy += costs.energy
   }
-  energy = Math.round(energy * 100) / 100
-  await actor.spendEnergy(energy, 'Nie masz energii, aby przetopić ekwipunek.')
-  await actor.take(
-    'coal',
-    coal,
-    `Masz za mało węgla, by rozgrzać piece! Potrzebujesz ${formatNumber(coal)} ${plural(coal, 'bryłki', 'bryłek', 'bryłek')} węgla.`,
-  )
+  if (energy > actor.row.energy) fail('Nie masz energii, aby przetopić ekwipunek.')
+  if (coal > (await actor.amountOf('coal'))) {
+    fail(
+      `Masz za mało węgla, by rozgrzać piece! Potrzebujesz ${formatNumber(coal)} ` +
+        `${plural(coal, 'bryłki', 'bryłek', 'bryłek')} węgla.`,
+    )
+  }
 
   const smelting = await useSkill(actor, 'smelting')
-  const totals = new Map<Metal, ScrapTotals>()
+  const totals = new Map<Metal, { recovered: number; maxBars: number; energy: number }>()
   let count = 0
-  for (const { item, amount } of batch) {
-    const metal = metalOf(item.name)
-    const bars = await barsIn(actor.tx, item)
+  for (const stack of stacks) {
+    const metal = metalOf(stack.name)
+    const { recovered, maxBars } = meltScrap(stack, smelting)
     const total = totals.get(metal) ?? { recovered: 0, maxBars: 0, energy: 0 }
-    total.recovered += scrapItems(metal, item.minLevel, amount, bars, smelting)
-    total.maxBars += bars * amount
-    total.energy += scrapCosts(metal, item.type, item.minLevel).energy * amount
-    totals.set(metal, total)
-    count += amount
-    await removeItem(actor.tx, item, amount)
+    totals.set(metal, {
+      recovered: total.recovered + recovered,
+      maxBars: total.maxBars + maxBars,
+      energy: total.energy + scrapCosts(stack).energy,
+    })
+    count += stack.amount
   }
   let exp = 0
   const gained: string[] = []
   for (const [metal, total] of totals) {
-    exp += scrapExp(metal, total.energy, total.recovered, total.maxBars)
+    if (total.recovered || !bulk) exp += scrapExp(metal, total.energy, total.recovered, total.maxBars)
     if (!total.recovered) continue
     await actor.give(metal, total.recovered)
     gained.push(`${RESOURCE_LABELS[metal]}: [b]${formatNumber(total.recovered)}[/b]`)
   }
-  const skill = Math.round(count * SKILL_PER_SCRAP * 100) / 100
+  await actor.spendEnergy(energy)
+  if (gained.length || !bulk) await actor.take('coal', coal)
+  const skill = count * SKILL_PER_SCRAP
   await actor.raise('smelting', skill)
   const levelUp = await actor.gainExp(exp)
   const result = gained.length
@@ -148,7 +140,7 @@ export const smelterRouter = router({
         metal,
         ores: SMELTING[metal].ores,
         max: affordableBars(metal, stock),
-        energy: energyPerBar(metal, skill),
+        energy: energyPerBar(metal, smeltingChance(metal, skill)),
       })),
     }
   }),
@@ -169,17 +161,20 @@ export const smelterRouter = router({
     .mutation(async ({ ctx: { actor, tx }, input: { metal, amount } }) => {
       if (metalRank(metal) > (await smelterLevel(tx, actor.id))) fail(TOO_LOW)
       const possible = Math.min(amount, affordableBars(metal, await actor.resources()))
-      if (!possible) fail('Nie masz minerałów potrzebnych do wytapiania tego surowca!')
       const melt = meltOre(metal, possible, await useSkill(actor, 'smelting'), actor.row.energy)
-      if (!melt.attempts) fail('Nie masz energii, aby wytapiać surowce.')
       await actor.spendEnergy(melt.energy)
       for (const [ore, needed] of Object.entries(SMELTING[metal].ores) as [Resource, number][]) {
         await actor.take(ore, needed * melt.attempts)
       }
       await actor.give(metal, melt.bars)
-      const skill = Math.round(melt.skill * 1000) / 1000
+      const skill = phpRound(melt.skill, 3)
       await actor.raise('smelting', skill)
       const levelUp = await actor.gainExp(melt.exp)
+      if (!melt.attempts) {
+        return done('Nie uzyskałeś ani jednej sztabki: zabrakło Ci minerałów albo energii.', {
+          tone: 'danger',
+        })
+      }
       return done(
         `Uzyskałeś ${RESOURCE_LABELS[metal].toLowerCase()}: [b]${formatNumber(melt.bars)}[/b] ` +
           `(prób: ${formatNumber(melt.attempts)}). Zdobywasz [b]${formatDecimal(skill)}[/b] poziomu ` +
@@ -203,7 +198,7 @@ export const smelterRouter = router({
           ...item,
           type: item.type as SmithItem,
           metal,
-          costs: scrapCosts(metal, item.type, item.minLevel),
+          costs: scrapCosts({ ...item, amount: 1 }),
           possible: metalRank(metal) <= level,
         }
       }),
@@ -215,8 +210,10 @@ export const smelterRouter = router({
     .mutation(async ({ ctx: { actor, tx }, input }) => {
       const item = await ownItem(tx, actor.id, input.itemId, 'backpack')
       if (!isSmithItem(item)) fail('Tego przedmiotu nie da się przetopić.')
-      if (input.amount > item.amount) fail('Nie masz tylu sztuk tego przedmiotu.')
-      return scrap(actor, [{ item, amount: input.amount }])
+      const amount = Math.min(input.amount, item.amount)
+      const result = await scrap(actor, [{ ...item, amount }])
+      await removeItem(tx, item, amount)
+      return result
     }),
   scrapAll: action
     .meta(HERE)
@@ -224,10 +221,9 @@ export const smelterRouter = router({
     .mutation(async ({ ctx: { actor, tx }, input }) => {
       const rows = await smithItems(tx, actor.id, [input.type])
       if (!rows.length) fail('Nie masz takiego przedmiotu!')
-      return scrap(
-        actor,
-        rows.map((item) => ({ item, amount: item.amount })),
-      )
+      const result = await scrap(actor, rows, true)
+      for (const item of rows) await removeItem(tx, item, item.amount)
+      return result
     }),
 
   reinforcing: page.meta(HERE).query(async ({ ctx: { db, me } }) => {
@@ -284,6 +280,8 @@ export const smelterRouter = router({
         {
           ...spec,
           reinforced: true,
+          // Sztuka oddzielona od stosu traci zaklęcie.
+          magic: item.magic && item.amount === 1,
           power: item.power + (traits.power ? strength : 0),
           agilityPenalty: item.agilityPenalty - (traits.agility ? strength : 0),
         },

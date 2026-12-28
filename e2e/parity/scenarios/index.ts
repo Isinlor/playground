@@ -1,3 +1,5 @@
 import './combat.ts'
+import './crafting.ts'
+import './gathering.ts'
 import './growth.ts'
 import './objectives.ts'

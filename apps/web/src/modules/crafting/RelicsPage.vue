@@ -7,11 +7,9 @@ import CostList from './CostList.vue'
 import CraftTabs from './CraftTabs.vue'
 import content from './content.json'
 import StockList from './StockList.vue'
-import UnfinishedWork from './UnfinishedWork.vue'
 
 const relics = useGameQuery((api) => api.crafting.jeweller.relics)
 const make = useAction((api) => api.crafting.jeweller.makeRelics, { onSuccess: () => (energy.value = null) })
-const resume = useAction((api) => api.crafting.jeweller.resume)
 const itemId = ref<number | null>(null)
 const energy = ref<number | null>(null)
 const ring = computed(() => relics.data.value?.rings.find((r) => r.id === itemId.value))
@@ -22,10 +20,8 @@ const ring = computed(() => relics.data.value?.rings.find((r) => r.id === itemId
     <CraftTabs workshop="jeweller" />
     <RichText :source="content.jeweller.relics" />
     <p v-if="!data.artisan" class="empty">Tylko rzemieślnik może wykonywać takie pierścienie!</p>
-    <UnfinishedWork v-else-if="data.work" :work="data.work" :energy="data.energy" :action="resume" />
-    <p v-else-if="!data.rings.length" class="empty">
-      Nie masz w plecaku pierścieni, do których znasz plan i które da się przekuć.
-    </p>
+    <p v-else-if="!data.hasPlan" class="empty">Nie masz jeszcze żadnych planów artefaktów.</p>
+    <p v-else-if="!data.rings.length" class="empty">Nie masz w plecaku pierścieni, które da się przekuć.</p>
     <PageSection v-else title="Przekuwanie pierścieni">
       <div class="columns">
         <ActionForm :action="make" :input="{ itemId, energy }" submit="Przekuj">
@@ -44,7 +40,7 @@ const ring = computed(() => relics.data.value?.rings.find((r) => r.id === itemId
             v-model="energy"
             name="energy"
             label="Energia do zużycia"
-            hint="Mniej niż na jedną próbę oznacza pracę na raty"
+            hint="Mniejsza ilość też wystarczy na jedną próbę, ale za pełną cenę"
             :max="Math.floor(data.energy)"
           />
         </ActionForm>

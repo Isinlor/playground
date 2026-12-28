@@ -1,10 +1,9 @@
-import { formatDecimal, formatNumber, plural, RESOURCE_GENITIVE } from '@orodlin/shared'
+import { formatDecimal, formatNumber, phpRound, plural, RESOURCE_GENITIVE } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { useSkill } from '../../core/bonuses.ts'
-import { fail } from '../../core/errors.ts'
 import { rng } from '../../core/rng.ts'
 import type { Tone } from '../../core/trpc.ts'
-import { accidentDamage, fatalAccident, healthShield } from './accidents.ts'
+import { accidentDamage, fatalAccident, useHealthBlessing } from './accidents.ts'
 
 const SKILL_PER_FIND = 0.1
 /** Co kryje się pod wynikami rzutu k10; pozostałe to pusta skała, a 10 - zawalenie się stropu. */
@@ -17,33 +16,38 @@ const FINDS: Record<number, { find: 'crystal' | 'adamantium' | 'mithril'; rarity
 }
 const COLLAPSE = 10
 
-/** Poszukiwanie minerałów w kopalni Gór Migotliwych: punkt energii za każdą próbę. */
+/**
+ * Poszukiwanie minerałów w kopalni Gór Migotliwych: punkt energii za każdą próbę. Błogosławieństwo
+ * zdrowia dodaje życia na stałe i przepada nawet wtedy, gdy nie starcza energii na ani jedną próbę.
+ */
 export async function prospect(actor: Actor, wanted: number): Promise<{ message: string; tone: Tone }> {
   actor.requireAlive('Nie możesz pracować w kopalni, ponieważ jesteś martwy!')
   const tries = Math.min(Math.floor(actor.row.energy), wanted)
-  if (tries < 1) fail('Nie masz tyle energii!')
-
   const skill = await useSkill(actor, 'mining')
-  const shield = await healthShield(actor)
-  const endurance = actor.row.hp + shield
+  let hp = actor.row.hp + (await useHealthBlessing(actor))
   const loot = { crystal: 0, adamantium: 0, mithril: 0, gold: 0 }
+  let trained = skill
   let [spent, finds, lost, collapses] = [0, 0, 0, 0]
-  while (spent < tries && lost < endurance) {
-    spent++
+  for (; spent < tries; spent++) {
     const roll = rng.int(1, 10)
     const vein = FINDS[roll]
     if (vein) {
       finds++
-      const talent = 1 + (skill + finds * SKILL_PER_FIND) / 20
+      trained += SKILL_PER_FIND
+      const talent = 1 + trained / 20
       if (vein === 'gold') loot.gold += Math.ceil(rng.int(50, 200) * talent)
       else loot[vein.find] += Math.ceil(Math.ceil(rng.int(1, 20) * talent) / vein.rarity)
     } else if (roll === COLLAPSE) {
       collapses++
-      lost += accidentDamage()
+      const damage = accidentDamage()
+      lost += damage
+      hp = Math.max(0, hp - damage)
+      // Próba, której gracz nie przeżył, nie kosztuje energii.
+      if (!hp) break
     }
   }
 
-  const gain = Math.round(finds * SKILL_PER_FIND * 10) / 10
+  const gain = phpRound(trained - skill, 2)
   const exp = finds * Math.ceil(actor.row.level / 3)
   await actor.spendEnergy(spent)
   const found: string[] = []
@@ -58,8 +62,7 @@ export async function prospect(actor: Actor, wanted: number): Promise<{ message:
   }
   await actor.raise('mining', gain)
   const levels = await actor.gainExp(exp)
-  const dead = lost >= endurance
-  await actor.damage(Math.max(0, lost - shield))
+  await actor.update({ hp })
 
   const report = [
     `Wybrałeś się na poszukiwanie minerałów ${formatNumber(spent)} ${plural(spent, 'raz', 'razy', 'razy')}.`,
@@ -69,7 +72,7 @@ export async function prospect(actor: Actor, wanted: number): Promise<{ message:
       : 'Niestety nic nie znalazłeś.',
   ]
   if (levels) report.push(levels)
-  if (dead) report.push(await fatalAccident('mountains'))
+  if (!hp) report.push(await fatalAccident('mountains'))
   else if (lost) {
     report.push(
       'Nagle poczułeś, jak całe wyrobisko powoli zaczyna się rozpadać. Najszybciej jak potrafisz, próbowałeś ' +
@@ -79,7 +82,7 @@ export async function prospect(actor: Actor, wanted: number): Promise<{ message:
   } else if (collapses) {
     report.push('Strop zatrzeszczał i posypały się kamienie, ale w porę odskoczyłeś.')
   }
-  return { message: report.join('\n'), tone: dead ? 'danger' : 'success' }
+  return { message: report.join('\n'), tone: hp ? 'success' : 'danger' }
 }
 
 const pieces = (n: number) => `${formatNumber(n)} ${plural(n, 'sztukę', 'sztuki', 'sztuk')}`
