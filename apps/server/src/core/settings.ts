@@ -12,6 +12,9 @@ export const SETTING_DEFAULTS = {
   closedByAdmin: null as string | null,
   registrationOpen: true,
   registrationClosedReason: '',
+  /** Znaczniki meta strony dla wyszukiwarek; pusty opis zostawia ten z `index.html`. */
+  metaKeywords: '',
+  metaDescription: '',
   /** Bohater, który pokonał strażnika portalu w tej erze. */
   heroId: null as number | null,
   /** Klan, który ukończył astralną machinę w tej erze. */
