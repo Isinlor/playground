@@ -61,20 +61,24 @@ describe('kuźnia', () => {
       durability: 40,
       agilityPenalty: 0,
       value: 15 * 6 * 3,
-      repairCost: 60,
+      repairCost: 10,
     })
     expect(smithBlueprint(armor, 'steel')).toMatchObject({
       name: 'Bajdana ze stali',
       power: 30,
       durability: 260,
       agilityPenalty: 5,
-      repairCost: 10 * 256 * 3 * 2,
     })
-    expect(smithBlueprint(legs, 'iron')).toMatchObject({
-      durability: 80,
-      agilityPenalty: 2,
-      repairCost: 10 * 64 * 3,
-    })
+    expect(smithBlueprint(legs, 'iron')).toMatchObject({ durability: 80, agilityPenalty: 2 })
+  })
+
+  it('przedmiot robiony na raty z lepszego metalu jest trwalszy', () => {
+    expect(smithBlueprint(armor, 'copper', true).durability).toBe(40)
+    expect(smithBlueprint(armor, 'steel', true).durability).toBe(640)
+    expect(smithBlueprint(legs, 'iron', true).durability).toBe(160)
+    expect(rolled([1, 52, 50], () => forgeItem(plan({}), 'bronze', artisan, true)).item.maxDurability).toBe(
+      80 + 56 + 15,
+    )
   })
 
   it('smocza broń ma więcej siły, a rzemieślnik dodaje jej jeszcze więcej', () => {
@@ -122,7 +126,10 @@ describe('kuźnia', () => {
   })
 
   it('smocza zbroja podwaja premię; rzut 34 dodaje wytrzymałość', () => {
-    expect(rolled([1, 33, 50], () => forgeItem(armor, 'steel', amateur)).item.power).toBe(30 + 102)
+    expect(rolled([1, 33, 50], () => forgeItem(armor, 'steel', amateur))).toMatchObject({
+      item: { name: 'Smocza Bajdana ze stali', power: 30 + 102 },
+      special: false,
+    })
     expect(rolled([1, 34, 50], () => forgeItem(armor, 'steel', artisan)).item).toMatchObject({
       power: 30 + 102 + 5,
       maxDurability: 260 + 106 + 15,
@@ -140,7 +147,7 @@ describe('tartak', () => {
       name: 'Łuk krótki kompozytowy',
       speedBonus: 10,
       durability: 640,
-      repairCost: 5120,
+      repairCost: 10,
       value: 900,
       twoHanded: true,
     })

@@ -25,14 +25,16 @@ export const isSpecial = (skill: number): boolean =>
 
 export const rollBonus = (skill: number): number => rng.int(Math.ceil(skill / 2), Math.ceil(skill))
 
-/** Krasnoludzka premia nie przekroczy dziesięciokrotnej wytrzymałości przedmiotu. */
-const DURABILITY_LIMIT = 10
+/** Premia do wytrzymałości, siły strzał i szybkości łuku to najwyżej dziesięciokrotność tej cechy. */
+export const BONUS_LIMIT = 10
 /** Premia do cechy: rzut + 1/50 cechy gracza (z górną granicą); rzemieślnik dodaje 1/20 cechy ponad nią. */
 export function traitBonus(maker: Maker, trait: Trait, bonus: number, max: number): number {
   const stat = maker.stats[TRAIT_STAT[trait]]
   return Math.min(bonus + stat / 50, max) + (maker.artisan ? stat / 20 : 0)
 }
-export const maxDurabilityBonus = (durability: number): number => durability * DURABILITY_LIMIT
+
+/** Naprawa każdego własnoręcznie zrobionego przedmiotu kosztuje tyle samo. */
+export const CRAFTED_REPAIR_COST = 10
 
 /** Doświadczenie za przedmiot wyjątkowy jest ponad stukrotne i rośnie z umiejętnością. */
 export const expMultiplier = (special: boolean, skill: number): number => (special ? 100 + skill / 10 : 1)
@@ -40,6 +42,7 @@ export const expMultiplier = (special: boolean, skill: number): number => (speci
 /** Wynik jednej udanej próby. */
 export interface Product {
   item: NewItem
+  /** Czy liczy się jak przedmiot wyjątkowy, za który jest dużo więcej doświadczenia. */
   special: boolean
   /** Liczba strzał; tylko dla kołczanów. */
   arrows?: number
