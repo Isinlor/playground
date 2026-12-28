@@ -21,6 +21,8 @@ const { addItem, addPotion } = await import('@orodlin/server/core/inventory')
 const { grantRole } = await import('@orodlin/server/core/permissions')
 const { runReset } = await import('@orodlin/server/core/resets')
 const { getSetting, setSetting } = await import('@orodlin/server/core/settings')
+const { forceRolls, pendingRolls } = await import('@orodlin/server/core/rng')
+const { FATE } = await import('@orodlin/server/modules/events/hooks')
 const { QUESTS } = await import('@orodlin/server/modules/quests/registry')
 
 type NewItem = Parameters<typeof addItem>[2]
@@ -36,6 +38,8 @@ export interface PlayerSetup extends PlayerFields {
 }
 /** Od tylu logowań gra nie zaprasza już do samouczka. */
 const EXPERIENCED_LOGINS = 31
+/** Rzut na losowe zdarzenia, po którym nic się nie dzieje. */
+const QUIET_DAY = 50
 
 export const PASSWORD = 'haslo1'
 /** Jeden skrót wystarcza wszystkim postaciom; liczenie Argon2 dla każdej spowalniałoby testy. */
@@ -198,9 +202,14 @@ export class Game {
     return response.json() as Promise<{ subject: string; text: string }[]>
   }
 
-  /** Reset świata. Używaj tylko w plikach `*.global.spec.ts`. */
-  reset(kind: 'small' | 'main') {
-    return runReset(kind)
+  /**
+   * Reset świata. Używaj tylko w plikach `*.global.spec.ts`. Losowe zdarzenie nadejdzie tylko wtedy,
+   * gdy test poda rzuty, które je sprowadzą; bez nich los daje spokojny dzień.
+   */
+  async reset(kind: 'small' | 'main', fate: number[] = [QUIET_DAY]): Promise<void> {
+    forceRolls(FATE, kind === 'main' ? fate : [])
+    await runReset(kind)
+    expect(pendingRolls(FATE)).toEqual([])
   }
   getSetting = <K extends Parameters<typeof getSetting>[1]>(key: K) => getSetting(db, key)
   setSetting = <K extends Parameters<typeof setSetting>[1]>(

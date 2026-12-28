@@ -63,6 +63,12 @@ export async function weakenCore(tx: Tx, coreId: number, by: number): Promise<vo
     .where(eq(cores.id, coreId))
 }
 
+/** Wszystkie chowańce w krainie: numer chowańca → numer właściciela. */
+export async function coreOwners(tx: Executor): Promise<Map<number, number>> {
+  const rows = await tx.select({ id: cores.id, ownerId: cores.ownerId }).from(cores)
+  return new Map(rows.map(({ id, ownerId }) => [id, ownerId]))
+}
+
 /** Skrytobójstwo: chowaniec ginie, traci 2,5% wszystkich cech i znika z rynku, ale zostaje na arenie. */
 export async function killCore(tx: Tx, core: Pick<Core, 'id' | 'status'>): Promise<void> {
   await weakenCore(tx, core.id, ASSASSINATION_LOSS)
