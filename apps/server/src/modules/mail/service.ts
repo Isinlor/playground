@@ -1,7 +1,7 @@
 import { and, count, eq, inArray, isNull, notExists, type SQL, sql } from 'drizzle-orm'
 import { playerTopic, publish } from '../../core/bus.ts'
 import type { Executor } from '../../db/client.ts'
-import { mailBans, mailCopies, mailMessages, mailThreads } from './schema.ts'
+import { mailBans, mailBlocks, mailCopies, mailMessages, mailThreads } from './schema.ts'
 
 export const MAX_SUBJECT = 50
 const SUBJECT_FROM_BODY = 20
@@ -96,6 +96,18 @@ export async function unbanFromMail(tx: Executor, playerId: number): Promise<boo
 export async function mailBannedPlayers(tx: Executor): Promise<number[]> {
   const rows = await tx.select().from(mailBans).orderBy(mailBans.playerId)
   return rows.map((row) => row.playerId)
+}
+/** Którzy z podanych graczy nie chcą listów od nadawcy. */
+export async function blockingMailFrom(
+  tx: Executor,
+  senderId: number,
+  recipients: readonly number[],
+): Promise<Set<number>> {
+  const rows = await tx
+    .select({ id: mailBlocks.ownerId })
+    .from(mailBlocks)
+    .where(and(eq(mailBlocks.blockedId, senderId), inArray(mailBlocks.ownerId, [...recipients])))
+  return new Set(rows.map((row) => row.id))
 }
 export async function isMailBanned(tx: Executor, playerId: number): Promise<boolean> {
   const rows = await tx.select().from(mailBans).where(eq(mailBans.playerId, playerId))

@@ -109,3 +109,7 @@ export async function stationCore(tx: Tx, ownerId: number, coreId: number): Prom
 export async function recallCore(tx: Tx, coreId: number): Promise<void> {
   await tx.update(cores).set({ status: 'idle' }).where(eq(cores.id, coreId))
 }
+/** Chowańce polegli w obronie strażnicy przepadają na zawsze. */
+export async function removeCores(tx: Tx, coreIds: readonly number[]): Promise<void> {
+  if (coreIds.length) await tx.delete(cores).where(inArray(cores.id, [...coreIds]))
+}

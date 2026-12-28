@@ -20,6 +20,7 @@ import type {
   Race,
   Resource,
   Town,
+  TribeGrants,
   VisitKind,
   WorldEvent,
 } from '@orodlin/shared'
@@ -515,7 +516,7 @@ export const tribeRanks = pgTable('tribe_ranks', {
     .references(() => tribes.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   tagSuffix: text('tag_suffix').notNull().default(''),
-  permissions: jsonb('permissions').$type<string[]>().notNull().default([]),
+  permissions: jsonb('permissions').$type<TribeGrants>().notNull().default({}),
 })
 export const tribeMembers = pgTable(
   'tribe_members',

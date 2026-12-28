@@ -4,7 +4,7 @@ import { tribeHasBuilding, tribeOf } from '../../core/actor.ts'
 import { notFound } from '../../core/errors.ts'
 import { tribes } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
-import { hasTribePermission } from '../tribes/service.ts'
+import { tribeHasPermission } from '../tribes/service.ts'
 
 export interface OpenRoom {
   title: string
@@ -71,7 +71,7 @@ const rooms: ChatRoomRules[] = [
       return {
         title: `Karczma klanowa: ${tribe!.name}`,
         intro: 'Tutaj każdy klanowicz może zasiąść za stołem i odpocząć.',
-        canModerate: await hasTribePermission(tx, player.id, tribeId, 'chatManage'),
+        canModerate: await tribeHasPermission(tx, player.id, 'chatManage'),
       }
     },
   },
