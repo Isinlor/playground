@@ -275,7 +275,7 @@ test.describe('loteria', () => {
     }
     // Pula 3000. Losuje się z numerów 1-6; powtórzona dwójka nie liczy się drugi raz, a szóstki nikt nie ma.
     forceRolls('lottery', [2, 2, 6, 5, 1])
-    await withRngScope('lottery', () => game.reset('small'))
+    await withRngScope('lottery', () => game.db.transaction((tx) => hooks.every!(tx)))
     expect(pendingRolls('lottery')).toEqual([])
     expect((await hero.row()).bank).toBe(1800)
     expect((await rival.row()).bank).toBe(300)

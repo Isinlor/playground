@@ -96,8 +96,9 @@ export class Session {
             exact: typeof button === 'string',
           })
         : button
-    // Numer komunikatu odróżnia świeży wynik od pozostałości po poprzedniej akcji.
-    const previous = (await this.flash.count()) ? await this.flash.getAttribute('data-id') : null
+    // Numer komunikatu odróżnia świeży wynik od pozostałości po poprzedniej akcji. Odczyt jest jednym
+    // krokiem, bo stary komunikat może właśnie znikać razem z opuszczaną stroną.
+    const previous = await this.flash.evaluateAll(([flash]) => flash?.getAttribute('data-id') ?? null)
     await target.click()
     if (options.confirm) await this.page.getByRole('button', { name: 'Potwierdź' }).click()
     if (previous) await expect(this.flash).not.toHaveAttribute('data-id', previous)

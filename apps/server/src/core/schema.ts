@@ -6,6 +6,7 @@ import type {
   AstralKind,
   Blessing,
   CharacterClass,
+  ContactKind,
   Deity,
   Gender,
   ItemPlace,
@@ -73,7 +74,6 @@ export const DEFAULT_PREFERENCES: PlayerPreferences = {
   tabs: ['stats', 'bank', 'riches', 'equipment', 'market', 'arena'],
   links: [],
 }
-export type ContactKind = 'gg' | 'jabber' | 'tlen' | 'skype'
 
 export const players = pgTable(
   'players',
@@ -421,9 +421,14 @@ export const logEntries = pgTable(
     body: text('body').notNull(),
     createdAt: createdAt(),
     readAt: at('read_at'),
+    /** Zapisanych wpisów nie usuwa ani czyszczenie dziennika, ani reset. */
+    saved: boolean('saved').notNull().default(false),
   },
   (t) => [index('log_entries_player_idx').on(t.playerId, t.createdAt)],
 )
+
+/** Wyrazy, które `censor` zamienia na „[kwiatek]”. */
+export const badWords = pgTable('bad_words', { word: text('word').primaryKey() })
 
 /** Ustawienia i zmienny stan świata. */
 export const settings = pgTable('settings', {

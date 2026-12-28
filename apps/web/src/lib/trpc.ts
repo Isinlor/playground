@@ -15,7 +15,12 @@ export const api = createTRPCClient<AppRouter>({
     splitLink({
       condition: (op) => op.type === 'subscription',
       true: httpSubscriptionLink({ url }),
-      false: httpBatchLink({ url, headers: { 'x-orodlin-client': 'web' }, maxURLLength: 4000 }),
+      false: httpBatchLink({
+        url,
+        // Z adresu strony serwer wie, gdzie jest gracz (lista przemierzających krainę).
+        headers: () => ({ 'x-orodlin-client': 'web', 'x-orodlin-page': window.location.pathname }),
+        maxURLLength: 4000,
+      }),
     }),
   ],
 })
@@ -29,7 +34,17 @@ export interface ApiError {
   code: string
   fields: Record<string, string[] | undefined> | null
 }
+/** Odmowa serwera poza tRPC, np. przy wgrywaniu pliku. */
+export class RequestError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+  ) {
+    super(message)
+  }
+}
 export function toApiError(error: unknown): ApiError {
+  if (error instanceof RequestError) return { message: error.message, code: error.code, fields: null }
   if (error instanceof TRPCClientError && error.data) {
     return { message: error.message, code: error.data.code, fields: error.data.fields ?? null }
   }

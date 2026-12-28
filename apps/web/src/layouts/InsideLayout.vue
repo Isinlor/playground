@@ -7,6 +7,7 @@ import { useGameQuery } from '@/lib/query'
 import { GamePanel } from '@/ui'
 import FlashMessage from './FlashMessage.vue'
 import MastHead from './MastHead.vue'
+import NewsToast from './NewsToast.vue'
 import QuestTeasers from './QuestTeasers.vue'
 import SideMenu from './SideMenu.vue'
 import SideOnline from './SideOnline.vue'
@@ -56,5 +57,6 @@ const tabs = computed(() =>
       <aside class="side-right" aria-label="Kraina"><SideOnline /></aside>
     </div>
     <SiteFooter />
+    <NewsToast :me="me" />
   </div>
 </template>

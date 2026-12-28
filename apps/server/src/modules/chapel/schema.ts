@@ -28,6 +28,12 @@ export const brokenEngagements = pgTable('broken_engagements', {
   count: integer('count').notNull().default(0),
 })
 
+/** Po kim gracz owdowiał: konto małżonka zostało usunięte, zostało tylko imię. */
+export const widowhoods = pgTable('widowhoods', {
+  playerId: playerRef().primaryKey(),
+  spouseName: text('spouse_name').notNull(),
+})
+
 /** „Kaplica” (mówią zaproszeni) i „Przed kaplicą” (mówią wszyscy). */
 export const CHAPEL_ROOMS = ['inside', 'outside'] as const
 export type ChapelRoom = (typeof CHAPEL_ROOMS)[number]

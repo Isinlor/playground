@@ -1,27 +1,38 @@
 import type { Permission } from '@orodlin/shared'
-import { content } from './seed.ts'
+import type { Executor } from '../db/client.ts'
+import { badWords } from './schema.ts'
 
 /** Tym słowem gra zastępuje przekleństwa. */
 export const CENSORED = '[kwiatek]'
 
-let pattern: Promise<RegExp> | undefined
-async function badWords(): Promise<RegExp> {
-  const words = (await content<string>('bad-words')).map((word) => word.replaceAll('.', '\\.'))
-  // Znika cały wyraz, w którym kryje się przekleństwo; interpunkcja i znaczniki BBCode zostają.
-  return new RegExp(`[\\p{L}\\p{N}]*(?:${words.join('|')})[\\p{L}\\p{N}]*`, 'giu')
-}
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /**
- * Zamienia wulgaryzmy na [kwiatek]. Puste pary znaczników („ku[b][/b]rwa”) są wcześniej
+ * Zamienia podane wulgaryzmy na [kwiatek]. Znika cały wyraz, w którym kryje się przekleństwo;
+ * interpunkcja i znaczniki BBCode zostają. Puste pary znaczników („ku[b][/b]rwa”) są wcześniej
  * usuwane, żeby nie dało się nimi obejść cenzury.
  */
-export async function censor(text: string, permissions?: ReadonlySet<Permission>): Promise<string> {
-  if (permissions?.has('omitCenshorship')) return text
-  pattern ??= badWords()
+export function censorWords(text: string, words: readonly string[]): string {
   let joined = text
   for (let previous = ''; previous !== joined; ) {
     previous = joined
     joined = joined.replace(/\[([a-z]+)(?:=[^\]]*)?\]\[\/\1\]/gi, '')
   }
-  return joined.replace(await pattern, CENSORED)
+  if (!words.length) return joined
+  const pattern = words.map(escapeRegExp).join('|')
+  return joined.replace(new RegExp(`[\\p{L}\\p{N}]*(?:${pattern})[\\p{L}\\p{N}]*`, 'giu'), CENSORED)
+}
+
+/** Cenzuruje tekst gracza słowami z listy władz. Kto ma prawo pomijać cenzurę, pisze, co chce. */
+export async function censor(
+  tx: Executor,
+  text: string,
+  permissions?: ReadonlySet<Permission>,
+): Promise<string> {
+  if (permissions?.has('omitCenshorship')) return text
+  const words = await tx.select().from(badWords)
+  return censorWords(
+    text,
+    words.map(({ word }) => word),
+  )
 }

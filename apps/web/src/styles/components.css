@@ -40,6 +40,10 @@
     padding-bottom: 0.25rem;
     border-bottom: 1px solid var(--line-soft);
   }
+  .actions + &,
+  .card + & {
+    margin-top: 1.25rem;
+  }
 }
 
 .btn {
@@ -122,6 +126,9 @@
     align-items: end;
     max-width: none;
   }
+  .actions + & {
+    margin-top: 0.75rem;
+  }
 }
 
 .field {
@@ -177,6 +184,10 @@ textarea.input {
 .table-wrap {
   overflow-x: auto;
   margin-bottom: 1rem;
+
+  .actions + & {
+    margin-top: 0.75rem;
+  }
 }
 .table {
   width: 100%;
@@ -388,6 +399,21 @@ textarea.input {
   }
 }
 
+/* Tekst tylko dla czytników ekranu. */
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 /** Kafelki jeden pod drugim. */
 .stack {
   display: grid;
