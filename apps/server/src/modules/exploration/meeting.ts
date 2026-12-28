@@ -5,7 +5,6 @@ import { type ActionResult, done } from '../../core/trpc.ts'
 import { type Encounter, endEncounter, getEncounter, saveEncounter } from '../../core/world.ts'
 import {
   escapeBeforeFight,
-  findMonster,
   isBusyFighting,
   type MonsterSpec,
   onFightEnd,
@@ -37,24 +36,10 @@ const pathOf = ({ ground }: Meeting): string => PLACES[ground === 'shaft' ? 'sha
 const graveOf = ({ ground }: Meeting): string =>
   ground === 'shaft' ? PLACES.hospital.path : LOCATION_PATHS[ground]
 
-/** Każdy pirat z bandy ma inne cechy, ale życia tyle, co cała banda razem. */
-async function foesOf(actor: Actor, { foe, count }: Meeting): Promise<MonsterSpec[]> {
-  if (count === 1) return [foe]
-  const band: MonsterSpec[] = []
-  while (band.length < count) {
-    band.push({ ...(await findMonster(actor.tx, foe.id!, actor.row)), hp: foe.hp * count })
-  }
-  return band
-}
-/**
- * Przed bandą ucieka się jak przed jednym przeciwnikiem: tym szybszym, im jest liczniejsza,
- * i wartym tyle doświadczenia, ile wszyscy razem. W szybie ucieczka zawsze daje najmniej.
- */
-const pursuerOf = ({ ground, foe, count }: Meeting): MonsterSpec => ({
-  ...foe,
-  speed: foe.speed * (count > 5 ? 3 : count > 3 ? 1.5 : 1),
-  level: ground === 'shaft' ? 1 : Math.ceil(foe.level / 10) * 10 * count,
-})
+const foesOf = ({ foe, count }: Meeting): MonsterSpec[] => Array(count).fill(foe)
+/** W szybie ucieczka zawsze daje najmniej doświadczenia, niezależnie od potwora. */
+const pursuersOf = (meeting: Meeting): MonsterSpec[] =>
+  meeting.ground === 'shaft' ? [{ ...meeting.foe, level: 1 }] : foesOf(meeting)
 const listFoes = ({ foe, count }: Meeting): string => `[b]${count > 1 ? `${count} × ` : ''}${foe.name}[/b]`
 
 export async function meet(actor: Actor, meeting: Meeting): Promise<string> {
@@ -85,7 +70,7 @@ export async function fightTurnByTurn(actor: Actor): Promise<ActionResult> {
   return done('Rozpoczyna się walka!', { tone: 'info', goto: await standGround(actor, await current(actor)) })
 }
 async function standGround(actor: Actor, meeting: Meeting): Promise<string> {
-  const goto = await startTurnFight(actor, await foesOf(actor, meeting), {
+  const goto = await startTurnFight(actor, foesOf(meeting), {
     returnTo: pathOf(meeting),
     origin: EXPEDITION_FIGHT,
     data: meeting,
@@ -116,11 +101,8 @@ export async function runAway(actor: Actor): Promise<ActionResult> {
     await endEncounter(actor.tx, actor.id)
     return done('Potwór obwąchuje twoje ciało i odchodzi.', { tone: 'info', goto: graveOf(meeting) })
   }
-  const { escaped, message } = await escapeBeforeFight(actor, [pursuerOf(meeting)])
-  if (!escaped) {
-    const caught = `Nie udało ci się uciec przed: ${listFoes(meeting)}. Rozpoczyna się walka!`
-    return done(caught, { tone: 'danger', goto: await standGround(actor, meeting) })
-  }
+  const { escaped, message } = await escapeBeforeFight(actor, pursuersOf(meeting))
+  if (!escaped) return done(message, { tone: 'danger', goto: await standGround(actor, meeting) })
   await endEncounter(actor.tx, actor.id)
   return done(message)
 }

@@ -198,14 +198,14 @@ test('nieudana ucieczka kończy się walką, a śmierć w lesie u pustelnika', a
 
 test('piraci z groty: banda i samotnik', async ({ game }) => {
   const hero = await game.play({ ...HERO, hp: 5000, maxHp: 5000, level: 1, location: 'cave', energy: 5 })
-  // Wytrzymałość, siła, zręczność i szybkość pirata.
-  const pirate = [82, 82, 82, 82]
+  // Szybkość ścigającego pirata, a potem szczęście przy ucieczce.
+  const getaway = [82, 1, 1]
   await hero.goto('/wyprawa')
-  await hero.roll(7, 7, 7, ...pirate)
+  await hero.roll(7, 7, 7)
   await wander(hero, '0,5', 'Napotkałeś: 7 × Pirat. Czy chcesz spróbować walki?')
   await expect(hero.section('Spotkanie')).toContainText('Na twojej drodze: 7 × Pirat (poziom 1).')
-  await hero.roll(1, 1)
-  await hero.act('Nie, uciekam', 'Udało ci się uciec! Zdobywasz za to 14 PD.')
+  await hero.roll(...getaway)
+  await hero.act('Nie, uciekam', 'Udało ci się uciec! Zdobywasz za to 7 PD.')
 
   for (const [rolls, herd] of [
     [[8, 3, 2], '2 × Pirat'],
@@ -213,9 +213,9 @@ test('piraci z groty: banda i samotnik', async ({ game }) => {
     [[8, 20], 'Pirat'],
   ] as const) {
     await hero.goto('/wyprawa')
-    await hero.roll(...rolls, ...pirate)
+    await hero.roll(...rolls)
     await wander(hero, '0,5', `Napotkałeś: ${herd}. Czy`)
-    await hero.roll(1, 1)
+    await hero.roll(...getaway)
     await hero.act('Nie, uciekam', 'Udało ci się uciec!')
   }
 })

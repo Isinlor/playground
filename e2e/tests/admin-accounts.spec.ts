@@ -83,7 +83,8 @@ test('władca zakłada konto, resetuje je i kasuje', async ({ game }) => {
   await newcomer.getByLabel('E-mail').fill(email)
   await newcomer.getByLabel('Hasło').fill(PASSWORD)
   await newcomer.getByRole('button', { name: 'Zaloguj się' }).click()
-  await expect(newcomer).toHaveURL('/kreator-postaci')
+  await expect(newcomer).toHaveURL('/zadanie')
+  await expect(newcomer.getByRole('heading', { name: 'Pierwsze kroki' })).toBeVisible()
 
   await game.db
     .update(players)

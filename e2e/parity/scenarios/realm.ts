@@ -91,7 +91,7 @@ for (const [name, ruler, closed, action, refused] of [
 /** Reset zaczyna się w spokojnej krainie; los może w nim jeszcze coś dołożyć, więc zdarzeń nie porównuje. */
 for (const [name, state] of [
   ['wojownik odzyskuje siły', { class: 'warrior', hp: 3, maxHp: 80, energy: 5, maxEnergy: 12.5 }],
-  ['mag odzyskuje manę', { class: 'mage', mana: 1, intelligence: 40.25, willpower: 21.25 }],
+  ['mag odzyskuje manę', { class: 'mage', mana: 1, intelligence: 41.25, willpower: 21.25 }],
   ['zapas energii ma granicę', { energy: 900, maxEnergy: 10 }],
   ['więzień zdrowieje w celi', { location: 'jail', hp: 3, maxHp: 80, energy: 5 }],
   ['odtrutki słabną', { antidoteDynallca: 5, antidoteNutari: 2, antidoteIllani: 1, resurrectionCharm: 3 }],

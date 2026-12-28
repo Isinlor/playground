@@ -83,12 +83,14 @@ test('szyb: zioła, drewno, mithril, złoto, posążek i papiery', async ({ game
   expect(await astralOf(game, hero)).toEqual([{ kind: 'Y', tier: 1, piece: 0, amount: 1 }])
 })
 
-test('szyb: walki z potworami męczą zależnie od ich poziomu', async ({ game }) => {
+test('szyb: szybka walka męczy zależnie od poziomu potwora, a turowa zawsze tak samo', async ({ game }) => {
   const hero = await game.play({ ...HERO, location: 'ardulith', energy: 5 })
   await hero.goto('/opuszczony-szyb')
   await hero.roll(56, 4, 0)
   await hero.act('Tak, wejdź do szybu', 'Napotkałeś: Goblin. Czy chcesz spróbować walki?')
-  await expect(hero.section('Spotkanie')).toContainText('Walka będzie kosztowała 1,4 energii.')
+  await expect(hero.section('Spotkanie')).toContainText(
+    'Walka turowa będzie kosztowała 1, a szybka 1,4 energii.',
+  )
   await hero.roll(...summoned(21, 5), ...punch(100))
   await hero.act('Tak (szybka walka)', 'zwyciężyłeś')
   await expect(hero.section('Przebieg walki')).toContainText('Goblin')
@@ -101,7 +103,7 @@ test('szyb: walki z potworami męczą zależnie od ich poziomu', async ({ game }
   await hero.roll(...punch(100))
   await hero.act('Normalny atak', 'Zwycięstwo!')
   await leaveFight(hero, '/opuszczony-szyb')
-  expect(await hero.row()).toMatchObject({ energy: 1.6 })
+  expect(await hero.row()).toMatchObject({ energy: 2 })
 
   // Poległy w szybie trafia pod drzwi uzdrowiciela w Agarakar.
   await hero.roll(56, 1, 0)
@@ -110,13 +112,15 @@ test('szyb: walki z potworami męczą zależnie od ich poziomu', async ({ game }
   await hero.set({ hp: 0 })
   await move(hero, 'Normalny atak')
   await leaveFight(hero, '/uzdrowiciel')
-  expect(await hero.row()).toMatchObject({ energy: 0, location: 'ardulith', hp: 0 })
+  expect(await hero.row()).toMatchObject({ energy: 0.7, location: 'ardulith', hp: 0 })
   expect(await encounterOf(game, hero)).toBeUndefined()
 
-  // Najsilniejsze potwory zabierają prawie pięćdziesiąt punktów energii.
+  // Szybka walka z najsilniejszym potworem zabiera prawie pięćdziesiąt punktów energii.
   await hero.set({ hp: 50, energy: 5 })
   await hero.goto('/opuszczony-szyb')
   await hero.roll(56, 5, 6)
   await hero.act('Tak, wejdź do szybu', 'Napotkałeś: Dracolich.')
-  await expect(hero.section('Spotkanie')).toContainText('Walka będzie kosztowała 48 energii.')
+  await expect(hero.section('Spotkanie')).toContainText(
+    'Walka turowa będzie kosztowała 1, a szybka 48 energii.',
+  )
 })

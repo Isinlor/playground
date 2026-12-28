@@ -73,11 +73,18 @@ test('odwrót spod zamku kosztuje całą energię', async ({ game }) => {
   await hero.goto('/portal')
   await hero.set({ energy: 0 })
   await hero.act('Walczę', 'Nie masz wystarczająco dużo energii, aby walczyć.')
-  await hero.set({ energy: 10, hp: 0 })
-  await hero.act('Walczę', 'Nie masz wystarczająco dużo życia, aby walczyć.')
+  await hero.set({ energy: 10 })
   await hero.act('Uciekam', 'Dlatego na razie musisz odpocząć.', { confirm: true })
   await expect(hero.page).toHaveURL('/miasto')
   expect(await hero.row()).toMatchObject({ location: 'altara', energy: 0 })
+
+  // Zabitego przed zamkiem droga powrotna już nie męczy.
+  await hero.set({ location: 'portal', energy: 10 })
+  await changeBehind(hero, '/portal', hero.page.getByRole('button', { name: 'Walczę' }), { hp: 0 })
+  await hero.act('Walczę', 'Nie masz wystarczająco dużo życia, aby walczyć.')
+  await hero.act('Wróć do Meredith', 'twa dusza podąża z powrotem do szpitala w Meredith.')
+  await expect(hero.page).toHaveURL('/uzdrowiciel')
+  expect(await hero.row()).toMatchObject({ location: 'altara', energy: 10 })
 })
 
 test('ucieczka z walki i porażka ze Strażnikiem', async ({ game }) => {
@@ -134,12 +141,13 @@ test('pierwszy pogromca Strażnika wybiera artefakt i zostaje bohaterem', async 
   await expect(hero.page).toHaveURL('/ekwipunek')
   await hero.act('Załóż', 'Założyłaś przedmiot: Miecz Orodlinu')
 
-  // Spóźniony zwycięzca wraca z niczym, ale nie zostaje uwięziony w zamku.
+  // Spóźniony zwycięzca zostaje z niczym przed zamkiem i sam musi z niego wrócić.
   await rival.act('Zbroja Światła', 'Już ktoś wziął przedmiot!', { confirm: true })
-  await expect(rival.page).toHaveURL('/miasto')
   expect(await isHero(game, rival)).toBe(false)
-  expect(await rival.row()).toMatchObject({ location: 'altara' })
+  expect(await rival.row()).toMatchObject({ location: 'portal' })
   expect(await encounterOf(game, rival)).toBeUndefined()
+  await rival.act('Uciekam', 'jesteś z powrotem w Meredith', { confirm: true })
+  await expect(rival.page).toHaveURL('/miasto')
 
   // Bohaterka nie szuka już kawałków mapy, a starzec nie przychodzi do niej nawet w nowej erze.
   await game.setSetting('heroId', null)

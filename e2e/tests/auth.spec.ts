@@ -30,7 +30,8 @@ test('rejestracja, logowanie i wylogowanie', async ({ game }) => {
   await expect(page).toHaveURL('/logowanie')
 
   await login(page, email)
-  await expect(page).toHaveURL('/kreator-postaci')
+  // Nowego gracza od razu wita poradnik.
+  await expect(page).toHaveURL('/zadanie')
   await page.getByRole('button', { name: 'Wyloguj' }).click()
   await expect(page).toHaveURL('/')
   await page.goto('/miasto')
@@ -146,13 +147,13 @@ test('rejestracja i logowanie przez Google', async ({ game }) => {
   await page.getByLabel('Imię postaci').fill(name)
   await page.getByLabel('Zapoznałem/zapoznałam się z zasadami gry').check()
   await page.getByRole('button', { name: 'Rejestracja' }).click()
-  await expect(page).toHaveURL('/kreator-postaci')
+  await expect(page).toHaveURL('/zadanie')
 
   const other = await game.guest()
   await other.goto('/logowanie')
   await other.getByRole('link', { name: 'Wejdź przez Google' }).click()
   await approve(other, name, email)
-  await expect(other).toHaveURL('/kreator-postaci')
+  await expect(other).toHaveURL('/zadanie')
   await expect(other.getByRole('heading', { name })).toBeVisible()
 })
 
