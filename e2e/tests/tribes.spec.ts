@@ -18,6 +18,11 @@ test('założenie klanu', async ({ game }) => {
   for (const building of ['Skarbiec', 'Magazyn', 'Zielnik']) {
     await expect(buildings.getByRole('link', { name: building, exact: true })).toBeVisible()
   }
+  for (const picture of await buildings.locator('img').all()) {
+    await picture.scrollIntoViewIfNeeded()
+    await expect(picture).toHaveJSProperty('complete', true)
+    expect(await picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(100)
+  }
   expect((await hero.row()).gold).toBeLessThanOrEqual(1_000_000_000 - 2_500_000)
   expect(await membershipOf(game, hero.id)).toMatchObject({ active: true })
 
