@@ -11,7 +11,8 @@ test('kowal kupuje plany', async ({ game }) => {
   await hero.page.getByRole('link', { name: 'Kup pierwszy plan' }).click()
   await expect(hero.page).toHaveURL('/kuznia/plany')
   for (const group of ['Broń', 'Zbroje', 'Tarcze', 'Hełmy', 'Nagolenniki']) {
-    await expect(hero.section(group).getByRole('row')).toHaveCount(16)
+    // 15 planów i nagłówek; testy panelu administratora mogą w tym czasie dodać własne.
+    await expect.poll(() => hero.section(group).getByRole('row').count()).toBeGreaterThanOrEqual(16)
   }
   const row = (name: string) => hero.page.getByRole('row').filter({ hasText: name })
   await hero.act('Kup', 'Zapłaciłeś 500 sztuk złota i kupiłeś za to nowy plan przedmiotu: Krótki miecz', {

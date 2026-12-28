@@ -46,11 +46,16 @@ test('rozmowa na żywo i lista obecnych', async ({ game }) => {
 
   await speak(hero, 'Witajcie [b]wszyscy[/b]! *kłania się*', 'Witajcie wszyscy! *kłania się*')
   await expect(talk(friend).last()).toContainText('Witajcie wszyscy!')
-  await expect(talk(friend).last().locator('em')).toHaveText('*kłania się*')
+  await expect(talk(friend).last().locator('.gesture')).toHaveText('*kłania się*')
   await expect(friend.page.getByTestId('chat-messages')).toHaveText('1')
 
   await speak(friend, 'Spójrz: https://example.test/mapa', 'Spójrz')
   await expect(talk(hero).last().getByRole('link', { name: 'https://example.test/mapa' })).toBeVisible()
+
+  await speak(friend, 'Kto stawia? :D', 'Kto stawia?')
+  const smile = talk(hero).last().getByRole('img', { name: ':D' })
+  await expect(smile).toBeVisible()
+  expect(await smile.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
 
   await friend.goto('/miasto')
   await expect(present).not.toContainText(friend.name)

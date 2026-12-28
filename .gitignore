@@ -12,5 +12,6 @@ uploads
 .DS_Store
 .results
 .report
+.coverage
 .uploads
 .claude/worktrees

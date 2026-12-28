@@ -27,6 +27,37 @@ describe('renderBBCode', () => {
       '<blockquote>a<blockquote>b</blockquote></blockquote>',
     )
   })
+
+  const emoticons = (text: string) =>
+    [...renderBBCode(text).matchAll(/<img class="emoticon" src="[^"]*\/([^/"]+)"/g)].map(([, image]) => image)
+  it.each([
+    ['Cześć :)', ['smile.png']],
+    [':-D;(>.>', ['grins.png', 'cry.png', 'proud.png']],
+    ["<3 ];-> :'(", ['heart2.png', 'evil.png', 'cry.png']],
+    ['[b]:*[/b] d[] <piwo>', ['cmok.png', 'scoop.png', 'scoop.png']],
+    ['*macha ręką* :*)', ['clown.png']],
+    ['8) B-) o.O', ['cool.png', 'cool.png', 'sweeteyes.png']],
+  ])('zamienia emotikony: %s', (text, images) => expect(emoticons(text)).toEqual(images))
+  it.each([
+    '"cytat")',
+    '(poziom 8)',
+    'Uwaga:Ocena',
+    'mecz 2:3',
+    'https://a.test/x:)y',
+    '[url=/a:/b]x[/url]',
+    '[img]https://a.test/:P[/img]',
+    'a & b)',
+  ])('nie widzi emotikon w: %s', (text) => expect(emoticons(text)).toEqual([]))
+
+  it('zamienia adresy w odnośniki i wyróżnia gesty', () => {
+    expect(renderBBCode('Zobacz https://a.test/x?b=1&c=2.')).toBe(
+      'Zobacz <a href="https://a.test/x?b=1&amp;c=2" target="_blank" rel="noopener noreferrer nofollow">https://a.test/x?b=1&amp;c=2</a>.',
+    )
+    expect(renderBBCode('"www.a.test"')).toContain('<a href="http://www.a.test"')
+    expect(renderBBCode('[url=/miasto]https://a.test/[/url]')).toBe('<a href="/miasto">https://a.test/</a>')
+    expect(renderBBCode('*kłania się* 2 * 3 * 4')).toBe('<span class="gesture">*kłania się*</span> 2 * 3 * 4')
+    expect(renderBBCode('a[hr]b[clan=3]c[/clan]')).toBe('a<hr>b<a href="/klany/3">c</a>')
+  })
 })
 
 describe('parseAmount', () => {

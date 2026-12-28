@@ -88,6 +88,18 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 - Gracze młodsi niż 4 dni są chronieni; stary opis mówił o trzech. Odporni łotrzykowie nie mogą też szpiegować.
 - Kaucja nigdy nie obniża zdrowia więźnia. Lochy podają dokładną porę zwolnienia, licząc 11 resetów na dobę.
 
+## Władze
+
+- Lista uprawnień jest stała, więc rangami zarządza się w jednej tabeli. Nikt nie nada uprawnienia, którego sam nie ma,
+  nie ukarze kogoś stojącego wyżej i nie odbierze władzy ostatniemu administratorowi.
+- Działania władz trafiają do osobnego dziennika. Jego wyczyszczenie zostawia wpis, kto to zrobił.
+- Blokada konta od razu kończy sesje. Blokada poczty zawiadamia gracza.
+- Wielokrotne konta wykrywa porównanie logowań, rejestracji i skrzynek; równe hasła nie dają już takich samych skrótów.
+- Listy e-mail do wszystkich wychodzą w tle. Restart serwera w trakcie wysyłki przerywa ją.
+- Nową erę można zacząć tylko przy zamkniętej grze i po wpisaniu „NOWA ERA”. Konta, profile, rangi, reputacja i osiągnięcia
+  zostają, a dorobek, klany i strażnice przepadają. Znikają też konta zbanowane po ID lub adresie e-mail.
+- Tak jak dotąd grzywna może wpędzić gracza w długi, a przy kaucji 0 każdy może uwolnić więźnia za darmo.
+
 ## Czego brakuje
 
 - Konta i dorobek graczy ze starej bazy MySQL nie są przenoszone.

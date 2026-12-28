@@ -149,6 +149,9 @@ test('wpłata złota', async ({ game }) => {
 - Stan początkowy przygotowuje się w bazie (`game.play`, `hero.giveItem`, `hero.set`), a badaną akcję wykonuje klikaniem.
 - `hero.roll(…)` ustala wyniki kolejnych rzutów, więc sprawdzamy i sukces, i porażkę.
 - Test zmieniający cały świat (reset, ustawienia) trafia do `*.global.spec.ts`; takie pliki działają pojedynczo.
-- `pnpm e2e` uruchamia całość i na końcu sprawdza pokrycie: każda mutacja i każde zapytanie API musi zostać wykonane
-  przez przeglądarkę. Wybrane moduły: `COVERAGE=bank,city pnpm --filter @orodlin/e2e e2e:only bank city`.
-- `E2E_PORT` wybiera port i osobną bazę, więc przebiegi mogą działać równolegle.
+- `pnpm e2e` buduje klienta raz i uruchamia obok siebie części z osobnymi serwerami i bazami: testy równoległe podzielone na
+  `E2E_PARTS` (domyślnie 2) i testy świata. Na końcu sprawdza pokrycie ze wszystkich części: każda mutacja i każde zapytanie
+  API musi zostać wykonane przez przeglądarkę.
+- Wybrane testy i moduły: `COVERAGE=bank,city pnpm --filter @orodlin/e2e e2e:only bank city`. Gdy wśród wybranych są testy
+  świata, uruchom je osobno (`--project=global`), bo resety zmieniają postacie pozostałych.
+- `E2E_PORT` wybiera port i osobną bazę. Dwa przebiegi naraz potrzebują gotowego klienta: `pnpm build` i `E2E_PREBUILT=true`.

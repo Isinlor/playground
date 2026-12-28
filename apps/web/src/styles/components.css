@@ -463,6 +463,14 @@ textarea.input {
   .bb-center {
     text-align: center;
   }
+  .emoticon {
+    display: inline;
+    vertical-align: text-bottom;
+  }
+  .gesture {
+    color: var(--link);
+    font-style: italic;
+  }
   blockquote {
     margin: 0.5rem 0;
     padding: 0.5rem 0.8rem;
