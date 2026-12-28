@@ -11,10 +11,11 @@ import {
   meetPirates,
   seeTreasure,
   setTreasure,
+  treasure,
 } from '../adventures.ts'
 import { setEvents } from '../events.ts'
-import { type LegacyPlayer, legacyRun } from '../legacy.ts'
-import type { ModernPlayer } from '../modern.ts'
+import { type LegacyPlayer, legacyRows, legacyRun } from '../legacy.ts'
+import { type ModernPlayer, modernDb, schema } from '../modern.ts'
 import { type Pair, scenario } from '../scenario.ts'
 import { BASE_PLAYER, EMPTY, type State } from '../state.ts'
 
@@ -50,6 +51,63 @@ scenario({
   modern: (player) => player.act('city.leave', { to: 'mountains' }),
   refused: true,
 })
+
+// --- miasto ----------------------------------------------------------------------------------------
+/** Ile ogłoszeń wisi na rynku. */
+const announcements = async () => {
+  const [row] = await legacyRows<{ count: number }>('SELECT count(*) AS count FROM ogloszenia')
+  return {
+    legacy: { ogłoszenia: row!.count },
+    modern: { ogłoszenia: await modernDb.$count(schema.announcements) },
+  }
+}
+const emptyBoard = async () => {
+  await legacyRun('DELETE FROM ogloszenia')
+  await modernDb.delete(schema.announcements)
+}
+for (const [name, player, [title, body]] of [
+  ['płatne za poziom', { level: 3, gold: 1500 }, ['Kupię', 'Kupię miecz.']],
+  ['w Agarakarze', { location: 'ardulith', level: 3, gold: 2000 }, ['Kupię', 'Kupię miecz.']],
+  ['za mało złota', { level: 3, gold: 1499 }, ['Kupię', 'Kupię miecz.']],
+  ['bez tytułu', { gold: 1500 }, ['', 'Kupię miecz.']],
+  ['bez treści', { gold: 1500 }, ['Kupię', '']],
+] satisfies [string, State['player'], [string, string]][]) {
+  const posted = !!title && !!body && player.gold !== 1499
+  scenario({
+    name: `ogłoszenie: ${name}`,
+    state: { player },
+    before: emptyBoard,
+    legacy: (player) => player.open('city.php?step=dodaj', { tytul: title, tresc: body }),
+    modern: (player) => player.act('city.announce', { title, body }),
+    extra: announcements,
+    serial: true,
+    refused: !posted,
+  })
+}
+
+for (const [choice, step] of [
+  ['give', 'give'],
+  ['keep', 'take'],
+] as const) {
+  const finish = {
+    legacy: (player: LegacyPlayer) => player.open(`city.php?step=${step}`),
+    modern: (player: ModernPlayer) => player.act('city.finishStaffQuest', { choice }),
+  }
+  scenario({
+    name: `różdżka Nubii: ${step === 'give' ? 'oddana' : 'zatrzymana'}`,
+    state: {
+      player: { level: 20, exp: 700, gold: 5 },
+      items: [{ name: 'Różdżka Nubii', type: 'staff', power: 10, amount: 2 }],
+    },
+    ...finish,
+  })
+  scenario({
+    name: `różdżka Nubii: ${step === 'give' ? 'nie ma czego oddać' : 'nie ma czego zatrzymać'}`,
+    state: {},
+    ...finish,
+    refused: true,
+  })
+}
 
 const WILDS = [
   ['forest', 'las.php'],
@@ -131,6 +189,45 @@ for (const [place] of WILDS) {
     refused: true,
   })
 }
+for (const [name, fire, refused] of [
+  ['pożar zamyka las', { main: 3, after: 5 }, true],
+  ['po pożarze las jest otwarty', { main: 0, after: 5 }, false],
+] as const) {
+  scenario({
+    name: `wędrówka: ${name}`,
+    state: { player: { location: 'forest', energy: 50 } },
+    trials: 100,
+    before: () => setEvents([{ name: 'fire_in_forest', ...fire }]),
+    legacy: (player) => wander(player, 'forest', 5),
+    modern: (player) => player.act('exploration.expedition.wander', { energy: 5 }),
+    extra: met,
+    serial: true,
+    refused,
+  })
+}
+scenario({
+  name: 'wędrówka: pula kawałków mapy się wyczerpała',
+  state: { player: { location: 'cave', energy: 5000 } },
+  trials: 60,
+  before: async () => {
+    await calm()
+    await setTreasure({ maps: 0 })
+  },
+  legacy: (player) => wander(player, 'cave', 2000),
+  modern: (player) => player.act('exploration.expedition.wander', { energy: 2000 }),
+  extra: treasure,
+  serial: true,
+})
+scenario({
+  name: 'wędrówka: znaleziony kawałek mapy ubywa z puli',
+  state: { player: { location: 'cave', energy: 5000 } },
+  trials: 60,
+  before: calm,
+  legacy: (player) => wander(player, 'cave', 2000),
+  modern: (player) => player.act('exploration.expedition.wander', { energy: 2000 }),
+  extra: treasure,
+  serial: true,
+})
 scenario({
   name: 'wędrówka: bohater nie szuka już mapy, a pełna sakwa jej nie mieści',
   state: { player: { location: 'cave', mapPieces: 20, energy: 5000 } },

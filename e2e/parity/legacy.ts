@@ -325,6 +325,10 @@ export class LegacyPlayer {
   open(path: string, form?: Record<string, string | number>): Promise<string> {
     return this.#fetch(path, form)
   }
+  /** Numer sesji, w której PHP pamięta trwające przygody. */
+  get session(): string {
+    return this.#cookies.get('PHPSESSID')!
+  }
   /** Zapomina o sesji, np. żeby porzucić rozpoczętą walkę, i loguje się od nowa. */
   async login(): Promise<void> {
     this.#cookies.clear()

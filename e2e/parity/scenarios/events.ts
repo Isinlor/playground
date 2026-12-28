@@ -116,6 +116,8 @@ async function onlyOwner({ legacy, modern }: Pair, { turns = 0, core = false } =
   const { cores, farmFields, mineDeposits, outposts } = schema
   await legacyRun(
     [
+      // Ta tabela oddaje wiersze w kolejności zapisu na dysku, a nie według numerów.
+      'ALTER TABLE farm ORDER BY id',
       ...['farm', 'mines'].map((table) => `DELETE FROM ${table} WHERE owner<>${legacy.id}`),
       'DELETE FROM outposts',
       'DELETE FROM coresplayers',

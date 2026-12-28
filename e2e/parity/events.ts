@@ -120,7 +120,7 @@ export async function events(): Promise<{ legacy: Record<string, number>; modern
 const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
 const PHPAPP = '/var/lib/orodlin/phpapp'
 /** Wykonuje kod PHP tak, jak cron starej gry. */
-function legacyPhp(code: string): Promise<string> {
+export function legacyPhp(code: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const php = execFile('docker', ['exec', '-i', CONTAINER, 'php'], (error, stdout) =>
       error || /Fatal error/.test(stdout) ? reject(new Error(stdout, { cause: error })) : resolve(stdout),
