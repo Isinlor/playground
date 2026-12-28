@@ -46,10 +46,16 @@ interface Diary {
   lastExhaustion: number
 }
 const diaries = new WeakMap<LegacyPlayer | ModernPlayer, Diary>()
+/** Przeczytany dziennik znika, bo przed następną walką ma być pusty. */
+function readDiary(player: LegacyPlayer | ModernPlayer) {
+  const diary = { ...diaries.get(player) } as Record<string, number>
+  diaries.delete(player)
+  return diary
+}
 /** Długość walki i zmęczenie przy ostatnim ruchu - do porównania razem ze stanem gracza. */
 export const fightDiary = async ({ legacy, modern }: Pair) => ({
-  legacy: { ...diaries.get(legacy) } as Record<string, number>,
-  modern: { ...diaries.get(modern) } as Record<string, number>,
+  legacy: readDiary(legacy),
+  modern: readDiary(modern),
 })
 
 const MAX_MOVES = 3000

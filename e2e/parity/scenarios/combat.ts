@@ -324,4 +324,9 @@ bout(
   soldier('warrior', { blessing: 'hp', blessingValue: 80 }),
   soldier('warrior', { blessing: 'strength', blessingValue: 90 }),
 )
-bout('łucznik bez strzał', soldier('rogue', {}, [bow()]), soldier('artisan'), 1)
+scenario({
+  name: 'pojedynek: łucznik bez strzał',
+  state: soldier('rogue', {}, [bow()]),
+  refused: true,
+  ...duel(soldier('artisan')),
+})
