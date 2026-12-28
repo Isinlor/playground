@@ -5,7 +5,7 @@ import { rng } from '../../core/rng.ts'
 import { type ActionResult, done } from '../../core/trpc.ts'
 import { type MonsterSpec, onFightEnd, startTurnFight } from '../combat/service.ts'
 import { startRandomQuest } from '../quests/service.ts'
-import { tire } from './finds.ts'
+import { exhaust } from './finds.ts'
 import type { HuntingGround } from './meeting.ts'
 
 const TRAVEL_FIGHT = 'travel'
@@ -109,10 +109,14 @@ const BANDIT_MAX = 500
 /** Bandyci zabierają od 5 do 15% złota i mithrilu. */
 const LOOTED_PERCENT = [5, 15] as const
 
+/** Bandyta jest dokładnie taki, jakiego wylosowano, i ma tyle życia, co wytrzymałości. */
 function bandit(): MonsterSpec {
   const stat = () => rng.int(1, BANDIT_MAX)
   const endurance = stat()
-  const exp = [stat(), stat()]
+  const expRoll = stat()
+  const expLimit = stat()
+  // Gdy drugi rzut wypadnie niżej od pierwszego, dolną granicą jest liczba o dwa od niego większa.
+  const expMin = expRoll <= expLimit ? expRoll : Math.min(expLimit + 2, expRoll)
   return {
     id: null,
     name: 'Bandyta',
@@ -122,10 +126,11 @@ function bandit(): MonsterSpec {
     strength: stat(),
     agility: stat(),
     speed: stat(),
-    expMin: Math.min(...exp),
-    expMax: Math.max(...exp),
+    expMin,
+    expMax: Math.max(expRoll, expLimit),
     goldMin: 1,
     goldMax: BANDIT_MAX,
+    exact: true,
   }
 }
 
@@ -135,7 +140,7 @@ async function robAndKill(actor: Actor, from: Stop): Promise<string> {
   const gold = share(actor.row.gold)
   const mithril = share(await actor.amountOf('mithril'))
   await actor.take('mithril', mithril)
-  await tire(actor, AMBUSH_ENERGY)
+  await exhaust(actor, AMBUSH_ENERGY)
   await actor.update({ gold: actor.row.gold - gold, hp: 0, location: from })
   return (
     `${actor.gendered('Straciłeś', 'Straciłaś')} życie, [b]${formatNumber(gold)}[/b] sztuk złota ` +
@@ -156,10 +161,9 @@ const AMBUSH =
 const PEACEFUL = 'Podróż przebiegała spokojnie, po pewnym czasie widzisz przed sobą cel swej podróży.'
 const TELEPORTED = 'Przechodzisz przez portal i po chwili jesteś na miejscu.'
 
-/** Po zasadzce może już brakować na opłatę, więc przewoźnik bierze to, co jest. */
 async function payFare(actor: Actor, { energy, gold }: Fare): Promise<void> {
-  await tire(actor, energy)
-  await actor.update({ gold: actor.row.gold - Math.min(gold, Math.max(0, actor.row.gold)) })
+  await exhaust(actor, energy)
+  await actor.update({ gold: actor.row.gold - gold })
 }
 
 interface Journey {
