@@ -312,12 +312,16 @@ for (const [ground, monster] of [
   })
   scenario({
     name: `spotkanie: szybka walka resztką sił, ${ground}`,
-    state: { player: { ...HERO, location: at(ground), energy: ground === 'shaft' ? 0.4 : -0.3 } },
+    state: {
+      player: { ...HERO, location: at(ground), energy: ground === 'shaft' ? 0.4 : -0.3 },
+      items: [SWORD],
+    },
+    trials: 40,
     before: facing,
     legacy: (player) => player.open(`${page}.php?step=battle&type=N`),
     modern: (player) => player.act('exploration.meeting.quickFight'),
     extra: interruptions,
-    accepted: { ...BLOWS, gold: 'losowa nagroda', exp: 'losowa nagroda' },
+    accepted: BLOWS,
   })
   scenario({
     name: `spotkanie: ucieczka szybszego, ${ground}`,
