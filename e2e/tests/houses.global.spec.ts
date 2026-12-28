@@ -48,17 +48,28 @@ test('śpiący gracze', async ({ game }) => {
   expect(await sleepingPlayers(game.db, [])).toEqual(new Set())
 })
 
-test('restart postaci: dom przejmuje współlokator, a pusty znika', async ({ game }) => {
+test('restart postaci: domy przejmuje współlokator, dom na sprzedaż czeka, a gościna trwa', async ({
+  game,
+}) => {
   const hero = await game.play()
   const lodger = await game.createPlayer()
   const landlord = await game.createPlayer()
   await game.db.insert(game.schema.houses).values([
     { ownerId: hero.id, town: 'altara', name: 'Wspólny', lands: 4, rooms: 4, lodgerId: lodger.id },
+    { ownerId: hero.id, town: 'ardulith', name: 'Ustronie' },
     { ownerId: hero.id, town: 'ardulith', salePrice: 100 },
     { ownerId: landlord.id, town: 'ardulith', lands: 4, rooms: 4, lodgerId: hero.id },
   ])
   await game.db.transaction((tx) => hooks.resetPlayer!(tx, hero.id, false))
-  expect(await housesOf(game, hero.id)).toEqual([])
-  expect(await housesOf(game, lodger.id)).toMatchObject([{ name: 'Wspólny', lodgerId: null }])
-  expect(await housesOf(game, landlord.id)).toMatchObject([{ lodgerId: null }])
+  expect(await housesOf(game, hero.id)).toMatchObject([{ town: 'ardulith', salePrice: 100 }])
+  const inherited = await housesOf(game, lodger.id)
+  expect(inherited.map(({ name, lodgerId }) => [name, lodgerId]).sort()).toEqual([
+    ['Ustronie', null],
+    ['Wspólny', null],
+  ])
+  expect(await housesOf(game, landlord.id)).toMatchObject([{ lodgerId: hero.id }])
+
+  // Bez współlokatora domy przepadają.
+  await game.db.transaction((tx) => hooks.resetPlayer!(tx, lodger.id, false))
+  expect(await housesOf(game, lodger.id)).toEqual([])
 })

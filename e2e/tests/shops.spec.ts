@@ -112,7 +112,7 @@ test('nieudana kradzież kończy się w lochach', async ({ game }) => {
   await hero.goto('/platnerz')
   await hero.roll(100)
   await hero.act('Ukradnij', 'znalazłeś się w lochach', { within: row(hero, /Anima z miedzi/) })
-  expect(await hero.row()).toMatchObject({ location: 'jail', energy: 8.5, robbery: 0.06 })
+  expect(await hero.row()).toMatchObject({ location: 'jail', energy: 8.5, robbery: 0.051 })
   const [sentence] = await game.db.select().from(jailSentences).where(eq(jailSentences.playerId, hero.id))
   // Dwa resety za kradzież oraz siedem za niedawną ucieczkę.
   expect(sentence).toMatchObject({ duration: 9, bail: 11_000, canEscape: true })

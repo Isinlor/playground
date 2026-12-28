@@ -1,4 +1,4 @@
-import { hooks } from '@orodlin/server/modules/equipment/hooks'
+import { resetCharacter } from '@orodlin/server/modules/account/service'
 import { eq } from 'drizzle-orm'
 import { expect, test } from '../support/fixtures.ts'
 
@@ -69,14 +69,14 @@ test('restart postaci: zwykły opróżnia miejsca na ekwipunek, pełny zabiera w
   const { items, potions } = game.schema
   const mine = () => game.db.select().from(items).where(eq(items.ownerId, hero.id))
 
-  await game.db.transaction((tx) => hooks.resetPlayer!(tx, hero.id, false))
+  await game.db.transaction((tx) => resetCharacter(tx, hero.id, { hard: false }))
   expect((await mine()).map((item) => [item.place, item.durability]).sort()).toEqual([
     ['backpack', 12],
     ['backpack', 40],
   ])
   expect((await hero.resources()).coal).toBe(500)
 
-  await game.db.transaction((tx) => hooks.resetPlayer!(tx, hero.id, true))
+  await game.db.transaction((tx) => resetCharacter(tx, hero.id, { hard: true }))
   expect(await mine()).toHaveLength(0)
   expect(await game.db.select().from(potions).where(eq(potions.ownerId, hero.id))).toHaveLength(0)
   expect(await hero.resources()).toMatchObject({ coal: 0, mithril: 50, pine: 50 })

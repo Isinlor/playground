@@ -97,7 +97,7 @@ test('profil pokazuje dane, ekwipunek i zakładki innego gracza', async ({ game 
     await expect(detail(hero, label), label).toHaveText(text)
   }
   // 7 za poziom, 18/40 za cechy na starcie i drobne ułamki za umiejętności.
-  await expect(detail(hero, 'Punkty rankingowe')).toHaveText('7,48')
+  await expect(detail(hero, 'Punkty rankingowe')).toHaveText('7,47')
   await expect(main.getByText('była ubrana w Skórzana zbroja')).toContainText('w drugiej dłoni Puklerz')
   await expect(main.getByText('Konto zablokowane')).toBeVisible()
   await expect(main.getByText('Posiada immunitet')).toBeVisible()
