@@ -119,7 +119,8 @@ test('ucieczka z planu i śmierć na nim', async ({ game }) => {
   await hero.set({ hp: 0, energy: 3 })
   await move(hero, 'Normalny atak')
   await leaveFight(hero, '/uzdrowiciel', 'Po pewnym czasie budzisz się w szpitalu w Meredith.')
-  expect(await hero.row()).toMatchObject({ location: 'altara', energy: 0, hp: 0 })
+  // Wyprawa kosztuje 9 punktów, nawet jeśli gracz tylu nie ma.
+  expect(await hero.row()).toMatchObject({ location: 'altara', energy: -6, hp: 0 })
   expect(await mapsOf(game, hero)).toBe(0)
 
   // Zabity przez kogoś innego, zanim ruszył do walki, też trafia do szpitala.

@@ -98,9 +98,7 @@ export async function retreat(actor: Actor): Promise<ActionResult> {
 }
 
 onFightEnd(GUARDIAN_FIGHT, async (actor, { outcome }) => {
-  // Kto wymknął się Strażnikowi, stoi nadal przed skarbcem i może spróbować jeszcze raz.
-  if (outcome === 'escape') return {}
-  if (outcome === 'defeat') {
+  if (!actor.alive) {
     await actor.update(TIRED_OUT)
     return {
       message:
@@ -110,7 +108,9 @@ onFightEnd(GUARDIAN_FIGHT, async (actor, { outcome }) => {
       goto: PLACES.hospital.path,
     }
   }
-  // Pokonany po raz drugi w tej erze Strażnik nie ma już czego oddać.
+  // Kto wymknął się Strażnikowi, stoi nadal przed skarbcem i może spróbować jeszcze raz.
+  if (outcome === 'escape') return {}
+  // Gdy skarb już zabrano, zostaje sama walka: bez starca, nagrody i zmęczenia.
   if (!(await isTreasureLeft(actor.tx))) return {}
   await actor.update({ energy: 0 })
   await saveEncounter(actor.tx, actor.id, { kind: TREASURE, path: PLACES.portal.path, state: {} })

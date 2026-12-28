@@ -117,10 +117,10 @@ test('łuk zużywa strzały, a czar punkty magii', async ({ game }) => {
   expect(await mage.row()).toMatchObject({ mana: 4, gold: 24 })
 })
 
-test('błogosławieństwo pomaga tylko w jednej walce', async ({ game }) => {
-  const hero = await game.play({ ...HERO, speed: 60, blessing: 'hp', blessingValue: 30, hp: 1 })
+test('błogosławieństwo pomaga tylko w jednej walce, a dodane życie znika razem z nim', async ({ game }) => {
+  const hero = await game.play({ ...HERO, speed: 60, blessing: 'hp', blessingValue: 30, hp: 2 })
   await hero.goto('/arena/potwory/1')
-  // Gracz pudłuje, łasica zadaje jedno obrażenie, które bez błogosławieństwa by zabiło, i dostaje cios.
+  // Gracz pudłuje, łasica zadaje jedno obrażenie i dostaje cios.
   await hero.roll(...summoned(20, 2), ...punch(30, 100), ...clawed(), ...punch(30))
   await hero.act('Walcz', 'zwyciężyłeś')
   await expect(hero.section('Przebieg walki')).toContainText(`${WEASEL} atakuje ${hero.name}`)
@@ -144,8 +144,6 @@ test('odmowy na arenie: energia, liczba potworów i cudze potwory', async ({ gam
   const quick = hero.section('Szybka walka')
   await quick.getByLabel('Ile razy').fill('3')
   await hero.act('Walcz', 'Nie masz wystarczająco dużo energii.')
-  await quick.getByLabel('Ile razy').fill('101')
-  await hero.act('Walcz', 'Najwyżej 100 walk naraz')
   await quick.getByLabel('Ile razy').fill('1')
   await quick.getByLabel('Ile potworów naraz').fill('21')
   await hero.act('Walcz', 'Nie możesz walczyć z tak dużą ilością potworów!')

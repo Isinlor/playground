@@ -11,7 +11,6 @@ import { type ActionResult, done } from '../../core/trpc.ts'
 import { type Encounter, endEncounter, getEncounter, saveEncounter } from '../../core/world.ts'
 import type { Executor } from '../../db/client.ts'
 import { type FightEnd, type MonsterSpec, onFightEnd, startTurnFight } from '../combat/service.ts'
-import { tire } from '../exploration/finds.ts'
 
 /** Przebieg: gracz stoi na astralnym planie, a jego strażnik już szarżuje. */
 export const ASTRAL_PLANE = 'astral-plane'
@@ -215,13 +214,11 @@ async function leavePlane(
   { outcome, data }: Pick<FightEnd, 'outcome' | 'data'>,
 ): Promise<Partial<ActionResult>> {
   const { tier } = data as { tier: number }
-  await tire(actor, fightEnergy(planeAt(tier)))
-  await actor.update({ location: 'altara' })
+  // Kto wyruszył bez zapasu sił, ten wraca z długiem energii, który spłaci dopiero odpoczynek.
+  const energy = Math.round((actor.row.energy - fightEnergy(planeAt(tier))) * 100) / 100
+  await actor.update({ location: 'altara', energy })
+  if (!actor.alive) return { message: RETREATS.defeat, tone: 'danger', goto: PLACES.hospital.path }
   if (outcome === 'victory') return { message: await searchBody(actor, tier) }
-  return {
-    message: RETREATS[outcome],
-    tone: outcome === 'defeat' ? 'danger' : 'info',
-    ...(outcome === 'defeat' ? { goto: PLACES.hospital.path } : {}),
-  }
+  return { message: RETREATS[outcome], tone: 'info' }
 }
 onFightEnd(ASTRAL_PLANE, leavePlane)

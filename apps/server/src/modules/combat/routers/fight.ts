@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { equippedItems } from '../../../core/bonuses.ts'
 import { items, potions } from '../../../core/schema.ts'
 import { action, page, router } from '../../../core/trpc.ts'
-import { knownBattleSpells, loadFighter } from '../fighter.ts'
+import { enlist } from '../engine.ts'
+import { knownBattleSpells, recruit } from '../fighter.ts'
 import { actInFight, allowedStances, FIGHT_KIND, getFight, leaveFight } from '../turn-fight.ts'
 
 const target = z.number().int().min(0)
@@ -30,7 +31,7 @@ export const fightRouter = router({
     const fight = await getFight(db, me.id)
     if (!fight) return null
     const { round, rules: fightRules, points, exhaustion, log, result } = fight
-    const fighter = await loadFighter(db, me, fight)
+    const fighter = enlist(await recruit(db, me))
     const carried = await db
       .select()
       .from(items)
@@ -60,7 +61,7 @@ export const fightRouter = router({
       log,
       result,
       stances: allowedStances(fighter),
-      spells: me.class === 'mage' && me.mana > 0 ? await knownBattleSpells(db, me.id) : [],
+      spells: me.class === 'mage' ? await knownBattleSpells(db, me.id) : [],
       potions: await db
         .select()
         .from(potions)

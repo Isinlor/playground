@@ -1,75 +1,80 @@
-import type { Beast, Fighter, MonsterSpec, SpellPower } from '@orodlin/server/modules/combat/engine'
+import type { Fighter, Gear, MonsterSpec, Recruit, SpellPower } from '@orodlin/server/modules/combat/engine'
 
-const { attack, DEFAULT_RULES, extraTurns, fullActionPoints, refresh, summon } = await import(
+const { attack, enlist, extraTurns, fullActionPoints, summon, takeSpell, takeStance } = await import(
   '@orodlin/server/modules/combat/engine'
 )
 const silent = () => {}
-const QUIVER = 35
+/** Tyle ruchów bez rozstrzygnięcia znaczy, że żadna ze stron nie potrafi zranić drugiej. */
+const ENDLESS = 1500
 
 export interface DuelTerms {
   criticals: boolean
   maxRounds: number | null
   /** Najsilniejszy znany czar bojowy maga. */
   spell: SpellPower | null
-  /** Pełne kołczany w plecaku. */
-  quivers: number
+  /** Pełne kołczany w plecaku, po jednym z każdego rodzaju strzał. */
+  quivers: Gear[]
 }
 /**
  * Próbna walka turowa na sucho, według tych samych zasad, co prawdziwa. Służy tylko do oceny szans:
  * właściwą walkę gracz toczy decyzja po decyzji przez API gry.
  */
-export function rehearse(fighter: Fighter, spec: MonsterSpec, terms: DuelTerms): 'win' | 'loss' | 'draw' {
-  const hero = structuredClone(fighter)
-  const foe: Beast = summon(spec)
-  const rules = { ...DEFAULT_RULES, criticals: terms.criticals, maxRounds: terms.maxRounds }
-  const quiver = hero.gear.arrows && { ...hero.gear.arrows, durability: QUIVER }
-  let { quivers } = terms
-  const strike = () => {
-    foe.actionPoints = Math.max(1, foe.values.defence)
+export function rehearse(recruit: Recruit, spec: MonsterSpec, terms: DuelTerms): 'win' | 'loss' | 'draw' {
+  const me = structuredClone(recruit)
+  const quivers = structuredClone(terms.quivers)
+  const foe = summon(spec)
+  let exhaustion = 0
+  /** W walce turowej gracz staje do każdego ciosu od nowa, zmęczony tylko własnymi ruchami. */
+  const ready = (): Fighter => ({ ...enlist(me), hp: me.hp })
+  const remember = ({ hp, mana, exertion }: Fighter) => {
+    Object.assign(me, { hp, mana })
+    exhaustion += exertion
   }
+  const pace = ready().stats.speed
+  const actions = 1 + extraTurns(pace, foe.values.speed)
+  const blows = 1 + extraTurns(foe.values.speed, pace)
   const charge = () => {
-    const blows = 1 + extraTurns(foe.values.speed, hero.values.speed)
-    for (let i = 0; i < blows && hero.hp > 0; i++) {
-      strike()
-      attack(foe, hero, rules, silent)
-    }
+    const defender = ready()
+    defender.actionPoints -= exhaustion
+    for (let i = 0; i < blows && defender.hp > 0; i++) attack({ ...foe }, defender, false, silent)
+    remember(defender)
   }
-  for (let round = 1; round <= (terms.maxRounds ?? 1500); round++) {
-    const foeFirst = foe.values.speed > hero.values.speed
+  /** Jeden ruch gracza; `false`, gdy nie ma już czym walczyć. */
+  const move = (): boolean => {
+    if (me.gear.bow && !me.gear.arrows?.durability) {
+      me.gear.arrows = quivers.shift()
+      return me.gear.arrows !== undefined
+    }
+    if (me.class === 'mage' && (me.mana <= 0 || !terms.spell)) return false
+    const attacker = ready()
+    if (me.class === 'mage') takeSpell(attacker, terms.spell!)
+    else takeStance(attacker, 'normal')
+    const target = { ...foe, unitHp: foe.hp, actionPoints: foe.values.defence }
+    attack(attacker, target, terms.criticals, silent)
+    foe.hp = target.hp
+    remember(attacker)
+    return true
+  }
+  for (let round = 1; round <= (terms.maxRounds ?? ENDLESS); round++) {
+    const foeFirst = foe.values.speed > pace
     if (foeFirst) charge()
-    if (hero.hp <= 0) return 'loss'
-    for (let points = 1 + extraTurns(hero.values.speed, foe.values.speed); points > 0; points--) {
-      if (hero.actionPoints < fullActionPoints(hero) * 0.2) {
-        hero.actionPoints += hero.stats.endurance * 0.1
+    if (me.hp <= 0) return 'loss'
+    for (let points = actions; points > 0 && foe.hp > 0; points--) {
+      if (exhaustion > fullActionPoints(me) * 0.8) {
+        exhaustion -= me.stats.endurance * 0.1
         break
       }
-      if (hero.gear.bow && !hero.gear.arrows) {
-        if (!quivers--) return 'draw'
-        hero.gear.arrows = { ...quiver! }
-        refresh(hero)
-        continue
-      }
-      if (hero.class === 'mage') {
-        if (hero.mana <= 0) return 'draw'
-        hero.casting = terms.spell
-      }
-      hero.spells.battle = null
-      refresh(hero)
-      strike()
-      attack(hero, foe, rules, silent)
-      hero.casting = null
-      refresh(hero)
-      if (foe.hp <= 0) return 'win'
-      if (hero.hp <= 0) return 'loss'
+      if (!move()) return 'draw'
     }
+    if (foe.hp <= 0) return 'win'
     if (!foeFirst) charge()
-    if (hero.hp <= 0) return 'loss'
+    if (me.hp <= 0) return 'loss'
   }
   return 'draw'
 }
 /** Odsetek wygranych prób. */
-export function odds(fighter: Fighter, spec: MonsterSpec, terms: DuelTerms, trials = 20): number {
+export function odds(recruit: Recruit, spec: MonsterSpec, terms: DuelTerms, trials = 20): number {
   let wins = 0
-  for (let i = 0; i < trials; i++) if (rehearse(fighter, spec, terms) === 'win') wins++
+  for (let i = 0; i < trials; i++) if (rehearse(recruit, spec, terms) === 'win') wins++
   return wins / trials
 }

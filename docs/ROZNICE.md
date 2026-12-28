@@ -25,11 +25,15 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 
 ## Walka i magia
 
-- Po 15 minutach bezczynności w walce inni mogą zaatakować. Postawa trwa do następnego ruchu, a własne ataki też męczą.
-- Szybka walka powtarza się najwyżej 100 razy na kliknięcie, a energię zabierają tylko walki, które się odbyły.
+Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza je `pnpm parity` (patrz README). Różni się to:
+
+- W walce turowej można zmienić broń i kołczan bez strat. PHP kasowało nową broń przy pierwszym zadrapaniu, a z pęku
+  strzał zostawiało tylko jeden kołczan.
+- Przejście na inną stronę w trakcie walki nie zabija postaci. Po 15 minutach bezczynności w walce inni mogą zaatakować.
+- Zatrutej broni, pustego kołczanu ani obcego czaru nie da się użyć, podmieniając numer w formularzu.
+- Pokonany w pojedynku nie traci kawałka mapy skarbów. PHP ogłaszało taki łup, ale go nie zapisywało.
 - Szczegółowe raporty to prywatna strona trzymana 14 dni; stara wersja wysyłała je pocztą od „Herolda”.
-- Działają `blood_frenzy` i `rusty_weapons`. Nieudany czar zabiera, tak jak w PHP, tylko turę i manę. Stary kod miał też utratę całej many i wybuch raniący maga, ale losował `rand(1,10)` i porównywał z progami 70 i 90, więc nigdy do nich nie dochodził. Autor zapewne chciał `rand(1,100)`; z takim losowaniem mag gotowy na Strażnika Skarbu przegrywa z nim mniej więcej co dziesiątą walkę. Trafienie i cios krytyczny przeliczają się, gdy sprzęt się zepsuje.
-- Zaklinanie odmawia przed pobraniem kosztu. Mikstury leczniczej nie wypije ktoś zdrowy, a trucizny nikt.
+- Zaklinanie odmawia przed pobraniem kosztu.
 - Rozejm po resecie liczy się od rzeczywistej godziny resetu i trwa 5 minut.
 
 ## Rzemiosło i Valary
@@ -66,8 +70,8 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 
 - Walka i ucieczka zabierają najwyżej tyle energii, ile zostało.
 - Zepsute, powtórzone i nieaktualne zagadki odpadły. Odpowiedź nie zależy od wielkości liter ani od przecinka w liczbie.
-- Mapa astralna zużywa się przy wejściu na plan.
-- Kto przegra wyścig po skarb za Portalem, wraca z niczym.
+- Mapa astralna zużywa się przy wejściu na plan, a nie po walce, której i tak nie da się uniknąć.
+- Nagrodę ze Strażnika Skarbu odbiera tylko ten, kto go pokonał; w PHP wystarczał adres strony.
 
 ## Klany i strażnice
 
