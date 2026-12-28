@@ -11,6 +11,8 @@ const router = useRouter()
 function follow(event: MouseEvent) {
   const href = (event.target as HTMLElement).closest('a')?.getAttribute('href')
   if (!href?.startsWith('/') || event.ctrlKey || event.metaKey || event.shiftKey) return
+  // Pliki (np. `/images/…/obrazek.jpg`) otwiera przeglądarka, bo nie są stronami gry.
+  if (/\.\w+$/.test(href)) return
   event.preventDefault()
   void router.push(href)
 }
