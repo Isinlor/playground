@@ -48,6 +48,8 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
   się „dołożyć” do niej samej, bo towar przepadał.
 - Strzały w szafie liczą się co do sztuki, więc przekładanie kołczanów nie dodaje ani nie odbiera strzał.
 - Cenę chowańca na targu zmienia tylko jego właściciel, a w świątyni służy się pełnymi punktami.
+- Współlokator dziedziczy po restarcie właściciela tylko domy w miastach, w których sam nie mieszka. W starej wersji
+  drugi dom w tym samym mieście i tak był niedostępny.
 - Zioła neyla, rianon i orianis zniknęły, bo w poprzedniej wersji nie dało się ich zdobyć.
 
 ## Kasyno

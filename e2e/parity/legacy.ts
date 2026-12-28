@@ -853,13 +853,13 @@ export class LegacyPlayer {
 const inContainer = (command: string) =>
   promisify(execFile)('docker', ['exec', CONTAINER, 'sh', '-c', command], { maxBuffer: 2 ** 26 })
 
-/** Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). Wraca po nim pierwszy dzień ery. */
-export async function legacyReset(kind: 'small' | 'main'): Promise<void> {
+/** Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). Wraca po nim pierwszy dzień ery, chyba że `keepDay`. */
+export async function legacyReset(kind: 'small' | 'main', { keepDay = false } = {}): Promise<void> {
   await inContainer(`php -f /var/lib/orodlin/bin/reset.php ${kind === 'main' ? 'reset' : 'revive'}`)
-  await setLegacyDay(1)
+  if (!keepDay) await setLegacyDay(1)
 }
 /** Dzień ery wpływa na ceny, a strony czytają go z pamięci podręcznej odświeżanej co cztery godziny. */
-async function setLegacyDay(day: number): Promise<void> {
+export async function setLegacyDay(day: number): Promise<void> {
   await legacyRun(`UPDATE settings SET value='${day}' WHERE setting='day'`)
   await inContainer('find /data/cache/adodb -name "*.cache" -delete')
 }

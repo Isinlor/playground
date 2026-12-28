@@ -362,10 +362,10 @@ export class ModernPlayer {
   }
 }
 // --- świat -----------------------------------------------------------------------------------------
-/** Po resecie wraca pierwszy dzień ery, żeby ceny w scenariuszach nie zależały od liczby resetów. */
-export async function modernReset(kind: 'small' | 'main'): Promise<void> {
+/** Po resecie wraca pierwszy dzień ery, żeby ceny w scenariuszach nie zależały od liczby resetów, chyba że `keepDay`. */
+export async function modernReset(kind: 'small' | 'main', { keepDay = false } = {}): Promise<void> {
   await runReset(kind)
-  await setSetting(modernDb, 'day', 1)
+  if (!keepDay) await setSetting(modernDb, 'day', 1)
 }
 /** Kończy trwające zdarzenia świata i zaczyna podane. */
 export async function setModernEvents(events: WorldEventState[]): Promise<void> {

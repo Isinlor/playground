@@ -490,6 +490,7 @@ for (const [label, histories, day] of [
     name: `skład: główny reset, ${label}`,
     state: {},
     serial: true,
+    events: [],
     before: warehouse(histories as Partial<Record<Resource, Day[]>>, day),
     legacy: () => legacyReset('main'),
     modern: () => modernReset('main'),
@@ -501,6 +502,7 @@ scenario({
   name: 'skład: karawana wykupuje towar co dziesiąty dzień',
   state: {},
   serial: true,
+  events: [],
   trials: 200,
   before: warehouse(
     Object.fromEntries(GOODS.map(({ resource }) => [resource, tenDays({ price: 7, stock: 51 })])),

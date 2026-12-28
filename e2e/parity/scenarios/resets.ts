@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { legacyReset, legacyRows, legacyRun } from '../legacy.ts'
+import { legacyReset, legacyRows, legacyRun, setLegacyDay } from '../legacy.ts'
 import { modernDb, modernReset, schema } from '../modern.ts'
 import { type Scenario, scenario } from '../scenario.ts'
 import type { CoreState, FullPlayer, ItemState, State } from '../state.ts'
@@ -8,7 +8,8 @@ const { getSettings, setSetting } = await import('@orodlin/server/core/settings'
 
 /**
  * Oba resety oczami gracza: zdrowie, mana, energia, wyrok, lokaty, chowańce i towar w sklepach.
- * Reset główny może przynieść losowe zdarzenie, więc powtarza się go kilka razy: zdarzenie to wtedy wyjątek.
+ * Reset główny może przynieść losowe zdarzenie, więc powtarza się go kilka razy: zdarzenie to wtedy wyjątek,
+ * a puste `events` kończy je po scenariuszu, żeby nie popsuło następnych.
  */
 const MAIN_TRIALS = 12
 
@@ -142,6 +143,7 @@ for (const kind of ['small', 'main'] as const) {
       state: { player: { ...tired, ...player }, items },
       trials: kind === 'main' ? MAIN_TRIALS : 1,
       serial: true,
+      events: [],
       before: arrange(circumstances),
       legacy: () => legacyReset(kind),
       modern: () => modernReset(kind),
@@ -198,6 +200,7 @@ for (const kind of ['small', 'main'] as const) {
     state: estate,
     trials: kind === 'main' ? MAIN_TRIALS : 1,
     serial: true,
+    events: [],
     legacy: () => legacyReset(kind),
     modern: () => modernReset(kind),
   })
@@ -247,6 +250,7 @@ scenario({
   name: 'główny reset: nowy dzień świata',
   state: {},
   serial: true,
+  events: [],
   before: async () => {
     await legacyRun(
       `UPDATE settings SET value=CASE setting WHEN 'day' THEN 13 WHEN 'maps' THEN 40 ELSE 9 END WHERE setting IN ('day', 'maps', 'daily_visits')`,
@@ -255,8 +259,9 @@ scenario({
     await setSetting(modernDb, 'maps', 40)
     await setSetting(modernDb, 'visitsToday', 9)
   },
-  legacy: () => legacyReset('main'),
-  modern: () => modernReset('main'),
+  legacy: () => legacyReset('main', { keepDay: true }),
+  modern: () => modernReset('main', { keepDay: true }),
+  after: () => Promise.all([setLegacyDay(1), setSetting(modernDb, 'day', 1)]),
   extra: async () => {
     const rows = await legacyRows<{ setting: string; value: string }>('SELECT setting, value FROM settings')
     const old = Object.fromEntries(rows.map(({ setting, value }) => [setting, value]))
