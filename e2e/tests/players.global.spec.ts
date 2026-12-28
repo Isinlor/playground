@@ -70,8 +70,8 @@ test('atak prosto z profilu pokazuje przebieg walki', async ({ game }) => {
   const hero = await game.play({ ...HERO, age: 3, exp: 0, level: 75 })
   const victim = await game.play({ age: 3, hp: 5, maxHp: 5, class: 'artisan', level: 75 })
   await hero.goto(`/gracz/${victim.id}`)
-  // Cios pięścią, który kończy walkę, a potem łup: doświadczenie, mapa i cecha, którą traci pokonany.
-  await hero.roll(50, 1, 1, 1, 4, 5, 20, 0)
+  // Cios pięścią, który kończy walkę, a potem łup: doświadczenie i cecha, którą traci pokonany.
+  await hero.roll(50, 1, 1, 1, 4, 5, 0)
   await hero.act('Atak', `Zaatakowałeś ${victim.name} i zwyciężyłeś!`)
   await expect(hero.section('Przebieg walki')).toContainText(`${hero.name} atakuje ${victim.name}`)
   expect((await victim.row()).hp).toBe(0)

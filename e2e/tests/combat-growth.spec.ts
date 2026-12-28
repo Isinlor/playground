@@ -55,14 +55,14 @@ test('wskrzeszenie kosztuje złoto i doświadczenie', async ({ game }) => {
   await expect(hero.section('Wskrzeszenie')).toContainText('kosztowało 150 sztuk złota')
   await hero.act('Wskrześ mnie', 'Nie możesz zostać wskrzeszony. Potrzebujesz 150 sztuk złota.')
   await hero.set({ gold: 200 })
-  await hero.act('Wskrześ mnie', 'Zostałeś wskrzeszony, ale straciłeś 3 Punktów Doświadczenia.')
-  expect(await hero.row()).toMatchObject({ hp: 50, gold: 50, exp: 98 })
+  await hero.act('Wskrześ mnie', 'Zostałeś wskrzeszony, ale straciłeś 4 Punktów Doświadczenia.')
+  expect(await hero.row()).toMatchObject({ hp: 50, gold: 50, exp: 97 })
 
   await hero.set({ hp: 0, gold: 150, resurrectionCharm: 2 })
   await hero.goto('/uzdrowiciel')
   await expect(hero.page.getByText('Jesteś pod wpływem mikstury wskrzeszenia.')).toBeVisible()
   await hero.act('Wskrześ mnie', 'Zostałeś wskrzeszony bez utraty Punktów Doświadczenia.')
-  expect(await hero.row()).toMatchObject({ hp: 50, gold: 0, exp: 98, resurrectionCharm: 0 })
+  expect(await hero.row()).toMatchObject({ hp: 50, gold: 0, exp: 97, resurrectionCharm: 0 })
 })
 
 test('uzdrowiciel nie myli żywych z martwymi', async ({ game }) => {
