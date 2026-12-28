@@ -37,14 +37,14 @@ const CHAMPIONS: Champion[] = [
     setup: {
       class: 'warrior',
       race: 'dwarf',
-      level: 210,
-      strength: 19_000,
-      endurance: 25_000,
-      agility: 3500,
-      speed: 100,
-      shooting: 100,
-      hp: 2500,
-      maxHp: 2500,
+      level: 219,
+      strength: 20_000,
+      endurance: 26_200,
+      agility: 4000,
+      speed: 3,
+      shooting: 700,
+      hp: 2630,
+      maxHp: 2630,
     },
     gear: [
       // Każdy strzał zużywa łuk, a zmiana broni kosztuje więcej punktów akcji, niż ma powolny łucznik,
@@ -125,16 +125,8 @@ async function equip(game: Game, hero: Session, { gear, style }: Champion): Prom
   for (const item of gear) await hero.giveItem({ value: 1, ...item } as Gear, { place: 'equipped' })
   // Kołczan z każdego rodzaju strzał: w walce do jednego pęku sięga się tylko raz.
   if (style === 'bow') {
-    for (const kind of [
-      'wojenne',
-      'liściaste',
-      'bitewne',
-      'wojskowe',
-      'zwiadowcy',
-      'łowieckie',
-      'myśliwskie',
-    ]) {
-      await hero.giveItem({ value: 1, ...gear[1], name: `Strzały ${kind}` } as Gear)
+    for (let kind = 1; kind <= 12; kind++) {
+      await hero.giveItem({ value: 1, ...gear[1], name: `Strzały ${kind}. rodzaju` } as Gear)
     }
   }
   if (style === 'spell') {
