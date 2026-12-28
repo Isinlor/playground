@@ -1,6 +1,6 @@
 import { addAstral } from '@orodlin/server/core/inventory'
 import { ASTRAL_COMPONENT_KINDS, ASTRAL_MACHINE } from '@orodlin/shared'
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { expect, type Game, test } from '../support/fixtures.ts'
 import { type Clan, foundClan } from '../support/tribes.ts'
 
@@ -33,6 +33,7 @@ test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów'
     const [row] = await game.db.select().from(tribeAstral).where(eq(tribeAstral.tribeId, clan.id))
     return row!
   }
+  await game.setSetting('astralTribeId', null)
   const builders = await foundClan(game, { buildings: ['astralwarehouse'], leader: { energy: 60 } })
   const robbed = await foundClan(game, { buildings: ['astralwarehouse'] })
   await giveComponents(game, builders)
@@ -55,7 +56,12 @@ test('astralna machina rośnie przy głównym resecie i kończy wyścig klanów'
   expect(await game.getSetting('astralTribeId')).toBe(builders.id)
   const left = await game.db.select().from(astralPieces).where(eq(astralPieces.tribeId, builders.id))
   expect(left.every((piece) => piece.amount === 1)).toBe(true)
-  const [news] = await game.db.select().from(updates).where(eq(updates.title, 'Astralna machina'))
+  const [news] = await game.db
+    .select()
+    .from(updates)
+    .where(eq(updates.title, 'Astralna machina'))
+    .orderBy(desc(updates.id))
+    .limit(1)
   expect(news!.body).toContain(builders.name)
   const [fame] = await game.db.select().from(famousTribes).where(eq(famousTribes.name, builders.name))
   expect(fame).toMatchObject({ members: 1 })

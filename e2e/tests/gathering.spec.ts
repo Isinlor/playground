@@ -250,6 +250,8 @@ test('praca dla miasta', async ({ game }) => {
   await hero.page.getByRole('textbox', { name: 'Ile razy' }).fill('3')
   await hero.act('Pracuj', 'Podczas pracy zużyłeś 3 punkty energii i zarobiłeś 105 sztuk złota.')
   expect(await hero.row()).toMatchObject({ energy: 1, gold: 105 })
+  // Strona musi najpierw odświeżyć stan postaci, inaczej zauważy śmierć i zabierze przycisk przed kliknięciem.
+  await expect(hero.page.getByTestId('gold')).toHaveText('105')
   await hero.set({ hp: 0 })
   await hero.act('Pracuj', 'Nie możesz pracować, ponieważ jesteś martwy!')
   await expect(hero.page.getByRole('button', { name: 'Pracuj' })).toHaveCount(0)

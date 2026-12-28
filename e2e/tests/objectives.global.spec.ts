@@ -143,7 +143,17 @@ async function fightThrough(game: Game, hero: Session, style: Style): Promise<nu
   throw new Error('Walka ze Strażnikiem nie ma końca')
 }
 
+/** Setki prawdziwych decyzji i dwadzieścia głównych resetów: na wolnej maszynie to więcej niż zwykły limit. */
+const PATIENCE = 180_000
+// Cele są jedne na cały świat, więc nawet przerwany test musi zostawić je wolne dla następnych.
+test.afterEach(async ({ game }) => {
+  await game.setSetting('heroId', null)
+  await game.setSetting('portalPrize', null)
+  await game.setSetting('astralTribeId', null)
+})
+
 test.describe('Strażnik Skarbu', () => {
+  test.describe.configure({ timeout: PATIENCE })
   test.beforeEach(async ({ game }) => {
     await game.setSetting('heroId', null)
     await game.setSetting('portalPrize', null)
@@ -200,6 +210,7 @@ test.describe('Strażnik Skarbu', () => {
 })
 
 test('trzyosobowy klan buduje Astralną Machinę od pierwszego komponentu do zwycięstwa', async ({ game }) => {
+  test.setTimeout(PATIENCE)
   await game.setSetting('astralTribeId', null)
   const energy = 8000
   const clan = await foundClan(game, { buildings: ['astralwarehouse'], leader: { energy, maxEnergy: 110 } })
@@ -250,5 +261,4 @@ test('trzyosobowy klan buduje Astralną Machinę od pierwszego komponentu do zwy
   await leader!.goto('/hala-chwaly')
   const monument = leader!.section('Galeria Klanów').getByRole('listitem').filter({ hasText: clan.name })
   await expect(monument).toContainText('Liczba członków w dawnych czasach: 3')
-  await game.setSetting('astralTribeId', null)
 })
