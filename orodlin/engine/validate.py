@@ -68,6 +68,25 @@ def duel(name, a, v, sa, sv, n, bow=1, fed=False):
     compare(name, n, [("wins", *share(win, n)), ("loses", *share(lose, n)), ("health left", *mean(left))], want)
 
 
+def series(name, a, v, sa, sv, duels, times, bow=1):
+    """Many duels in a row, each in full health, but what both learn stays: dodging makes the next duels longer."""
+    want = sim("duel", *setup(a, **sa), *setup(v, **sv), "--bow", bow, "--series", duels)
+    got, draws = [], 0
+    for _ in range(times):
+        a.set(**a.full)
+        v.set(**v.full)
+        fa, fv = ({k: x for k, x in p.full.items() if k not in ("atak", "shoot", "unik")} for p in (a, v))
+        for _ in range(duels):
+            a.set(**fa)
+            v.set(**fv)
+            page = a.get(f"battle.php?battle={v.id}")
+            if a.read("energy") > 999.5:
+                raise RuntimeError(message(page)[-300:])
+            draws += a.read("hp") > 0 and v.read("hp") > 0
+        got.append((a.read("shoot"), a.read("unik"), v.read("unik")))
+    compare(name, times * duels, [(x, *mean([g[i] for g in got])) for i, x in enumerate(("shooting", "dodging", "victim's dodging"))] + [("draws", *share(draws, times * duels))], want)
+
+
 def hunt(name, p, s, monster, n):
     A = setup(p, **s)
     want = sim("hunt", *A, "--spell", s.get("spell", 1), "--staff", s.get("staff", 0), "--monster", monster)
@@ -175,7 +194,7 @@ if __name__ == "__main__":
     mage, h1, h2 = Player(2), Player(3), Player(4)
     sql("update players set klasa='Mag', rasa='Hobbit' where id=2; update players set klasa='Rzemieślnik' where id in (3,4)")
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 60
-    what = sys.argv[2:] or ["duel", "hunt", "walk", "cycle", "craft"]
+    what = sys.argv[2:] or ["duel", "series", "hunt", "walk", "cycle", "craft"]
     H20 = dict(level=20, stats=(150, 60, 3, 45, 3, 3), hp=135, mana=6)
     H40 = dict(level=40, stats=(400, 120, 3, 90, 3, 3), hp=260, mana=6)
     M20 = dict(level=20, stats=(3, 40, 5, 30, 300, 250), hp=140, mana=550, magic=20)
@@ -186,6 +205,9 @@ if __name__ == "__main__":
         duel("L20 bow 10 against bare mage", h1, mage, dict(H20, bow=10, arrows=20), M20, n, bow=10)
         duel("L20 mage against bare helper", mage, h1, dict(M20, spell=1), H20, n)
         duel("L40 helper fed to mage", h1, mage, H40, dict(M40, spell=1), n, fed=True)
+    if "series" in what:
+        H14 = dict(level=14, stats=(100, 1, 3, 97, 0, 3), hp=110, mana=6)
+        series("150 duels in a row, L14", h1, h2, dict(H14, bow=1, arrows=10), H14, 150, max(4, n // 15))
     if "hunt" in what:
         hunt("pirate, L60 mage", mage, dict(level=60, stats=(3, 150, 5, 57, 1500, 1220), hp=430, mana=2720, magic=260, spell=60, staff=60, town="cave"), 131, n)
         hunt("L130 at the beach, L85 mage", mage, dict(level=85, stats=(3, 230, 1, 56, 2800, 2300), hp=605, mana=5100, magic=600, spell=85, staff=80, town="beach"), 31, n)

@@ -124,7 +124,7 @@ int main(int argc, char** argv) try {
         size_t k = 1; auto next = [&] { return k < a.pos.size() ? atof(a.pos[k++].c_str()) : 0.; };
         auto person = [&] { Person p; p.cls = int(next()); p.level = int(next()); for (auto& v : p.st) v = next(); p.hp = p.maxHp = next(); p.mana = next(); p.atak = next(); p.dodge = next(); p.magic = next(); p.age = 9; return p; };
         World w(Strategy(), o, 1); Person x = person(); int n = int(a.num("n", 20000));
-        if (cmd == "duel") { Person y = person(); w.tryDuel(x, y, int(a.num("bow", 1)), a.has("fed"), 1, n); } else w.tryHunt(x, int(a.num("spell", 1)), int(a.num("staff", 0)), int(a.num("monster", 131)), n);
+        if (cmd == "duel") { Person y = person(); if (a.has("series")) w.trySeries(x, y, int(a.num("bow", 1)), int(a.num("series", 100)), 2000); else w.tryDuel(x, y, int(a.num("bow", 1)), a.has("fed"), 1, n); } else w.tryHunt(x, int(a.num("spell", 1)), int(a.num("staff", 0)), int(a.num("monster", 131)), n);
     } else if (cmd == "craft") {                                      // craft mine|chop|blanks|ring LEVEL SKILL ENERGY: average yields of a gnome
         craftTest(a.pos.at(1), atoi(a.pos.at(2).c_str()), atof(a.pos.at(3).c_str()), atoi(a.pos.at(4).c_str()));
     } else if (cmd == "cycle") {                                      // for engine/validate.py

@@ -13,7 +13,7 @@ if [ "$1" = stop ]; then
     exit
 fi
 [ "$1" = start ] && [ $# -ge 3 ] || usage
-SOURCE=$(realpath "$2"); mkdir -p "$3"; DIR=$(cd "$3" && pwd); HTTP=${4:-8189}; DBPORT=${5:-33406}; SOCK=$DIR/db.sock
+SOURCE=$(realpath "$2"); mkdir -p "$3"; DIR=$(cd "$3" && pwd); HTTP=${4:-8189}; DBPORT=${5:-13406}; SOCK=$DIR/db.sock
 HERE=$(cd "$(dirname "$0")" && pwd)
 PATH=$PATH:/usr/sbin
 for c in php5.6 mariadbd mariadb-install-db mariadb; do command -v $c >/dev/null || { echo "missing: $c"; usage; }; done

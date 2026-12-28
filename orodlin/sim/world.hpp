@@ -109,6 +109,15 @@ public:
         for (int k = 0; k < n; k++) { Duelist A = duelist(i, !victimFights, bow), D = duelist(1 - i, victimFights, 1); clash(A, D); win += A.hp > 0 && D.hp <= 0; lose += D.hp > 0 && A.hp <= 0; hp += std::max(0., A.hp) + std::max(0., D.hp); mana += (a.cls == MAGE ? P[i].mana - A.mana : P[1 - i].mana - D.mana); }
         printf("%.4f %.4f %.2f %.2f\n", win / n, lose / n, hp / n, mana / n);
     }
+    void trySeries(const Person& a, const Person& v, int bow, int duels, int n) {      // both in full health every time, but what they learn stays
+        double shoot = 0, dodge = 0, dodgeV = 0, draws = 0;
+        for (int k = 0; k < n; k++) {
+            P[1] = a; P[2] = v;
+            for (int q = 0; q < duels; q++) { P[1].hp = a.hp; P[2].hp = v.hp; Duelist A = duelist(1, true, bow), D = duelist(2, false, 1); clash(A, D); draws += A.hp > 0 && D.hp > 0; close(1, A, 2); close(2, D, 1); }
+            shoot += P[1].atak; dodge += P[1].dodge; dodgeV += P[2].dodge;
+        }
+        printf("%.3f %.3f %.3f %.4f\n", shoot / n, dodge / n, dodgeV / n, draws / n / duels);
+    }
     void tryHunt(const Person& a, int spells, int st, int id, int n) {
         P[0] = a; bLevel = spells; for (auto& k : SPELLS) if (k.level == spells) obr = k.obr;
         double win = 0, die = 0, hp = 0, mana = 0, exp = 0, magic = 0, gold = 0;
@@ -234,7 +243,8 @@ private:
 
     // ---- duels (pvpfight, dofight, doattack). The one who shall lose stands there bare handed. Helpers shoot: a bow
     // costs its level in action points per arrow, but its level is also added to the speed, for up to five arrows a round.
-    struct Duelist { int kind = 0, level = 0, hits = 0, dodges = 0, misfire = 0; bool shield = false; double dmg = 0, lo = 0, hi = 0, hit = 0, miss = 0, def = 0, ap = 0, hp = 0, speed = 0, cost = 1, castMana = 0, mana = 0; };
+    static double dodging(double n) { double g = 0; for (int i = 1, j = 0; i + j <= n; g += .01) if (j < i) j += i; else i += j; return g; }   // 1, 2, 3, 5, 8, 13... dodges in a fight
+    struct Duelist { int kind = 0, level = 0, hits = 0, lessons = 0, dodges = 0, misfire = 0; bool shield = false; double dmg = 0, lo = 0, hi = 0, hit = 0, miss = 0, def = 0, ap = 0, hp = 0, speed = 0, cost = 1, castMana = 0, mana = 0; };
     enum { BARE, BOW, SPELL };
     static constexpr int BOWS[] = {1, 3, 5, 10, 15, 20, 25, 30};
     static constexpr int ARROWS[] = {1, 3, 5, 10, 15, 20, 25, 30, 40, 50, 60};
@@ -254,7 +264,7 @@ private:
         double g = a.dmg + r.in(1, 10 * a.level), ch = 97; if (a.kind != SPELL) g += std::min(a.lo, a.hi) + r.u() * std::fabs(a.hi - a.lo);
         if (a.kind == SPELL && r.in(1, 100) < a.misfire) { a.mana -= a.castMana; return; }
         if (d.ap > 0) { g -= d.def + r.in(1, 10 * d.level); ch = std::clamp(100 * a.hit / (a.hit + d.miss), 5., 97.); }
-        if (r.in(1, 100) < ch) { d.hp -= std::floor(std::max(1., g)); a.hits++; if (!d.shield) d.ap -= a.cost; } else { if (d.ap > 0) d.dodges++; d.ap -= 1; }
+        if (r.in(1, 100) < ch) { d.hp -= std::floor(std::max(1., g)); a.hits++; a.lessons += g >= 2; if (!d.shield) d.ap -= a.cost; } else { if (d.ap > 0) d.dodges++; d.ap -= 1; }
         a.ap -= a.cost; if (a.kind == SPELL && (a.mana -= a.castMana) <= 0) a.kind = BARE, a.lo = a.hi = 1, a.dmg = 0, a.cost = 1;
     }
     void clash(Duelist& A, Duelist& D) {
@@ -265,13 +275,14 @@ private:
     struct Odds { int la = 0, lv = 0, bow = 1; double win = 0, lose = 0; } odds_[3][3][2];
     const Odds& odds(int a, int v, bool victimFights) {               // tried out once per pair of levels, both in full health; picks the bow
         auto& o = odds_[a][v][victimFights]; if (o.la == P[a].level && o.lv == P[v].level) return o;
-        o = {P[a].level, P[v].level, 1, 0, 0}; const int N = 16;
+        o = {P[a].level, P[v].level, 1, 0, 0};
         for (int bow : BOWS) {
             if (bow > P[a].level) break;
-            double win = 0, lose = 0;
+            double win = 0, lose = 0; int N = 16;
             for (int k = 0; k < N; k++) {
                 Duelist A = duelist(a, !victimFights, bow), D = duelist(v, victimFights, 1); A.hp = P[a].maxHp; D.hp = P[v].maxHp; A.mana = std::max(A.mana, P[a].st[INT] + P[a].st[WIS]); D.mana = std::max(D.mana, P[v].st[INT] + P[v].st[WIS]);
                 clash(A, D); win += D.hp <= 0 && A.hp > 0; lose += A.hp <= 0 && D.hp > 0;
+                if (k == 15 && win < 4 && P[a].level < 10) N = 200;       // a small chance matters when there is no other way up
             }
             if (bow == 1 || win / N > o.win) o.win = win / N, o.lose = lose / N, o.bow = bow;
             if (victimFights || P[a].cls == MAGE) break;
@@ -283,22 +294,22 @@ private:
         double m = p.st[INT] + p.st[WIS] - p.mana; p.energy -= std::min(p.energy, std::ceil(m / (5 * p.level)) * .1); p.mana += m;
     }
     double spellMana() const { return std::max(1., std::ceil(1 + staff - P[0].magic / 100)); }
+    void close(int i, const Duelist& d, int foe) {                    // what a duel leaves behind
+        auto& p = P[i]; double g = d.lessons * .01 * (1 + P[foe].level / 10.) * (1 + P[foe].level / 150.);
+        if (p.cls == MAGE) { if (d.castMana) p.magic += g; p.mana = std::max(0., d.mana); } else p.atak += g;
+        p.dodge += dodging(d.dodges); p.hp = std::max(0., d.hp);
+    }
     int duel(int a, int v, bool victimFights = false) {               // the attacker pays the energy; returns the winner or -1
         if ((victimFights ? v : a) == 0 && P[0].mana < std::min(P[0].st[INT] + P[0].st[WIS], 12 * spellMana()) - 1) rest();
         if (P[a].energy < 1 + P[v].level / 10. + .005) return -1;
         if (live) {
-            send("duel %d %d %d %d", a, v, victimFights ? 0 : odds(a, v, false).bow, int(victimFights));
+            send("duel %d %d %d %d", a, v, victimFights ? 1 : odds(a, v, false).bow, int(victimFights));
             const int w = P[a].hp > 0 && P[v].hp <= 0 ? a : P[v].hp > 0 && P[a].hp <= 0 ? v : -1;
             if (w >= 0 && P[w].hp < P[w].maxHp * .7) heal(w);
             return w;
         }
         P[a].energy -= 1 + P[v].level / 10.;
         Duelist A = duelist(a, !victimFights, victimFights ? 1 : odds(a, v, false).bow), D = duelist(v, victimFights, 1); clash(A, D);
-        auto close = [&](int i, Duelist& d, int foe) {
-            auto& p = P[i]; double g = d.hits * .01 * (1 + P[foe].level / 10.) * (1 + P[foe].level / 150.);
-            if (p.cls == MAGE) { if (d.castMana) p.magic += g; p.mana = std::max(0., d.mana); } else p.atak += g;
-            p.dodge += .01 * std::floor(std::log2(1 + d.dodges)); p.hp = std::max(0., d.hp);
-        };
         if (A.kind == BOW) bank -= (A.hits + 1) * arrowPrice(arrows(P[a].level));
         int LA = P[a].level, LV = P[v].level; close(a, A, v); close(v, D, a);
         int w = A.hp > 0 && D.hp <= 0 ? a : D.hp > 0 && A.hp <= 0 ? v : -1; if (w < 0) return w;
@@ -372,7 +383,7 @@ private:
         if (p.mana < std::min(manaMax, 26. * (bLevel + h.staff))) { double m = manaMax - p.mana; p.energy -= std::min(p.energy, manaEnergy(m)); p.mana = manaMax; }
         p.energy -= 1; auto f = mage(h.staff); auto m = y.id == 131 ? Foe::pirate(p.level, r) : monster(y.id);
         auto o = s == QUICK ? fastFight(f, m, 1, p.hp, p.mana, r) : turnFight(f, m, 1, s, p.hp, p.mana, false, r);
-        p.mana = std::max(0., p.mana - o.mana); p.magic += o.gainMagic; p.dodge += .01 * std::floor(std::log2(1 + o.gainDodge)); p.hp = o.hp;
+        p.mana = std::max(0., p.mana - o.mana); p.magic += o.gainMagic; p.dodge += dodging(o.gainDodge); p.hp = o.hp;
         if (o.won) { won = o.exp; bank += o.gold; }
         if (o.hp <= 0) die(0); else if (p.hp < p.maxHp * .75) heal(0);
         gain(0, won, "hunting", e0 - p.energy);
@@ -465,7 +476,7 @@ private:
         if (!full && !feed) {
             auto resets = [&](int k) { return P[k].energy / P[k].maxE; };
             if (p.level >= m.level + SET("wait") && p.energy < 70 * p.maxE) return false;
-            if (auto& o = P[3 - i]; o.level < caps[3 - i] && p.level > o.level + 2) return false;     // nor leave the other helper behind for good
+            if (auto& o = P[3 - i]; o.level < caps[3 - i] && p.level > o.level + (o.level > 1 ? 2 : 0)) return false;     // nor leave the other helper behind for good
             int poor = -1; for (int j = 0; j < 3; j++) if (j != i && P[j].level == p.level && P[j].age >= 3 && (!j || p.level < caps[j]) && resets(i) > resets(j) + SET("carry") && (poor < 0 || resets(j) < resets(poor))) poor = j;
             if (poor >= 0 && p.energy >= fightCost(poor) && odds(i, poor, true).lose > .5 && canDie(poor)) { duel(i, poor, true); return true; }
             int v = victimOf(i); if (v >= 0 && canDie(v)) { duel(i, v); return true; }

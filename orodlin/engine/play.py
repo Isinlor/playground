@@ -200,20 +200,22 @@ class Account:
             self.do(f"equip.php?schowaj={w[0]}")
 
     def bow(self, bow):
-        """Wear this bow and the best arrows. The pirate town has no shop for them, so a trip home brings a supply."""
+        """Wear this bow and the best arrows. The pirate town has no shop for them, so a trip home brings a supply.
+        One duel in twenty takes more than 16 shots, one in 300 more than 24. A bow that breaks on the way wastes the energy."""
+        rich = self.game.gold > 1e7
+        enough = 24 if rich else 6
         shop, best, cost = self.db.rows(f"select id,minlev,cost from bows where type='R' and lang='pl' and minlev<={min(self.level, 60)} order by minlev desc limit 1")[0]
-        q = f"select id from equipment where owner={self.id} and type='%s' and status='U' and minlev=%s and wt+(type='R')*35*(amount-1)>=8 order by wt limit 1"
+        q = f"select id from equipment where owner={self.id} and type='%s' and status='U' and minlev=%s and wt+(type='R')*35*(amount-1)>={enough + 2} order by wt limit 1"
         w, r = self.worn("B"), self.worn("R")
         for _ in range(3):
-            bow_ok, quiver_ok = w and w[1] == bow and w[2] >= 6, r and r[1] == int(best) and r[2] >= 12
+            bow_ok, quiver_ok = w and w[1] == bow and w[2] >= enough, r and r[1] == int(best) and r[2] >= max(12, enough)
             if bow_ok and quiver_ok:
                 return
             spare_bow, spare_arrows = self.db.one(q % ("B", bow)), self.db.one(q % ("R", best))
             if not bow_ok and not spare_bow or not quiver_ok and not spare_arrows:
                 self.go(HOME)
-                rich = self.game.gold > 1e7
                 b = self.db.rows(f"select id,cost from bows where type='B' and lang='pl' and minlev={bow}")[0]
-                for _ in range(0 if spare_bow else 4 if rich else 1):
+                for _ in range(0 if spare_bow else 8 if rich else 1):
                     self.purse(int(b[1]))
                     self.do(f"bows.php?buy={b[0]}")
                 if not spare_arrows:
@@ -286,6 +288,7 @@ class Account:
 class Game:
     def __init__(self, args):
         self.verbose, self.db, self.args = args.verbose, DB(), args
+        self.counts = {}
         text = open(args.file).read()
         team = re.search(r"players\s*=\s*([^#\n]*)", text)[1].split(",")
         self.p = [Account(self, i) for i in (2, 3, 4)]
@@ -307,7 +310,6 @@ class Game:
         for a, n in zip(self.p, last["clicks"]):
             a.clicks += n
         self.t0, self.log = time.time() - 60 * last["minutes"], open(args.log, "a" if args.resume else "w") if args.log else None
-        self.counts = {}
         q = "select poziom,id,cena from czary where gracz=0 and typ='{}'"
         self.spellshop = {k: {int(r[0]): (int(r[1]), int(r[2])) for r in self.db.rows(q.format(k))} for k in "BO"}
         self.staffshop = {int(r[0]): (int(r[1]), int(r[2])) for r in self.db.rows("select minlev,id,cost from mage_items where type='T'")}
