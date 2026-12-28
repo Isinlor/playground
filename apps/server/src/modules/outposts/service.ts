@@ -1,6 +1,5 @@
 import { type VeteranSlot, veteranPower } from '@orodlin/shared'
 import { asc, eq, inArray } from 'drizzle-orm'
-import type { Actor } from '../../core/actor.ts'
 import { must } from '../../core/errors.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import { recallCore, removeCores } from '../cores/service.ts'
@@ -33,12 +32,6 @@ export async function updateOutpost(
     // Setne części Punktów Akcji muszą się dodawać dokładnie, bo o wyprawie decyduje próg pełnego punktu.
     .set(turns === undefined ? patch : { ...patch, turns: Math.round(turns * 100) / 100 })
     .where(eq(outposts.playerId, playerId))
-}
-
-/** Dowodzenie ma dwa miejsca po przecinku, a nauka z jednego dnia liczy się z dokładnością do trzech. */
-export async function learnLeadership(actor: Actor, gain: number): Promise<void> {
-  const learned = Math.round(gain * 1000) / 1000
-  await actor.update({ leadership: Math.round((actor.row.leadership + learned) * 100) / 100 })
 }
 
 export const beastsOf = (tx: Executor, playerId: number) =>

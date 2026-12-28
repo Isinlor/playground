@@ -20,7 +20,7 @@ import type { Tx } from '../../db/client.ts'
 import { removeCores } from '../cores/service.ts'
 import { type Casualties, fightRound, type RoundResult } from './battle.ts'
 import { outpostBeasts, outpostVeterans } from './schema.ts'
-import { forceOf, learnLeadership, lockOutpost, updateOutpost } from './service.ts'
+import { forceOf, lockOutpost, updateOutpost } from './service.ts'
 
 async function bury(tx: Tx, { beasts, veterans }: Casualties): Promise<void> {
   if (beasts.length) {
@@ -131,8 +131,8 @@ export async function raid(tx: Tx, actor: Actor, targetId: number, times: number
   await updateOutpost(tx, actor.id, { ...state(attacker), turns: mine.turns - fought })
   await updateOutpost(tx, targetId, { ...state(defender), attacks: theirs.attacks + fought })
   const learned = (role: Role) => rounds.reduce((sum, round) => sum + round[role].leadership, 0)
-  await learnLeadership(actor, learned('attacker'))
-  await learnLeadership(enemy, learned('defender'))
+  await actor.raise('leadership', learned('attacker'))
+  await enemy.raise('leadership', learned('defender'))
 
   const often = `${fought} ${plural(fought, 'raz', 'razy', 'razy')}`
   await addLog(

@@ -46,15 +46,7 @@ import type { Tx } from '../../db/client.ts'
 import { cores } from '../cores/schema.ts'
 import { coreLabel, recallCore, selectCores, stationCore } from '../cores/service.ts'
 import { type Outpost, outpostBeasts, outposts, outpostVeteranGear, outpostVeterans } from './schema.ts'
-import {
-  beastsOf,
-  findOutpost,
-  learnLeadership,
-  lockOutpost,
-  requireOutpost,
-  updateOutpost,
-  veteransOf,
-} from './service.ts'
+import { beastsOf, findOutpost, lockOutpost, requireOutpost, updateOutpost, veteransOf } from './service.ts'
 import { raid } from './war.ts'
 
 const NOT_ENOUGH_GOLD = 'Nie masz tyle sztuk złota!'
@@ -212,7 +204,7 @@ export const outpostsRouter = router({
     const gold = Math.ceil(perSoldier * (soldiers * (1 + outpost.taxBonus / 100)))
     await updateOutpost(tx, actor.id, { gold: outpost.gold + gold, turns: outpost.turns - times })
     const experience = times / 100
-    await learnLeadership(actor, experience)
+    await actor.raise('leadership', experience)
     return done(
       `Twoi żołnierze wyruszyli po daniny z wiosek (razy: ${formatDecimal(times)}) i zebrali w ten sposób ${formatNumber(gold)} sztuk złota. Uzyskałeś bonus ${String(experience).replace('.', ',')} do umiejętności dowodzenia.`,
     )
