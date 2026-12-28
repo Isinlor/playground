@@ -109,7 +109,7 @@ await startTurnFight(actor, enemies, { returnTo: '/portal', origin: 'portal', da
 - `escapeBeforeFight(actor, enemies)` rozstrzyga ucieczkę, zanim walka się zacznie; po nieudanej trzeba ją rozpocząć.
 - `duel(actor, defenderId)` to pojedynek graczy z wszystkimi odmowami, łupem i wpisami w obu dziennikach. Akcja, która
   go wywołuje, musi mieć `meta.locks`.
-- `healingCost`, `pricePerHp`, `resurrect` i `drinkPotion` zwracają cenę lub gotowy komunikat i rzucają odmowy.
+- `healingCost`, `pricePerHp` i `resurrect` zwracają cenę lub gotowy komunikat i rzucają odmowy.
 - Błogosławieństwo bojowe wyczerpuje się w pierwszej walce, a rzemieślnicze czeka na swoje rzemiosło.
 - Zdarzenia świata (`blood_frenzy`, `magic_breakthrough`, `antimagic_field`, `rusty_weapons`) działają w każdym trybie.
 

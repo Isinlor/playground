@@ -58,6 +58,36 @@ export const RESOURCE_LABELS: Record<Resource, string> = {
   dynallca_seeds: 'Nasiona Dynallca',
 }
 
+/** Dopełniacz: „10 sztuk rudy miedzi”. */
+export const RESOURCE_GENITIVE: Record<Resource, string> = {
+  coal: 'brył węgla',
+  copper_ore: 'rudy miedzi',
+  zinc_ore: 'rudy cynku',
+  tin_ore: 'rudy cyny',
+  iron_ore: 'rudy żelaza',
+  crystal: 'kryształów',
+  adamantium: 'brył adamantium',
+  meteor: 'kawałków meteorytu',
+  mithril: 'mithrilu',
+  copper: 'sztabek miedzi',
+  bronze: 'sztabek brązu',
+  brass: 'sztabek mosiądzu',
+  iron: 'sztabek żelaza',
+  steel: 'sztabek stali',
+  pine: 'drewna sosnowego',
+  hazel: 'drewna z leszczyny',
+  yew: 'drewna cisowego',
+  elm: 'drewna z wiązu',
+  illani: 'illani',
+  illanias: 'illanias',
+  nutari: 'nutari',
+  dynallca: 'dynallca',
+  illani_seeds: 'nasion illani',
+  illanias_seeds: 'nasion illanias',
+  nutari_seeds: 'nasion nutari',
+  dynallca_seeds: 'nasion dynallca',
+}
+
 export const resourceGroupOf = (resource: Resource): ResourceGroup =>
   (Object.keys(RESOURCE_GROUPS) as ResourceGroup[]).find((g) =>
     (RESOURCE_GROUPS[g] as readonly Resource[]).includes(resource),

@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import type { Executor } from '../db/client.ts'
 import { playerStatistics } from './schema.ts'
 
-/** Zwiększa licznik dokonań gracza, np. `bumpStatistic(tx, id, 'astralComponentsCreated')`. */
+/** Zwiększa licznik dokonań gracza, np. `bumpStatistic(tx, id, 'engagements_canceled')`. */
 export async function bumpStatistic(tx: Executor, playerId: number, key: string, by = 1): Promise<void> {
   await tx
     .insert(playerStatistics)
