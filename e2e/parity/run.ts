@@ -5,6 +5,8 @@
  *   pnpm parity:serve --fresh                                    # nowa gra, w osobnym terminalu
  *   LEGACY_HOST=… pnpm parity [fragment nazwy scenariusza…]
  *
+ * Scenariusze z resetami potrzebują też nazwy kontenera starej gry w LEGACY_CONTAINER.
+ *
  * `--trials` zmienia liczbę prób, `--first` numer pierwszej postaci w starej grze, a `--verbose` wypisuje,
  * co akcja zmieniła.
  */
@@ -19,6 +21,7 @@ import { BASE_PLAYER, EMPTY, type Flat, flatten, type State } from './state.ts'
 // Dopiero po ustawieniu portu, bo od niego zależy baza nowej gry.
 const { LegacyPlayer, legacyDb, plainText } = await import('./legacy.ts')
 const { ModernPlayer, sqlClient } = await import('./modern.ts')
+const { setEvents } = await import('./events.ts')
 const { scenarios } = await import('./scenario.ts')
 
 const { values: options, positionals } = parseArgs({
@@ -42,6 +45,8 @@ for (let i = 0; i < Number(options.workers); i++) {
   await pair.modern.create()
   pairs.push(pair)
 }
+
+await setEvents()
 
 const failures: string[] = []
 const isOutcome = (value: unknown): value is Outcome => typeof value === 'object' && !!value && 'ok' in value
@@ -67,6 +72,7 @@ async function run(scenario: Scenario): Promise<void> {
   let said = ''
   let answer = ''
   let left = trials
+  if (scenario.events) await setEvents(scenario.events)
   await Promise.all(
     crew.map(async (pair) => {
       while (left-- > 0) {
@@ -86,6 +92,7 @@ async function run(scenario: Scenario): Promise<void> {
       }
     }),
   )
+  if (scenario.events) await setEvents()
   const initial = compare([start!.legacy], [start!.modern])
   const all = compare(legacy, modern)
   const differences = all.filter(({ key }) => !(key in (scenario.accepted ?? {})))

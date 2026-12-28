@@ -1,14 +1,14 @@
 import { execFile } from 'node:child_process'
-import type { Location, WorldEvent } from '@orodlin/shared'
-import { LOCATION, legacyRows, legacyRun } from './legacy.ts'
+import type { WorldEvent } from '@orodlin/shared'
+import { CONTAINER, LOCATION, legacyRows, legacyRun } from './legacy.ts'
 import { modernDb, schema } from './modern.ts'
+import type { WorldEventState } from './state.ts'
 
 /** Losowe zdarzenia świata i resety w obu grach. */
 
 const { tryFate } = await import('@orodlin/server/modules/events/chance')
 const { PLAYER_EVENTS } = await import('@orodlin/server/modules/events/player-events')
 const { passReset, startRealmEvent } = await import('@orodlin/server/modules/events/realm-events')
-const { runReset } = await import('@orodlin/server/core/resets')
 
 type PlayerEvent = keyof typeof PLAYER_EVENTS
 /** Nazwy zdarzeń krainy w PHP, w kolejności jego tabeli, i funkcje, które je rozpoczynają. */
@@ -38,31 +38,24 @@ const LEGACY_PLAYER_EVENTS: Record<PlayerEvent, string> = {
   stole_deposit: 'StoleDeposit',
 }
 
-export interface ActiveEvent {
-  name: WorldEvent
-  main: number
-  after: number
-  location?: Location
-  detail?: string
-}
-const startLegacyEvents = (active: ActiveEvent[]): string =>
+const startLegacyEvents = (active: WorldEventState[]): string =>
   [
     'UPDATE randevents_global SET time_1=0, time_2=0, location=NULL, additional_type=NULL',
-    ...active.map(({ name, main, after, location, detail }) => {
+    ...active.map(({ name, main = 0, after = 0, location, detail }) => {
       const text = (value: string | undefined) => (value ? `'${value}'` : 'NULL')
       return `UPDATE randevents_global SET time_1=${main}, time_2=${after}, additional_type=${text(detail)},
         location=${text(location && LOCATION[location])} WHERE name='${REALM_EVENTS[name][0]}'`
     }),
   ].join(';')
 /** Trwają tylko podane zdarzenia. */
-export async function setEvents(active: ActiveEvent[] = []): Promise<void> {
+export async function setEvents(active: WorldEventState[] = []): Promise<void> {
   await legacyRun(startLegacyEvents(active))
   await setModernEvents(active)
 }
-async function setModernEvents(active: ActiveEvent[]): Promise<void> {
+async function setModernEvents(active: WorldEventState[]): Promise<void> {
   const { worldEvents } = schema
   await modernDb.update(worldEvents).set({ mainResets: 0, afterResets: 0, location: null, detail: null })
-  for (const { name, main, after, location = null, detail = null } of active) {
+  for (const { name, main = 0, after = 0, location = null, detail = null } of active) {
     const set = { mainResets: main, afterResets: after, location, detail }
     await modernDb
       .insert(worldEvents)
@@ -116,8 +109,6 @@ export async function events(): Promise<{ legacy: Record<string, number>; modern
 }
 
 // --- wywoływanie zdarzeń ---------------------------------------------------------------------------
-/** Kontener ze starą grą; to, czego nie da się wywołać z przeglądarki, uruchamia w niej cron. */
-const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
 const PHPAPP = '/var/lib/orodlin/phpapp'
 /** Wykonuje kod PHP tak, jak cron starej gry. */
 export function legacyPhp(code: string): Promise<string> {
@@ -136,10 +127,6 @@ export function legacyPhp(code: string): Promise<string> {
       ${code}`)
   })
 }
-export const legacyReset = (kind: 'small' | 'main') =>
-  legacyPhp(`$db -> SetFetchMode(ADODB_FETCH_NUM); ${kind}reset();`)
-export const modernReset = runReset
-
 export const passLegacyReset = () => legacyPhp('RandEvents::reset();')
 export const passModernReset = () => modernDb.transaction(passReset)
 
@@ -156,14 +143,14 @@ export async function forgetFates(): Promise<void> {
   await modernDb.delete(schema.worldEventLog)
 }
 /** Los `days` razy decyduje o zdarzeniu; za każdym razem trwają tylko zdarzenia `active`. */
-export async function fateLegacy(days: number, active: ActiveEvent[]): Promise<void> {
+export async function fateLegacy(days: number, active: WorldEventState[]): Promise<void> {
   await legacyPhp(`
     for ($day = 0; $day < ${days}; $day++) {
       foreach (explode(';', ${JSON.stringify(startLegacyEvents(active))}) as $sql) $db -> Execute($sql);
       RandEvents::roll();
     }`)
 }
-export async function fateModern(days: number, active: ActiveEvent[]): Promise<void> {
+export async function fateModern(days: number, active: WorldEventState[]): Promise<void> {
   for (let day = 0; day < days; day++) {
     await setModernEvents(active)
     await modernDb.transaction(tryFate)

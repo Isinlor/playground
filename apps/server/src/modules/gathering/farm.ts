@@ -149,11 +149,7 @@ export async function buyEquipment(actor: Actor, kind: Equipment, amount: number
 export async function dryHerbs(actor: Actor, herb: Herb, wanted: number): Promise<string> {
   actor.requireAlive('Nie możesz suszyć ziół, ponieważ jesteś martwy!')
   const herbs = await actor.amountOf(herb)
-  const packs = Math.min(
-    wanted,
-    Math.floor(herbs / HERBS_PER_PACK),
-    Math.floor(Math.round(actor.row.energy * TASKS_PER_ENERGY * 100) / 100),
-  )
+  const packs = Math.floor(Math.min(wanted, herbs / HERBS_PER_PACK, actor.row.energy * TASKS_PER_ENERGY))
   if (herbs < HERBS_PER_PACK) fail('Nie masz takiej ilości ziół!')
   if (packs < 1) fail(NO_ENERGY)
   let seeds = 0

@@ -118,7 +118,10 @@ const costsText = (costs: Costs, energy: number): string =>
     energyText(energy),
   ].join(', ')
 
-/** Strona i akcja wytwarzania astralnych komponentów z kompletnych planów danego rodzaju. */
+/**
+ * Strona i akcja wytwarzania astralnych komponentów z kompletnych planów danego rodzaju.
+ * Żywy musi być tylko kowal, bo martwego nie wpuszcza do siebie sama kuźnia.
+ */
 export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', raises: CraftSkill) => {
   const craft = ASTRAL_CRAFTS[kind]
   return {
@@ -136,7 +139,7 @@ export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', rai
     })),
 
     craftAstral: action
-      .meta({ ...here, alive: true })
+      .meta(here)
       .input(
         z.object({
           tier: z
@@ -183,7 +186,7 @@ export const astralProcedures = (here: ProcedureMeta, kind: 'P' | 'R' | 'Y', rai
 
         await addAstral(tx, owner, { kind: craft.makes, tier, piece: 0 })
         await bumpStatistic(tx, actor.id, 'astralComponentsCreated')
-        const exp = Math.round((rng.int(1, 1000) + BASE_EXP[tier]!) * EXP_FACTOR)
+        const exp = (rng.int(1, 1000) + BASE_EXP[tier]!) * EXP_FACTOR
         const skill = SKILL_GAIN[tier]!
         await actor.raise(raises, skill)
         const levelUp = await actor.gainExp(exp)

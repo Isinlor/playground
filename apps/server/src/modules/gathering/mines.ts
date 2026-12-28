@@ -15,7 +15,7 @@ import { rng } from '../../core/rng.ts'
 import { players } from '../../core/schema.ts'
 import type { ActionResult } from '../../core/trpc.ts'
 import { done } from '../../core/trpc.ts'
-import { activeEvent } from '../../core/world.ts'
+import { activeEvent, EVENT_STRENGTH } from '../../core/world.ts'
 import type { Executor, Tx } from '../../db/client.ts'
 import { DEPOSITS, type Deposit, mineDeposits, mineSearches } from './schema.ts'
 
@@ -201,29 +201,30 @@ export async function depositsOf(tx: Executor, playerId: number): Promise<Record
   return all
 }
 
+/** Przyrost umiejętności, który w trakcie pracy zwiększa kolejne uderzenia. */
+const SKILL_PER_ENERGY = 0.1
+
 export type MineState = 'rich' | 'poor' | 'blocked' | null
-/** Stan szybów: bogata żyła zwiększa wydobycie, a zawał najpierw blokuje szyb, a potem je zmniejsza. */
-export async function mineStates(
-  tx: Executor,
-): Promise<Record<Deposit, { state: MineState; multiplier: number }>> {
+/** Stan szybów: bogata żyła zwiększa wydobycie, a zawalony szyb jest zamknięty, dopóki trwa zdarzenie. */
+export async function mineStates(tx: Executor): Promise<Record<Deposit, MineState>> {
   const rich = await activeEvent(tx, 'rich_mine')
   const caveIn = await activeEvent(tx, 'cave_in')
-  return Object.fromEntries(
-    DEPOSITS.map((deposit) => {
-      const boost = rich?.detail === deposit ? rich.strength : 1
-      const loss = caveIn?.detail === deposit ? caveIn.strength : 1
-      const state: MineState = loss !== 1 ? (caveIn?.main ? 'blocked' : 'poor') : boost !== 1 ? 'rich' : null
-      return [deposit, { state, multiplier: boost * loss }]
-    }),
-  ) as Record<Deposit, { state: MineState; multiplier: number }>
+  const stateOf = (deposit: Deposit): MineState => {
+    if (caveIn?.detail === deposit) return caveIn.main ? 'blocked' : 'poor'
+    return rich?.detail === deposit ? 'rich' : null
+  }
+  return Object.fromEntries(DEPOSITS.map((deposit) => [deposit, stateOf(deposit)])) as Record<
+    Deposit,
+    MineState
+  >
 }
 
 export async function dig(actor: Actor, deposit: Deposit, energy: number): Promise<string> {
   const { tx, id } = actor
   const { ore, hardness } = DEPOSIT_RULES[deposit]
   actor.requireAlive('Nie możesz kopać, ponieważ jesteś martwy!')
-  const mine = (await mineStates(tx))[deposit]
-  if (mine.state === 'blocked') {
+  const state = (await mineStates(tx))[deposit]
+  if (state === 'blocked' || state === 'poor') {
     fail(
       'Wchodzisz do odnóża kopalni. Idziesz parę stóp i natrafiasz na blokadę ze skał - przejście jest zablokowane.',
     )
@@ -232,13 +233,15 @@ export async function dig(actor: Actor, deposit: Deposit, energy: number): Promi
   if (!available) fail('Nie ma złóż w tej kopalni!')
   if (actor.row.energy < energy) fail('Nie masz tyle energii!')
 
-  const skill = await useSkill(actor, 'mining')
+  let skill = await useSkill(actor, 'mining')
+  // Praca pod ziemią odbiera każde błogosławieństwo, nie tylko górnicze.
+  await actor.update({ blessing: null, blessingValue: 0 })
   let spent = 0
   let dug = 0
   // Kopie tylko do wyczerpania złoża, więc nadmiar energii nie przepada.
-  while (spent < energy && dug - hardness < available) {
-    dug += (rng.int(1, 20) / hardness) * (1 + (skill + spent * 0.1) / 20 + spent / 200)
-    spent++
+  for (; spent < energy && dug - hardness < available; spent++) {
+    dug += (rng.int(1, 20) / hardness) * (1 + skill / 20 + spent / 200)
+    skill += SKILL_PER_ENERGY
   }
   dug = Math.min(available, Math.max(1, Math.ceil(dug - hardness)))
   await tx
@@ -246,7 +249,8 @@ export async function dig(actor: Actor, deposit: Deposit, energy: number): Promi
     .set({ amount: available - dug })
     .where(and(eq(mineDeposits.playerId, id), eq(mineDeposits.deposit, deposit)))
   await actor.spendEnergy(spent)
-  const amount = Math.floor(dug * mine.multiplier)
+  // Bogata żyła węgla jest tylko z nazwy: wydobycie zwiększa się wyłącznie w kopalniach rud.
+  const amount = state === 'rich' && deposit !== 'coal' ? Math.floor(dug * EVENT_STRENGTH.rich_mine) : dug
   await actor.give(ore, amount)
   const gain = spent / 10
   const exp = spent * Math.ceil(actor.row.level / 3)

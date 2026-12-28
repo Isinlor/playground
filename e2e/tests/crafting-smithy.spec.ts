@@ -39,12 +39,12 @@ test('kowal wykuwa zwykłe i smocze miecze', async ({ game }) => {
   await hero.roll(1, 100, 100, 1, 1, 50, 60)
   await hero.act('Wykonuj', 'Wykonałeś Krótki miecz z miedzi 2 razy.')
   await expect(hero.flash).toContainText('Wśród Twoich dzieł są wyjątkowe: Smoczy Krótki miecz z miedzi')
-  await expect(hero.flash).toContainText('111 PD')
+  await expect(hero.flash).toContainText('102 PD')
   expect(await itemsOf(game, hero.id)).toMatchObject([
     { name: 'Krótki miecz z miedzi', power: 1, maxDurability: 40, amount: 1 },
     { name: 'Smoczy Krótki miecz z miedzi', power: 7, amount: 1 },
   ])
-  expect(await hero.row()).toMatchObject({ energy: 7, smithing: 100.03, exp: 111 })
+  expect(await hero.row()).toMatchObject({ energy: 7, smithing: 100.03, exp: 102 })
   expect((await hero.resources()).copper).toBe(2)
 
   await fill(hero, 'Energia do zużycia', 1)

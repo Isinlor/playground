@@ -41,19 +41,21 @@ test('wyrąb: drewno, złoto i przygniecenie drzewem', async ({ game }) => {
   expect(await hero.row()).toMatchObject({ energy: 3, hp: 5 })
 })
 
-test('wyrąb: śmierć przerywa pracę, a błogosławieństwo zdrowia chroni', async ({ game }) => {
-  const hero = await game.play({ location: 'forest', hp: 15, energy: 20, blessing: 'hp', blessingValue: 20 })
+test('wyrąb: błogosławieństwo zdrowia szkodzi, a śmierć przerywa pracę', async ({ game }) => {
+  const hero = await game.play({ location: 'forest', hp: 30, energy: 20, blessing: 'hp', blessingValue: 20 })
   await license(game, hero, 1)
   await hero.goto('/wyrab')
   await hero.page.getByRole('textbox', { name: 'Ile energii' }).fill('2')
-  await hero.roll(8, 15, 8, 10)
-  await hero.act('Rąb drewno', 'zadało Ci 25 obrażeń')
+  await hero.roll(8, 15, 8, 3)
+  await hero.act('Rąb drewno', 'zadało Ci 18 obrażeń')
+  await expect(hero.flash).toContainText('zabiera Ci jeszcze 2 punkty życia')
   expect(await hero.row()).toMatchObject({ hp: 10, blessing: null, blessingValue: 0, energy: 18 })
 
   await hero.page.getByRole('textbox', { name: 'Ile energii' }).fill('10')
   await hero.roll(8, 15, 0)
   await hero.act('Rąb drewno', 'Podczas rąbania drewna potknąłeś się')
-  expect(await hero.row()).toMatchObject({ hp: 0, energy: 17 })
+  // Próba, której gracz nie przeżył, nic nie kosztuje.
+  expect(await hero.row()).toMatchObject({ hp: 0, energy: 18 })
   await expect(hero.page.getByText('Nie możesz wyrąbywać drewna, ponieważ jesteś martwy!')).toBeVisible()
   await expect(hero.page.getByRole('button', { name: 'Rąb drewno' })).toHaveCount(0)
 })
@@ -94,7 +96,7 @@ test('kopalnia w górach: minerały i złoto', async ({ game }) => {
   )
   expect(await hero.row()).toMatchObject({ energy: 0.5, gold: 103, mining: 0.41, exp: 8 })
   expect(await hero.resources()).toMatchObject({ crystal: 3, adamantium: 3, mithril: 52 })
-  await hero.act('Szukaj minerałów', 'Nie masz tyle energii!')
+  await hero.act('Szukaj minerałów', 'Wybrałeś się na poszukiwanie minerałów 0 razy.')
 })
 
 test('kopalnia w górach: zawały ranią, a w końcu zabijają', async ({ game }) => {
@@ -110,9 +112,10 @@ test('kopalnia w górach: zawały ranią, a w końcu zabijają', async ({ game }
   expect(await hero.row()).toMatchObject({ hp: 9, energy: 18 })
   await hero.set({ blessing: 'hp', blessingValue: 5 })
   await dig(1, 'tracisz 7 punktów życia', 10, 7)
+  // Błogosławieństwo dodaje życia na stałe.
   expect(await hero.row()).toMatchObject({ hp: 7, blessing: null })
   await dig(5, 'Niestety podczas kopania zawalił się strop', 10, 8, 0)
-  expect(await hero.row()).toMatchObject({ hp: 0, energy: 16 })
+  expect(await hero.row()).toMatchObject({ hp: 0, energy: 17 })
   await expect(hero.page.getByText('ponieważ jesteś martwy!')).toBeVisible()
 })
 
@@ -129,7 +132,13 @@ test('w kopalni nie pracują martwi ani nieobecni', async ({ game }) => {
 
 // --- kopalnie Agarakar -------------------------------------------------------------
 test('wydobycie kończy się razem ze złożem', async ({ game }) => {
-  const hero = await game.play({ location: 'ardulith', level: 4, energy: 20 })
+  const hero = await game.play({
+    location: 'ardulith',
+    level: 4,
+    energy: 20,
+    blessing: 'strength',
+    blessingValue: 5,
+  })
   await deposit(game, hero, 'iron', 5)
   await deposit(game, hero, 'coal', 500)
   await hero.goto('/kopalnia')
@@ -141,7 +150,8 @@ test('wydobycie kończy się razem ze złożem', async ({ game }) => {
   await hero.roll(20, 20)
   await hero.act('Wydobywaj', 'Przeznaczyłeś na wydobycie 2 energii. Zdobyłeś w zamian 5 sztuk rudy żelaza')
   await expect(hero.flash).toContainText('0,2 do umiejętności górnictwo oraz 4 punkty doświadczenia.')
-  expect(await hero.row()).toMatchObject({ energy: 18, mining: 0.21, exp: 4 })
+  // Praca pod ziemią odbiera każde błogosławieństwo.
+  expect(await hero.row()).toMatchObject({ energy: 18, mining: 0.21, exp: 4, blessing: null })
   expect((await hero.resources()).iron_ore).toBe(5)
 
   await digging.getByLabel('Kopalnia').selectOption('coal')
@@ -248,10 +258,12 @@ test('praca dla miasta', async ({ game }) => {
   await hero.page.getByRole('textbox', { name: 'Ile razy' }).fill('5')
   await hero.act('Pracuj', 'Nie masz tyle energii, aby pracować.')
   await hero.page.getByRole('textbox', { name: 'Ile razy' }).fill('3')
-  await hero.act('Pracuj', 'Podczas pracy zużyłeś 3 punkty energii i zarobiłeś 105 sztuk złota.')
-  expect(await hero.row()).toMatchObject({ energy: 1, gold: 105 })
+  await hero.act('Pracuj', 'Podczas pracy zużyłeś 3 energii i zarobiłeś 105 sztuk złota.')
+  await hero.page.getByRole('textbox', { name: 'Ile razy' }).fill('0,5')
+  await hero.act('Pracuj', 'Podczas pracy zużyłeś 0,5 energii i zarobiłeś 18 sztuk złota.')
+  expect(await hero.row()).toMatchObject({ energy: 0.5, gold: 123 })
   // Strona musi najpierw odświeżyć stan postaci, inaczej zauważy śmierć i zabierze przycisk przed kliknięciem.
-  await expect(hero.page.getByTestId('gold')).toHaveText('105')
+  await expect(hero.page.getByTestId('gold')).toHaveText('123')
   await hero.set({ hp: 0 })
   await hero.act('Pracuj', 'Nie możesz pracować, ponieważ jesteś martwy!')
   await expect(hero.page.getByRole('button', { name: 'Pracuj' })).toHaveCount(0)

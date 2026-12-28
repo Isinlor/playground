@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm'
 import { setTreasure, treasure } from '../adventures.ts'
-import { legacyPhp, legacyReset, modernReset, setEvents } from '../events.ts'
-import { type LegacyPlayer, legacyRows, legacyRun } from '../legacy.ts'
-import { type ModernPlayer, modernDb, schema } from '../modern.ts'
+import { legacyPhp, setEvents } from '../events.ts'
+import { type LegacyPlayer, legacyReset, legacyRows, legacyRun } from '../legacy.ts'
+import { type ModernPlayer, modernDb, modernReset, schema } from '../modern.ts'
 import { type Pair, scenario } from '../scenario.ts'
 import type { State } from '../state.ts'
 

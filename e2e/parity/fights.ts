@@ -132,6 +132,13 @@ export async function legacyTurns(
       'reload' in move ? ['use', 'arrows', move.reload] : ['weapons', 'weapon', move.wield]
     return { action, [field]: await legacyId(player, 'equipment', `name='${name}' AND status='U'`) }
   }
+  /** Strona podaje liczbę strzał sprzed ostatniego strzału, więc prawdziwą trzeba odczytać z bazy. */
+  const arrowsLeft = async (): Promise<number> => {
+    const [quiver] = await legacyRows<{ wt: number }>(
+      `SELECT wt FROM equipment WHERE owner=${player.id} AND type='R' AND status='E'`,
+    )
+    return quiver?.wt ?? 0
+  }
   /** Strona błędu nie pokazuje menu, choć walka trwa; gracz otwiera ją wtedy jeszcze raz. */
   const reopen = async () => {
     const [row] = await legacyRows<{ fight: number }>(`SELECT fight FROM players WHERE id=${player.id}`)
@@ -145,7 +152,10 @@ export async function legacyTurns(
   await direct(
     player,
     tactic,
-    async () => readMenu(page) ?? (await reopen()),
+    async () => {
+      const menu = readMenu(page) ?? (await reopen())
+      return menu && { ...menu, arrows: menu.arrows && (await arrowsLeft()) }
+    },
     async (move, monster) => {
       page = await player.open(path, { ...(await form(move)), monster })
     },

@@ -113,8 +113,8 @@ export interface FightNode<Node extends string = string> extends Screen {
   monsters: number[]
   victory: Node
   defeat: Node
+  /** Walka bez rozstrzygnięcia, także przerwana ucieczką. */
   draw: Node
-  escape: Node
 }
 export interface EndNode extends Screen {
   type: 'end'

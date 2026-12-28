@@ -32,6 +32,8 @@ const sawmill: Workshop<BowWood> = {
   materials: (plan, wood) => (plan.type === 'bow' ? WOOD_TRAITS[wood].woods : ARROW_WOODS),
   productName: (plan, wood) => (plan.type === 'bow' ? bowBlueprint(plan, wood) : arrowBlueprint(plan)).name,
   make: (plan, wood, maker) => (plan.type === 'bow' ? carveBow(plan, wood, maker) : carveArrows(plan, maker)),
+  specialSkill: (maker) => maker.skill,
+  trimsExcess: true,
 }
 
 /** Kolejne licencje kupuje się po kolei; każda pozwala ścinać następny gatunek drzew. */

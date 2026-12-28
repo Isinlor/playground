@@ -12,12 +12,12 @@ export function accidentDamage(): number {
   return roll > MAX_HURT ? 0 : roll
 }
 
-/** Zużywa błogosławieństwo zdrowia i zwraca, ile obrażeń przyjmie na siebie. */
-export async function healthShield(actor: Actor): Promise<number> {
+/** Zużywa błogosławieństwo zdrowia i zwraca jego wartość. */
+export async function useHealthBlessing(actor: Actor): Promise<number> {
   if (actor.row.blessing !== 'hp') return 0
-  const shield = actor.row.blessingValue
+  const value = actor.row.blessingValue
   await actor.update({ blessing: null, blessingValue: 0 })
-  return shield
+  return value
 }
 
 interface FatalAccident {

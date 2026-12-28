@@ -12,12 +12,12 @@ export const characterName = z
   .max(25, 'Imię może mieć najwyżej 25 znaków')
   .regex(new RegExp(`^${WORD}( ${WORD})*$`, 'u'), 'Niepoprawne imię')
 
-/** Nazwa przedmiotu lub chowańca: pierwszy wyraz z wielkiej litery, kolejne z małych. */
+/** Nazwa przedmiotu: pierwszy wyraz z wielkiej litery, a dalsze wszystkie z małych albo wszystkie z wielkich. */
 export const itemName = z
   .string()
   .trim()
-  .max(60, 'Nazwa jest za długa')
-  .regex(new RegExp(`^${WORD}( [${LOWER}]+)*$`, 'u'), 'Niepoprawna nazwa')
+  .max(100, 'Nazwa jest za długa')
+  .regex(new RegExp(`^${WORD}(?:( [${LOWER}]+)*|( ${WORD})*)$`, 'u'), 'Zły format nazwy!')
 
 export const password = z
   .string()

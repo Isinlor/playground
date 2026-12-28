@@ -1,6 +1,5 @@
 import { eq } from 'drizzle-orm'
 import {
-  type ActiveEvent,
   events,
   fateLegacy,
   fateModern,
@@ -18,7 +17,7 @@ import {
 import { legacyRows, legacyRun } from '../legacy.ts'
 import { modernDb, schema } from '../modern.ts'
 import { type Pair, type Scenario, scenario } from '../scenario.ts'
-import { BASE_PLAYER, type State } from '../state.ts'
+import { BASE_PLAYER, type State, type WorldEventState } from '../state.ts'
 
 /** Losowe zdarzenia świata: los, czas, miejsce i skutki dla wybranych graczy. */
 
@@ -37,7 +36,7 @@ for (const [name, active] of [
       { name: 'blood_frenzy', main: 1, after: 0 },
     ],
   ],
-] satisfies [string, ActiveEvent[]][]) {
+] satisfies [string, WorldEventState[]][]) {
   scenario({
     name: `los: ${name}`,
     state: { player: calm },
@@ -82,7 +81,7 @@ for (const [name, launched, active] of [
       { name: 'rich_mine', main: 0, after: 5, detail: 'tin' },
     ],
   ],
-] satisfies [string, (typeof REALM_EVENT_NAMES)[number], ActiveEvent[]][]) {
+] satisfies [string, (typeof REALM_EVENT_NAMES)[number], WorldEventState[]][]) {
   scenario({
     name: `zdarzenie w krainie: ${name}`,
     state: { player: calm },

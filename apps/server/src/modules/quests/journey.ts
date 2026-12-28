@@ -109,20 +109,23 @@ async function startQuestFight(
   { monsters }: FightNode,
 ): Promise<ActionResult> {
   actor.requireAlive('Nie możesz walczyć, ponieważ jesteś martwy!')
-  await actor.spendEnergy(FIGHT_ENERGY)
+  // Przygoda nie czeka, aż gracz odpocznie, więc walka może go wpędzić w dług.
+  await applyChanges(actor, { energy: -FIGHT_ENERGY })
   const enemies = []
   for (const id of monsters) enemies.push(await findMonster(actor.tx, id, actor.row))
   const goto = await startTurnFight(actor, enemies, {
     returnTo: QUEST_PATH,
     origin: QUEST_KIND,
     data: state,
+    pace: 'quest',
   })
   return { message: '', goto }
 }
 onFightEnd(QUEST_KIND, async (actor, { outcome, data }) => {
   const { quest, node } = data as QuestState
   const screen = screenOf(must(QUESTS[quest]), node) as FightNode
-  return { message: await goTo(actor, quest, screen[outcome]), goto: QUEST_PATH }
+  const ending = screen[outcome === 'escape' ? 'draw' : outcome]
+  return { message: await goTo(actor, quest, ending), goto: QUEST_PATH }
 })
 
 /** Przerywa przygodę. Gdy dalej jest już tylko zakończenie, los się dopełnił i nie da się przed nim uciec. */

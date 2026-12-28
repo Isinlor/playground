@@ -36,7 +36,7 @@ function exits(quest: Quest, key: string): string[] {
     case 'riddle':
       return [node.pass, node.fail]
     case 'fight':
-      return [node.victory, node.defeat, node.draw, node.escape]
+      return [node.victory, node.defeat, node.draw]
     case 'end':
       return []
   }

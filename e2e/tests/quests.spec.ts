@@ -150,15 +150,13 @@ test('zagadka ma trzy próby', async ({ game }) => {
   await expect(tale(hero)).toContainText('czeka łasica')
 })
 
-test('walka w zadaniu: brak energii, zwycięstwo z awansem i ucieczka', async ({ game }) => {
+test('walka w zadaniu: zwycięstwo z awansem i ucieczka, nawet resztką sił', async ({ game }) => {
   const hero = await game.play({ ...HERO, energy: 0.5, mana: 5 })
   await onTheBridge(game, hero, 'weasel')
-  await hero.act('Walcz', 'Nie masz tyle energii')
-  await hero.set({ energy: 10 })
   await hero.roll(...summoned(20, 2), ...summoned(30, 1))
   await hero.page.getByRole('button', { name: 'Walcz' }).click()
   await expect(hero.page).toHaveURL('/walka')
-  expect((await hero.row()).energy).toBe(9)
+  expect((await hero.row()).energy).toBe(-0.5)
   await hero.roll(...punch(30), ...punch(30))
   await move(hero, 'Normalny atak')
   // Dopiero gdy strona pokaże padłą łasicę, następny cios trafi w drugą.
