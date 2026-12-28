@@ -25,6 +25,8 @@ const MAX_RINGS = 2
 
 /** Artefakty z portalu, których może używać tylko bohater ery. */
 const HERO_ARTIFACTS: readonly string[] = [
+  'Miecz Orodlinu',
+  /** Dawna nazwa tego samego miecza. */
   'Miecz Vallheru',
   'Zbroja Światła',
   'Różdżka Potęgi',

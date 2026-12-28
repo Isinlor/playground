@@ -44,11 +44,12 @@ export function toRoman(n: number): string {
 /**
  * Odczytuje kwotę wpisaną przez gracza. Rozumie spacje („10 000”) oraz skróty:
  * „10k” = 10 000, „2kk” i „2m” = 2 000 000, „1,5k” = 1500. Zwraca null, gdy to nie liczba.
+ * Nadmiar ponad wielokrotność `step` przepada (domyślnie zostają liczby całkowite).
  */
-export function parseAmount(text: string): number | null {
+export function parseAmount(text: string, step = 1): number | null {
   const match = /^(\d+(?:[.,]\d+)?)(k{0,3}|m)$/i.exec(text.replace(/\s/g, ''))
   if (!match) return null
   const suffix = match[2]!.toLowerCase()
   const thousands = suffix === 'm' ? 2 : suffix.length
-  return Math.floor(Number(match[1]!.replace(',', '.')) * 1000 ** thousands)
+  return Math.floor((Number(match[1]!.replace(',', '.')) * 1000 ** thousands) / step) * step
 }
