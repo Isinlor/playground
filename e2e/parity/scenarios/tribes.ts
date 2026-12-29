@@ -16,7 +16,7 @@ import { forgetLegacyCache, legacyResource, legacyRows, legacyRun } from '../leg
 import { type ModernPlayer, modernDb, type Outcome, schema } from '../modern.ts'
 import type { Extra, Pair, Scenario } from '../scenario.ts'
 import { scenario } from '../scenario.ts'
-import type { AstralPiece, ItemState, PotionState } from '../state.ts'
+import type { AstralPiece, ItemState, PotionState, State } from '../state.ts'
 import {
   type ArmyState,
   clearTribes,
@@ -1560,16 +1560,6 @@ for (const [label, trials, war] of [
   ['wygrana z sojusznikiem', 200, { ally: { minutes: -5 }, army: { minutes: -9 } }],
   ['sojusznik jeszcze w drodze', 60, { ally: { minutes: 5 } }],
   ['wygrana mimo armii obrońców', 60, { guard: {}, army: { attack: 5000 } }],
-  ['przegrana', 3, { army: { attack: 10 } }],
-  [
-    'przegrana z sojusznikiem',
-    3,
-    {
-      army: { attack: 10, minutes: -9 },
-      ally: { attack: 10, minutes: -5 },
-      victim: { ...RICH, buildings: FORTRESS },
-    },
-  ],
 ] as [string, number, War][]) {
   clanScenario({
     name: `wojna klanów: ${label}`,
@@ -1582,6 +1572,37 @@ for (const [label, trials, war] of [
     run: command('attack', 'attack'),
   })
 }
+/** Słaby klanowicz niewiele dodaje do siły klanu, więc o wyniku decydują same armie. */
+const WEAKLING: Partial<State> = { player: { level: 1, strength: 1, agility: 1, endurance: 1 } }
+for (const [label, war] of [
+  ['przegrana', { army: { attack: 10 } }],
+  ['przegrana z armią obrońców', { army: { attack: 10 }, guard: {} }],
+  [
+    'przegrana z armią obrońców o tym samym haśle',
+    { army: { attack: 10 }, guard: { password: 'sekret', gear: { weapon: [8] } } },
+  ],
+  [
+    'przegrana, gdy armia obrońców o tym samym haśle jest w drodze',
+    { army: { attack: 10 }, guard: { password: 'sekret', minutes: 20 } },
+  ],
+  [
+    'przegrana z sojusznikiem',
+    {
+      army: { attack: 10, minutes: -9 },
+      ally: { attack: 10, minutes: -5 },
+      victim: { ...RICH, buildings: FORTRESS },
+    },
+  ],
+] as [string, War][]) {
+  clanScenario({
+    name: `wojna klanów: ${label}`,
+    state: WEAKLING,
+    trials: 5,
+    before: wage(war),
+    extra: warResult,
+    run: command('attack', 'attack'),
+  })
+}
 /** Siła obu stron bliska sobie, więc wynik zależy od losu: z odsetka wygranych widać, jak ją liczyć. */
 for (const [label, war] of [
   ['bez umocnień', { army: { attack: 60 } }],
@@ -1591,7 +1612,7 @@ for (const [label, war] of [
 ] as [string, War][]) {
   clanScenario({
     name: `wojna klanów: wyrównana walka, ${label}`,
-    state: { player: { level: 1, strength: 1, agility: 1, endurance: 1 } },
+    state: WEAKLING,
     trials: 200,
     before: wage(war),
     extra: async (pair) => {

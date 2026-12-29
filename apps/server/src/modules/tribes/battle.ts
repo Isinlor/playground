@@ -7,7 +7,7 @@ import {
   plural,
   tribeLink,
 } from '@orodlin/shared'
-import { and, asc, eq, gte, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { rng } from '../../core/rng.ts'
 import { astralPieces, tribes } from '../../core/schema.ts'
@@ -95,6 +95,21 @@ const destroyArmies = (tx: Tx, armies: readonly TribeArmy[]) =>
       armies.map((army) => army.id),
     ),
   )
+
+/**
+ * Klęska rozbija wszystkie armie, które dotarły pod ten sam klan z tym samym hasłem. Hasło jest jedynym
+ * znakiem rozpoznawczym, więc ginie także zwycięska armia obrońców, jeśli przypadkiem je dzieliła.
+ */
+const scatter = (tx: Tx, army: TribeArmy) =>
+  tx
+    .delete(tribeArmies)
+    .where(
+      and(
+        eq(tribeArmies.targetTribeId, army.targetTribeId),
+        eq(tribeArmies.password, army.password),
+        lte(tribeArmies.arrivesAt, new Date()),
+      ),
+    )
 
 /** Giną najemnicy, którzy bronili siedziby, a z nimi ich uzbrojenie. */
 async function killGarrison(tx: Tx, tribeId: number, mercenaries: number): Promise<void> {
@@ -228,7 +243,7 @@ export async function storm(
   }
 
   if (attack < defence) {
-    await destroyArmies(tx, armies)
+    await scatter(tx, army)
     const message = `${opening} i przegrał. Wasze wojska rozpierzchły się, a uczestnicy wyprawy padli martwi.`
     await tell(message, `${defenderOpening} i wygrał.`)
     return { message, tone: 'danger' }
