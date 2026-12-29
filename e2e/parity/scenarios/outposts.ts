@@ -274,6 +274,15 @@ scenario({
   refused: true,
 })
 const BEAST = { name: 'Burek', attack: 47, defence: 63, morale: 21 }
+/** Bestia, która poległa albo została w ruinach: PHP trzyma ją w bazie, ale żadna strona już jej nie pokaże. */
+const LOST_BEASTS = Object.fromEntries(
+  ['sztuk', 'attack', 'defence', 'speed', 'hp', 'maxHp', 'age'].flatMap((feature) =>
+    ['', 'wróg: '].map((whose) => [
+      `${whose}chowaniec 1 male outpost ${feature}`,
+      'nowa gra kasuje przepadłego chowańca',
+    ]),
+  ),
+)
 scenario({
   name: 'strażnica: odesłanie bestii',
   state: {},
@@ -476,7 +485,7 @@ siege(
     barracks: 1,
     veterans: [{ name: 'Ząbek', gear: HERO }],
   },
-  { times: 3 },
+  { times: 3, accepted: LOST_BEASTS },
 )
 siege(
   'zmęczenie przerywa wyprawę',
@@ -549,6 +558,7 @@ scenario({
 
 // --- resety ------------------------------------------------------------------------------------------
 
+const SAD_NEWS = { 'dowódca: wpisy w dzienniku': 'nowa gra zawiadamia też o niszczejącej strażnicy' }
 const afterReset = (
   kind: 'small' | 'main',
   label: string,
@@ -561,7 +571,7 @@ const afterReset = (
     ...reset(kind),
     before: own(state),
     extra: async (pair) => together(mine(pair), journal('dowódca', pair)),
-    accepted: { 'dowódca: wpisy w dzienniku': 'nowa gra zawiadamia też o niszczejącej strażnicy' },
+    accepted: SAD_NEWS,
     ...options,
   })
 afterReset(
@@ -588,12 +598,12 @@ afterReset('main', 'odchodzą piechurzy i katapulty', { ...PAID, gold: 485 })
 afterReset('main', 'pusta kasa', { ...PAID, gold: 0 })
 afterReset('main', 'same machiny, bez załogi', { size: 9, gold: 500, catapults: 10, barricades: 3 })
 afterReset('main', 'pusta strażnica pierwszego poziomu', { size: 1, gold: 500 })
-afterReset('main', 'ruina zabiera bestie i weteranów', {
-  size: 1,
-  gold: 500,
-  beasts: [BEAST],
-  veterans: [{ name: 'Gryzoń', gear: HERO }],
-})
+afterReset(
+  'main',
+  'ruina zabiera bestie i weteranów',
+  { size: 1, gold: 500, beasts: [BEAST], veterans: [{ name: 'Gryzoń', gear: HERO }] },
+  { accepted: { ...SAD_NEWS, ...LOST_BEASTS } },
+)
 afterReset('main', 'żołd bestii i weteranów', {
   ...PAID,
   gold: 5000,
