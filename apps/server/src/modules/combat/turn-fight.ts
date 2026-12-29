@@ -123,6 +123,8 @@ export interface TurnFightOptions {
    * z walczących nie dochodzi do głosu: słabszy szybkością potwór tylko stoi, a zbyt powolny gracz tylko obrywa.
    */
   pace?: 'arena' | 'quest'
+  /** Gromada jednakowych potworów spotkana na wyprawie; w PHP jej życie mnoży się dwa razy. */
+  pack?: boolean
 }
 
 /** Gracz w trakcie jednej akcji: przed każdym ciosem i każdym atakiem potwora staje do walki od nowa. */
@@ -154,18 +156,22 @@ function remember(fight: TurnFight, hero: Hero, { hp, mana, exertion, wear }: Fi
 }
 
 /** Przeciwnicy z szybkością, od której zależy tempo; jednakowe potwory nadążają za pierwszym z nich. */
-function gather(enemies: readonly MonsterSpec[], steadyPace: boolean): { foes: Beast[]; paces: number[] } {
+function gather(
+  enemies: readonly MonsterSpec[],
+  { pace, pack }: Pick<TurnFightOptions, 'pace' | 'pack'>,
+): { foes: Beast[]; paces: number[] } {
   const paceOf = new Map<MonsterSpec, number>()
   const foes = enemies.map((spec) => {
     const foe = summon(spec)
-    if (!paceOf.has(spec)) paceOf.set(spec, steadyPace ? foe.spec.speed : foe.values.speed)
+    if (!paceOf.has(spec)) paceOf.set(spec, pace === 'arena' ? foe.spec.speed : foe.values.speed)
     return foe
   })
   const [spec] = enemies
-  if (spec?.pirate) {
-    // Każdy pirat z gromady ma tyle życia, ile powinni mieć wszyscy razem.
+  if (pack && spec) {
+    // Każdy z gromady ma tyle życia, ile powinni mieć wszyscy razem, a pierwszy z nich także tyle sił.
     const hp = summon(spec).unitHp * enemies.length
     for (const foe of foes) Object.assign(foe, { hp, unitHp: hp })
+    foes[0]!.actionPoints *= enemies.length
   }
   return { foes, paces: enemies.map((enemy) => paceOf.get(enemy)!) }
 }
@@ -177,14 +183,14 @@ function gather(enemies: readonly MonsterSpec[], steadyPace: boolean): { foes: B
 export async function startTurnFight(
   actor: Actor,
   enemies: readonly MonsterSpec[],
-  { returnTo, origin, data = null, rules, pace }: TurnFightOptions,
+  { returnTo, origin, data = null, rules, pace, pack }: TurnFightOptions,
 ): Promise<string> {
   actor.requireAlive('Nie możesz walczyć, ponieważ jesteś martwy!')
   if (!enemies.length) throw new Error('startTurnFight: brak przeciwników')
   if (origin && !handlers.has(origin)) throw new Error(`startTurnFight: brak onFightEnd dla „${origin}”`)
   const hero = heroOf(await recruit(actor.tx, actor.row))
   const { speed } = ready(hero).stats
-  const { foes, paces } = gather(enemies, pace === 'arena')
+  const { foes, paces } = gather(enemies, { pace, pack })
   const slower = paces.filter((one) => one <= speed).length
   const order = foes.map((_, index) => index).sort((a, b) => paces[b]! - paces[a]!)
   order.splice(foes.length - slower, 0, PLAYER)

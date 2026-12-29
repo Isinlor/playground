@@ -123,7 +123,7 @@ export async function enterGame(
   }
   await tx
     .update(players)
-    .set({ logins: sql`${players.logins} + 1`, lastSeenAt: new Date(), lastIp: request.ip })
+    .set({ logins: sql`${players.logins} + 1`, lastSeenAt: new Date(), lastIp: request.ip, packSize: 1 })
     .where(eq(players.id, player.id))
   await bumpSetting(tx, 'visitsTotal')
   await bumpSetting(tx, 'visitsToday')

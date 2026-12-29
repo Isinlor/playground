@@ -162,7 +162,7 @@ async function takeStep(actor: Actor, ground: Ground, knapsack: Knapsack): Promi
       return null
     }
     case 'monster':
-      return { foe: await pickFoe(actor, find), count: 1 }
+      return { foe: await pickFoe(actor, find), count: actor.row.packSize }
     case 'pirates': {
       const count = countPirates()
       return { foe: await findMonster(actor.tx, PIRATE, actor.row), count }

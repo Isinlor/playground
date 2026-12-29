@@ -129,7 +129,7 @@ scenario({
   ...found('Bractwo Orła', 'ORŁ'),
 })
 for (const [label, name, tag] of [
-  ['zajęta nazwa inną wielkością liter', 'KLAN PARYTET ALDONA 2', 'NOWY'],
+  ['zajęta nazwa inną wielkością liter', 'KLAN OBCYCH', 'NOWY'],
   ['zajęty skrót', 'Bractwo Orła', 'k62'],
 ] as const) {
   scenario({
@@ -139,6 +139,7 @@ for (const [label, name, tag] of [
     before: async (pair) => {
       await world(1)(pair)
       const other = tribeOf(pair, 1)
+      other.name = 'Klan Obcych'
       other.tag = 'K62'
       await other.put({}, [{ pair: await companion(pair, 1) }])
     },

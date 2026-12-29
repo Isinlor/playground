@@ -79,7 +79,9 @@ pnpm parity:serve --fresh
 ```
 
 W drugim terminalu, z tym samym `LEGACY_HOST`, `pnpm parity` sprawdza wszystko, a `pnpm parity walka` tylko scenariusze,
-które mają w nazwie „walka”.
+które mają w nazwie „walka”. `--areas combat,tribes` ogranicza porównanie do plików z `e2e/parity/scenarios`, dzięki czemu
+kilka obszarów można sprawdzać naraz, każdy z osobnym `E2E_PORT` i własnym kontenerem. Scenariusze z resetami świata
+potrzebują też `LEGACY_CONTAINER=orodlin-original`.
 
 Budowę projektu i zasady pisania modułów opisuje [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), a miejsca, w których gra celowo
 działa inaczej niż wersja w PHP, wymienia [docs/ROZNICE.md](docs/ROZNICE.md).

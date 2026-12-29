@@ -68,7 +68,6 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 
 - Na Moście Śmierci wystarczy poprawna odpowiedź. PHP miało w kilku literówki i uznawało tylko „Mroczny Palladyn” czy „Wileki Skorpion”.
 - Nieudana ucieczka przed potworem zawsze kończy się walką. W PHP strona czasem ogłaszała przy tym, że się powiodła.
-- Banda piratów, przed którą się uciekło, nie rozmnaża następnego spotkanego potwora.
 - Mapa astralna zużywa się przy wejściu na plan, a nie po walce, której i tak nie da się uniknąć.
 - Nagrodę ze Strażnika Skarbu odbiera tylko ten, kto go pokonał; w PHP wystarczał adres strony.
 - Szatę Pierwszych, jedną z tych nagród, można założyć. W PHP miała typ, którego gra nie znała.

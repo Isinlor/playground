@@ -83,9 +83,14 @@ export async function heroes({ legacy, modern }: Pair) {
 
 export type Ground = 'forest' | 'mountains' | 'beach' | 'cave' | 'shaft'
 /** Obu graczom staje na drodze ten sam potwór. */
-export async function meet({ legacy, modern }: Pair, ground: Ground, monster: number, count = 1) {
+export async function meet({ legacy, modern }: Pair, ground: Ground, monster: number, pack?: number) {
   await legacyRun(`UPDATE players SET fight=${monster} WHERE id=${legacy.id}`)
   const { level } = (await modern.take()).player
+  const [{ packSize }] = (await modernDb
+    .select({ packSize: schema.players.packSize })
+    .from(schema.players)
+    .where(eq(schema.players.id, modern.id))) as [{ packSize: number }]
+  const count = pack ?? (ground === 'shaft' ? 1 : packSize)
   await saveEncounter(modernDb, modern.id, {
     kind: 'meeting',
     path: PLACES[ground === 'shaft' ? 'shaft' : 'expedition'].path,

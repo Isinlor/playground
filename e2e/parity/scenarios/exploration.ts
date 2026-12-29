@@ -1,5 +1,6 @@
 import { RIDDLES } from '@orodlin/server/modules/exploration/content'
 import type { Location } from '@orodlin/shared'
+import { eq } from 'drizzle-orm'
 import {
   fightOn,
   fightOnModern,
@@ -427,6 +428,41 @@ for (const [size, wanted, speed] of BANDS) {
   })
 }
 
+// Ucieczka przed bandą zostaje w sesji PHP, więc następny potwór zjawia się w tylu samych sztukach.
+const AFTER_BAND = [
+  ['walka turowa', 'step=battle&type=T', 'fight', 10_000],
+  ['szybka walka', 'step=battle&type=N', 'quickFight', 10_000],
+  ['ucieczka', 'step=run', 'run', 10_000],
+  ['ucieczka wolniejszego', 'step=run', 'run', 1],
+] as const
+for (const [label, query, action, speed] of AFTER_BAND) {
+  const player = { ...HERO, location: 'cave', energy: 50, level: 40 } as const
+  scenario({
+    name: `piraci: ${label} z następnym potworem po ucieczce przed bandą`,
+    state: { player },
+    trials: 60,
+    before: async (pair) => {
+      await pair.legacy.login()
+      await calm()
+      await meetPirates(pair, { ...EMPTY, player: { ...BASE_PLAYER, ...player } }, (count) => count > 1)
+      await pair.legacy.open('explore.php?step=run')
+      const { ok, message } = await pair.modern.act('exploration.meeting.run')
+      if (!ok || !message.includes('Udało ci się uciec')) throw new Error(message)
+      await legacyRun(`UPDATE players SET miejsce='Las', szyb=${speed} WHERE id=${pair.legacy.id}`)
+      await modernDb
+        .update(schema.players)
+        .set({ location: 'forest', speed })
+        .where(eq(schema.players.id, pair.modern.id))
+      await meet(pair, 'forest', 40)
+    },
+    legacy: (player) => remember(player, player.open(`explore.php?${query}`)),
+    modern: (player) => player.act(`exploration.meeting.${action}`),
+    extra: met,
+    after: ({ legacy }) => legacy.login(),
+    accepted: BLOWS,
+  })
+}
+
 // --- Most Śmierci ----------------------------------------------------------------------------------
 const BRIDGE_STATE = {
   player: { location: 'mountains', level: 60, energy: 10, hp: 400, maxHp: 400 },
@@ -764,7 +800,7 @@ const CHAMPION = {
 } as const
 /** W PHP szata Pierwszych jest typu, którego nie da się założyć ani sprzedać. */
 const CAPE = Object.fromEntries(
-  ['sztuk', 'power', 'minLevel', 'value', 'magic', 'repairCost'].flatMap((field) =>
+  ['sztuk', 'stosów', 'power', 'minLevel', 'value', 'magic', 'repairCost'].flatMap((field) =>
     ['cape', 'undefined'].map((type) => [`${type} „Szata Pierwszych” ${field}`, 'właściwy typ przedmiotu']),
   ),
 )

@@ -156,17 +156,23 @@ async function tryOn(hero: Hero, relic: { id: number; name: string }): Promise<v
     check(!wears && answerToEquip.endsWith(NO_MAGIC), `barbarzyńca nie założy artefaktu: ${answerToEquip}`)
   } else check(wears, 'artefakt daje się założyć')
 }
+const checkHome = ({ me }: Hero) => check(me.location === 'altara', `${me.name} wraca do stolicy`)
 async function claim(hero: Hero, prize: string, first: boolean): Promise<void> {
   const answer = await hero.raw('portal.treasure.claim', { prize })
   log(`${hero.me.name} o nagrodzie: ${answer.message}`)
   const [entry] = await db.select().from(schema.famousHeroes).orderBy(desc(schema.famousHeroes.id)).limit(1)
   const items = await hero.items()
   const relic = items.find(({ power, value, magic }) => magic && value === 1 && power >= 500)
-  check(hero.me.location === 'altara' && !(await hero.encounter()), `${hero.me.name} wraca do stolicy`)
   if (!first) {
-    check(answer.message.startsWith('Już ktoś wziął przedmiot!') && !relic, 'drugi zwycięzca nic nie dostaje')
+    check(answer.message === 'Już ktoś wziął przedmiot!' && !relic, 'drugi zwycięzca nic nie dostaje')
+    // Zostaje przed pustym skarbcem i sam musi wrócić przez portal.
+    check(hero.me.location === 'portal' && !(await hero.encounter()), `${hero.me.name} stoi przed skarbcem`)
+    await hero.act('portal.treasure.retreat')
+    checkHome(hero)
     return
   }
+  check(!(await hero.encounter()), 'nagroda wybrana')
+  checkHome(hero)
   check(relic, `${hero.me.name} ma artefakt: ${relic?.name}`)
   check((await getSetting(db, 'heroId')) === hero.id, 'era ma bohatera')
   check(entry?.playerId === hero.id, `galeria bohaterów pamięta: ${entry?.name}, ${entry?.fame}`)

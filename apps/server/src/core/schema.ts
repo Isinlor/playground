@@ -165,6 +165,8 @@ export const players = pgTable(
     resurrectionCharm: integer('resurrection_charm').notNull().default(0),
     /** Immunitet: gracz nie atakuje i nie może być atakowany. */
     immune: boolean('immune').notNull().default(false),
+    /** W ilu sztukach zjawi się następny potwór na wyprawie; po ucieczce przed bandą piratów w tylu, ilu ich było. */
+    packSize: integer('pack_size').notNull().default(1),
     /** Karnet na Polanę Chowańców. */
     corePass: boolean('core_pass').notNull().default(false),
     /** Czy dziś już odpoczywał w domu. */

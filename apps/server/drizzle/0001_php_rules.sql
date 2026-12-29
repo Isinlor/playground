@@ -9,6 +9,7 @@ ALTER TABLE "players" ALTER COLUMN "dodge" SET DEFAULT 0.001;--> statement-break
 ALTER TABLE "players" ALTER COLUMN "smelting" SET DEFAULT 0.001;--> statement-breakpoint
 ALTER TABLE "players" ALTER COLUMN "robbery" SET DEFAULT 0.001;--> statement-breakpoint
 ALTER TABLE "players" ALTER COLUMN "espionage" SET DEFAULT 0.001;--> statement-breakpoint
+ALTER TABLE "players" ADD COLUMN "pack_size" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
 ALTER TABLE "tribe_astral" ADD COLUMN "machine_ready" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "unfinished_works" DROP COLUMN "ring";--> statement-breakpoint
 ALTER TABLE "tribe_armies" ADD CONSTRAINT "tribe_armies_mercenaries_check" CHECK ("tribe_armies"."mercenaries" >= 0);

@@ -21,7 +21,7 @@ export type HuntingGround = 'forest' | 'mountains' | 'beach' | 'cave'
 interface Meeting {
   ground: HuntingGround | 'shaft'
   foe: MonsterSpec
-  /** Więcej niż jeden bywa tylko piratów. */
+  /** Więcej niż jeden bywa piratów oraz potworów spotkanych po ucieczce przed ich bandą. */
   count: number
 }
 
@@ -66,13 +66,22 @@ async function current(actor: Actor): Promise<Meeting> {
   return (encounter?.state as Meeting | undefined) ?? fail('Nie ma tu nikogo, z kim można by walczyć.')
 }
 
+/** Banda, przed którą gracz uciekł, przechodzi w PHP na następne spotkanie, aż dojdzie do walki. */
+async function rememberPack(actor: Actor, { ground, count }: Meeting): Promise<void> {
+  if (ground !== 'shaft') await actor.update({ packSize: count })
+}
+const forgetPack = (actor: Actor, meeting: Meeting): Promise<void> =>
+  rememberPack(actor, { ...meeting, count: 1 })
+
 export async function fightTurnByTurn(actor: Actor): Promise<ActionResult> {
   return done('Rozpoczyna się walka!', { tone: 'info', goto: await standGround(actor, await current(actor)) })
 }
 async function standGround(actor: Actor, meeting: Meeting): Promise<string> {
+  await forgetPack(actor, meeting)
   const goto = await startTurnFight(actor, foesOf(meeting), {
     returnTo: pathOf(meeting),
     origin: EXPEDITION_FIGHT,
+    pack: true,
     data: meeting,
   })
   if (!(await isBusyFighting(actor.tx, actor.id))) await tire(actor, extraEnergyOf(meeting))
@@ -86,7 +95,8 @@ onFightEnd(EXPEDITION_FIGHT, async (actor, { data }) => {
 
 export async function fightAtOnce(actor: Actor) {
   const meeting = await current(actor)
-  // Z bandy piratów do szybkiej walki staje zawsze tylko jeden.
+  await forgetPack(actor, meeting)
+  // Z całej bandy do szybkiej walki staje zawsze tylko jeden.
   const { outcome, report, summary } = await quickFight(actor, [meeting.foe])
   await tire(actor, FIGHT_ENERGY + extraEnergyOf(meeting))
   await endEncounter(actor.tx, actor.id)
@@ -103,6 +113,7 @@ export async function runAway(actor: Actor): Promise<ActionResult> {
   }
   const { escaped, message } = await escapeBeforeFight(actor, pursuersOf(meeting))
   if (!escaped) return done(message, { tone: 'danger', goto: await standGround(actor, meeting) })
+  await rememberPack(actor, meeting)
   await endEncounter(actor.tx, actor.id)
   return done(message)
 }

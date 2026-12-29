@@ -134,7 +134,7 @@ export class ModernPlayer {
     await modernDb.transaction(async (tx) => {
       await tx
         .update(schema.players)
-        .set({ ...player, blessing: player.blessing as never, immune: false })
+        .set({ ...player, blessing: player.blessing as never, immune: false, packSize: 1 })
         .where(eq(schema.players.id, id))
       for (const [table, owner] of [
         [schema.items, schema.items.ownerId],

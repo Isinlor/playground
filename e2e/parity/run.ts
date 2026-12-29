@@ -7,7 +7,8 @@
  *
  * Scenariusze z resetami potrzebują też nazwy kontenera starej gry w LEGACY_CONTAINER.
  *
- * `--trials` zmienia liczbę prób, `--first` numer pierwszej postaci w starej grze, a `--verbose` wypisuje,
+ * `--areas combat,tribes` bierze tylko scenariusze z tych plików, więc kilka obszarów można porównywać naraz,
+ * każdy z własną starą grą. `--trials` zmienia liczbę prób, `--first` numer pierwszej postaci w starej grze, a `--verbose` wypisuje,
  * co akcja zmieniła.
  */
 process.env.E2E_PORT ??= '4395'
@@ -30,10 +31,11 @@ const { values: options, positionals } = parseArgs({
     trials: { type: 'string' },
     workers: { type: 'string', default: '4' },
     first: { type: 'string', default: '1001' },
+    areas: { type: 'string', default: 'index' },
     verbose: { type: 'boolean', default: false },
   },
 })
-await import('./scenarios/index.ts')
+for (const area of options.areas.split(',')) await import(`./scenarios/${area}.ts`)
 
 const NAMES = ['Aldona', 'Bertram', 'Celina', 'Dobromir', 'Eustachy', 'Felicja', 'Gertruda', 'Hipolit']
 const first = Number(options.first)

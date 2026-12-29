@@ -1,5 +1,5 @@
 {
-  "id": "f9f5187b-03be-45b2-a524-903b70bb020a",
+  "id": "8042f19f-fa1b-4796-ab12-0b81a01b798e",
   "prevId": "2e1924d8-df8d-45c2-ac0a-3a3cf0a13617",
   "version": "7",
   "dialect": "postgresql",
@@ -1890,6 +1890,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "pack_size": {
+          "name": "pack_size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "core_pass": {
           "name": "core_pass",

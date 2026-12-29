@@ -8,7 +8,7 @@ import {
   leaveFight,
   wander,
 } from '../support/exploration.ts'
-import { expect, test } from '../support/fixtures.ts'
+import { expect, PASSWORD, test } from '../support/fixtures.ts'
 
 /** Przy tej sile jeden cios pięścią zabija goblina. */
 const HERO = { ...FIGHTER, strength: 200, resources: { mithril: 0 } } as const
@@ -218,6 +218,42 @@ test('piraci z groty: banda i samotnik', async ({ game }) => {
     await hero.roll(...getaway)
     await hero.act('Nie, uciekam', 'Udało ci się uciec!')
   }
+})
+
+test('po ucieczce przed bandą piratów następny potwór zjawia się w tylu samych sztukach', async ({
+  game,
+}) => {
+  const hero = await game.play({ ...HERO, hp: 5000, maxHp: 5000, level: 1, location: 'cave', energy: 5 })
+  const fleePirates = async () => {
+    await hero.set({ location: 'cave' })
+    await hero.goto('/wyprawa')
+    await hero.roll(8, 3, 2)
+    await wander(hero, '0,5', 'Napotkałeś: 2 × Pirat. Czy')
+    await hero.roll(82, 1, 1)
+    await hero.act('Nie, uciekam', 'Udało ci się uciec!')
+    await hero.set({ location: 'beach' })
+    await hero.goto('/wyprawa')
+  }
+  await fleePirates()
+  await hero.roll(12, 4, 2)
+  await wander(hero, '0,5', 'Napotkałeś: 2 × Cyklop.')
+  await hero.act('Tak (szybka walka)', /./)
+  await hero.set({ hp: 5000, energy: 5 })
+  await hero.goto('/wyprawa')
+  await hero.roll(12, 4, 2)
+  await wander(hero, '0,5', 'Napotkałeś: Cyklop.')
+
+  // Nowe logowanie zaciera ślad po bandzie.
+  await game.db.delete(game.schema.encounters).where(eq(game.schema.encounters.playerId, hero.id))
+  await fleePirates()
+  expect(await hero.row()).toMatchObject({ packSize: 2 })
+  const page = await game.guest()
+  await page.goto('/logowanie')
+  await page.getByLabel('E-mail').fill(hero.player.email)
+  await page.getByLabel('Hasło').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Zaloguj się' }).click()
+  await expect(page).toHaveURL('/miasto')
+  expect(await hero.row()).toMatchObject({ packSize: 1 })
 })
 
 test('nieaktualna strona spotkania: potwora już nie ma', async ({ game }) => {
