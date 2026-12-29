@@ -146,8 +146,8 @@ export class Tribe {
   /** Numer w PHP mieści się w jednym bajcie, bo tyle ma kolumna z uzbrojeniem najemników. */
   legacyId: number
   modernId = 0
-  readonly name: string
-  readonly tag: string
+  name: string
+  tag: string
   constructor(pair: Pair, slot: number) {
     this.legacyId = 20 + slot * 40 + (pair.legacy.id % 40)
     this.name = `Klan ${pair.modern.name} ${slot + 1}`
@@ -532,11 +532,13 @@ export class Tribe {
       buildings: (await db.select().from(schema.tribeBuildings).where(mine(schema.tribeBuildings))) as never,
       members,
       grants: ranks.flatMap((rank) => {
-        const levels = Object.entries(rank.permissions)
+        const levels: [string | undefined, string][] = Object.entries(rank.permissions)
         const name = `${rank.name}|${rank.tagSuffix}`
-        return levels.length
-          ? levels.map(([permission, level]) => ({ rank: name, permission, level }))
-          : [{ rank: name, permission: undefined, level: 'use' as const }]
+        return (levels.length ? levels : [[undefined, 'use'] as const]).map(([permission, level]) => ({
+          rank: name,
+          permission,
+          level,
+        }))
       }),
       armies: armies.map((army) => ({
         ...army,

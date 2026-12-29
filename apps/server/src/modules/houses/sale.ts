@@ -4,7 +4,6 @@ import { type Actor, giveGold } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
 import { addLog } from '../../core/log.ts'
 import { actorHome, requireOwnHome, updateHouse } from './home.ts'
-import { evict } from './lodgers.ts'
 import { type House, houses } from './schema.ts'
 
 const ONE_HOUSE = 'Nie możesz kupić domu, ponieważ posiadasz już jeden!'
@@ -12,8 +11,7 @@ const ONE_HOUSE = 'Nie możesz kupić domu, ponieważ posiadasz już jeden!'
 /** Wystawia dom na sprzedaż: właściciel i współlokator tracą do niego dostęp. */
 export async function offerHouse(actor: Actor, price: number): Promise<string> {
   const house = await requireOwnHome(actor)
-  if (house.lodgerId) await evict(actor, house, house.lodgerId)
-  await updateHouse(actor.tx, house, { salePrice: price })
+  await updateHouse(actor.tx, house, { salePrice: price, lodgerId: null })
   return `Wystawiłeś swój dom na sprzedaż za ${formatNumber(price)} sztuk złota.`
 }
 

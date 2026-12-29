@@ -75,7 +75,9 @@ export const towerRouter = router({
     if (ware.minLevel > actor.row.level) fail('Twój poziom jest za niski dla tej rzeczy!')
     if (actor.row.class !== 'mage') fail('Tylko mag może używać tych przedmiotów!')
     await actor.pay(ware.value, 'Nie stać cię!')
-    await addItem(tx, { ownerId: actor.id }, { ...ware, value: Math.ceil(ware.value * RESALE_PART) })
+    const bought = { ...ware, value: Math.ceil(ware.value * RESALE_PART) }
+    // Szaty i różdżki z wieży nie układają się w stosy.
+    await addItem(tx, { ownerId: actor.id }, bought, { fits: () => false })
     return done(
       `${actor.gendered('Zapłaciłeś', 'Zapłaciłaś')} [b]${formatNumber(ware.value)}[/b] sztuk złota ` +
         `i ${actor.gendered('kupiłeś', 'kupiłaś')} za to nowy przedmiot: [b]${escapeBBCode(ware.name)}[/b].`,

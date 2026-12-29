@@ -213,9 +213,7 @@ test('mikstury wypijane w trakcie walki', async ({ game }) => {
   await drink('mikstura zdrowia (K) (moc 500, ilość 1)', 'odzyskałeś wszystkie punkty życia')
   expect(await hero.row()).toMatchObject({ hp: 50, mana: 20, antidoteNutari: 25, resurrectionCharm: 3 })
 
-  // Pełnemu sił mikstura się nie przyda.
-  await hero.page.getByLabel('Mikstura').selectOption({ label: 'mikstura mocy (K) (moc 5, ilość 1)' })
-  await hero.act('Wypij miksturę', 'Nie musisz się leczyć, jesteś w pełni sił!')
+  // Komu nie brakuje many, ten następnej porcji nie tknie.
   await hero.givePotion({ name: 'mikstura many', type: 'mana', effect: '', power: 5 })
   await hero.goto('/walka')
   await hero.page.getByLabel('Mikstura').selectOption({ label: 'mikstura many (moc 5, ilość 1)' })

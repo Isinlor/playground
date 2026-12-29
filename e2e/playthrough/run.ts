@@ -91,7 +91,7 @@ async function night(): Promise<void> {
 const portrait = (hero: Hero) => {
   const { me } = hero
   const prey = preyOf(hero)
-  return `${me.name} p.${me.level} cechy ${Math.round(might(hero))} złoto ${me.gold} energia ${Math.round(me.energy)}/${Math.round(me.maxEnergy)} łup ${prey?.name}(${prey?.level})×${prey?.count} zgony ${hero.deaths.length}`
+  return `${me.name} p.${me.level} cechy ${Math.round(might(hero))} złoto ${me.gold} energia ${Math.round(me.energy)}/${Math.round(me.maxEnergy)} łup ${prey ? `${prey.name}(${prey.level})×${prey.count}` : 'brak'} zgony ${hero.deaths.length}`
 }
 
 // --- Strażnik Skarbu -----------------------------------------------------------------------------

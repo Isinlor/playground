@@ -16,11 +16,12 @@ import { parseArgs } from 'node:util'
 import { changes, compare } from './compare.ts'
 import type { Outcome } from './modern.ts'
 import type { Pair, Scenario } from './scenario.ts'
-import { BASE_PLAYER, EMPTY, type Flat, flatten, type State, type WorldEventState } from './state.ts'
+import { BASE_PLAYER, EMPTY, type Flat, flatten, type State } from './state.ts'
 
 // Dopiero po ustawieniu portu, bo od niego zależy baza nowej gry.
-const { LegacyPlayer, legacyDb, plainText, setLegacyEvents } = await import('./legacy.ts')
-const { ModernPlayer, setModernEvents, sqlClient } = await import('./modern.ts')
+const { LegacyPlayer, legacyDb, plainText } = await import('./legacy.ts')
+const { ModernPlayer, sqlClient } = await import('./modern.ts')
+const { setEvents } = await import('./events.ts')
 const { scenarios } = await import('./scenario.ts')
 
 const { values: options, positionals } = parseArgs({
@@ -45,9 +46,7 @@ for (let i = 0; i < Number(options.workers); i++) {
   pairs.push(pair)
 }
 
-const setEvents = (events: WorldEventState[]) =>
-  Promise.all([setLegacyEvents(events), setModernEvents(events)])
-await setEvents([])
+await setEvents()
 
 const failures: string[] = []
 const isOutcome = (value: unknown): value is Outcome => typeof value === 'object' && !!value && 'ok' in value
@@ -98,12 +97,13 @@ async function run(scenario: Scenario): Promise<void> {
         said ||= typeof page === 'string' ? page : ''
         if (isOutcome(outcome)) answer ||= `${outcome.ok ? 'zgoda' : 'odmowa'}: ${outcome.message}`
         const after = await look(scenario, pair)
+        await scenario.after?.(pair)
         legacy.push(after.legacy)
         modern.push(after.modern)
       }
     }),
   )
-  if (scenario.events) await setEvents([])
+  if (scenario.events) await setEvents()
   // Dopiero gdy skończą wszyscy, bo ich postaci czekają na następny scenariusz.
   for (const result of work) if (result.status === 'rejected') throw result.reason
   const initial = compare([start!.legacy], [start!.modern])

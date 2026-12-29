@@ -46,7 +46,7 @@ export const money = (name: string) => bigint(name, { mode: 'number' })
 export const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 export const createdAt = () => at('created_at').notNull().defaultNow()
 const stat = (name: string) => doublePrecision(name).notNull().default(3)
-const skill = (name: string) => doublePrecision(name).notNull().default(0.01)
+const skill = (name: string, start = 0.01) => doublePrecision(name).notNull().default(start)
 
 export interface PlayerPreferences {
   /** Szczegółowy zapis walk: gdy atakuję / gdy bronię się. */
@@ -113,8 +113,8 @@ export const players = pgTable(
     ap: integer('ap').notNull().default(10),
     hp: integer('hp').notNull().default(15),
     maxHp: integer('max_hp').notNull().default(15),
-    mana: integer('mana').notNull().default(6),
-    /** Wyprawa na astralny plan może zostawić dług energii, dlatego wartość bywa ujemna. */
+    mana: integer('mana').notNull().default(3),
+    /** Może spaść poniżej zera, bo niektóre wydatki nie pytają, czy starczy sił. */
     energy: doublePrecision('energy').notNull().default(50),
     maxEnergy: doublePrecision('max_energy').notNull().default(0),
     /** Złoto w sakiewce. Może spaść poniżej zera tylko w wyniku grzywny. */
@@ -132,22 +132,22 @@ export const players = pgTable(
     speed: stat('speed'),
     endurance: stat('endurance'),
 
-    attack: skill('attack'),
-    shooting: skill('shooting'),
-    magic: skill('magic'),
-    dodge: skill('dodge'),
+    attack: skill('attack', 0.001),
+    shooting: skill('shooting', 0.001),
+    magic: skill('magic', 0.001),
+    dodge: skill('dodge', 0.001),
     leadership: skill('leadership'),
     smithing: skill('smithing'),
     fletching: skill('fletching'),
     jewelling: skill('jewelling'),
     alchemy: skill('alchemy'),
-    smelting: skill('smelting'),
+    smelting: skill('smelting', 0.001),
     mining: skill('mining'),
     lumberjacking: skill('lumberjacking'),
     herbalism: skill('herbalism'),
     breeding: skill('breeding'),
-    robbery: skill('robbery'),
-    espionage: skill('espionage'),
+    robbery: skill('robbery', 0.001),
+    espionage: skill('espionage', 0.001),
 
     wins: integer('wins').notNull().default(0),
     losses: integer('losses').notNull().default(0),

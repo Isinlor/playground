@@ -32,12 +32,9 @@ const signed = (amount: number) => (amount > 0 ? '+' : '−') + formatNumber(Mat
       <ActionButton :action="move" :input="step({ type: 'next' })">Dalej</ActionButton>
     </div>
     <ul v-else-if="scene.type === 'choice'" class="options" aria-label="Co robisz?">
-      <li v-for="(option, index) in scene.options" :key="option.label">
+      <li v-for="(option, index) in scene.options" :key="option">
         <ActionButton :action="move" :input="step({ type: 'choose', option: index })" variant="quiet">
-          <span>
-            {{ option.label }}
-            <template v-if="option.cost">({{ formatNumber(option.cost) }} sztuk złota)</template>
-          </span>
+          {{ option }}
         </ActionButton>
       </li>
     </ul>

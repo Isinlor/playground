@@ -1,4 +1,4 @@
-import { type Blessing, type CRAFT_SKILLS, STAT_GENITIVE, STATS, type Stat } from '@orodlin/shared'
+import { type Blessing, type CRAFT_SKILLS, phpRound, STAT_GENITIVE, STATS, type Stat } from '@orodlin/shared'
 import { and, eq } from 'drizzle-orm'
 import type { Executor } from '../db/client.ts'
 import type { Actor } from './actor.ts'
@@ -43,13 +43,19 @@ export function effectiveStats(
   return stats
 }
 
-/** Pełna mana: (inteligencja + siła woli + pierścienie) × premia szaty. Pełną premię ma tylko mag. */
-export function maxManaOf(player: Pick<Player, Stat | 'class'>, equipped: readonly Item[]): number {
-  if (player.class !== 'mage') return Math.round(player.intelligence + player.willpower)
-  const stats = effectiveStats(player, equipped)
+/** Mana, którą mieści postać: inteligencja i siła woli, do tego moc pierścieni i procentowa premia szaty. */
+export function manaCapacity(
+  player: Pick<Player, Stat>,
+  equipped: readonly Pick<Item, 'type' | 'power'>[],
+  ringPower = 0,
+): number {
   const cape = equipped.find((item) => item.type === 'cape')
-  return Math.round((stats.intelligence + stats.willpower) * (1 + (cape?.power ?? 0) / 100))
+  return (player.intelligence + player.willpower + ringPower) * (1 + (cape?.power ?? 0) / 100)
 }
+
+/** Pełna mana postaci; pierścienie powiększają ją tylko podczas odpoczynku i resetu. */
+export const maxManaOf = (player: Pick<Player, Stat>, equipped: readonly Pick<Item, 'type' | 'power'>[]) =>
+  phpRound(manaCapacity(player, equipped))
 
 /** Premia rzemieślnika do umiejętności: 10% poziomu, a gnoma 30%; najwyżej podwojona umiejętność. */
 export function artisanBonus(player: Pick<Player, 'class' | 'race' | 'level'>, skill: number): number {

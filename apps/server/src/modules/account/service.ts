@@ -1,8 +1,9 @@
-import { CRAFT_SKILLS, ROGUE_SKILLS, STATS } from '@orodlin/shared'
+import { CRAFT_SKILLS, type Resource, ROGUE_SKILLS, STATS } from '@orodlin/shared'
 import { and, eq } from 'drizzle-orm'
 import { giveResource, lockPlayer } from '../../core/actor.ts'
 import { playerTopic, publish } from '../../core/bus.ts'
 import { fail } from '../../core/errors.ts'
+import { STARTING_RESOURCES } from '../../core/new-player.ts'
 import {
   encounters,
   items,
@@ -61,15 +62,14 @@ const RESTARTED = {
 } as const satisfies Partial<Player>
 
 const FRESH_GOLD = 10_000
-const FRESH_RESOURCES = { mithril: 50, pine: 50 } as const
 
 /** Zabiera cały majątek i zostawia tyle, ile dostaje nowy mieszkaniec. */
 async function clearPossessions(tx: Tx, playerId: number): Promise<void> {
   await tx.delete(items).where(eq(items.ownerId, playerId))
   await tx.delete(potions).where(eq(potions.ownerId, playerId))
   await tx.delete(playerResources).where(eq(playerResources.playerId, playerId))
-  for (const [resource, amount] of Object.entries(FRESH_RESOURCES)) {
-    await giveResource(tx, playerId, resource as keyof typeof FRESH_RESOURCES, amount)
+  for (const [resource, amount] of Object.entries(STARTING_RESOURCES)) {
+    await giveResource(tx, playerId, resource as Resource, amount)
   }
   await tx.update(players).set({ gold: FRESH_GOLD, bank: 0 }).where(eq(players.id, playerId))
 }

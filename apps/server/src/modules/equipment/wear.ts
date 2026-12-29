@@ -3,10 +3,10 @@ import { and, eq } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { equippedItems } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
-import { addItem, itemSpec, ownItem, removeItem } from '../../core/inventory.ts'
+import { addItem, detached, itemSpec, ownItem, removeItem } from '../../core/inventory.ts'
 import { permissionsOf } from '../../core/permissions.ts'
 import { type Item, items, playerSpells, spells } from '../../core/schema.ts'
-import { addArrows, QUIVER, spareArrows } from './arrows.ts'
+import { addArrows, countArrows, QUIVER, spareArrows, takeQuiver } from './arrows.ts'
 
 type Slot = 'hand' | 'offhand' | 'body' | 'head' | 'legs' | 'rings'
 const SLOT: Record<ItemType, Slot> = {
@@ -23,19 +23,6 @@ const SLOT: Record<ItemType, Slot> = {
 }
 const MAX_RINGS = 2
 
-/** Artefakty z portalu, których może używać tylko bohater ery. */
-const HERO_ARTIFACTS: readonly string[] = [
-  'Miecz Orodlinu',
-  /** Dawna nazwa tego samego miecza. */
-  'Miecz Vallheru',
-  'Zbroja Światła',
-  'Różdżka Potęgi',
-  'Szata Pierwszych',
-]
-/** Przedrostek „Magiczny” albo „Zatruty” nie robi z artefaktu zwykłej broni. */
-const isHeroArtifact = (name: string) =>
-  HERO_ARTIFACTS.some((artifact) => name.toLowerCase().endsWith(artifact.toLowerCase()))
-
 async function hasBattleSpell(actor: Actor): Promise<boolean> {
   const [row] = await actor.tx
     .select({ id: spells.id })
@@ -48,43 +35,26 @@ async function hasBattleSpell(actor: Actor): Promise<boolean> {
   return row !== undefined
 }
 
-async function assertWearable(actor: Actor, item: Item, worn: Item[]): Promise<void> {
+async function assertWearable(actor: Actor, item: Item, inFight: boolean): Promise<void> {
   const { row } = actor
-  const { type } = item
-  if (item.minLevel > row.level) fail('Masz za niski poziom doświadczenia, aby władać tym przedmiotem.')
-  if (row.class === 'barbarian' && (item.magic || type === 'ring')) {
+  if (row.class === 'barbarian' && (item.magic || item.type === 'ring')) {
     fail('Barbarzyńcy nie mogą korzystać z magicznych przedmiotów.')
   }
-  if ((type === 'staff' || type === 'cape') && row.class !== 'mage') {
-    fail('Tylko mag może używać tego typu przedmiotów!')
-  }
-  if (isHeroArtifact(item.name) && !(await permissionsOf(actor.tx, actor.id)).has('heroStuff')) {
-    fail('Nie możesz używać tego przedmiotu, ponieważ nie jesteś bohaterem!')
-  }
-  if ((type === 'weapon' || type === 'bow') && (await hasBattleSpell(actor))) {
+  if (item.minLevel > row.level) fail('Masz za niski poziom doświadczenia, aby władać tym przedmiotem.')
+  if (inFight) return
+  const isWeapon = item.type === 'weapon' || item.type === 'bow'
+  if (row.class === 'mage' && isWeapon && (await hasBattleSpell(actor))) {
     fail(
       'Nie możesz założyć broni (miecza lub łuku), gdy używasz czaru bojowego! ' +
         'Aby użyć broni, dezaktywuj czar w swojej [url=/ksiega-czarow]Księdze Czarów[/url].',
     )
   }
-  if (type === 'shield' && worn.some((other) => SLOT[other.type] === 'hand' && other.twoHanded)) {
-    fail('Nie możesz założyć tarczy, ponieważ używasz broni dwuręcznej!')
-  }
-  if (SLOT[type] === 'hand' && item.twoHanded && worn.some((other) => other.type === 'shield')) {
-    fail('Nie możesz używać broni dwuręcznej, ponieważ masz założoną tarczę!')
-  }
-  if (type === 'arrows' && !worn.some((other) => other.type === 'bow')) {
-    fail('Nie możesz używać strzał, ponieważ nie masz założonego łuku!')
-  }
 }
 
-/** Co trzeba zdjąć, żeby założyć nowy przedmiot. */
-function displacedBy(item: Item, worn: Item[]): Item[] {
+/** Co trzeba zdjąć, żeby założyć nowy przedmiot; z dwóch pierścieni ten starszy. */
+function displacedBy(item: Item, worn: Item[]): Item | undefined {
   const sameSlot = worn.filter((other) => SLOT[other.type] === SLOT[item.type])
-  if (item.type === 'ring') return sameSlot.length < MAX_RINGS ? [] : sameSlot.slice(0, 1)
-  const uselessArrows =
-    item.type === 'weapon' || item.type === 'staff' ? worn.filter((other) => other.type === 'arrows') : []
-  return [...sameSlot, ...uselessArrows]
+  return item.type === 'ring' && sameSlot.length < MAX_RINGS ? undefined : sameSlot[0]
 }
 
 /** Przenosi założony przedmiot z powrotem do plecaka. */
@@ -98,35 +68,57 @@ async function putAway(actor: Actor, item: Item): Promise<void> {
  * Zakłada przedmiot z plecaka; to, co zajmowało jego miejsce, wraca do plecaka.
  * Zwraca gotowy komunikat.
  */
-export async function equipItem(actor: Actor, itemId: number): Promise<string> {
-  const item = await ownItem(actor.tx, actor.id, itemId)
+export async function equipItem(actor: Actor, itemId: number, inFight = false): Promise<string> {
+  const { tx, id } = actor
+  const item = await ownItem(tx, id, itemId)
   if (item.place !== 'backpack') fail('Ten przedmiot nie znajduje się w Twoim plecaku.')
-  const worn = (await equippedItems(actor.tx, actor.id)).sort((a, b) => a.id - b.id)
-  await assertWearable(actor, item, worn)
-  const spec = await removeItem(actor.tx, item)
-  for (const old of displacedBy(item, worn)) await putAway(actor, old)
-  // Z większego pęku strzał do kołczanu trafia tylko tyle, ile się w nim mieści.
-  const spare = item.type === 'arrows' ? Math.max(0, item.durability - QUIVER) : 0
-  if (spare) await addArrows(actor.tx, actor.id, spec, spare)
-  await addItem(
-    actor.tx,
-    { ownerId: actor.id },
-    { ...spec, durability: item.durability - spare },
-    { place: 'equipped' },
-  )
+  await assertWearable(actor, item, inFight)
+  const worn = (await equippedItems(tx, id)).sort((a, b) => a.id - b.id)
+  const old = displacedBy(item, worn)
+  let spec = itemSpec(item)
+  if (item.type === 'arrows') spec = { ...spec, durability: await takeQuiver(tx, id, spec) }
+  else {
+    await removeItem(tx, item)
+    if (item.amount > 1) spec = detached(spec)
+  }
+  if (old) await putAway(actor, old)
+  await addItem(tx, { ownerId: id }, spec, { place: 'equipped' })
   return `${actor.gendered('Założyłeś', 'Założyłaś')} przedmiot: [b]${escapeBBCode(item.name)}[/b].`
 }
 
-/** Zdejmuje przedmiot; razem z łukiem odkładany jest kołczan. */
+/** Tego miecza używa w walce tylko bohater ery, choć na co dzień nosi go każdy, kto go zdobędzie. */
+const HERO_SWORD = 'Miecz Orodlinu'
+/**
+ * Zmiana broni albo kołczanu w walce. Jest surowsza niż na stronie ekwipunku: tarcza wyklucza broń dwuręczną, strzały
+ * wymagają łuku i pustego kołczanu, a z mieczem w ręku wracają do plecaka.
+ */
+export async function rearm(actor: Actor, itemId: number): Promise<string> {
+  const { tx, id } = actor
+  const item = await ownItem(tx, id, itemId, 'backpack')
+  const worn = await equippedItems(tx, id)
+  const find = (type: ItemType) => worn.find((other) => other.type === type)
+  if (item.name === HERO_SWORD && !(await permissionsOf(tx, id)).has('heroStuff')) {
+    fail('Nie możesz używać tego przedmiotu, ponieważ nie jesteś bohaterem!')
+  }
+  if (item.twoHanded && find('shield')) {
+    fail('Nie możesz używać broni dwuręcznej, ponieważ masz założoną tarczę!')
+  }
+  if (item.type === 'arrows') {
+    if (!find('bow')) fail('Nie możesz używać strzał, ponieważ nie masz założonego łuku!')
+    if (find('arrows')) fail('W trakcie walki napełnisz tylko pusty kołczan.')
+  }
+  const message = await equipItem(actor, itemId, true)
+  const quiver = find('arrows')
+  if (item.type === 'weapon' && quiver) await putAway(actor, quiver)
+  return message
+}
+
 export async function takeOffItem(actor: Actor, itemId: number): Promise<void> {
   const item = await ownItem(actor.tx, actor.id, itemId)
   if (item.place !== 'equipped') {
     fail('Tego przedmiotu nie można zdjąć z jednego bardzo ważnego powodu - nie masz go założonego!')
   }
   await putAway(actor, item)
-  if (item.type !== 'bow') return
-  const worn = await equippedItems(actor.tx, actor.id)
-  for (const arrows of worn.filter((other) => other.type === 'arrows')) await putAway(actor, arrows)
 }
 
 /** Uzupełnia założony kołczan identycznymi strzałami z plecaka. */
@@ -135,7 +127,7 @@ export async function fillQuiver(actor: Actor): Promise<void> {
   const quiver = (await equippedItems(tx, id)).find((item) => item.type === 'arrows')
   if (!quiver) return fail('Nie masz założonego kołczanu!')
   if (quiver.durability >= QUIVER) fail('Nie musisz uzupełniać kołczanu!')
-  const spare = (await spareArrows(tx, id, quiver)).reduce((sum, row) => sum + row.amount * row.durability, 0)
+  const spare = countArrows(await spareArrows(tx, id, quiver))
   if (!spare) fail('Nie masz takich strzał w plecaku!')
   const moved = Math.min(QUIVER - quiver.durability, spare)
   await tx

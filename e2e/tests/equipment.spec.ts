@@ -45,7 +45,6 @@ test('zakładanie i zdejmowanie broni, tarczy i łuku', async ({ game }) => {
   await hero.goto('/ekwipunek')
   await expect(hero.page.getByText('Nie masz na sobie żadnego przedmiotu.')).toBeVisible()
 
-  await hero.act('Załóż', 'nie masz założonego łuku', { within: row(hero, /Strzały próbne/) })
   await hero.act('Załóż', 'Założyłeś przedmiot: Miecz próbny', { within: row(hero, /Miecz próbny/) })
   await hero.act('Załóż', 'Założyłeś przedmiot: Tarcza próbna', { within: row(hero, /Tarcza próbna/) })
   expect(await names(game, hero, 'equipped')).toEqual(['Miecz próbny', 'Tarcza próbna'])
@@ -53,66 +52,56 @@ test('zakładanie i zdejmowanie broni, tarczy i łuku', async ({ game }) => {
     expect.objectContaining({ name: 'Miecz próbny', amount: 1 }),
   )
 
-  await hero.act('Załóż', 'masz założoną tarczę', { within: row(hero, /Łuk próbny/) })
-  await hero.act('Zdejmij', 'Przedmiot został zdjęty', { within: row(hero, /Tarcza próbna/) })
+  // Łuk zajmuje miejsce miecza, a kołczan miejsce tarczy; miecz wrócił do swojego stosu.
   await hero.act('Załóż', 'Założyłeś przedmiot: Łuk próbny', { within: row(hero, /Łuk próbny/) })
+  expect(await names(game, hero, 'equipped')).toEqual(['Tarcza próbna', 'Łuk próbny'])
   await hero.act('Załóż', 'Założyłeś przedmiot: Strzały próbne', { within: row(hero, /Strzały próbne/) })
-  await hero.act('Załóż', 'ponieważ używasz broni dwuręcznej', { within: row(hero, /Tarcza próbna/) })
-  // Miecz wrócił do swojego stosu.
+  expect(await names(game, hero, 'equipped')).toEqual(['Strzały próbne', 'Łuk próbny'])
   expect(await belongings(game, hero, 'backpack')).toContainEqual(
     expect.objectContaining({ name: 'Miecz próbny', amount: 2 }),
   )
 
-  // Broń biała zastępuje łuk razem ze strzałami.
-  await hero.act('Załóż', 'Założyłeś przedmiot: Miecz próbny', { within: row(hero, /Miecz próbny/) })
-  expect(await names(game, hero, 'equipped')).toEqual(['Miecz próbny'])
+  // Kołczan zostaje na plecach, dopóki gracz go nie zdejmie.
+  const quiver = hero.section('Obecnie używane przedmioty').getByRole('row', { name: /Strzały próbne/ })
+  await hero.act('Zdejmij', 'Przedmiot został zdjęty', { within: row(hero, /Łuk próbny/) })
+  await hero.act('Zdejmij', 'Przedmiot został zdjęty', { within: quiver })
+  expect(await names(game, hero, 'equipped')).toEqual([])
   expect(await belongings(game, hero, 'backpack')).toContainEqual(
     expect.objectContaining({ name: 'Strzały próbne', amount: 2, durability: 35 }),
   )
 })
 
-test('zdjęcie łuku odkłada też kołczan', async ({ game }) => {
-  const hero = await game.play({ level: 5 })
-  await hero.giveItem(BOW, { place: 'equipped' })
+test('strzały jednego rodzaju to w plecaku jedna pozycja', async ({ game }) => {
+  const hero = await game.play({ level: 5, gold: 0 })
   await hero.giveItem({ ...ARROWS, durability: 10 }, { place: 'equipped' })
   await hero.giveItem({ ...ARROWS, durability: 30 })
   await hero.goto('/ekwipunek')
-  await hero.act('Zdejmij', 'Przedmiot został zdjęty', { within: row(hero, /Łuk próbny/) })
-  expect(await names(game, hero, 'equipped')).toEqual([])
+  await hero.act('Zdejmij', 'Przedmiot został zdjęty', { within: row(hero, /Strzały próbne.*10 szt/) })
   // 10 + 30 strzał to jeden pełny kołczan i pięć sztuk luzem.
-  const arrows = (await belongings(game, hero, 'backpack')).filter((item) => item.type === 'arrows')
+  const arrows = await belongings(game, hero, 'backpack')
   expect(arrows.map((item) => [item.amount, item.durability])).toEqual([
     [1, 35],
     [1, 5],
   ])
+  const pack = hero.section('Kołczany')
+  await expect(pack.getByRole('row', { name: /Strzały próbne/ })).toHaveCount(1)
+  await hero.act('Sprzedaj', 'Sprzedałeś przedmiot Strzały próbne za 80', {
+    within: pack.getByRole('row', { name: /40 szt/ }),
+    confirm: true,
+  })
+  expect(await belongings(game, hero, 'backpack')).toHaveLength(0)
 })
 
-test('ograniczenia poziomu, klasy i artefaktów', async ({ game }) => {
+test('ograniczenia poziomu i klasy', async ({ game }) => {
   const hero = await game.play({ level: 4, class: 'barbarian' })
   await hero.giveItem(SWORD)
   await hero.giveItem({ ...SHIELD, name: 'Magiczna tarcza', minLevel: 1, magic: true })
   await hero.giveItem(ring('ucznia siły'))
-  await hero.giveItem({ name: 'różdżka próbna', type: 'staff', power: 5, durability: 1, maxDurability: 1 })
-  await hero.giveItem({ ...SWORD, name: 'Miecz Vallheru', minLevel: 1 })
   await hero.goto('/ekwipunek')
   await hero.act('Załóż', 'za niski poziom doświadczenia', { within: row(hero, /Miecz próbny/) })
   await hero.act('Załóż', 'Barbarzyńcy nie mogą korzystać', { within: row(hero, /Magiczna tarcza/) })
   await hero.act('Załóż', 'Barbarzyńcy nie mogą korzystać', { within: row(hero, /ucznia siły/) })
-  await hero.act('Załóż', 'Tylko mag może używać', { within: row(hero, /różdżka próbna/) })
-  await hero.act('Załóż', 'nie jesteś bohaterem', { within: row(hero, /Miecz Vallheru/) })
   expect(await belongings(game, hero, 'equipped')).toHaveLength(0)
-})
-
-test('bohater ery może nosić artefakty', async ({ game }) => {
-  const { rolePermissions } = game.schema
-  const [role] = await game.db
-    .select()
-    .from(rolePermissions)
-    .where(eq(rolePermissions.permission, 'heroStuff'))
-  const hero = await game.play({ roles: [role!.roleId] })
-  await hero.giveItem({ ...SWORD, name: 'Miecz Vallheru', minLevel: 1 })
-  await hero.goto('/ekwipunek')
-  await hero.act('Załóż', 'Założyłeś przedmiot: Miecz Vallheru', { within: row(hero, /Miecz Vallheru/) })
 })
 
 test('mag: szata zastępuje zbroję, a czar bojowy wyklucza broń', async ({ game }) => {
@@ -206,7 +195,12 @@ test('naprawa jednej sztuki i całego używanego rynsztunku', async ({ game }) =
     [1, 20],
     [1, 40],
   ])
-  await hero.act(/Napraw używane za 60/, 'Naprawiłeś wszystkie używane przedmioty za 60')
+  // Złota starcza na jedną z dwóch napraw.
+  await hero.set({ gold: 59 })
+  await hero.act(/Napraw używane za 60/, 'Naprawiłeś część używanych przedmiotów za 30')
+  await hero.act(/Napraw używane za 30/, 'Nie masz tyle złota')
+  await hero.set({ gold: 40 })
+  await hero.act(/Napraw używane za 30/, 'Naprawiłeś wszystkie używane przedmioty za 30')
   expect((await belongings(game, hero, 'equipped')).every((item) => item.durability === 40)).toBe(true)
   await expect(hero.page.getByRole('button', { name: /Napraw używane/ })).toHaveCount(0)
 
@@ -236,14 +230,16 @@ test('picie mikstur leczniczych i many', async ({ game }) => {
     within: row(hero, /mikstura z Illani/),
   })
   expect((await hero.row()).hp).toBe(100)
-  await hero.act('Wypij', 'Nie musisz się leczyć', { within: row(hero, /mikstura z Illani/) })
+  // Zdrowemu lecznicza mikstura nie pomoże, ale i tak znika.
+  await doses.fill('1')
+  await hero.act('Wypij', 'odzyskałeś wszystkie punkty życia', { within: row(hero, /mikstura z Illani/) })
 
-  // Wystarczą dwie, więc pozostałe trzy zostają w plecaku.
+  // Many wystarczą dwie, więc pozostałe trzy zostają w plecaku.
   await doses.fill('5')
   await hero.act('Wypij', 'odzyskałeś wszystkie punkty magii', { within: row(hero, /mikstura z Nutari/) })
   expect((await hero.row()).mana).toBe(100)
   expect((await potionsOf(game, hero)).map((p) => [p.name, p.amount]).sort()).toEqual([
-    ['mikstura z Illani', 6],
+    ['mikstura z Illani', 5],
     ['mikstura z Nutari', 3],
   ])
   await hero.act('Wypij', 'Nie masz tylu mikstur', { within: row(hero, /mikstura z Nutari/) })
@@ -364,19 +360,18 @@ test('odpoczynek zamienia energię na manę', async ({ game }) => {
   const hero = await game.play({ level: 2, mana: 0, energy: 3, intelligence: 20, willpower: 15 })
   await hero.goto('/odpoczynek')
   const times = hero.page.getByLabel('Ile razy chcesz odpocząć')
-  await expect(times).toHaveValue('4')
-  await times.fill('5')
-  await hero.act('Odpoczywaj', 'Nie możesz odzyskać więcej punktów magii')
-  await times.fill('3')
+  await expect(times).toHaveValue('3')
   await hero.act('Odpoczywaj', 'Odzyskałeś 30 punktów magii w zamian za 0,3 energii')
   expect(await hero.row()).toMatchObject({ mana: 30, energy: 2.7 })
-  await expect(times).toHaveValue('1')
-  await hero.act('Odpoczywaj', 'Odzyskałeś 5 punktów magii')
+  // Brakuje mniej niż na cały odpoczynek, więc strona niczego nie podpowiada.
   await expect(times).toHaveValue('')
+  await times.fill('2')
+  await hero.act('Odpoczywaj', 'Odzyskałeś 5 punktów magii w zamian za 0,2 energii')
   await times.fill('1')
-  await hero.act('Odpoczywaj', 'Nie musisz odpoczywać')
+  await hero.act('Odpoczywaj', 'Odzyskałeś 0 punktów magii w zamian za 0,1 energii')
   await times.fill('50')
   await hero.act('Odpoczywaj', 'Nie masz tyle energii!')
+  await times.fill('1')
   await hero.set({ hp: 0 })
   await hero.act('Odpoczywaj', 'jesteś martwy')
 })

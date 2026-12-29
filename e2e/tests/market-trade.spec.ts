@@ -74,7 +74,6 @@ for (const market of MARKETS) {
       await hero.act(all, 'Wycofałaś wszystkie swoje oferty.', { confirm: true })
       expect(await market.offers(game, hero)).toEqual([])
       expect(await market.owned(game, hero)).toBe(5)
-      await hero.act(all, 'Nie masz na tym rynku żadnych ofert.', { confirm: true })
     })
 
     test('zakup części, a potem reszty oferty', async ({ game }) => {

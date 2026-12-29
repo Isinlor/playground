@@ -8,7 +8,6 @@ import {
   STAT_GENITIVE,
   type Stat,
   type Town,
-  type WorldEvent,
 } from '@orodlin/shared'
 import { createPool, type Pool } from 'mariadb'
 import {
@@ -23,7 +22,6 @@ import {
   type ItemState,
   type PotionState,
   type State,
-  type WorldEventState,
 } from './state.ts'
 
 /** Oryginalna gra w PHP: rozmawia z nią przeglądarkowymi żądaniami, a stan ustawia i czyta w MySQL. */
@@ -35,7 +33,7 @@ const TIME_ZONE = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Warsaw', tim
   .find(({ type }) => type === 'timeZoneName')!
   .value.replace('GMT', '')
 /** Kontener ze starą grą; resety uruchamia w niej cron, a nie przeglądarka. */
-const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
+export const CONTAINER = process.env.LEGACY_CONTAINER ?? 'orodlin-original'
 export const legacyDb: Pool = createPool({
   host: HOST,
   user: 'root',
@@ -199,6 +197,12 @@ const COLUMNS = {
   robbery: 'robbery',
   espionage: 'espionage',
 } satisfies Partial<Record<keyof FullPlayer, string>>
+/** Kolumny „Y/N” tabeli `players`. */
+const FLAGS = {
+  restedAtHome: 'houserest',
+  asleep: 'rest',
+  corePass: 'corepass',
+} satisfies Partial<Record<keyof FullPlayer, string>>
 const MINERAL: Partial<Record<Resource, string>> = {
   coal: 'coal',
   copper_ore: 'copperore',
@@ -231,6 +235,39 @@ const HERB: Partial<Record<Resource, string>> = {
 /** Nazwy surowców w PHP; tak samo nazywają się kolumny w `tribe_resources`. */
 export const RESOURCE_COLUMN = { mithril: 'mithril', ...MINERAL, ...HERB } as Record<Resource, string>
 export const legacyResource = (resource: Resource): string => RESOURCE_COLUMN[resource]
+/** Tak nazywa towar tablica ogłoszeń na targu. */
+const OFFER_NAME: Partial<Record<Resource, string>> = {
+  mithril: 'Mithril',
+  copper_ore: 'Ruda miedzi',
+  zinc_ore: 'Ruda cynku',
+  tin_ore: 'Ruda cyny',
+  iron_ore: 'Ruda żelaza',
+  coal: 'Bryły węgla',
+  adamantium: 'Bryły adamantium',
+  meteor: 'Meteoryt',
+  crystal: 'Kryształy',
+  copper: 'Sztabki miedzi',
+  bronze: 'Sztabki brązu',
+  brass: 'Sztabki mosiądzu',
+  iron: 'Sztabki żelaza',
+  steel: 'Sztabki stali',
+  pine: 'Drewno sosnowe',
+  hazel: 'Drewno z leszczyny',
+  yew: 'Drewno cisowe',
+  elm: 'Drewno z wiązu',
+  illani: 'Illani',
+  illanias: 'Illanias',
+  nutari: 'Nutari',
+  dynallca: 'Dynallca',
+  illani_seeds: 'Nasiona Illani',
+  illanias_seeds: 'Nasiona Illanias',
+  nutari_seeds: 'Nasiona Nutari',
+  dynallca_seeds: 'Nasiona Dynallca',
+}
+export const legacyOfferName = (resource: Resource): string => OFFER_NAME[resource]!
+const offerTable = (resource: Resource) => (HERB[resource] ? 'hmarket' : 'pmarket')
+const PLACE = { backpack: 'U', equipped: 'E', house: 'H', market: 'R' } as const
+const CORE_STATUS = { idle: 'N', arena: 'A', market: 'S' } as const
 const PLAN_TABLE: Record<Craft, string> = {
   smithy: 'smith',
   sawmill: 'mill',
@@ -265,7 +302,6 @@ const WORK_VARIANT: Record<string, Record<string, string>> = {
   sawmill: { hazel: 'H', yew: 'Y', elm: 'E', reinforced: 'A', composite: 'C', '': '' },
   jeweller: STAT_GENITIVE,
 }
-const WORLD_EVENT: Partial<Record<WorldEvent, string>> = { antimagic_field: 'antymagic_field' }
 const DEPOSITS: Deposit[] = ['copper', 'zinc', 'tin', 'iron', 'coal']
 /** Zadania narzucane graczowi; te postacie mają je już za sobą. */
 const QUESTS = [
@@ -298,6 +334,13 @@ const OWNED = [
   ['log', 'owner'],
   ['jail', 'prisoner'],
   ['players_to_tribes', 'player_id'],
+  ['pmarket', 'seller'],
+  ['hmarket', 'seller'],
+  ['amarket', 'seller'],
+  ['vault', 'owner'],
+  ['coresplayers', 'owner'],
+  ['houses', 'owner'],
+  ['houses', 'seller'],
 ] as const
 
 export const equipmentRow = (owner: number, item: ItemState): Loose => ({
@@ -310,7 +353,7 @@ export const equipmentRow = (owner: number, item: ItemState): Loose => ({
   szyb: item.speedBonus ?? 0,
   wt: item.durability ?? 1,
   maxwt: item.maxDurability ?? item.durability ?? 1,
-  cost: item.value ?? 1,
+  cost: item.marketPrice ?? item.value ?? 1,
   repair: item.repairCost ?? 0,
   magic: item.magic ? 'Y' : 'N',
   twohand: item.twoHanded ? 'Y' : 'N',
@@ -318,8 +361,8 @@ export const equipmentRow = (owner: number, item: ItemState): Loose => ({
   poison: item.poison ?? 0,
   ptype: item.poisonKind ? POISON[item.poisonKind] : '',
   amount: item.amount ?? 1,
-  status: item.place === 'equipped' ? 'E' : 'U',
-  location: 'Altara',
+  status: PLACE[item.place ?? 'backpack'],
+  location: LOCATION[item.town ?? 'altara'],
   lang: 'pl',
 })
 
@@ -340,7 +383,9 @@ const readItem = (row: Row): ItemState => ({
   poison: row.poison,
   poisonKind: row.ptype ? flip(POISON)[row.ptype]! : null,
   amount: row.amount,
-  place: row.status === 'E' ? 'equipped' : 'backpack',
+  place: flip(PLACE)[row.status!]!,
+  town: row.status === 'H' ? (flip(LOCATION)[row.location!]! as Town) : null,
+  marketPrice: row.status === 'R' ? row.cost! : null,
 })
 const readPotion = (row: Row): PotionState => ({
   name: row.name!,
@@ -348,6 +393,7 @@ const readPotion = (row: Row): PotionState => ({
   effect: row.efect!,
   power: row.power!,
   amount: row.amount!,
+  marketPrice: row.status === 'R' ? row.cost! : null,
 })
 const readPiece = (row: Row): AstralPiece => ({
   kind: String(row.type)[0] as AstralKind,
@@ -373,10 +419,8 @@ export class LegacyPlayer {
   constructor(
     readonly id: number,
     readonly name: string,
+    readonly email = `parity${id}@example.test`,
   ) {}
-  get email(): string {
-    return `parity${this.id}@example.test`
-  }
 
   // --- żądania ---
   async #fetch(path: string, form?: Record<string, string | number>): Promise<string> {
@@ -409,6 +453,10 @@ export class LegacyPlayer {
   /** Klika odnośnik albo wysyła formularz, jak gracz w przeglądarce. Zwraca treść strony. */
   open(path: string, form?: Record<string, string | number>): Promise<string> {
     return this.#fetch(path, form)
+  }
+  /** Numer sesji, w której PHP pamięta trwające przygody. */
+  get session(): string {
+    return this.#cookies.get('PHPSESSID')!
   }
   /** Zapomina o sesji, np. żeby porzucić rozpoczętą walkę, i loguje się od nowa. */
   async login(): Promise<void> {
@@ -467,9 +515,10 @@ export class LegacyPlayer {
       platinum: state.resources.mithril ?? 0,
       fight: 0,
       immu: 'N',
-      corepass: 'N',
-      rest: 'N',
       freeze: 0,
+      ...Object.fromEntries(
+        Object.entries(FLAGS).map(([key, column]) => [column, p[key as keyof typeof FLAGS] ? 'Y' : 'N']),
+      ),
       ...Object.fromEntries(
         Object.entries(COLUMNS).map(([key, column]) => [column, p[key as keyof typeof COLUMNS]]),
       ),
@@ -500,9 +549,9 @@ export class LegacyPlayer {
           efect: potion.effect,
           power: potion.power,
           amount: potion.amount,
-          status: 'K',
+          status: potion.marketPrice ? 'R' : 'K',
           lang: 'pl',
-          cost: 0,
+          cost: potion.marketPrice ?? 0,
         }),
       ),
       ...state.spells.map(
@@ -588,6 +637,62 @@ export class LegacyPlayer {
       ...state.astralPlans.map(({ kind, tier, amount }) =>
         insert('astral_plans', { owner: id, name: `${kind}${tier + 1}`, amount, location: 'V' }),
       ),
+      ...state.houses.map((house) =>
+        insert('houses', {
+          owner: house.salePrice ? 0 : id,
+          seller: house.salePrice ? id : 0,
+          cost: house.salePrice ?? 0,
+          location: LOCATION[house.town],
+          name: 'Zacisze',
+          size: house.lands,
+          build: house.rooms,
+          bedroom: house.bedroom ? 'Y' : 'N',
+          wardrobe: house.wardrobes,
+          used: house.wardrobes + (house.bedroom ? 1 : 0),
+          value: house.value,
+          points: house.buildPoints,
+          locatorleft: house.lodgerMovedOut ? 1 : 0,
+        }),
+      ),
+      ...state.resourceOffers.map(({ resource, amount, marketPrice }) =>
+        insert(offerTable(resource), {
+          seller: id,
+          nazwa: legacyOfferName(resource),
+          ilosc: amount,
+          cost: marketPrice,
+          lang: 'pl',
+        }),
+      ),
+      ...state.astralOffers.map(({ kind, tier, piece, amount, marketPrice }) =>
+        insert('amarket', { seller: id, type: `${kind}${tier}`, number: piece, amount, cost: marketPrice }),
+      ),
+      ...state.bankDeposits.map(({ amount, interest, resetsLeft }) =>
+        insert('vault', { owner: id, amount, type: interest, time: resetsLeft }),
+      ),
+      `DELETE FROM astral_bank WHERE owner=${id} AND location='V'`,
+      ...(state.bankSafe ? [insert('astral_bank', { owner: id, level: state.bankSafe, location: 'V' })] : []),
+      ...state.cores.map((core) =>
+        insert('coresplayers', {
+          owner: id,
+          base: core.speciesId,
+          petname: '',
+          attack: core.attack,
+          defence: core.defence,
+          speed: core.speed,
+          hp: core.hp,
+          max_hp: core.maxHp,
+          gender: core.gender === 'female' ? 'F' : 'M',
+          age: core.age,
+          rest: core.rest,
+          fights: core.fights,
+          status: core.status === 'outpost' ? 'N' : CORE_STATUS[core.status],
+          inOutpost: core.status === 'outpost' ? 'Y' : 'N',
+          prize: core.price ?? 0,
+          place: core.separatePen ? '1' : null,
+          wins: core.wins ?? 0,
+          loses: core.losses ?? 0,
+        }),
+      ),
       `UPDATE premiumPoints SET premiumPoints=${state.valars} WHERE id=${id}`,
     ]
     await legacyRun(sql.join(';'))
@@ -599,8 +704,8 @@ export class LegacyPlayer {
         `SELECT * FROM players WHERE id=${id}`,
         `SELECT * FROM minerals WHERE id=${id}`,
         `SELECT * FROM herbs WHERE id=${id}`,
-        `SELECT * FROM equipment WHERE owner=${id} AND status IN ('U','E') ORDER BY id`,
-        `SELECT * FROM potions WHERE owner=${id} AND status='K'`,
+        `SELECT * FROM equipment WHERE owner=${id} AND status IN ('U','E','H','R') ORDER BY id`,
+        `SELECT * FROM potions WHERE owner=${id} AND status IN ('K','R')`,
         `SELECT * FROM czary WHERE gracz=${id}`,
         `SELECT 'smithy' AS craft, name FROM smith WHERE owner=${id} UNION ALL SELECT 'sawmill', name FROM mill WHERE owner=${id}
          UNION ALL SELECT 'jeweller', name FROM jeweller WHERE owner=${id} UNION ALL SELECT 'alchemy', name FROM alchemy_mill WHERE owner=${id}`,
@@ -616,34 +721,41 @@ export class LegacyPlayer {
         `SELECT * FROM trained_stats WHERE id=${id}`,
         `SELECT * FROM astral WHERE owner=${id} AND location='V'`,
         `SELECT * FROM astral_plans WHERE owner=${id} AND location='V'`,
+        `SELECT * FROM houses WHERE owner=${id} OR (owner=0 AND seller=${id})`,
+        `SELECT nazwa, ilosc, cost FROM pmarket WHERE seller=${id} UNION ALL SELECT nazwa, ilosc, cost FROM hmarket WHERE seller=${id}`,
+        `SELECT * FROM amarket WHERE seller=${id}`,
+        `SELECT * FROM vault WHERE owner=${id}`,
+        `SELECT level FROM astral_bank WHERE owner=${id} AND location='V'`,
+        `SELECT * FROM coresplayers WHERE owner=${id}`,
         `SELECT premiumPoints AS balance FROM premiumPoints WHERE id=${id}`,
       ].join(';'),
     )
     const [
-      [player],
-      [minerals],
-      [herbs],
+      [player] = [],
+      [minerals] = [],
+      [herbs] = [],
       equipment,
       potions,
       spells,
       plans,
       works,
-      [smelter],
-      [licence],
-      [mines],
-      [search],
+      [smelter] = [],
+      [licence] = [],
+      [mines] = [],
+      [search] = [],
       farms,
       fields,
-      [trained],
+      [trained] = [],
       pieces,
       astralPlans,
+      houses,
+      resourceOffers,
+      astralOffers,
+      deposits,
+      [safe] = [],
+      cores,
       valars,
-    ] = results as unknown as [
-      Record<string, never>[],
-      Record<string, never>[],
-      Record<string, never>[],
-      ...Record<string, never>[][],
-    ]
+    ] = results as unknown as Record<string, never>[][]
     if (!player) throw new Error(`Brak gracza ${id} w PHP`)
     const places = flip(LOCATION)
     const stats = flip(STAT_COLUMN)
@@ -661,6 +773,7 @@ export class LegacyPlayer {
         homeland: places[player.homeland!]!,
         location: places[player.miejsce!]!,
         blessing: player.bless ? flip(BLESSING)[player.bless]! : null,
+        ...Object.fromEntries(Object.entries(FLAGS).map(([key, column]) => [key, player[column] === 'Y'])),
       },
       resources: {
         mithril: player.platinum,
@@ -709,6 +822,52 @@ export class LegacyPlayer {
         : {},
       pieces: pieces!.map(readPiece),
       astralPlans: astralPlans!.map(readAstralPlan),
+      houses: houses!.map((row) => ({
+        town: places[row.location!]! as Town,
+        lands: row.size!,
+        rooms: row.build!,
+        bedroom: row.bedroom === 'Y',
+        wardrobes: row.wardrobe!,
+        value: row.value!,
+        buildPoints: row.points!,
+        salePrice: row.owner ? null : row.cost!,
+        lodgerMovedOut: !!row.locatorleft,
+      })),
+      resourceOffers: resourceOffers!.map((row) => ({
+        resource: flip(OFFER_NAME as Record<Resource, string>)[row.nazwa!]!,
+        amount: row.ilosc!,
+        marketPrice: row.cost!,
+      })),
+      astralOffers: astralOffers!.map((row) => ({
+        kind: String(row.type)[0] as AstralKind,
+        tier: Number(String(row.type).slice(1)),
+        piece: row.number!,
+        amount: row.amount!,
+        marketPrice: row.cost!,
+      })),
+      bankDeposits: deposits!.map((row) => ({
+        amount: row.amount!,
+        interest: row.type!,
+        resetsLeft: row.time!,
+      })),
+      bankSafe: safe?.level ?? 0,
+      cores: cores!.map((row) => ({
+        speciesId: row.base!,
+        gender: row.gender === 'F' ? 'female' : 'male',
+        attack: row.attack!,
+        defence: row.defence!,
+        speed: row.speed!,
+        hp: row.hp!,
+        maxHp: row.max_hp!,
+        age: row.age!,
+        rest: row.rest!,
+        fights: row.fights!,
+        status: row.inOutpost === 'Y' ? 'outpost' : flip(CORE_STATUS)[row.status!]!,
+        price: row.status === 'S' ? row.prize! : null,
+        separatePen: row.place !== null,
+        wins: row.wins!,
+        losses: row.loses!,
+      })),
       valars: valars?.[0]?.balance ?? 0,
     }
   }
@@ -719,29 +878,19 @@ const inContainer = (command: string) =>
 
 /** Stara gra pamięta wyniki niektórych zapytań nawet przez osiem godzin. */
 export const forgetLegacyCache = () => inContainer('find /data/cache/adodb -name "*.cache" -delete')
-/**
- * Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). Wraca po nim pierwszy dzień ery, bo
- * zależą od niego ceny.
- */
-export async function legacyReset(kind: 'small' | 'main'): Promise<void> {
+/** Reset wykonywany przez cron: mały (`revive`) albo główny (`reset`). Wraca po nim pierwszy dzień ery, chyba że `keepDay`. */
+export async function legacyReset(kind: 'small' | 'main', { keepDay = false } = {}): Promise<void> {
   const script = '/var/lib/orodlin/bin/reset.php'
   const { stdout } = await inContainer(`php -f ${script} ${kind === 'main' ? 'reset' : 'revive'}`)
   if (/Fatal error|SQL syntax/.test(stdout)) throw new Error(`reset starej gry: ${stdout.slice(0, 500)}`)
-  await legacyRun("UPDATE settings SET value='1' WHERE setting='day'")
+  if (keepDay) await forgetLegacyCache()
+  else await setLegacyDay(1)
+}
+/** Dzień ery wpływa na ceny, a strony czytają go z pamięci podręcznej odświeżanej co cztery godziny. */
+export async function setLegacyDay(day: number): Promise<void> {
+  await legacyRun(`UPDATE settings SET value='${day}' WHERE setting='day'`)
   await forgetLegacyCache()
 }
-/** Kończy trwające zdarzenia świata i zaczyna podane. */
-export async function setLegacyEvents(events: WorldEventState[]): Promise<void> {
-  await legacyRun('UPDATE randevents_global SET time_1=0, time_2=0, location=NULL, additional_type=NULL')
-  for (const { name, main = 0, after = 0, location, detail = null } of events) {
-    await legacyRun(
-      `UPDATE randevents_global SET time_1=${main}, time_2=${after},
-         location=${quote(location ? LOCATION[location] : null)}, additional_type=${quote(detail)}
-       WHERE name=${quote(WORLD_EVENT[name] ?? name)}`,
-    )
-  }
-}
-
 /** Tekst strony bez znaczników, do czytania przez człowieka. */
 export const plainText = (html: string): string =>
   html

@@ -40,7 +40,8 @@ export async function storeItem(actor: Actor, itemId: number, amount: number): P
   if (item.amount < amount) fail('Nie masz tylu przedmiotów tego typu!')
   const free = wardrobes * WARDROBE_CAPACITY - (await storedAmount(actor.tx, actor.id, town))
   if (free < amount) fail('Nie masz tyle miejsca w szafach!')
-  const spec = await removeItem(actor.tx, item, amount)
+  // Przedmiot wyjęty kiedyś z szafy nie jest już wzmocniony, więc huta może go wzmocnić jeszcze raz.
+  const spec = { ...(await removeItem(actor.tx, item, amount)), reinforced: false }
   await addItem(actor.tx, { ownerId: actor.id }, spec, { amount, place: 'house', town })
   return `Schowałeś [b]${amount} szt. ${escapeBBCode(item.name)}[/b] w domu.`
 }

@@ -1,11 +1,17 @@
-import { LOCATION_LABELS, plural } from '@orodlin/shared'
+import { LOCATION_LABELS, phpRound, plural } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
-import { effectiveStats, equippedItems } from '../../core/bonuses.ts'
 import { addItem } from '../../core/inventory.ts'
 import { rng } from '../../core/rng.ts'
-import type { Item, Player } from '../../core/schema.ts'
+import type { Player } from '../../core/schema.ts'
 import type { Tone } from '../../core/trpc.ts'
-import { type CrimeWeather, crimeWeather, jailRogue } from '../rogue/service.ts'
+import {
+  type CrimeStats,
+  type CrimeWeather,
+  crimeStats,
+  crimeWeather,
+  jailRogue,
+  spendCrimeBlessing,
+} from '../rogue/service.ts'
 import { addArrows, QUIVER } from './arrows.ts'
 import { type CatalogItem, fromCatalog } from './shops.ts'
 
@@ -15,23 +21,19 @@ const FAILED_ROBBERY_GAIN = 0.05
 const STOLEN_VALUE = 1
 const MAX_SENTENCE = 10
 const BAIL_PER_LEVEL = 1000
-/** Cechy, od których zależy powodzenie kradzieży. */
-const THIEF_STATS = ['intelligence', 'speed', 'agility'] as const
 
 export const theftEnergy = (itemLevel: number): number => 1 + itemLevel * 0.5
 
 /** Szansa (w procentach) na niezauważone wyniesienie przedmiotu ze sklepu. */
 export function theftChance(
-  player: Player,
-  equipped: readonly Item[],
+  { level, robbery }: Pick<Player, 'level' | 'robbery'>,
+  { intelligence, speed, agility }: CrimeStats,
   itemLevel: number,
   weather: CrimeWeather,
 ): number {
-  const stats = effectiveStats(player, equipped)
-  for (const stat of THIEF_STATS) if (player.blessing === stat) stats[stat] += player.blessingValue
-  const talent = 10 + 3 * (stats.intelligence * stats.speed * stats.agility) ** (1 / 4) + player.robbery
-  const chance = Math.round((talent / (player.level + itemLevel)) * weather.patrols)
-  return Math.round(Math.max(CHANCE.min, Math.min(chance, CHANCE.max)) * weather.eclipse)
+  const talent = 10 + 3 * (intelligence * speed * agility) ** (1 / 4) + robbery
+  const chance = phpRound((talent / (level + itemLevel)) * weather.patrols)
+  return phpRound(Math.max(CHANCE.min, Math.min(chance, CHANCE.max)) * weather.eclipse)
 }
 
 /** Próba kradzieży ze sklepu: łup albo lochy. Energia przepada w obu przypadkach. */
@@ -41,18 +43,16 @@ export async function stealFromShop(
 ): Promise<{ message: string; tone: Tone; caught: boolean }> {
   const { tx, id } = actor
   const { level, location } = actor.row
+  // Tylko płatnerz nie zwraca uwagi, że złodziej jest martwy.
+  if (item.shop !== 'armor') actor.requireAlive()
   const energy = theftEnergy(item.minLevel)
   const chance = theftChance(
     actor.row,
-    await equippedItems(tx, id),
+    await crimeStats(tx, actor.row),
     item.minLevel,
     await crimeWeather(tx, location),
   )
   await actor.spendEnergy(energy, 'Jesteś zbyt zmęczony, by spróbować obrobić sklep. Odpocznij!')
-  if (THIEF_STATS.some((stat) => actor.row.blessing === stat)) {
-    await actor.update({ blessing: null, blessingValue: 0 })
-  }
-
   if (rng.int(1, 100) > chance) {
     const bail = BAIL_PER_LEVEL * level
     const duration = await jailRogue(tx, actor, {
@@ -79,6 +79,7 @@ export async function stealFromShop(
   const loot = fromCatalog(item, STOLEN_VALUE)
   if (item.type === 'arrows') await addArrows(tx, id, loot, QUIVER)
   else await addItem(tx, { ownerId: id }, loot)
+  await spendCrimeBlessing(actor)
   const robbery = (2 * level) / 25
   const exp = level * 20
   await actor.raise('robbery', robbery)

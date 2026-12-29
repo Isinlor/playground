@@ -11,7 +11,7 @@ const choose = useAction((api) => api.character.chooseDisguise)
   <GamePage v-slot="{ data }" title="Fałszywa klasa" :query="state">
     <p v-if="data.class !== 'rogue'">Tylko łotrzyk może ukrywać swoją profesję.</p>
     <template v-else>
-      <p>Inni mieszkańcy widzą w Tobie: <strong>{{ data.fakeClass ? CLASS_LABELS[data.fakeClass] : CLASS_LABELS.rogue }}</strong>.</p>
+      <p>Inni mieszkańcy widzą w Tobie: <strong>{{ CLASS_LABELS[data.fakeClass ?? 'warrior'] }}</strong>.</p>
       <div class="actions">
         <ActionButton v-for="item in CLASSES" :key="item" variant="quiet" :action="choose" :input="{ class: item }">
           {{ CLASS_LABELS[item] }}

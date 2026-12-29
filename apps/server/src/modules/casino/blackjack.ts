@@ -89,7 +89,7 @@ async function win(actor: Actor, stake: number, bonus: number) {
 }
 async function lose(actor: Actor, stake: number) {
   await updateGame(actor, { outcome: 'lost' })
-  // Do kasy krupiera wraca jego własna stawka i stawka gracza.
+  // Do kasy krupiera trafia stawka gracza i drugie tyle: to, co sam wyłożył.
   await bumpSetting(actor.tx, 'blackjackBank', stake * 2)
   await count(actor, { lost: 1, goldLost: stake })
   return done(
@@ -166,17 +166,13 @@ export const blackjackRouter = router({
     return (await settleDraw(actor, game.stake, dealCard(game))) ?? done('Dobrałeś kartę.', { tone: 'info' })
   }),
 
-  /** Podbicie: druga taka sama stawka od obu stron, jedna karta i koniec dobierania. */
+  /** Podbicie: druga taka sama stawka, jedna karta i koniec dobierania. Krupier swojej części nie wykłada z kasy. */
   double: play.mutation(async ({ ctx }) => {
     const { actor, tx } = ctx
     const game = await currentGame(actor)
     if (!game.playerCards.length) fail('Najpierw dobierz kartę.')
     await lockBank(tx, 'blackjackBank')
     await actor.pay(game.stake, 'Nie masz tyle złota przy sobie!')
-    if ((await getSetting(tx, 'blackjackBank')) < game.stake) {
-      fail('Rekinowy Drewut nie ma tyle pieniędzy, by podbić razem z Tobą.')
-    }
-    await bumpSetting(tx, 'blackjackBank', -game.stake)
     const stake = game.stake * 2
     await updateGame(actor, { stake })
     const cards = dealCard(game)

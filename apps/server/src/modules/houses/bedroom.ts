@@ -1,16 +1,16 @@
-import { formatDecimal, plural } from '@orodlin/shared'
+import { formatDecimal, phpRound, plural } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
+import { equippedItems, manaCapacity } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
 import { ENERGY_CAP } from '../../core/resets.ts'
 import { rng } from '../../core/rng.ts'
-import { maxMana, restoreMana } from '../equipment/service.ts'
 import { requireHome } from './home.ts'
 import type { House } from './schema.ts'
 
 /** Powyżej tej wartości domu wypoczynek nie daje już więcej energii. */
 const MAX_COMFORT = 100
 const ENERGY_DIVISOR = 25
-const round = (value: number) => Math.round(value * 100) / 100
+const round = (value: number) => phpRound(value, 2)
 
 /** Energia z odpoczynku: losowa część komfortu, a do tego punkt za każdy pokój. */
 export function restEnergy(house: Pick<House, 'value' | 'rooms'>, maxEnergy: number): number {
@@ -26,25 +26,30 @@ export async function requireBedroom(actor: Actor): Promise<House> {
   return house
 }
 
-/** Odpoczynek w sypialni, raz na dzień. */
+/**
+ * Odpoczynek w sypialni, raz na dzień. Nikt nie wstaje z niego z nadmiarem: energia, życie i mana ponad
+ * pełnię przepadają. Pierścienie nie powiększają tu many.
+ */
 export async function restAtHome(actor: Actor): Promise<string> {
   const house = await requireBedroom(actor)
   actor.requireAlive('Nie możesz odpoczywać, ponieważ jesteś martwy!')
-  const { hp, maxHp, energy, maxEnergy, restedAtHome } = actor.row
-  if (restedAtHome) fail('Możesz odpoczywać tylko raz na dzień!')
-  const gained = {
-    energy: Math.max(0, Math.min(restEnergy(house, maxEnergy), round(maxEnergy * ENERGY_CAP - energy))),
-    hp: Math.max(0, Math.min(Math.ceil((maxHp / 100) * house.value), maxHp - hp)),
+  const { hp, maxHp, mana, energy, maxEnergy, restedAtHome, race } = actor.row
+  if (!race || !actor.row.class) {
+    fail('Nie możesz odpoczywać, ponieważ nie masz wybranej rasy lub klasy!')
   }
-  await actor.update({
-    energy: round(energy + gained.energy),
-    hp: hp + gained.hp,
-    restedAtHome: true,
-  })
-  const mana = await restoreMana(actor, Math.ceil(((await maxMana(actor)) / 100) * house.value))
+  if (restedAtHome) fail('Możesz odpoczywać tylko raz na dzień!')
+  const maxMana = manaCapacity(actor.row, await equippedItems(actor.tx, actor.id))
+  const rested = {
+    energy: Math.min(round(energy + restEnergy(house, maxEnergy)), maxEnergy * ENERGY_CAP),
+    hp: Math.min(hp + Math.ceil((maxHp / 100) * house.value), maxHp),
+    mana: phpRound(Math.min(mana + Math.ceil((maxMana / 100) * house.value), maxMana)),
+  }
+  await actor.update({ ...rested, restedAtHome: true })
+  const life = Math.max(0, rested.hp - hp)
+  const magic = Math.max(0, rested.mana - mana)
   return (
-    `Odpoczywałeś jakiś czas i odzyskałeś ${formatDecimal(gained.energy)} energii, ` +
-    `${gained.hp} ${plural(gained.hp, 'punkt', 'punkty', 'punktów')} życia oraz ` +
-    `${mana} ${plural(mana, 'punkt', 'punkty', 'punktów')} magii.`
+    `Odpoczywałeś jakiś czas i odzyskałeś ${formatDecimal(Math.max(0, round(rested.energy - energy)))} energii, ` +
+    `${life} ${plural(life, 'punkt', 'punkty', 'punktów')} życia oraz ` +
+    `${magic} ${plural(magic, 'punkt', 'punkty', 'punktów')} magii.`
   )
 }

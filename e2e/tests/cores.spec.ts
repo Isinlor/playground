@@ -190,7 +190,7 @@ test('przekazanie jednego chowańca', async ({ game }) => {
   await hero.pickPlayer('Nowy właściciel', friend)
   await hero.act('Przekaż', `Przekazałeś następujące chowańce graczowi ${friend.name}: Wilk (Burek).`)
   await expect(hero.page).toHaveURL(/\/chowance\/moje$/)
-  expect(await coreRow(game, wolf.id)).toMatchObject({ ownerId: friend.id, separatePen: false })
+  expect(await coreRow(game, wolf.id)).toMatchObject({ ownerId: friend.id, separatePen: true })
   expect(await lastLog(game, friend)).toContain('Dostałeś następujące chowańce od gracza')
   expect(await lastLog(game, hero)).toContain('Przekazałeś następujące chowańce')
 })
@@ -239,11 +239,13 @@ test('akcje na wielu chowańcach naraz', async ({ game }) => {
 
   await mark('Sokół').check()
   await mark('Zmora (Harpia)').check()
-  await updateCore(game, harpy.id, { status: 'outpost' })
-  await hero.act('Uwolnij zaznaczone', 'Możesz uwolnić tylko własne chowańce', { confirm: true })
-  await updateCore(game, harpy.id, { status: 'market', price: 10 })
-  await hero.act('Uwolnij zaznaczone', 'Uwolniłeś: Sokół, Harpia (Zmora).', { confirm: true })
-  expect(await coresOf(game, hero)).toEqual([])
+  await updateCore(game, harpy.id, { status: 'arena' })
+  await hero.act('Uwolnij zaznaczone', 'Uwolniłeś: Sokół.', { confirm: true })
+  expect((await coresOf(game, hero)).map((core) => core.id)).toEqual([harpy.id])
+  await mark('Zmora (Harpia)').check()
+  await hero.act('Uwolnij zaznaczone', 'Uwolnić razem możesz tylko odpoczywające chowańce.', {
+    confirm: true,
+  })
 })
 
 test('ranking najlepszych chowańców', async ({ game }) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { artisanBonus, effectiveStats, ringStat } from './bonuses.ts'
+import { artisanBonus, effectiveStats, manaCapacity, maxManaOf, ringStat } from './bonuses.ts'
 
 const player = { strength: 10, agility: 10, intelligence: 10, willpower: 10, speed: 10, endurance: 10 }
 const item = { name: 'x', power: 0, agilityPenalty: 0, speedBonus: 0 }
@@ -28,4 +28,11 @@ it('ogranicza premię rzemieślnika do podwojonej umiejętności', () => {
   expect(artisanBonus({ class: 'artisan', race: 'gnome', level: 100 }, 5)).toBe(10)
   expect(artisanBonus({ class: 'artisan', race: 'human', level: 100 }, 50)).toBe(10)
   expect(artisanBonus({ class: 'mage', race: 'gnome', level: 100 }, 50)).toBe(0)
+})
+
+it('szata zwiększa pełną manę, która przed zaokrągleniem może być ułamkowa', () => {
+  const thinker = { ...player, intelligence: 40, willpower: 25.5 }
+  expect(manaCapacity(thinker, [])).toBe(65.5)
+  expect(maxManaOf(thinker, [])).toBe(66)
+  expect(maxManaOf(thinker, [{ type: 'cape', power: 15 }])).toBe(75)
 })

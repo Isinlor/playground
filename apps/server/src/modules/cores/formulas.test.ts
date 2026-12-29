@@ -66,7 +66,7 @@ test('trening: udane próby, porażki i atuty', () => {
   const lost = rolled(repeat(100, 10), () => train(wolf, 'attack', 10, 1))
   expect(lost).toEqual({ gain: 0, breeding: 0.04, exp: 0 })
   const won = rolled([46, ...repeat(100, 9)], () => train(wolf, 'attack', 10, 1))
-  expect(won).toEqual({ gain: 4.01, breeding: 0.044, exp: 8 })
+  expect(won).toEqual({ gain: 4.01, breeding: 0.04, exp: 8 })
   const talented = rolled([1, ...repeat(100, 9)], () =>
     train({ ...wolf, talents: ['attack'] }, 'attack', 10, 1),
   )
@@ -84,6 +84,18 @@ test('rozmnażanie: młode dziedziczy cechy po obojgu rodzicach', () => {
     child: { attack: 99, defence: 55, speed: 33.75, hp: 200, maxHp: 200, age: 0, gender: 'male' },
     breeding: 0.12,
     exp: 160,
+  })
+})
+
+test('rozmnażanie: słabsza matka nie obniża cech młodego do swojego poziomu', () => {
+  const male = { attack: 100, defence: 50, speed: 50, maxHp: 300 }
+  const female = { attack: 90, defence: 49, speed: 50, maxHp: 200 }
+  const lowest = [1, 92, 100, 50, 100, 50, 100, 202, 100, 1]
+  expect(rolled(lowest, () => breed(male, female, 4, 20)).child).toMatchObject({
+    attack: 92,
+    defence: 50,
+    speed: 50,
+    maxHp: 202,
   })
 })
 
@@ -106,7 +118,6 @@ test('walka: pancerz nie do przebicia kończy się remisem po 24 rundach', () =>
   expect(winner).toBeNull()
 })
 
-test('nagroda za zwycięstwo jest wyższa na arenie magicznej', () => {
-  expect(fightReward(wolf)).toEqual({ gold: 239, mithril: 7 })
-  expect(fightReward({ ...wolf, arena: 'magic' })).toEqual({ gold: 287, mithril: 8 })
+test('nagroda zależy od siły pokonanego', () => {
+  expect(fightReward(wolf)).toEqual({ gold: 287, mithril: 8 })
 })

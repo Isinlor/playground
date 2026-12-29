@@ -96,7 +96,7 @@ test('zakup', async ({ game }) => {
     ownerId: hero.id,
     status: 'idle',
     price: null,
-    separatePen: false,
+    separatePen: true,
   })
   expect((await hero.row()).gold).toBe(3500)
   const { players } = game.schema
@@ -138,12 +138,10 @@ test('wycofanie wszystkich własnych ofert', async ({ game }) => {
   const hero = await game.play()
   await giveCore(game, hero, { status: 'market', price: 10 })
   await giveCore(game, hero, { status: 'market', price: 20 })
-  const fighter = await giveCore(game, hero, { status: 'arena' })
+  await giveCore(game, hero, { status: 'arena' })
   await hero.goto(MARKET)
   await hero.act('Wycofaj wszystkie swoje oferty', 'Wycofałeś wszystkie swoje oferty.', { confirm: true })
-  expect((await coresOf(game, hero)).map((core) => core.status)).toEqual(['idle', 'idle', 'arena'])
-  await hero.act('Wycofaj wszystkie swoje oferty', 'Nie masz na rynku żadnych ofert.', { confirm: true })
-  expect((await coreRow(game, fighter.id))!.status).toBe('arena')
+  expect((await coresOf(game, hero)).map((core) => core.status)).toEqual(['idle', 'idle', 'idle'])
 })
 
 test('filtry i sortowanie', async ({ game }) => {

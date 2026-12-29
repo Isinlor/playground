@@ -23,10 +23,10 @@ export function enter(quest: Quest, key: string, hero: Hero): { node: string; ch
   return { node: current, changes: settle(typeof effects === 'function' ? effects(hero) : effects, hero) }
 }
 
-/** Nie można stracić więcej, niż się ma. */
+/** Życie i magia kończą się na zerze; złoto i energia mogą zejść poniżej. */
 export function settle(changes: Changes = {}, hero: Hero): Changes {
   const settled = { ...changes }
-  for (const key of ['hp', 'mana', 'energy', 'gold'] as const) {
+  for (const key of ['hp', 'mana'] as const) {
     if (settled[key] !== undefined) settled[key] = Math.max(settled[key], -Math.max(0, hero[key]))
   }
   return settled

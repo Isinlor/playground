@@ -79,7 +79,6 @@ export const prophet = defineQuest({
           label:
             'Próbujesz dogadać się ze strażnikami i proponujesz łapówkę: po tysiąc sztuk złota dla każdego z nich.',
           to: 'bribe',
-          cost: BRIBE,
         },
         {
           label:
@@ -96,6 +95,7 @@ export const prophet = defineQuest({
     free: {
       type: 'end',
       text: `Bardzo {zdziwiony|zdziwiona} i nie dowierzając swojemu szczęściu, {zacząłeś|zaczęłaś} biec w dół, nie oglądając się za siebie. Lepiej, żeby strażnicy nie zaczęli się zastanawiać, czy dobrze zrobili…`,
+      effects: { gold: -BRIBE },
       goto: 'mountains',
     },
     dungeon: {
@@ -103,6 +103,11 @@ export const prophet = defineQuest({
       text: `– [i]Taak? Specjalna komórka? Tylko że my dostaliśmy od szefa straży wyraźne rozkazy, żeby nie wpuszczać tutaj NIKOGO, bez względu na to, za kogo się poda! Józek, dawaj {go|ją}![/i] – Cios obucha skutecznie Cię ogłuszył. {Obudziłeś|Obudziłaś} się w dość śmierdzącym lochu, za towarzystwo mając kilka szczurów i wiadro na ewentualne potrzeby…
 
 Po kilku chwilach nawoływań do drzwi podszedł strażnik. – [i]Kiedy mnie wypuścicie?[/i] – {zapytałeś|zapytałaś}. – [i]Kiedy przyjdzie na to pora. Ale chyba zdążysz pożałować tego, że {chciałeś|chciałaś} się bawić w wielkiego detektywa. Hehe![/i] – Z tymi słowami odszedł i nikt się już Tobą nie przejmował.`,
+      next: 'sentence',
+    },
+    sentence: {
+      type: 'end',
+      text: `Po pewnym czasie {dowiedziałeś|dowiedziałaś} się jednak, że nie zdążysz się w lochach nabawić lumbago. Wyjdziesz stąd za ${JAIL_RESETS} resetów z racji niskiej szkodliwości Twojego czynu: {nie zdążyłeś|nie zdążyłaś} niczego zniszczyć, a sztylet zdążono Ci odebrać. Uznano też, że bez Ciebie by go nie znaleziono. A wiedza, jaką masz, pozostanie w Twojej głowie do wykorzystania…`,
       effects: (hero) => ({
         jail: {
           verdict: 'Utrudnianie śledztwa w sprawie Proroka',
@@ -110,11 +115,6 @@ Po kilku chwilach nawoływań do drzwi podszedł strażnik. – [i]Kiedy mnie wy
           bail: Math.max(LOWEST_BAIL, hero.level * BAIL_PER_LEVEL),
         },
       }),
-      next: 'sentence',
-    },
-    sentence: {
-      type: 'end',
-      text: `Po pewnym czasie {dowiedziałeś|dowiedziałaś} się jednak, że nie zdążysz się w lochach nabawić lumbago. Wyjdziesz stąd za ${JAIL_RESETS} resetów z racji niskiej szkodliwości Twojego czynu: {nie zdążyłeś|nie zdążyłaś} niczego zniszczyć, a sztylet zdążono Ci odebrać. Uznano też, że bez Ciebie by go nie znaleziono. A wiedza, jaką masz, pozostanie w Twojej głowie do wykorzystania…`,
       goto: 'jail',
     },
   },

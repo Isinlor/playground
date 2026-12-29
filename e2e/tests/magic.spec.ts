@@ -100,42 +100,45 @@ test('utwardzenie, ulepszenie i umagicznienie przedmiotu', async ({ game }) => {
     'Zwiększyłeś siłę przedmiotu',
   )
   await mage.roll(41)
-  await cast(mage, 'Umagicznienie przedmiotu (poziom 20)', 'Zbroja próbna (1 szt.)', 'premię do zręczności')
+  await cast(
+    mage,
+    'Umagicznienie przedmiotu (poziom 20)',
+    'Zbroja próbna (1 szt.)',
+    'Zwiększyłeś ograniczenie zręczności',
+  )
   await mage.roll(41)
   await cast(mage, 'Umagicznienie przedmiotu (poziom 20)', 'Łuk próbny (1 szt.)', 'premię do szybkości')
   expect(await backpack(game, mage)).toEqual([
     expect.objectContaining({
-      name: 'Magiczny miecz próbny',
+      name: 'Magiczny Miecz próbny',
       magic: true,
       durability: 48,
       maxDurability: 58,
     }),
-    expect.objectContaining({ name: 'Magiczny miecz próbny', magic: true, power: 30, durability: 30 }),
-    expect.objectContaining({ name: 'Magiczna zbroja próbna', agilityPenalty: 2 }),
-    expect.objectContaining({ name: 'Magiczny łuk próbny', speedBonus: 6 }),
+    expect.objectContaining({ name: 'Magiczny Miecz próbny', magic: true, power: 30, durability: 30 }),
+    // Czar pogłębia to, co jest: zbroja, która utrudniała ruchy, krępuje je jeszcze bardziej.
+    expect.objectContaining({ name: 'Magiczna Zbroja próbna', agilityPenalty: 12 }),
+    expect.objectContaining({ name: 'Magiczny Łuk próbny', speedBonus: 6 }),
   ])
   // Magicznych przedmiotów nie da się zaczarować drugi raz.
   await expect(mage.page.getByLabel('Przedmiot').getByRole('option')).toHaveCount(1)
 })
 
-test('nieudany czar niszczy przedmiot, a błogosławieństwo pomaga raz', async ({ game }) => {
+test('nieudany czar niszczy przedmiot, a błogosławieństwo w zaklinaniu nie pomaga', async ({ game }) => {
   const mage = await game.play({ ...MAGE, blessing: 'magic', blessingValue: 10, gender: 'female' })
   await learnSpell(game, mage, 6)
   await mage.giveItem(SWORD, { amount: 2 })
   await mage.goto('/ksiega-czarow')
-  await mage.roll(16)
-  await cast(mage, 'Utwardzenie przedmiotu (poziom 5)', 'Miecz próbny (2 szt.)', 'Zwiększyłaś wytrzymałość')
-  expect(await mage.row()).toMatchObject({ blessing: null })
-  // 90,05 − 10 − 5 + 24 = 99,05, a błogosławieństwo już się wyczerpało.
+  // 90 − 10 − 5 + 24 = 99, a do sukcesu potrzeba więcej niż 100.
   await mage.roll(24)
   await cast(
     mage,
     'Utwardzenie przedmiotu (poziom 5)',
-    'Miecz próbny (1 szt.)',
+    'Miecz próbny (2 szt.)',
     'Próbowałaś umagicznić Miecz próbny',
   )
   expect(await backpack(game, mage)).toHaveLength(1)
-  expect(await mage.row()).toMatchObject({ magic: 90.06, mana: 90, energy: 90, exp: 125 })
+  expect(await mage.row()).toMatchObject({ magic: 90.01, mana: 95, energy: 95, exp: 0, blessing: 'magic' })
 })
 
 test('odmowy przy zaklinaniu przedmiotów', async ({ game }) => {
@@ -156,8 +159,13 @@ test('odmowy przy zaklinaniu przedmiotów', async ({ game }) => {
   const enchant = 'Umagicznienie przedmiotu (poziom 20)'
   await cast(mage, harden, 'Strzały (1 szt.)', 'Nie można zwiększyć wytrzymałości strzał!')
   await cast(mage, improve, 'Łuk (1 szt.)', 'Nie można zwiększyć siły łuków!')
+  // Zły rodzaj przedmiotu wychodzi na jaw dopiero, gdy czar się uda; nieudany niszczy przedmiot.
+  await mage.roll(100)
   await cast(mage, enchant, 'Miecz próbny (1 szt.)', 'Nie możesz umagicznić tego przedmiotu!')
-  await cast(mage, enchant, 'Spodnie (1 szt.)', 'Ten przedmiot jest zbyt prosty')
+  // Zbyt prostym spodniom czar nic nie daje, ale i tak czyni je magicznymi.
+  await mage.roll(100)
+  await cast(mage, enchant, 'Spodnie (1 szt.)', 'przedmiotu Spodnie o 0!')
+  await mage.set(MAGE)
   await mage.set({ energy: 1 })
   await cast(mage, harden, 'Miecz próbny (1 szt.)', 'Nie masz tyle energii!')
   await mage.set({ mana: 1 })
@@ -173,7 +181,7 @@ test('odmowy przy zaklinaniu przedmiotów', async ({ game }) => {
   // Strona sprzed zaczarowania przedmiotu w innym oknie.
   await mage.set(MAGE)
   await mage.goto('/ksiega-czarow')
-  await expect(mage.page.getByLabel('Przedmiot').getByRole('option')).toHaveCount(5)
+  await expect(mage.page.getByLabel('Przedmiot').getByRole('option')).toHaveCount(4)
   const { items } = game.schema
   await game.db.update(items).set({ magic: true }).where(eq(items.ownerId, mage.id))
   await cast(mage, harden, 'Miecz próbny (1 szt.)', 'Ten przedmiot jest już magiczny!')

@@ -51,7 +51,7 @@ const tabs = computed(() =>
           <p v-for="item in announcements.data.value" :key="item.id"><strong>{{ item.title }}</strong> {{ item.body }}</p>
         </GamePanel>
         <FlashMessage />
-        <QuestTeasers v-if="!me.encounter && route.path !== PLACES.quest.path" :complete="me.complete" />
+        <QuestTeasers v-if="!me.encounter && route.path !== PLACES.quest.path" />
         <slot />
       </main>
       <aside class="side-right" aria-label="Kraina"><SideOnline /></aside>

@@ -44,6 +44,12 @@ export interface PlayerFields {
   antidoteNutari: number
   antidoteIllani: number
   resurrectionCharm: number
+  /** Odpoczywał już dziś w swojej sypialni. */
+  restedAtHome: boolean
+  /** Śpi, więc nie można go zaatakować. */
+  asleep: boolean
+  /** Ma kartę wstępu na Polanę Chowańców. */
+  corePass: boolean
 }
 export interface ItemState {
   name: string
@@ -63,7 +69,11 @@ export interface ItemState {
   poison?: number
   poisonKind?: PoisonKind | null
   amount?: number
-  place?: 'backpack' | 'equipped'
+  place?: 'backpack' | 'equipped' | 'house' | 'market'
+  /** Miasto, w którym stoi szafa z przedmiotem. */
+  town?: Town | null
+  /** Cena za sztukę na targowisku. */
+  marketPrice?: number | null
 }
 export interface PotionState {
   name: string
@@ -71,6 +81,7 @@ export interface PotionState {
   effect: string
   power: number
   amount: number
+  marketPrice?: number | null
 }
 export type Craft = 'smithy' | 'sawmill' | 'jeweller' | 'alchemy'
 export type Deposit = 'copper' | 'zinc' | 'tin' | 'iron' | 'coal'
@@ -94,6 +105,50 @@ export interface Work {
   needed: number
 }
 
+export interface HouseState {
+  town: Town
+  lands: number
+  rooms: number
+  bedroom: boolean
+  wardrobes: number
+  value: number
+  buildPoints: number
+  /** Cena, gdy dom jest na sprzedaż. */
+  salePrice?: number | null
+  lodgerMovedOut?: boolean
+}
+export interface ResourceOffer {
+  resource: Resource
+  amount: number
+  marketPrice: number
+}
+export interface AstralOffer extends AstralPiece {
+  marketPrice: number
+}
+export interface BankDeposit {
+  amount: number
+  interest: number
+  resetsLeft: number
+}
+export interface CoreState {
+  speciesId: number
+  gender: 'male' | 'female'
+  attack: number
+  defence: number
+  speed: number
+  hp: number
+  maxHp: number
+  age: number
+  rest: number
+  fights: number
+  status: 'idle' | 'arena' | 'market' | 'outpost'
+  price?: number | null
+  /** Trzymany w osobnej zagrodzie. */
+  separatePen?: boolean
+  wins?: number
+  losses?: number
+}
+
 export interface State {
   player: Partial<PlayerFields & Record<Stat | Skill, number>>
   resources: Partial<Record<Resource, number>>
@@ -113,9 +168,16 @@ export interface State {
   trained: Partial<Record<Stat, number>>
   pieces: AstralPiece[]
   astralPlans: AstralPlan[]
+  houses: HouseState[]
+  resourceOffers: ResourceOffer[]
+  astralOffers: AstralOffer[]
+  bankDeposits: BankDeposit[]
+  /** Poziom zabezpieczeń skrytki z elementami astralnymi. */
+  bankSafe: number
+  cores: CoreState[]
   valars: number
 }
-/** Zdarzenie świata: ile resetów trwa jego działanie, ile echo, gdzie i czego dotyczy. */
+/** Zdarzenie świata: ile resetów trwa jego działanie, ile echo oraz gdzie i czego dotyczy. */
 export interface WorldEventState {
   name: WorldEvent
   main?: number
@@ -151,6 +213,9 @@ export const BASE_PLAYER = {
   antidoteNutari: 0,
   antidoteIllani: 0,
   resurrectionCharm: 0,
+  restedAtHome: false,
+  asleep: false,
+  corePass: false,
   strength: 3,
   agility: 3,
   intelligence: 3,
@@ -192,12 +257,24 @@ export const EMPTY: Omit<State, 'player'> = {
   trained: {},
   pieces: [],
   astralPlans: [],
+  houses: [],
+  resourceOffers: [],
+  astralOffers: [],
+  bankDeposits: [],
+  bankSafe: 0,
+  cores: [],
   valars: 0,
 }
 export const FULL_QUIVER = 35
 
 /** Spłaszczony stan: nazwa cechy → wartość. Brak klucza znaczy zero. */
 export type Flat = Map<string, number | string>
+
+const PLACE_LABEL = { equipped: 'na sobie', house: 'w szafie', market: 'na targu' }
+function placeLabel({ place = 'backpack', town, marketPrice }: ItemState): string {
+  if (place === 'backpack') return ''
+  return ` (${[PLACE_LABEL[place], town, marketPrice && `po ${marketPrice}`].filter(Boolean).join(' ')})`
+}
 
 /** Zamienia stan na zestaw porównywalnych liczb. Takie same przedmioty z różnych stosów liczą się razem. */
 export function flatten(state: State): Flat {
@@ -213,12 +290,15 @@ export function flatten(state: State): Flat {
   for (const [key, value] of Object.entries(state.player)) set(key, value)
   for (const [key, value] of Object.entries(state.resources)) set(key, value)
   for (const item of state.items) {
-    const place = item.place === 'equipped' ? ' (na sobie)' : ''
+    const place = placeLabel(item)
     const key = `${item.type} „${item.name}”${place}`
     const amount = item.type === 'arrows' ? (item.amount! - 1) * FULL_QUIVER + item.durability! : item.amount!
     add(`${key} sztuk`, amount)
+    // Kołczany obie gry dzielą na wiersze po swojemu; pozostałe rzeczy muszą leżeć w tych samych stosach.
+    if (item.type !== 'arrows') add(`${key} stosów`, 1)
     for (const field of ['power', 'minLevel', 'agilityPenalty', 'speedBonus', 'value'] as const) {
-      add(`${key} ${field}`, (item[field] ?? 0) * amount)
+      // Stara gra trzyma w jednej kolumnie wartość i cenę, a tę drugą widać już w opisie miejsca.
+      if (field !== 'value' || item.place !== 'market') add(`${key} ${field}`, (item[field] ?? 0) * amount)
     }
     if (item.type !== 'arrows' && !['ring', 'staff', 'cape'].includes(item.type)) {
       add(`${key} durability`, (item.durability ?? 0) * amount)
@@ -232,8 +312,9 @@ export function flatten(state: State): Flat {
     if (item.poison) set(`${key} poisonKind`, item.poisonKind)
   }
   for (const potion of state.potions) {
-    const key = `mikstura „${potion.name}”`
+    const key = `mikstura „${potion.name}”${potion.marketPrice ? ` (na targu po ${potion.marketPrice})` : ''}`
     add(`${key} sztuk`, potion.amount)
+    add(`${key} stosów`, 1)
     add(`${key} power`, potion.power * potion.amount)
     set(`${key} type`, potion.type)
   }
@@ -262,6 +343,25 @@ export function flatten(state: State): Flat {
   for (const [key, value] of Object.entries(state.trained)) set(`trening ${key}`, value)
   for (const piece of state.pieces) add(`fragment ${piece.kind}${piece.tier}/${piece.piece}`, piece.amount)
   for (const plan of state.astralPlans) add(`plan astralny ${plan.kind}${plan.tier}`, plan.amount)
+  for (const { town, salePrice, ...house } of state.houses) {
+    const key = salePrice ? `dom ${town} (na sprzedaż po ${salePrice})` : `dom ${town}`
+    for (const [feature, value] of Object.entries(house)) set(`${key} ${feature}`, value)
+  }
+  for (const { resource, amount, marketPrice } of state.resourceOffers) {
+    add(`oferta ${resource} po ${marketPrice}`, amount)
+  }
+  for (const { kind, tier, piece, amount, marketPrice } of state.astralOffers) {
+    add(`oferta ${kind}${tier}/${piece} po ${marketPrice}`, amount)
+  }
+  for (const { amount, interest, resetsLeft } of state.bankDeposits) {
+    add(`lokata ${amount} na ${interest}% za ${resetsLeft}`, 1)
+  }
+  set('skrytka', state.bankSafe)
+  for (const { speciesId, status, price, gender, ...core } of state.cores) {
+    const key = `chowaniec ${speciesId} ${gender} ${status}${price ? ` po ${price}` : ''}`
+    add(`${key} sztuk`, 1)
+    for (const [feature, value] of Object.entries(core)) add(`${key} ${feature}`, Number(value))
+  }
   set('valary', state.valars)
   return flat
 }

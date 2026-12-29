@@ -20,3 +20,4 @@ export const bankDeposits = pgTable(
   },
   (t) => [index('bank_deposits_player_idx').on(t.playerId)],
 )
+export type BankDeposit = typeof bankDeposits.$inferSelect

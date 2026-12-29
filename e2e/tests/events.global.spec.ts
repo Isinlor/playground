@@ -1,5 +1,5 @@
 import type { WorldEvent } from '@orodlin/shared'
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { expect, type Game, test } from '../support/fixtures.ts'
 
 /** Losowe zdarzenia przychodzą z głównym resetem. Rzuty podajemy w kolejności, w jakiej pyta o nie los. */
@@ -9,10 +9,8 @@ const BAD = 1
 const RUMOUR = 'Plotki głoszą, że w krainie wydarzyło się coś nowego.'
 
 const calm = async (game: Game): Promise<void> => {
-  const { updates, worldEventLog, worldEvents } = game.schema
-  await game.db.delete(worldEvents)
-  await game.db.delete(worldEventLog)
-  await game.db.delete(updates).where(and(isNull(updates.authorId), eq(updates.title, 'Obwieszczenie')))
+  await game.db.delete(game.schema.worldEvents)
+  await game.db.delete(game.schema.worldEventLog)
 }
 test.beforeEach(({ game }) => calm(game))
 test.afterEach(({ game }) => calm(game))
@@ -27,11 +25,6 @@ async function chronicled(game: Game) {
   const [row] = await game.db.select().from(worldEventLog).orderBy(desc(worldEventLog.id)).limit(1)
   return row
 }
-async function herald(game: Game): Promise<string> {
-  const { updates } = game.schema
-  const [row] = await game.db.select().from(updates).orderBy(desc(updates.id)).limit(1)
-  return row!.body
-}
 /** Wpisy o zdarzeniach w dzienniku gracza, od najstarszego. */
 async function news(game: Game, playerId: number): Promise<string[]> {
   const { logEntries } = game.schema
@@ -44,7 +37,7 @@ async function news(game: Game, playerId: number): Promise<string[]> {
 }
 /** Miejsce numeru wśród wszystkich, spośród których losuje los. */
 function place(ids: { id: number }[], id: number): number {
-  const sorted = [...new Set(ids.map((row) => row.id))].sort((a, b) => a - b)
+  const sorted = ids.map((row) => row.id).sort((a, b) => a - b)
   expect(sorted).toContain(id)
   return sorted.indexOf(id)
 }
@@ -57,7 +50,7 @@ test('spokojny dzień nie przynosi żadnych zdarzeń', async ({ game }) => {
   expect(await news(game, hero.id)).toEqual([])
 })
 
-test('gracz dowiaduje się o zdarzeniu z dziennika, wieści i kronik', async ({ game }) => {
+test('gracz dowiaduje się o zdarzeniu z dziennika i kronik', async ({ game }) => {
   const hero = await game.play()
   // Klęska nr 9: pożar, dwa dni ognia i pięć dni reperkusji.
   await game.reset('main', [EVENTFUL, BAD, 9, 2, 5])
@@ -69,98 +62,85 @@ test('gracz dowiaduje się o zdarzeniu z dziennika, wieści i kronik', async ({ 
   await expect(active).toContainText('cała kraina')
   await expect(active).toContainText('22')
   await expect(active).toContainText('55')
-  await hero.goto('/wiesci')
-  await expect(hero.page.getByRole('main')).toContainText('Obwieszczenie')
-  await expect(hero.page.getByRole('main')).toContainText('Rzucił kulę ognia pod własne nogi.')
-  await expect(hero.page.getByRole('main')).toContainText('Czas trwania zdarzenia: 2 dni.')
-  await expect(hero.page.getByRole('main')).toContainText('Reperkusje zdarzenia: 5 dni.')
 })
 
-const REALM: { name: WorldEvent; fate: number[]; row: object; tale: string[] }[] = [
+const REALM: { name: WorldEvent; fate: number[]; row: object }[] = [
   {
     name: 'trees_on_ground',
     fate: [GOOD, 5, 7],
     row: { good: true, mainResets: 0, afterResets: 77, location: null, detail: null },
-    tale: ['Niesamowita wichura', 'Reperkusje zdarzenia: 7 dni.'],
   },
   {
     name: 'rich_mine',
     fate: [GOOD, 6, 1, 3],
     row: { good: true, mainResets: 0, afterResets: 11, location: null, detail: 'iron' },
-    tale: ['urodzajnymi złożami żelaza', 'Reperkusje zdarzenia: 1 dzień.'],
   },
   {
     name: 'magic_breakthrough',
     fate: [GOOD, 7, 3],
     row: { good: true, mainResets: 33, afterResets: 0, location: null, detail: null },
-    tale: ['Telion', 'Czas trwania zdarzenia: 3 dni.'],
   },
   {
     name: 'eclipse',
     fate: [GOOD, 8, 2],
     row: { good: true, mainResets: 22, afterResets: 0, location: null, detail: null },
-    tale: ['kradzież to pestka'],
   },
   {
     name: 'blood_frenzy',
     fate: [GOOD, 9, 1],
     row: { good: true, mainResets: 11, afterResets: 0, location: null, detail: null },
-    tale: ['Do brrroni!'],
   },
   {
     name: 'fire_in_forest',
     fate: [BAD, 9, 3, 7],
     row: { good: false, mainResets: 33, afterResets: 77, location: null, detail: null },
-    tale: ['Zachary'],
   },
   {
     name: 'cave_in',
     fate: [BAD, 10, 1, 2, 0],
     row: { good: false, mainResets: 11, afterResets: 22, location: null, detail: 'copper' },
-    tale: ['wydobycie miedzi będzie mniejsze'],
   },
   {
     name: 'antimagic_field',
     fate: [BAD, 11, 5, 0],
     row: { good: false, mainResets: 55, afterResets: 0, location: 'altara', detail: null },
-    tale: ['pole antymagiczne', 'Zdarzenie objęło miasto Meredith.'],
   },
   {
     name: 'high_crime',
     fate: [BAD, 12, 4, 1],
     row: { good: false, mainResets: 44, afterResets: 0, location: 'ardulith', detail: null },
-    tale: ['kradzież będzie znacznie utrudniona', 'Zdarzenie objęło miasto Agarakar.'],
   },
   {
     name: 'rusty_weapons',
     fate: [BAD, 13, 1, 1],
     row: { good: false, mainResets: 11, afterResets: 0, location: 'ardulith', detail: null },
-    tale: ['rdza pojawiła się'],
   },
 ]
-test('każde zdarzenie w krainie ma swój czas, miejsce i obwieszczenie', async ({ game }) => {
+test('każde zdarzenie w krainie ma swój czas i miejsce', async ({ game }) => {
   const hero = await game.createPlayer()
-  for (const { name, fate, row, tale } of REALM) {
+  for (const { name, fate, row } of REALM) {
     await calm(game)
     await game.reset('main', [EVENTFUL, ...fate])
     expect(await running(game, name)).toEqual({ name, ...row })
-    const body = await herald(game)
-    for (const fragment of tale) expect(body).toContain(fragment)
-    expect(body).not.toContain('{')
     expect(await chronicled(game)).toMatchObject({ name, players: 0 })
   }
   expect(await news(game, hero.id)).toHaveLength(REALM.length)
 })
 
-test('trwające zdarzenie nie przychodzi drugi raz, a złoża się nie powtarzają', async ({ game }) => {
+test('z trwających zdarzeń tylko pierwsze może przyjść znowu, a złoża się nie powtarzają', async ({
+  game,
+}) => {
   await game.reset('main', [EVENTFUL, BAD, 10, 3, 7, 0])
   // Miedź zajął już zawał, więc druga na liście, po cynku, jest cyna.
   await game.reset('main', [EVENTFUL, GOOD, 6, 7, 1])
   expect(await running(game, 'rich_mine')).toMatchObject({ detail: 'tin' })
-  // Bez zawału dziesiąte miejsce wśród klęsk zajmuje pole antymagiczne.
-  await game.reset('main', [EVENTFUL, BAD, 10, 1, 0])
-  expect(await running(game, 'antimagic_field')).toMatchObject({ mainResets: 11 })
-  expect(await running(game, 'cave_in')).toMatchObject({ mainResets: 31, afterResets: 77, detail: 'copper' })
+  // Zawał zaczyna się od początku, w innym złożu.
+  await game.reset('main', [EVENTFUL, BAD, 10, 1, 2, 0])
+  expect(await running(game, 'cave_in')).toMatchObject({ mainResets: 11, afterResets: 22, detail: 'zinc' })
+  // Bogata żyła jest dopiero druga, więc jej miejsce na liście zajmuje kolejne zdarzenie.
+  await game.reset('main', [EVENTFUL, GOOD, 6, 2])
+  expect(await running(game, 'magic_breakthrough')).toMatchObject({ mainResets: 22 })
+  expect(await running(game, 'rich_mine')).toMatchObject({ afterResets: 75, detail: 'tin' })
 })
 
 test('z każdym resetem mija zdarzenie, a po nim jego reperkusje', async ({ game }) => {
@@ -239,8 +219,6 @@ test('gody chowańców przynoszą nowego pupilka, a zaraza osłabia chore zwierz
   expect((await mine())[0]).toMatchObject({ attack: 9.5, defence: 9.5, speed: 114, maxHp: 20 })
   expect((await news(game, hero.id)).at(-2)).toContain('część Twoich chowańców straciła do 5% statystyk')
   expect(await chronicled(game)).toMatchObject({ name: 'familiar_illness', players: 1 })
-  await hero.goto('/wiesci')
-  await expect(hero.page.getByRole('main')).toContainText('Liczba graczy, których objęło zdarzenie: 1.')
 })
 
 test('zdarzenia na polach i w kopalniach trafiają tylko w tych, którzy je mają', async ({ game }) => {
@@ -250,7 +228,7 @@ test('zdarzenia na polach i w kopalniach trafiają tylko w tych, którzy je maj�
   await game.db.insert(farmFields).values({ playerId: hero.id, town: 'altara', herb: 'illani', amount: 20 })
   await game.db.insert(mineDeposits).values({ playerId: hero.id, deposit: 'copper', amount: 1000 })
   const farmers = await game.db.select({ id: farmFields.playerId }).from(farmFields)
-  const miners = await game.db.select({ id: mineDeposits.playerId }).from(mineDeposits)
+  const miners = await game.db.selectDistinct({ id: mineDeposits.playerId }).from(mineDeposits)
   const field = async () =>
     (await game.db.select().from(farmFields).where(eq(farmFields.playerId, hero.id)))[0]
   const copper = async () =>

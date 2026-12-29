@@ -1,5 +1,5 @@
 import type { AstralKind, ItemPlace, Town } from '@orodlin/shared'
-import { and, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import type { Executor, Tx } from '../db/client.ts'
 import { fail, must } from './errors.ts'
 import { rng } from './rng.ts'
@@ -15,7 +15,7 @@ export type NewItem = Omit<
   'id' | 'ownerId' | 'tribeId' | 'place' | 'marketPrice' | 'town' | 'amount'
 >
 
-/** Cechy, które muszą się zgadzać, by dwa przedmioty leżały w jednym stosie. */
+/** Cechy, które muszą się zgadzać, by dwa przedmioty leżały w jednym stosie. Koszt naprawy do nich nie należy. */
 const STACK_KEYS = [
   'name',
   'type',
@@ -25,53 +25,70 @@ const STACK_KEYS = [
   'speedBonus',
   'durability',
   'maxDurability',
-  'repairCost',
   'value',
   'twoHanded',
   'magic',
   'reinforced',
   'poison',
+  'poisonKind',
 ] as const
+export type StackKey = (typeof STACK_KEYS)[number]
+const STACK_DEFAULTS: Partial<Record<StackKey, unknown>> = {
+  minLevel: 1,
+  twoHanded: false,
+  magic: false,
+  reinforced: false,
+  poisonKind: null,
+}
+const trait = (item: NewItem, key: StackKey) => item[key] ?? (key in STACK_DEFAULTS ? STACK_DEFAULTS[key] : 0)
 
 /** Wzorzec przedmiotu bez identyfikatora i właściciela (do kopiowania między właścicielami). */
 export function itemSpec(item: Item | (NewItem & Partial<Item>)): NewItem {
-  const spec: Record<string, unknown> = { poisonKind: item.poisonKind ?? null }
-  for (const key of STACK_KEYS) spec[key] = item[key]
+  const spec: Record<string, unknown> = { repairCost: item.repairCost }
+  for (const key of STACK_KEYS) spec[key] = trait(item, key)
   return spec as unknown as NewItem
 }
+/** Czy te przedmioty mogą leżeć w jednym stosie. */
+export const sameItem = (a: NewItem, b: NewItem, ignoring: readonly StackKey[] = []): boolean =>
+  STACK_KEYS.every((key) => ignoring.includes(key) || trait(a, key) === trait(b, key))
 
-/** Dodaje przedmiot, dokładając go do identycznego stosu, jeśli taki istnieje. */
+interface AddOptions {
+  amount?: number
+  place?: Exclude<ItemPlace, 'market'>
+  /** Miasto, w którym stoi szafa; tylko dla `place: 'house'`. */
+  town?: Town
+  /** Cechy, które tym razem mogą się różnić; dołożone sztuki przejmują je od stosu. */
+  ignoring?: readonly StackKey[]
+  /** Dodatkowy warunek, który musi spełnić stos, żeby do niego dołożyć. */
+  fits?: (stack: Item) => boolean
+}
+
+/** Dodaje przedmiot, dokładając go do takiego samego stosu, jeśli taki istnieje. */
 export async function addItem(
   tx: Executor,
   owner: Owner,
   spec: NewItem,
-  /** `town` = miasto, w którym stoi szafa; tylko dla `place: 'house'`. */
-  options: { amount?: number; place?: Exclude<ItemPlace, 'market'>; town?: Town } = {},
+  options: AddOptions = {},
 ): Promise<Item> {
   const amount = options.amount ?? 1
   const place = options.place ?? 'backpack'
   const town = options.town ?? null
   if (amount <= 0) throw new Error('addItem: ilość musi być dodatnia')
   if (place !== 'equipped') {
-    const defaults = { minLevel: 1, twoHanded: false, magic: false, reinforced: false } as Record<
-      string,
-      unknown
-    >
-    const conditions = STACK_KEYS.map((key) => eq(items[key], (spec[key] ?? defaults[key] ?? 0) as never))
-    const [stack] = await tx
-      .select({ id: items.id })
+    const rows = await tx
+      .select()
       .from(items)
       .where(
         and(
           'ownerId' in owner ? eq(items.ownerId, owner.ownerId) : eq(items.tribeId, owner.tribeId),
           eq(items.place, place),
           town ? eq(items.town, town) : isNull(items.town),
-          spec.poisonKind ? eq(items.poisonKind, spec.poisonKind) : isNull(items.poisonKind),
-          ...conditions,
+          eq(items.name, spec.name),
         ),
       )
-      .limit(1)
+      .orderBy(asc(items.id))
       .for('update')
+    const stack = rows.find((row) => sameItem(row, spec, options.ignoring) && (options.fits?.(row) ?? true))
     if (stack) {
       const [row] = await tx
         .update(items)
@@ -83,7 +100,7 @@ export async function addItem(
   }
   const [row] = await tx
     .insert(items)
-    .values({ ...spec, ...ownerColumns(owner), place, town, amount })
+    .values({ ...itemSpec(spec), ...ownerColumns(owner), place, town, amount })
     .returning()
   return row!
 }
@@ -99,6 +116,10 @@ export async function removeItem(tx: Executor, item: Item, amount = 1): Promise<
       .where(eq(items.id, item.id))
   return itemSpec(item)
 }
+
+/** Tyle kosztuje naprawa sztuki oddzielonej od większego stosu. */
+const DETACHED_REPAIR_COST = 10
+export const detached = (spec: NewItem): NewItem => ({ ...spec, repairCost: DETACHED_REPAIR_COST })
 
 /** Przedmiot gracza, z blokadą wiersza; błąd, gdy nie należy do niego lub leży gdzie indziej. */
 export async function ownItem(tx: Tx, ownerId: number, itemId: number, place?: ItemPlace): Promise<Item> {

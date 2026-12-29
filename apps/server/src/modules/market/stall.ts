@@ -26,8 +26,12 @@ export interface Stall<T extends OfferTable, Spec extends object, Thing> {
   scope?: SQL
   /** Kolumny, które ma tylko wystawiona rzecz. */
   displayed?: Partial<T['$inferInsert']>
-  /** Sam towar, bez właściciela, ceny i ilości. Oferty o równych wzorcach i cenach się łączą. */
+  /** Sam towar, bez właściciela, ceny i ilości. */
   spec: (offer: Offer<T>) => Spec
+  /** Czy to ten sam towar, więc oferty w tej samej cenie się łączą; domyślnie przy równych wzorcach. */
+  same?: (a: Spec, b: Spec) => boolean
+  /** Zmienia towar oddzielony od większej oferty. */
+  detached?: (spec: Spec) => Spec
   /** Nazwa towaru zwykłym tekstem. */
   label: (spec: Spec) => string
   /** Nazwa z cechami, do list wyboru; domyślnie sama nazwa. */
@@ -36,6 +40,8 @@ export interface Stall<T extends OfferTable, Spec extends object, Thing> {
   pick: (tx: Tx, actor: Actor, thing: Thing, amount: number) => Promise<Spec>
   /** Zabiera z zapasów gracza taki sam towar jak w ofercie. */
   take: (tx: Tx, actor: Actor, spec: Spec, amount: number) => Promise<void>
+  /** O ile sztuk rośnie oferta, do której sprzedawca dokłada towar; domyślnie o tyle, ile dołożył. */
+  restocked?: (spec: Spec, amount: number) => number
   give: (tx: Tx, playerId: number, spec: Spec, amount: number) => Promise<void>
   haul: Haul<Spec>
 }
@@ -96,7 +102,8 @@ export function stallKeeping<T extends OfferTable, Spec extends object, Thing>(s
   /** Taki sam towar tego sprzedawcy, wystawiony już w tej cenie. */
   async function twin(tx: Tx, ownerId: number, spec: Spec, price: number) {
     const own = await offersOf(tx, stall, ownerId)
-    return own.find((offer) => offer.marketPrice === price && isDeepStrictEqual(stall.spec(offer), spec))
+    const same = stall.same ?? isDeepStrictEqual
+    return own.find((offer) => offer.marketPrice === price && same(stall.spec(offer), spec))
   }
 
   return {
@@ -164,8 +171,10 @@ export function stallActions<T extends OfferTable, Spec extends object, Thing ex
       .input(offerInput.extend({ amount: rules.amount }))
       .mutation(async ({ ctx: { actor, tx }, input }) => {
         const offer = await keeping.lockOwn(tx, actor.id, input.offerId)
-        await stall.take(tx, actor, stall.spec(offer), input.amount)
-        await keeping.save(tx, offer.id, { amount: offer.amount + input.amount })
+        const spec = stall.spec(offer)
+        await stall.take(tx, actor, spec, input.amount)
+        const added = stall.restocked?.(spec, input.amount) ?? input.amount
+        await keeping.save(tx, offer.id, { amount: offer.amount + added })
         return done(`${actor.gendered('Dodałeś', 'Dodałaś')} rzeczy do wybranej oferty.`)
       }),
 
@@ -186,7 +195,7 @@ export function stallActions<T extends OfferTable, Spec extends object, Thing ex
     }),
 
     withdrawAll: act.mutation(async ({ ctx: { actor, tx } }) => {
-      if (!(await keeping.clear(tx, actor.id))) fail('Nie masz na tym rynku żadnych ofert.')
+      await keeping.clear(tx, actor.id)
       return done(`${actor.gendered('Wycofałeś', 'Wycofałaś')} wszystkie swoje oferty.`)
     }),
 
@@ -203,7 +212,9 @@ export function stallActions<T extends OfferTable, Spec extends object, Thing ex
         const cost = input.amount * offer.marketPrice
         await actor.pay(cost, 'Nie stać Cię na to.')
         await keeping.takeDown(tx, offer, input.amount)
-        await stall.give(tx, actor.id, stall.spec(offer), input.amount)
+        const spec = stall.spec(offer)
+        const bought = input.amount < offer.amount ? (stall.detached?.(spec) ?? spec) : spec
+        await stall.give(tx, actor.id, bought, input.amount)
         await giveGold(tx, offer.ownerId, cost)
         const goods = `${pieces(input.amount)}: ${tagOf(offer)}`
         await addLog(

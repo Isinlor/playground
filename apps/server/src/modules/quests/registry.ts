@@ -38,8 +38,8 @@ import { firstSteps, tutorial } from './quests/tutorial.ts'
  */
 export const QUESTS: Record<string, Quest> = {
   tutorial,
-  'first-steps': firstSteps,
   sniedziad,
+  'first-steps': firstSteps,
   'sewer-corridor': sewerCorridor,
   'sewer-boulder': sewerBoulder,
   'sewer-lightning': sewerLightning,

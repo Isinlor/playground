@@ -33,8 +33,6 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 - Zatrutej broni, pustego kołczanu ani obcego czaru nie da się użyć, podmieniając numer w formularzu.
 - Pokonany w pojedynku nie traci kawałka mapy skarbów. PHP ogłaszało taki łup, ale go nie zapisywało.
 - Szczegółowe raporty to prywatna strona trzymana 14 dni; stara wersja wysyłała je pocztą od „Herolda”.
-- Zaklinanie odmawia przed pobraniem kosztu.
-- Rozejm po resecie liczy się od rzeczywistej godziny resetu i trwa 5 minut.
 
 ## Rzemiosło i Valary
 
@@ -45,17 +43,18 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 ## Handel, sprzęt i domy
 
 - Kupujący wysyła cenę, którą widział. Jeśli sprzedający zdążył ją zmienić, transakcja nie dojdzie do skutku.
-- Oferty łączą się tylko przy tym samym towarze i tej samej cenie.
-- „Wycofaj wszystko” dotyczy wyłącznie ofert z targu.
-- Kradzież mikstur daje złodziejowi tyle, ile stracił sprzedawca. Pierścienie też można ukraść.
+- Wycofanie wszystkich ofert oddaje każdą rzecz raz. Stara wersja potrafiła przy tym rozmnożyć towar.
+- Nasiona dokłada się do oferty z zapasu nasion; stara wersja zabierała zamiast nich illani. Wystawionej mikstury nie da
+  się „dołożyć” do niej samej, bo towar przepadał.
+- Strzały w szafie liczą się co do sztuki, więc przekładanie kołczanów nie dodaje ani nie odbiera strzał.
+- Cenę chowańca na targu zmienia tylko jego właściciel, a w świątyni służy się pełnymi punktami.
+- Współlokator dziedziczy po restarcie właściciela tylko domy w miastach, w których sam nie mieszka. W starej wersji
+  drugi dom w tym samym mieście i tak był niedostępny.
 - Zioła neyla, rianon i orianis zniknęły, bo w poprzedniej wersji nie dało się ich zdobyć.
-- Szafy są osobne w każdym mieście, a początkowy zapas Królewskiego Składu jest poprawny.
 
-## Chowańce i kasyno
+## Kasyno
 
-- Nagroda 1,2× należy się tylko na arenie magicznej.
-- Martwego chowańca nie da się szpiegować ani zabić. Masowe akcje udają się w całości albo wcale.
-- Kasyno zna wszystkie 52 karty (dotąd 51). Zakryta karta krupiera nie trafia do przeglądarki. Odejście od stołu nie kończy gry.
+- Zakryta karta krupiera nie trafia do przeglądarki. Odejście od stołu nie kończy gry.
 
 ## Społeczność
 
@@ -67,10 +66,12 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 
 ## Wyprawy i podróże
 
-- Walka i ucieczka zabierają najwyżej tyle energii, ile zostało.
-- Zepsute, powtórzone i nieaktualne zagadki odpadły. Odpowiedź nie zależy od wielkości liter ani od przecinka w liczbie.
+- Na Moście Śmierci wystarczy poprawna odpowiedź. PHP miało w kilku literówki i uznawało tylko „Mroczny Palladyn” czy „Wileki Skorpion”.
+- Nieudana ucieczka przed potworem zawsze kończy się walką. W PHP strona czasem ogłaszała przy tym, że się powiodła.
+- Banda piratów, przed którą się uciekło, nie rozmnaża następnego spotkanego potwora.
 - Mapa astralna zużywa się przy wejściu na plan, a nie po walce, której i tak nie da się uniknąć.
 - Nagrodę ze Strażnika Skarbu odbiera tylko ten, kto go pokonał; w PHP wystarczał adres strony.
+- Szatę Pierwszych, jedną z tych nagród, można założyć. W PHP miała typ, którego gra nie znała.
 
 ## Klany i strażnice
 
@@ -107,12 +108,10 @@ Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza 
 ## Zadania i zdarzenia losowe
 
 - Zadanie zaczyna się tylko tam, gdzie gracz naprawdę jest, a panel mistrza gry włącza je i zmienia ich miejsce, szansę i dzień.
-- Nikt nie traci w zadaniu więcej złota, energii ani życia, niż ma. Łapówka u strażników Proroka wymaga pieniędzy, a rezygnacja
-  nie ratuje przed lochami.
-- Ucieczka z zagazowanej kopalni naprawdę daje mithril, a doświadczenie zależy od tego, jak się skończyła.
-- Samouczek opisuje nowy wygląd gry. Sam wita gracza dopiero po stworzeniu postaci.
-- Liczba osób objętych zdarzeniem obejmuje tylko te, którym naprawdę coś się stało.
-- Herold ogłasza zdarzenia w Wieściach. Stara wersja miała te opowieści, ale nigdy ich nie pokazała.
+  Te, których w PHP nie dało się spotkać, są na początku wyłączone.
+- Ucieczka z zagazowanej kopalni daje mithril, a doświadczenie zależy od tego, jak się skończyła. W PHP brakowało tego ekranu.
+- Samouczek opisuje nowy wygląd gry.
+- O zarazie wśród chowańców właściciel dowiaduje się z dziennika. W PHP ten wpis przepadał przez zepsute zapytanie.
 
 ## Czego brakuje
 

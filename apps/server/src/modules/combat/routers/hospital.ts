@@ -3,11 +3,22 @@ import { z } from 'zod'
 import type { Actor } from '../../../core/actor.ts'
 import { fail } from '../../../core/errors.ts'
 import { action, done, page, router } from '../../../core/trpc.ts'
+import { isAssassinated } from '../../rogue/service.ts'
 import { GOLD_PER_HP, healingCost, pricePerHp, resurrect } from '../healing.ts'
 
 const act = action.meta({ at: 'town' })
 
+/** Ofiary zamachu szpital nie przyjmie aż do resetu. */
+async function admit(actor: Actor): Promise<void> {
+  if (await isAssassinated(actor.tx, actor.id)) {
+    fail(
+      'Dokonano na tobie udanego zamachu, więc niestety nie możesz zostać przywrócony do życia. ' +
+        'Dusza złączy się z ciałem po najbliższym resecie.',
+    )
+  }
+}
 async function heal(actor: Actor, points: number): Promise<void> {
+  await admit(actor)
   actor.requireAlive('Musisz być wskrzeszony, nie uleczony!')
   const missing = actor.row.maxHp - actor.row.hp
   if (missing <= 0) fail('Nie marnuj mojego czasu!')
@@ -45,5 +56,8 @@ export const hospitalRouter = router({
     return done(`${ctx.actor.gendered('Uleczyłeś', 'Uleczyłaś')} [b]${input.points}[/b] ${points} życia.`)
   }),
 
-  resurrect: act.mutation(async ({ ctx }) => done(await resurrect(ctx.actor))),
+  resurrect: act.mutation(async ({ ctx }) => {
+    await admit(ctx.actor)
+    return done(await resurrect(ctx.actor))
+  }),
 })

@@ -3,6 +3,7 @@ export { type Arrest, arrestRogue, jailRogue } from './arrest.ts'
 export { isAssassinated } from './assassination.ts'
 export {
   beginCrime,
+  type CrimeStats,
   type CrimeWeather,
   chanceLabel,
   countOffence,

@@ -26,14 +26,14 @@ test('zwycięstwo: nagroda, hart ducha i dziennik przegranego', async ({ game })
   await choose(hero, mine.id, foe.id)
   // Najszybszy uderza dwa razy: 100 - 10 to dokładnie całe życie rywala. Potem przyrost życia 1-5.
   await hero.roll(100, 5)
-  await hero.act('Walcz', 'Twój chowaniec zwycięża. Zdobywasz 157 sztuk złota i 5 sztuk mithrilu.')
+  await hero.act('Walcz', 'Twój chowaniec zwycięża. Zdobywasz 188 sztuk złota i 7 sztuk mithrilu.')
   const report = hero.section('Przebieg walki')
   await expect(report).toContainText(`Burek (Wilk) (${hero.name}) przeciwko Wilk (${rival.name})`)
   await expect(report.getByRole('listitem')).toHaveText([
     /atakuje i zadaje\s+90 obrażeń.*zostało\s+0 punktów życia/s,
   ])
-  expect(await hero.row()).toMatchObject({ gold: 157, energy: 4.5 })
-  expect((await hero.resources()).mithril).toBe(5)
+  expect(await hero.row()).toMatchObject({ gold: 188, energy: 4.5 })
+  expect((await hero.resources()).mithril).toBe(7)
   expect(await coreRow(game, mine.id)).toMatchObject({ wins: 1, fights: 1, hp: 100, maxHp: 100.5 })
   expect(await coreRow(game, foe.id)).toMatchObject({ losses: 1, fights: 1, hp: 0, maxHp: 90 })
   expect(await lastLog(game, rival)).toContain('Twój chowaniec przegrywa.')
@@ -49,7 +49,7 @@ test('porażka: nagrodę do banku dostaje obrońca', async ({ game }) => {
   await hero.act('Walcz', 'Twój chowaniec przegrywa.')
   const { players } = game.schema
   const [owner] = await game.db.select().from(players).where(eq(players.id, rival.id))
-  // 120 * (1 + ln 6) / 2 * 1,2 na arenie magicznej.
+  // 120 * (1 + ln 6) / 2 * 1,2.
   expect(owner!.bank).toBe(202)
   expect(await lastLog(game, rival)).toMatch(/zwycięża\. Zdobywasz 202 sztuk złota i 7 sztuk mithrilu/)
   expect(await coreRow(game, foe.id)).toMatchObject({ wins: 1, maxHp: 100.1 })
@@ -184,7 +184,7 @@ test.describe('łotrzyk na arenie', () => {
     const { hero, owner, prey, row } = await target(game)
     await hero.roll(1)
     await hero.act(/Zabij/, 'szybkim ruchem podciąłeś mu gardło', { within: row, confirm: true })
-    // Skradanie się kosztuje 12 energii, a droga powrotna drugie tyle.
+    // 12 energii kosztuje zamach i drugie tyle ucieczka.
     expect(await hero.row()).toMatchObject({ energy: 76 })
     expect(await coreRow(game, prey.id)).toMatchObject({
       hp: 0,

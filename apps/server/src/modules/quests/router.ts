@@ -53,10 +53,7 @@ export const questsRouter = router({
         text: told(screen.text),
         image: screen.image ?? null,
         changes: listChanges(state.changes),
-        options:
-          screen.type === 'choice'
-            ? screen.options.map(({ label, cost = 0 }) => ({ label: told(label), cost }))
-            : [],
+        options: screen.type === 'choice' ? screen.options.map(({ label }) => told(label)) : [],
         attempt: state.attempt,
         attempts: RIDDLE_ATTEMPTS,
       },
@@ -66,7 +63,7 @@ export const questsRouter = router({
 
   /** Wejście na stronę, na której coś może się graczowi przydarzyć (zob. `shell.quests`). */
   visit: action
-    .meta({ during: '*' })
+    .meta({ during: '*', incomplete: true })
     .input(z.object({ path: z.string().max(200) }))
     .mutation(async ({ ctx, input }) => {
       const goto = await visitPage(ctx.actor, input.path)

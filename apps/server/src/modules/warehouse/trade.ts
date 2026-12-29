@@ -6,6 +6,10 @@ import type { Executor, Tx } from '../../db/client.ts'
 import { goldPrices } from './prices.ts'
 import { type WarehouseDay, warehouseDays } from './schema.ts'
 
+/** Pierwszy dzień ery, a tym towarem nikt jeszcze nie handlował. */
+export const untouchedStart = ({ day, sold, bought }: WarehouseDay): boolean =>
+  day === 1 && sold + bought === 0
+
 /** Dzisiejszy stan i ceny wszystkich towarów. */
 export const today = (tx: Executor): Promise<WarehouseDay[]> =>
   tx
@@ -46,7 +50,11 @@ export async function sellToWarehouse(actor: Actor, resource: Resource, wanted: 
   const gold = amount * goldPrices(good.price).sell
   await actor.take(resource, amount)
   await actor.earn(gold)
-  await updateGood(actor.tx, good, { sold: good.sold + amount, stock: good.stock + amount })
+  // Pierwsza dostawa towaru w pierwszym dniu ery zastępuje zapas początkowy, zamiast go powiększyć.
+  await updateGood(actor.tx, good, {
+    sold: good.sold + amount,
+    stock: untouchedStart(good) ? amount : good.stock + amount,
+  })
   return `Sprzedałeś ${deal(amount, resource, gold)}`
 }
 

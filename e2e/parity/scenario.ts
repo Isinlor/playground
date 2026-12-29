@@ -14,6 +14,8 @@ export interface Scenario {
   before?: (players: Pair) => Promise<unknown>
   legacy: (player: LegacyPlayer, pair: Pair) => Promise<unknown>
   modern: (player: ModernPlayer, pair: Pair) => Promise<unknown>
+  /** Sprzątanie po każdej próbie, gdy zmieniła w świecie coś, co przeszkadzałoby innym scenariuszom. */
+  after?: (players: Pair) => Promise<unknown>
   /** Dodatkowe cechy świata do porównania, np. stan klanu; oglądane przed akcją i po niej. */
   extra?: (players: Pair) => Promise<Extra>
   /** Dlaczego strona PHP czasem kończy się błędem; takie próby są powtarzane, a nie porównywane. */

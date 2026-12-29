@@ -344,7 +344,11 @@ const STORES = [
   { building: 'herbarium', permission: 'herbsWithdraw', goods: HERBS_AND_SEEDS },
 ] as const
 for (const { building, permission, goods } of STORES) {
-  const form = (goodsName: string, amount: number, field: 'donate' | 'withdraw') =>
+  const form = (
+    goodsName: string,
+    amount: number,
+    field: 'donate' | 'withdraw',
+  ): Record<string, string | number> =>
     goodsName === 'gold'
       ? { [field]: amount }
       : { resource: legacyResource(goodsName as Resource), [field]: amount }

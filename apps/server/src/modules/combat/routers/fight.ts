@@ -43,7 +43,7 @@ export const fightRouter = router({
         ),
       )
       .orderBy(asc(items.type), asc(items.name))
-    const hasBow = (await equippedItems(db, me.id)).some(({ type }) => type === 'bow')
+    const worn = new Set((await equippedItems(db, me.id)).map(({ type }) => type))
     return {
       round,
       maxRounds: fightRules.maxRounds,
@@ -67,7 +67,7 @@ export const fightRouter = router({
         .from(potions)
         .where(and(eq(potions.ownerId, me.id), isNull(potions.marketPrice), ne(potions.type, 'poison')))
         .orderBy(asc(potions.name)),
-      quivers: hasBow ? carried.filter(({ type }) => type === 'arrows') : [],
+      quivers: worn.has('bow') && !worn.has('arrows') ? carried.filter(({ type }) => type === 'arrows') : [],
       weapons: carried.filter(({ type }) => type !== 'arrows'),
     }
   }),

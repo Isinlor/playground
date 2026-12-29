@@ -2,14 +2,16 @@ import { formatDecimal, formatNumber, PLACES, plural, rules } from '@orodlin/sha
 import { and, asc, desc, eq, isNull, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { resourcesOf } from '../../core/actor.ts'
-import { equippedItems, maxManaOf } from '../../core/bonuses.ts'
+import { equippedItems } from '../../core/bonuses.ts'
 import { fail } from '../../core/errors.ts'
 import { ownPotion, removePotion } from '../../core/inventory.ts'
-import { items, players, potionCatalog, potions } from '../../core/schema.ts'
+import { type Item, items, players, potionCatalog, potions } from '../../core/schema.ts'
 import { action, done, page, router } from '../../core/trpc.ts'
 import type { Executor } from '../../db/client.ts'
-import { chanceLabel, crimeWeather } from '../rogue/service.ts'
-import { drinkPotion, poisonItem, potionPrice, restoreMana } from './potions.ts'
+import { chanceLabel, crimeStats, crimeWeather } from '../rogue/service.ts'
+import { countArrows, sameArrows } from './arrows.ts'
+import { drinkPotion, poisonItem, potionPrice } from './potions.ts'
+import { REST_ENERGY, rest, restProspects } from './rest.ts'
 import { ringStock } from './schema.ts'
 import {
   apothecaryPrice,
@@ -42,14 +44,27 @@ const inShop = page.meta({ at: SHOP_TOWNS })
 const buying = action.meta({ at: SHOP_TOWNS })
 const jeweller = { at: 'altara' } as const
 
-/** Jeden odpoczynek: tyle energii za pięć punktów magii na poziom postaci. */
-const REST_ENERGY = 0.1
-const REST_MANA_PER_LEVEL = 5
-
 const groupKeys = Object.keys(BACKPACK_GROUPS) as [BackpackGroup, ...BackpackGroup[]]
 const byId = z.object({ id: rules.id })
 const gold = (amount: number) =>
   `${formatNumber(amount)} ${plural(amount, 'sztukę', 'sztuki', 'sztuk')} złota`
+
+/** Strzały jednego rodzaju to w plecaku jedna pozycja, bez względu na liczbę kołczanów. */
+function countedArrows(backpack: Item[]): Item[] {
+  return backpack
+    .filter(
+      (item, i) => item.type !== 'arrows' || backpack.findIndex((other) => sameArrows(other, item)) === i,
+    )
+    .map((item) =>
+      item.type === 'arrows'
+        ? {
+            ...item,
+            amount: 1,
+            durability: countArrows(backpack.filter((other) => sameArrows(other, item))),
+          }
+        : item,
+    )
+}
 
 /** Najlepszy strzelec w królestwie, poza samym zainteresowanym. */
 async function bestArcher(tx: Executor, exceptId: number): Promise<string | null> {
@@ -67,11 +82,13 @@ export const equipmentRouter = router({
   overview: page.query(async ({ ctx }) => {
     const { me, db } = ctx
     const worn = await equippedItems(db, me.id)
-    const backpack = await db
-      .select()
-      .from(items)
-      .where(and(eq(items.ownerId, me.id), eq(items.place, 'backpack')))
-      .orderBy(asc(items.minLevel), asc(items.name), desc(items.durability), asc(items.id))
+    const backpack = countedArrows(
+      await db
+        .select()
+        .from(items)
+        .where(and(eq(items.ownerId, me.id), eq(items.place, 'backpack')))
+        .orderBy(asc(items.minLevel), asc(items.name), desc(items.durability), asc(items.id)),
+    )
     const bottles = await db
       .select()
       .from(potions)
@@ -115,8 +132,11 @@ export const equipmentRouter = router({
     return done(`Naprawiłeś [b]${item.name}[/b] za ${gold(item.repairCost)}.`)
   }),
   repairWorn: action.mutation(async ({ ctx }) => {
-    const cost = await repairWorn(ctx.actor)
-    return done(`Naprawiłeś wszystkie używane przedmioty za ${gold(cost)}.`)
+    const { cost, left } = await repairWorn(ctx.actor)
+    if (!left) return done(`Naprawiłeś wszystkie używane przedmioty za ${gold(cost)}.`)
+    return done(`Naprawiłeś część używanych przedmiotów za ${gold(cost)}. Na resztę nie masz tyle złota.`, {
+      tone: 'info',
+    })
   }),
 
   // --- mikstury ------------------------------------------------------------------
@@ -153,28 +173,11 @@ export const equipmentRouter = router({
   })),
 
   restInfo: page.query(async ({ ctx }) => {
-    const { me, db } = ctx
-    const missing = Math.max(0, maxManaOf(me, await equippedItems(db, me.id)) - me.mana)
-    const perRest = me.level * REST_MANA_PER_LEVEL
-    return {
-      missing,
-      perRest,
-      energyPerRest: REST_ENERGY,
-      suggested: Math.min(Math.ceil(missing / perRest), Math.floor(me.energy / REST_ENERGY)),
-    }
+    const { missing, perRest } = restProspects(ctx.me, await equippedItems(ctx.db, ctx.me.id))
+    return { missing, perRest, energyPerRest: REST_ENERGY, suggested: Math.floor(missing / perRest) }
   }),
   rest: action.input(z.object({ times: rules.amount })).mutation(async ({ ctx, input }) => {
-    const { actor } = ctx
-    actor.requireAlive('Nie możesz odzyskać punktów magii, ponieważ jesteś martwy.')
-    const perRest = actor.row.level * REST_MANA_PER_LEVEL
-    const energy = input.times * REST_ENERGY
-    await actor.spendEnergy(energy, 'Nie masz tyle energii!')
-    const gained = await restoreMana(actor, input.times * perRest)
-    if (!gained) fail('Nie musisz odpoczywać, masz komplet punktów magii.')
-    // Odpoczynki ponad potrzebę oznaczają pomyłkę w liczbie, a nie chęć zmarnowania energii.
-    if (Math.ceil(gained / perRest) < input.times) {
-      fail('Nie możesz odzyskać więcej punktów magii niż masz maksymalnie!')
-    }
+    const { gained, energy } = await rest(ctx.actor, input.times)
     return done(
       'Postanowiłeś zregenerować magiczną energię. Po zakończonej medytacji poczułeś się trochę zmęczony. ' +
         `Odzyskałeś ${gained} ${plural(gained, 'punkt', 'punkty', 'punktów')} magii w zamian za ` +
@@ -186,18 +189,17 @@ export const equipmentRouter = router({
   shop: inShop.input(z.object({ shop: z.enum(ITEM_SHOPS) })).query(async ({ ctx, input }) => {
     const { me, db } = ctx
     const town = me.location as (typeof SHOP_TOWNS)[number]
-    const thief = me.class === 'rogue'
-    const equipped = thief ? await equippedItems(db, me.id) : []
-    const weather = thief ? await crimeWeather(db, town) : null
+    const thief =
+      me.class === 'rogue' ? { stats: await crimeStats(db, me), weather: await crimeWeather(db, town) } : null
     return {
       town,
       archer: input.shop === 'bows' && town === 'altara' ? await bestArcher(db, me.id) : null,
       items: (await shopItems(db, input.shop)).map((item) => ({
         ...item,
         arrowPrice: item.type === 'arrows' ? singleArrowPrice(item) : null,
-        theft: weather
+        theft: thief
           ? {
-              chance: chanceLabel(theftChance(me, equipped, item.minLevel, weather)),
+              chance: chanceLabel(theftChance(me, thief.stats, item.minLevel, thief.weather)),
               energy: theftEnergy(item.minLevel),
             }
           : null,
@@ -218,14 +220,11 @@ export const equipmentRouter = router({
       const { price, count } = await buyArrows(ctx.actor, item, input.unit, input.amount)
       return done(`Zapłaciłeś ${gold(price)} i kupiłeś za to ${count} szt. [b]${item.name}[/b].`)
     }),
-  steal: buying
-    .meta({ at: SHOP_TOWNS, alive: true })
-    .input(byId)
-    .mutation(async ({ ctx, input }) => {
-      if (ctx.actor.row.class !== 'rogue') fail('Tylko łotrzyk potrafi okradać sklepy.')
-      const { message, tone, caught } = await stealFromShop(ctx.actor, await shopItem(ctx.tx, input.id))
-      return done(message, { tone, ...(caught ? { goto: PLACES.jail.path } : {}) })
-    }),
+  steal: buying.input(byId).mutation(async ({ ctx, input }) => {
+    if (ctx.actor.row.class !== 'rogue') fail('Tylko łotrzyk potrafi okradać sklepy.')
+    const { message, tone, caught } = await stealFromShop(ctx.actor, await shopItem(ctx.tx, input.id))
+    return done(message, { tone, ...(caught ? { goto: PLACES.jail.path } : {}) })
+  }),
 
   apothecary: inShop.query(async ({ ctx }) => {
     const rows = await ctx.db

@@ -127,7 +127,7 @@ const stats = computed(() => {
         <ActionButton
           variant="danger"
           :action="free"
-          :input="{ ids: [core.id] }"
+          :input="{ id: core.id }"
           confirm="Możesz uwolnić chowańca. Nie będziesz go mógł potem odzyskać."
         >
           Uwolnij

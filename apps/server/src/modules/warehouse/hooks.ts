@@ -5,7 +5,7 @@ import { getSetting, setSetting } from '../../core/settings.ts'
 import type { Tx } from '../../db/client.ts'
 import { GOODS, HISTORY_DAYS, nextPrice } from './prices.ts'
 import { type WarehouseDay, warehouseDays } from './schema.ts'
-import { updateGood } from './trade.ts'
+import { untouchedStart, updateGood } from './trade.ts'
 
 /** Co dziesiąty dzień z szansą 1 do 10 przybywa karawana z dalekich krain. */
 const CARAVAN_INTERVAL = 10
@@ -19,8 +19,11 @@ async function caravanArrives(tx: Tx): Promise<boolean> {
 
 /** Karawana wykupuje losową część zapasu, co liczy się jak zakupy graczy. */
 async function sellToCaravan(tx: Tx, good: WarehouseDay): Promise<WarehouseDay> {
-  const taken = Math.round((good.stock * rng.int(1, 100)) / 100)
-  const left = { bought: good.bought + taken, stock: good.stock - taken }
+  const percent = rng.int(1, 100)
+  const left = {
+    bought: good.bought + Math.round((good.stock * percent) / 100),
+    stock: Math.round((good.stock * (100 - percent)) / 100),
+  }
   await updateGood(tx, good, left)
   return { ...good, ...left }
 }
@@ -29,11 +32,16 @@ async function sellToCaravan(tx: Tx, good: WarehouseDay): Promise<WarehouseDay> 
 async function openNextDay(tx: Tx): Promise<void> {
   const rows = await tx.select().from(warehouseDays).orderBy(desc(warehouseDays.day)).for('update')
   const histories = GOODS.map(({ resource }) => rows.filter((row) => row.resource === resource))
-  const complete = histories.every((history) => history.length === HISTORY_DAYS)
+  const complete = histories.some((history) => history.length === HISTORY_DAYS)
   const caravan = complete && (await caravanArrives(tx))
   await setSetting(tx, 'caravan', caravan)
 
   for (const [latest, ...older] of histories) {
+    // Towar, którym pierwszego dnia ery nikt nie handlował, zaczyna swoją historię dopiero nazajutrz.
+    if (untouchedStart(latest!)) {
+      await updateGood(tx, latest!, { day: latest!.day + 1 })
+      continue
+    }
     const today = caravan ? await sellToCaravan(tx, latest!) : latest!
     await tx.insert(warehouseDays).values({
       day: today.day + 1,

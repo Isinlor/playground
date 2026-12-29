@@ -16,7 +16,7 @@ const DEAD = 'Martwi nie odpowiadają na pytania.'
 interface BridgeState {
   /** Numer opowieści w `BRIDGE_TALES`. */
   tale: number
-  /** Wylosowane zagadki; puste, dopóki gracz się nie zgodzi. */
+  /** Wylosowane zagadki (mogą się powtórzyć); puste, dopóki gracz się nie zgodzi. */
   riddles: Riddle[]
   answered: number
 }
@@ -55,8 +55,7 @@ export async function acceptChallenge(actor: Actor) {
   const state = await current(actor)
   actor.requireAlive(DEAD)
   if (state.riddles.length) fail('Pytania już padły. Nie ma odwrotu.')
-  const pool = [...RIDDLES]
-  const riddles = Array.from({ length: QUESTIONS }, () => pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
+  const riddles = Array.from({ length: QUESTIONS }, () => rng.pick(RIDDLES))
   await save(actor, { ...state, riddles })
   return done('Podejmujesz wyzwanie.', { tone: 'info' })
 }
@@ -75,9 +74,8 @@ export async function declineChallenge(actor: Actor) {
   return done('Rezygnujesz z wyzwania i idziesz dalej.', { tone: 'info' })
 }
 
-/** Wielkość liter, odstępy i znak dziesiętny nie mają znaczenia. */
-const normalized = (answer: string): string =>
-  answer.trim().toLocaleLowerCase('pl').replace(/\s+/g, ' ').replace(',', '.')
+/** Strażnik jest drobiazgowy: wybacza tylko wielkość liter, i to nie polskich. */
+const normalized = (answer: string): string => answer.replace(/[A-Z]/g, (letter) => letter.toLowerCase())
 
 export async function answerRiddle(actor: Actor, answer: string) {
   const state = await current(actor)
