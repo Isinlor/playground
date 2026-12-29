@@ -1,0 +1,1049 @@
+[
+  {
+    "name": "Borwid",
+    "era": 1,
+    "spell": null,
+    "state": {
+      "player": {
+        "race": "dwarf",
+        "class": "warrior",
+        "gender": "male",
+        "deity": "yala",
+        "homeland": "altara",
+        "location": "portal",
+        "level": 217,
+        "exp": 2531254,
+        "ap": 85,
+        "hp": 2607,
+        "maxHp": 2607,
+        "mana": 3,
+        "energy": 7191.8,
+        "maxEnergy": 93.4,
+        "gold": 2093682,
+        "bank": 747491,
+        "faith": 2888,
+        "mapPieces": 2,
+        "age": 855,
+        "wins": 0,
+        "losses": 0,
+        "blessing": null,
+        "blessingValue": 0,
+        "antidoteDynallca": 0,
+        "antidoteNutari": 0,
+        "antidoteIllani": 0,
+        "resurrectionCharm": 0,
+        "restedAtHome": false,
+        "asleep": false,
+        "corePass": false,
+        "strength": 19088.94,
+        "agility": 3839.29,
+        "intelligence": 1,
+        "willpower": 2.38,
+        "speed": 0.54,
+        "endurance": 24918.02,
+        "attack": 0.001,
+        "shooting": 8924.554,
+        "magic": 0.001,
+        "dodge": 261.091,
+        "leadership": 0.01,
+        "smithing": 450.79,
+        "fletching": 0.57,
+        "jewelling": 0.01,
+        "alchemy": 0.01,
+        "smelting": 0.001,
+        "mining": 2167.11,
+        "lumberjacking": 0.01,
+        "herbalism": 0.01,
+        "breeding": 0.01,
+        "robbery": 0.001,
+        "espionage": 0.001
+      },
+      "items": [
+        {
+          "name": "Strzały liściaste",
+          "type": "arrows",
+          "power": 40,
+          "minLevel": 40,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 50400,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały liściaste",
+          "type": "arrows",
+          "power": 40,
+          "minLevel": 40,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 50400,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        },
+        {
+          "name": "Strzały krótkie",
+          "type": "arrows",
+          "power": 5,
+          "minLevel": 5,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 788,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały krótkie",
+          "type": "arrows",
+          "power": 5,
+          "minLevel": 5,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 20,
+          "maxDurability": 35,
+          "value": 788,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały turniejowe",
+          "type": "arrows",
+          "power": 3,
+          "minLevel": 3,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 394,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały turniejowe",
+          "type": "arrows",
+          "power": 3,
+          "minLevel": 3,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 22,
+          "maxDurability": 35,
+          "value": 394,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały ćwiczebne",
+          "type": "arrows",
+          "power": 1,
+          "minLevel": 1,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 98,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały ćwiczebne",
+          "type": "arrows",
+          "power": 1,
+          "minLevel": 1,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 15,
+          "maxDurability": 35,
+          "value": 98,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały myśliwskie",
+          "type": "arrows",
+          "power": 10,
+          "minLevel": 10,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 1575,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały myśliwskie",
+          "type": "arrows",
+          "power": 10,
+          "minLevel": 10,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 5,
+          "maxDurability": 35,
+          "value": 1575,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        },
+        {
+          "name": "Łuk ćwiczebny kompozytowy",
+          "type": "bow",
+          "power": 0,
+          "minLevel": 1,
+          "agilityPenalty": 0,
+          "speedBonus": 1,
+          "durability": 640,
+          "maxDurability": 640,
+          "value": 120,
+          "repairCost": 10,
+          "magic": false,
+          "twoHanded": true,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        },
+        {
+          "name": "Strzały bitewne",
+          "type": "arrows",
+          "power": 30,
+          "minLevel": 30,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 25200,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały wojskowe",
+          "type": "arrows",
+          "power": 25,
+          "minLevel": 25,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 12600,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały zwiadowcy",
+          "type": "arrows",
+          "power": 20,
+          "minLevel": 20,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 6300,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 2,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały zwiadowcy",
+          "type": "arrows",
+          "power": 20,
+          "minLevel": 20,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 11,
+          "maxDurability": 35,
+          "value": 6300,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały łowieckie",
+          "type": "arrows",
+          "power": 15,
+          "minLevel": 15,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 35,
+          "maxDurability": 35,
+          "value": 3150,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 3,
+          "place": "backpack"
+        },
+        {
+          "name": "Strzały łowieckie",
+          "type": "arrows",
+          "power": 15,
+          "minLevel": 15,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 21,
+          "maxDurability": 35,
+          "value": 3150,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "backpack"
+        }
+      ],
+      "potions": [],
+      "spells": []
+    }
+  },
+  {
+    "name": "Grzmisława",
+    "era": 1,
+    "spell": null,
+    "state": {
+      "player": {
+        "race": "dwarf",
+        "class": "barbarian",
+        "gender": "female",
+        "deity": "yala",
+        "homeland": "altara",
+        "location": "portal",
+        "level": 231,
+        "exp": 1003395,
+        "ap": 90,
+        "hp": 3005,
+        "maxHp": 3005,
+        "mana": 2,
+        "energy": 7623,
+        "maxEnergy": 99,
+        "gold": 1643242,
+        "bank": 7336011,
+        "faith": 2288,
+        "mapPieces": 1,
+        "age": 855,
+        "wins": 0,
+        "losses": 0,
+        "blessing": null,
+        "blessingValue": 0,
+        "antidoteDynallca": 0,
+        "antidoteNutari": 0,
+        "antidoteIllani": 0,
+        "resurrectionCharm": 0,
+        "restedAtHome": false,
+        "asleep": false,
+        "corePass": false,
+        "strength": 26565.13,
+        "agility": 2698.81,
+        "intelligence": 1,
+        "willpower": 1,
+        "speed": 0,
+        "endurance": 24885.66,
+        "attack": 12745.442,
+        "shooting": 0.001,
+        "magic": 3.501,
+        "dodge": 327.291,
+        "leadership": 0.01,
+        "smithing": 0.01,
+        "fletching": 0.01,
+        "jewelling": 500,
+        "alchemy": 0.01,
+        "smelting": 0.001,
+        "mining": 1339.41,
+        "lumberjacking": 0.01,
+        "herbalism": 0.01,
+        "breeding": 0.01,
+        "robbery": 0.001,
+        "espionage": 0.001
+      },
+      "items": [
+        {
+          "name": "Żołnierska tarcza z miedzi",
+          "type": "shield",
+          "power": 100,
+          "minLevel": 100,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 20,
+          "maxDurability": 20,
+          "value": 2457600,
+          "repairCost": 2100,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        },
+        {
+          "name": "Katana z miedzi",
+          "type": "weapon",
+          "power": 80,
+          "minLevel": 80,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 40,
+          "maxDurability": 40,
+          "value": 614400,
+          "repairCost": 2720,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        }
+      ],
+      "potions": [],
+      "spells": []
+    }
+  },
+  {
+    "name": "Mirella",
+    "era": 1,
+    "spell": "Zabójczy deszcz",
+    "state": {
+      "player": {
+        "race": "elf",
+        "class": "mage",
+        "gender": "female",
+        "deity": "dintel",
+        "homeland": "altara",
+        "location": "portal",
+        "level": 215,
+        "exp": 2946509,
+        "ap": 501,
+        "hp": 1299,
+        "maxHp": 1299,
+        "mana": 79067,
+        "energy": 7130.2,
+        "maxEnergy": 92.6,
+        "gold": 1990266,
+        "bank": 0,
+        "faith": 4388,
+        "mapPieces": 10,
+        "age": 855,
+        "wins": 0,
+        "losses": 0,
+        "blessing": null,
+        "blessingValue": 0,
+        "antidoteDynallca": 0,
+        "antidoteNutari": 0,
+        "antidoteIllani": 0,
+        "resurrectionCharm": 0,
+        "restedAtHome": false,
+        "asleep": false,
+        "corePass": false,
+        "strength": 1,
+        "agility": 4850.33,
+        "intelligence": 18652.18,
+        "willpower": 12974.78,
+        "speed": 1702.72,
+        "endurance": 2451.46,
+        "attack": 0.001,
+        "shooting": 0.001,
+        "magic": 6995.726,
+        "dodge": 146.591,
+        "leadership": 0.01,
+        "smithing": 0.01,
+        "fletching": 0.01,
+        "jewelling": 0.01,
+        "alchemy": 298.99,
+        "smelting": 675.452,
+        "mining": 1660.51,
+        "lumberjacking": 1018.71,
+        "herbalism": 5746.76,
+        "breeding": 0.01,
+        "robbery": 0.001,
+        "espionage": 0.001
+      },
+      "items": [
+        {
+          "name": "szata mądrości",
+          "type": "cape",
+          "power": 150,
+          "minLevel": 80,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 1,
+          "maxDurability": 1,
+          "value": 750000,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        },
+        {
+          "name": "różdżka intelektu",
+          "type": "staff",
+          "power": 2,
+          "minLevel": 80,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 1,
+          "maxDurability": 1,
+          "value": 750000,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        }
+      ],
+      "potions": [],
+      "spells": [
+        {
+          "name": "Pomoc",
+          "equipped": false
+        },
+        {
+          "name": "Skóra z drewna",
+          "equipped": false
+        },
+        {
+          "name": "Skóra z kamienia",
+          "equipped": false
+        },
+        {
+          "name": "Skóra z żelaza",
+          "equipped": false
+        },
+        {
+          "name": "Ochrona",
+          "equipped": false
+        },
+        {
+          "name": "Tarcza",
+          "equipped": false
+        },
+        {
+          "name": "Tarcza mocy",
+          "equipped": false
+        },
+        {
+          "name": "Obrona",
+          "equipped": false
+        },
+        {
+          "name": "Magiczna szata",
+          "equipped": false
+        },
+        {
+          "name": "Wyparowanie",
+          "equipped": false
+        },
+        {
+          "name": "Magiczna sfera",
+          "equipped": false
+        },
+        {
+          "name": "Odbicie ataku",
+          "equipped": false
+        },
+        {
+          "name": "Zbroja",
+          "equipped": false
+        },
+        {
+          "name": "Twierdza umysłu",
+          "equipped": true
+        },
+        {
+          "name": "Kamienny pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Ognisty pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Wodny pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Lodowy pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Magiczny pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Ognista strzała",
+          "equipped": false
+        },
+        {
+          "name": "Kula ognia",
+          "equipped": false
+        },
+        {
+          "name": "Błyskawica",
+          "equipped": false
+        },
+        {
+          "name": "Kula lodu",
+          "equipped": false
+        },
+        {
+          "name": "Podpalenie",
+          "equipped": false
+        },
+        {
+          "name": "Ognisty oddech",
+          "equipped": false
+        },
+        {
+          "name": "Tajfun",
+          "equipped": false
+        },
+        {
+          "name": "Uderzenie umysłu",
+          "equipped": false
+        },
+        {
+          "name": "Piekielne płomienie",
+          "equipped": false
+        },
+        {
+          "name": "Zabójczy deszcz",
+          "equipped": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "Grzmisława",
+    "era": 2,
+    "spell": null,
+    "state": {
+      "player": {
+        "race": "dwarf",
+        "class": "barbarian",
+        "gender": "female",
+        "deity": "yala",
+        "homeland": "altara",
+        "location": "portal",
+        "level": 231,
+        "exp": 4182574,
+        "ap": 90,
+        "hp": 3005,
+        "maxHp": 3005,
+        "mana": 6,
+        "energy": 802,
+        "maxEnergy": 99,
+        "gold": 2012897,
+        "bank": 0,
+        "faith": 15048,
+        "mapPieces": 0,
+        "age": 1539,
+        "wins": 0,
+        "losses": 0,
+        "blessing": null,
+        "blessingValue": 0,
+        "antidoteDynallca": 0,
+        "antidoteNutari": 0,
+        "antidoteIllani": 0,
+        "resurrectionCharm": 0,
+        "restedAtHome": false,
+        "asleep": false,
+        "corePass": false,
+        "strength": 26395.65,
+        "agility": 2674.52,
+        "intelligence": 3,
+        "willpower": 3,
+        "speed": 3,
+        "endurance": 24797.4,
+        "attack": 12612.822,
+        "shooting": 0.001,
+        "magic": 0.001,
+        "dodge": 316.681,
+        "leadership": 0.01,
+        "smithing": 0.01,
+        "fletching": 0.01,
+        "jewelling": 0.01,
+        "alchemy": 0.01,
+        "smelting": 0.001,
+        "mining": 0.01,
+        "lumberjacking": 0.01,
+        "herbalism": 0.01,
+        "breeding": 0.01,
+        "robbery": 0.001,
+        "espionage": 0.001
+      },
+      "items": [
+        {
+          "name": "Topór bitewny z miedzi",
+          "type": "weapon",
+          "power": 90,
+          "minLevel": 90,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 40,
+          "maxDurability": 40,
+          "value": 1228800,
+          "repairCost": 3420,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        }
+      ],
+      "potions": [],
+      "spells": []
+    }
+  },
+  {
+    "name": "Mirella",
+    "era": 3,
+    "spell": "Deszcz meteorów",
+    "state": {
+      "player": {
+        "race": "elf",
+        "class": "mage",
+        "gender": "female",
+        "deity": "dintel",
+        "homeland": "altara",
+        "location": "portal",
+        "level": 201,
+        "exp": 241679,
+        "ap": 159,
+        "hp": 1215,
+        "maxHp": 1215,
+        "mana": 84094,
+        "energy": 522.1,
+        "maxEnergy": 87,
+        "gold": 7020304,
+        "bank": 0,
+        "faith": 10560,
+        "mapPieces": 0,
+        "age": 2019,
+        "wins": 0,
+        "losses": 0,
+        "blessing": null,
+        "blessingValue": 0,
+        "antidoteDynallca": 0,
+        "antidoteNutari": 0,
+        "antidoteIllani": 0,
+        "resurrectionCharm": 0,
+        "restedAtHome": false,
+        "asleep": false,
+        "corePass": false,
+        "strength": 3,
+        "agility": 4475,
+        "intelligence": 16489.87,
+        "willpower": 11541.3,
+        "speed": 1436,
+        "endurance": 2150.94,
+        "attack": 0.001,
+        "shooting": 0.001,
+        "magic": 5585.249,
+        "dodge": 126.481,
+        "leadership": 0.01,
+        "smithing": 0.01,
+        "fletching": 0.01,
+        "jewelling": 0.01,
+        "alchemy": 0.01,
+        "smelting": 0.001,
+        "mining": 0.01,
+        "lumberjacking": 0.01,
+        "herbalism": 0.01,
+        "breeding": 0.01,
+        "robbery": 0.001,
+        "espionage": 0.001
+      },
+      "items": [
+        {
+          "name": "różdżka arcymaga",
+          "type": "staff",
+          "power": 1,
+          "minLevel": 100,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 1,
+          "maxDurability": 1,
+          "value": 3750000,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        },
+        {
+          "name": "szata arcymaga",
+          "type": "cape",
+          "power": 200,
+          "minLevel": 100,
+          "agilityPenalty": 0,
+          "speedBonus": 0,
+          "durability": 1,
+          "maxDurability": 1,
+          "value": 3750000,
+          "repairCost": 0,
+          "magic": false,
+          "twoHanded": false,
+          "reinforced": false,
+          "poison": 0,
+          "poisonKind": null,
+          "amount": 1,
+          "place": "equipped"
+        }
+      ],
+      "potions": [],
+      "spells": [
+        {
+          "name": "Pomoc",
+          "equipped": false
+        },
+        {
+          "name": "Skóra z drewna",
+          "equipped": false
+        },
+        {
+          "name": "Skóra z kamienia",
+          "equipped": false
+        },
+        {
+          "name": "Skóra z żelaza",
+          "equipped": false
+        },
+        {
+          "name": "Ochrona",
+          "equipped": false
+        },
+        {
+          "name": "Tarcza",
+          "equipped": false
+        },
+        {
+          "name": "Tarcza mocy",
+          "equipped": false
+        },
+        {
+          "name": "Obrona",
+          "equipped": false
+        },
+        {
+          "name": "Magiczna szata",
+          "equipped": false
+        },
+        {
+          "name": "Wyparowanie",
+          "equipped": false
+        },
+        {
+          "name": "Magiczna sfera",
+          "equipped": false
+        },
+        {
+          "name": "Odbicie ataku",
+          "equipped": false
+        },
+        {
+          "name": "Zbroja",
+          "equipped": false
+        },
+        {
+          "name": "Twierdza umysłu",
+          "equipped": false
+        },
+        {
+          "name": "Pochłonięcie obrażeń",
+          "equipped": false
+        },
+        {
+          "name": "Sfera ochronna",
+          "equipped": false
+        },
+        {
+          "name": "Zbroja umysłu",
+          "equipped": false
+        },
+        {
+          "name": "Bastion mocy",
+          "equipped": true
+        },
+        {
+          "name": "Kamienny pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Ognisty pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Wodny pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Lodowy pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Magiczny pocisk",
+          "equipped": false
+        },
+        {
+          "name": "Ognista strzała",
+          "equipped": false
+        },
+        {
+          "name": "Kula ognia",
+          "equipped": false
+        },
+        {
+          "name": "Błyskawica",
+          "equipped": false
+        },
+        {
+          "name": "Kula lodu",
+          "equipped": false
+        },
+        {
+          "name": "Podpalenie",
+          "equipped": false
+        },
+        {
+          "name": "Ognisty oddech",
+          "equipped": false
+        },
+        {
+          "name": "Tajfun",
+          "equipped": false
+        },
+        {
+          "name": "Uderzenie umysłu",
+          "equipped": false
+        },
+        {
+          "name": "Piekielne płomienie",
+          "equipped": false
+        },
+        {
+          "name": "Zabójczy deszcz",
+          "equipped": false
+        },
+        {
+          "name": "Trująca chmura",
+          "equipped": false
+        },
+        {
+          "name": "Oddech smoka",
+          "equipped": false
+        },
+        {
+          "name": "Trzęsienie ziemi",
+          "equipped": false
+        },
+        {
+          "name": "Deszcz meteorów",
+          "equipped": true
+        }
+      ]
+    }
+  }
+]

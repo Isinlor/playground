@@ -217,11 +217,24 @@ const replay =
       return next ? { reload: next } : 'escape'
     }
   }
+/**
+ * PHP przy zmianie kołczanu w walce kasuje resztę pęku i zapomina poziom oraz cenę strzał, a nowa gra je zostawia.
+ * Po każdy rodzaj gracz sięga raz, więc jeden kołczan wystarcza na tę samą walkę, a zużycie strzał da się porównać.
+ */
+const singleQuivers = (items: ItemState[]): ItemState[] => {
+  const spare = items.filter(({ type, place }) => type === 'arrows' && place === 'backpack')
+  const kinds = new Map(spare.map((item) => [item.name, item]))
+  return [
+    ...items.filter((item) => !spare.includes(item)),
+    ...[...kinds.values()].map(({ name, power }) => arrows(name, power!, 'backpack')),
+  ]
+}
 for (const winner of readWinners()) {
+  const state = { ...winner.state, items: singleQuivers(winner.state.items) }
   scenario({
     name: `Strażnik Skarbu: ${winner.name} z ery ${winner.era} rozgrywki`,
     trials: TRIALS,
-    ...guardian({ state: winner.state, tactic: replay(winner) }),
+    ...guardian({ state, tactic: replay({ ...winner, state }) }),
   })
 }
 scenario({

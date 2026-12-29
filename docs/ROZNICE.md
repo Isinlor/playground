@@ -27,8 +27,8 @@ najczęściej dlatego, że stara miała tam błąd, dawała się oszukać albo l
 
 Wzory, kolejność rzutów i osobliwości silnika są takie jak w PHP; sprawdza je `pnpm parity` (patrz README). Różni się to:
 
-- W walce turowej można zmienić broń i kołczan bez strat. PHP kasowało nową broń przy pierwszym zadrapaniu, a z pęku
-  strzał zostawiało tylko jeden kołczan.
+- W walce turowej można zmienić broń i kołczan bez strat. PHP kasowało nową broń przy pierwszym zadrapaniu, z pęku
+  strzał zostawiało tylko jeden kołczan i zapominało poziom oraz cenę strzał.
 - Przejście na inną stronę w trakcie walki nie zabija postaci. Po 15 minutach bezczynności w walce inni mogą zaatakować.
 - Zatrutej broni, pustego kołczanu ani obcego czaru nie da się użyć, podmieniając numer w formularzu.
 - Pokonany w pojedynku nie traci kawałka mapy skarbów. PHP ogłaszało taki łup, ale go nie zapisywało.
