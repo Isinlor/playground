@@ -2,7 +2,7 @@ import { desc, eq, inArray, or } from 'drizzle-orm'
 import { companion, journal, place, together } from '../company.ts'
 import { arrange, type Circumstances, record } from '../crime.ts'
 import { reset } from '../events.ts'
-import { equipmentRow, insert, legacyRows, legacyRun } from '../legacy.ts'
+import { insert, legacyRows, legacyRun } from '../legacy.ts'
 import { modernDb, schema } from '../modern.ts'
 import { type ChatBan, clearRecord, official, readHoldings, readRecord } from '../offices.ts'
 import { putCore, putOutpost, takeOutpost } from '../outpost.ts'
@@ -206,6 +206,8 @@ const VETERAN: Partial<State> = {
     item('weapon'),
     item('armor', { place: 'equipped', name: 'Próbna zbroja' }),
     item('ring', { place: 'equipped', name: 'pierścień siły', durability: 1 }),
+    item('weapon', { place: 'market', marketPrice: 50, value: 50, name: 'Próbny topór' }),
+    item('shield', { place: 'house', town: 'altara', name: 'Próbna tarcza' }),
   ],
   potions: [{ name: 'próbna mikstura', type: 'healing', effect: 'leczy', power: 5, amount: 2 }],
   spells: [{ name: 'Ognisty pocisk', equipped: true }, { name: 'Wodny pocisk' }],
@@ -224,41 +226,22 @@ const VETERAN: Partial<State> = {
   trained: { strength: 1.25, speed: 0.5 },
   pieces: [{ kind: 'M', tier: 0, piece: 2, amount: 3 }],
   astralPlans: [{ kind: 'M', tier: 1, amount: 1 }],
+  bankDeposits: [{ amount: 100, interest: 5, resetsLeft: 3 }],
+  resourceOffers: [
+    { resource: 'coal', amount: 3, marketPrice: 5 },
+    { resource: 'illani', amount: 2, marketPrice: 6 },
+  ],
+  astralOffers: [{ kind: 'M', tier: 0, piece: 1, amount: 2, marketPrice: 8 }],
 }
-/** Majątek poza kieszenią: lokata, kupon loterii i oferty na każdym rynku. */
-async function invest({ legacy, modern }: Pair): Promise<void> {
-  const { astralOffers, bankDeposits, items, lotteries, lotteryCoupons, resourceOffers } = schema
-  const offered = item('weapon', { name: 'Próbny topór' })
-  await legacyRun(
-    [
-      ...['vault', 'lottery'].map((table) => `DELETE FROM ${table} WHERE owner=${legacy.id}`),
-      ...['pmarket', 'hmarket', 'amarket'].map((table) => `DELETE FROM ${table} WHERE seller=${legacy.id}`),
-      insert('vault', { owner: legacy.id, type: 5, time: 3, amount: 100 }),
-      insert('lottery', { owner: legacy.id }),
-      insert('pmarket', { seller: legacy.id, ilosc: 3, cost: 5, nazwa: 'Bryły węgla' }),
-      insert('hmarket', { seller: legacy.id, ilosc: 2, cost: 6, nazwa: 'Illani' }),
-      insert('amarket', { seller: legacy.id, type: 'M0', number: 1, amount: 2, cost: 8 }),
-      insert('equipment', { ...equipmentRow(legacy.id, offered), status: 'R', cost: 50 }),
-    ].join(';'),
-  )
-  const playerId = modern.id
-  for (const table of [resourceOffers, astralOffers])
-    await modernDb.delete(table).where(eq(table.ownerId, playerId))
-  await modernDb.delete(bankDeposits).where(eq(bankDeposits.playerId, playerId))
-  await modernDb.insert(bankDeposits).values({ playerId, amount: 100, interest: 5, resetsLeft: 3 })
+/** Kupon na najbliższą loterię. */
+async function buyCoupon({ legacy, modern }: Pair): Promise<void> {
+  const { lotteries, lotteryCoupons } = schema
+  await legacyRun(`DELETE FROM lottery WHERE owner=${legacy.id}; ${insert('lottery', { owner: legacy.id })}`)
   const [lottery] = await modernDb.select().from(lotteries).orderBy(desc(lotteries.id)).limit(1)
-  await modernDb.delete(lotteryCoupons).where(eq(lotteryCoupons.playerId, playerId))
-  await modernDb.insert(lotteryCoupons).values({ lotteryId: lottery!.id, number: playerId, playerId })
-  const offer = { ownerId: playerId, marketPrice: 5 }
-  await modernDb.insert(resourceOffers).values([
-    { ...offer, resource: 'coal', amount: 3 },
-    { ...offer, resource: 'illani', amount: 2 },
-  ])
-  await modernDb.insert(astralOffers).values({ ...offer, kind: 'M', tier: 0, piece: 1, amount: 2 })
-  const { poisonKind: _, ...goods } = offered
+  await modernDb.delete(lotteryCoupons).where(eq(lotteryCoupons.playerId, modern.id))
   await modernDb
-    .insert(items)
-    .values({ ...offer, ...goods, place: 'market', maxDurability: 40, durability: 30, value: 50 })
+    .insert(lotteryCoupons)
+    .values({ lotteryId: lottery!.id, number: modern.id, playerId: modern.id })
 }
 const restart = (name: string, hard: boolean, rest: Pick<Partial<Scenario>, 'accepted' | 'state'> = {}) =>
   scenario({
@@ -278,7 +261,7 @@ const restart = (name: string, hard: boolean, rest: Pick<Partial<Scenario>, 'acc
       await clearRecord(pair, { reputation: 30, bans: [{ room: null, resets: 4 }] })
       await putOutpost(pair, { size: 2, gold: 500, warriors: 20 })
       await putCore(pair)
-      await invest(pair)
+      await buyCoupon(pair)
     },
     legacy: async (_, pair) =>
       (await official(pair, 'ruler')).legacy.open(

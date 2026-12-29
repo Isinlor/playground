@@ -102,35 +102,17 @@ export async function readRecord({ legacy, modern }: Pair): Promise<Extra> {
   }
 }
 
-/** Majątek spoza opisu stanu gracza i ograniczenia konta, do pola `extra` scenariusza. */
+/** Kupony loterii i ograniczenia konta, których nie ma w opisie stanu gracza, do pola `extra` scenariusza. */
 export async function readHoldings({ legacy, modern }: Pair): Promise<Extra> {
-  const old = legacy.id
-  const now = modern.id
-  const [before] = await legacyRows<Record<string, number>>(`SELECT
-    (SELECT COUNT(*) FROM vault WHERE owner=${old}) AS 'lokaty w banku',
-    (SELECT COUNT(*) FROM lottery WHERE owner=${old}) AS 'kupony loterii',
-    (SELECT COUNT(*) FROM pmarket WHERE seller=${old}) + (SELECT COUNT(*) FROM hmarket WHERE seller=${old})
-      AS 'oferty surowców',
-    (SELECT COUNT(*) FROM amarket WHERE seller=${old}) AS 'oferty astralne',
-    (SELECT COUNT(*) FROM equipment WHERE owner=${old} AND status='R') AS 'wystawione przedmioty',
-    (SELECT COUNT(*) FROM equipment WHERE owner=${old} AND status='H') AS 'przedmioty w szafie',
-    (SELECT COUNT(*) FROM houses WHERE owner=${old}) AS 'domy',
-    (SELECT COUNT(*) FROM coresplayers WHERE owner=${old}) AS 'chowańce',
-    (SELECT SUM(level) FROM astral_bank WHERE owner=${old} AND location='V') AS 'zabezpieczenia skrytki',
-    immu='Y' AS 'immunitet', corepass='Y' AS 'licencja hodowcy', rest='Y' AS 'sen', \`freeze\` AS 'zamrożenie'
-    FROM players WHERE id=${old}`)
-  const [after] = await modernDb.execute<Record<string, number>>(sql`select
-    (select count(*)::int from bank_deposits where player_id = ${now}) as "lokaty w banku",
-    (select count(*)::int from lottery_coupons where player_id = ${now}) as "kupony loterii",
-    (select count(*)::int from resource_offers where owner_id = ${now}) as "oferty surowców",
-    (select count(*)::int from astral_offers where owner_id = ${now}) as "oferty astralne",
-    (select count(*)::int from items where owner_id = ${now} and place = 'market') as "wystawione przedmioty",
-    (select count(*)::int from items where owner_id = ${now} and place = 'house') as "przedmioty w szafie",
-    (select count(*)::int from houses where owner_id = ${now}) as "domy",
-    (select count(*)::int from cores where owner_id = ${now}) as "chowańce",
-    (select level from bank_safes where player_id = ${now}) as "zabezpieczenia skrytki",
-    immune::int as "immunitet", core_pass::int as "licencja hodowcy", asleep::int as "sen",
-    frozen_days as "zamrożenie"
-    from players where id = ${now}`)
+  const [before] = await legacyRows<Record<string, number>>(
+    `SELECT (SELECT COUNT(*) FROM lottery WHERE owner=${legacy.id}) AS 'kupony loterii',
+       immu='Y' AS 'immunitet', \`freeze\` AS 'zamrożenie'
+     FROM players WHERE id=${legacy.id}`,
+  )
+  const [after] = await modernDb.execute<Record<string, number>>(
+    sql`select (select count(*)::int from lottery_coupons where player_id = ${modern.id}) as "kupony loterii",
+          immune::int as "immunitet", frozen_days as "zamrożenie"
+        from players where id = ${modern.id}`,
+  )
   return { legacy: { ...before! }, modern: { ...after! } }
 }

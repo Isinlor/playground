@@ -230,26 +230,12 @@ burglary({
 burglary({
   name: 'łotrzyk: włamanie, mikstury z targowiska',
   goods: 'potions',
-  victimGear: { potions: [RICH.potions[0]] },
-  prepare: async (_, victim) => {
-    await legacyRun(`UPDATE potions SET status='R', cost=5 WHERE owner=${victim.legacy.id}`)
-    await modernDb
-      .update(schema.potions)
-      .set({ marketPrice: 5 })
-      .where(eq(schema.potions.ownerId, victim.modern.id))
-  },
+  victimGear: { potions: [{ ...RICH.potions[0], marketPrice: 5 }] },
 })
 burglary({
   name: 'łotrzyk: włamanie, ekwipunek z domu',
   goods: 'equipment',
-  victimGear: { items: [RICH.items[0]] },
-  prepare: async (_, victim) => {
-    await legacyRun(`UPDATE equipment SET status='H' WHERE owner=${victim.legacy.id}`)
-    await modernDb
-      .update(schema.items)
-      .set({ place: 'house' })
-      .where(eq(schema.items.ownerId, victim.modern.id))
-  },
+  victimGear: { items: [{ ...RICH.items[0], place: 'house', town: 'altara' }] },
 })
 
 // --- targowiska --------------------------------------------------------------------------------------
