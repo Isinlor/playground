@@ -499,7 +499,7 @@ scenario({
   modern: (hero) => hero.act('combat.hospital.resurrect'),
   refused: true,
 })
-/** Zakłada graczowi klan z felczerem; `finished` mówi, czy budynek już stoi. */
+/** Zakłada graczowi klan z felczerem; `finished` mówi, czy budynek już stoi. Plac budowy ma w PHP poziom zero. */
 const inTribe =
   (finished: boolean) =>
   async ({ legacy, modern }: Pair): Promise<void> => {
@@ -508,7 +508,7 @@ const inTribe =
       [
         `INSERT INTO tribes (id, owner, name, tag, website, logo, public_msg, private_msg, wins, loses, generals, mercenaries) VALUES (${legacy.id}, ${legacy.id}, '${name}', '', '', '', '', '', 0, 0, 0, 0)`,
         `INSERT INTO players_to_tribes (player_id, tribe_id, rank_id, active) VALUES (${legacy.id}, ${legacy.id}, 0, 1)`,
-        `INSERT INTO tribe_buildings (tribe_id, type, energy_need, amount, finished) VALUES (${legacy.id}, 'feldsher', 0, 1, ${finished ? 1 : 0})`,
+        `INSERT INTO tribe_buildings (tribe_id, type, energy_need, amount, finished) VALUES (${legacy.id}, 'feldsher', 0, ${Number(finished)}, ${Number(finished)})`,
       ].join(';'),
     )
     const [tribe] = await modernDb.insert(schema.tribes).values({ name, ownerId: modern.id }).returning()
@@ -529,7 +529,7 @@ async function leaveTribe({ legacy, modern }: Pair): Promise<void> {
 for (const [label, finished, points] of [
   ['felczer leczy za pół ceny', true, 'all'],
   ['felczer i nieparzysta liczba ran', true, 13],
-  ['niedokończony felczer nie pomaga', false, 'all'],
+  ['felczer leczy za pół ceny już na placu budowy', false, 'all'],
 ] as const) {
   scenario({
     name: `szpital: ${label}`,

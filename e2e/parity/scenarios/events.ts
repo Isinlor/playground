@@ -113,8 +113,20 @@ scenario({
 // --- zdarzenia dotykające graczy -------------------------------------------------------------------
 type PlayerEvent = Parameters<typeof strikeModern>[0]
 /** Tylko ten gracz ma pola, złoża, strażnicę i chowańca, więc los zawsze trafia na niego. */
+/** Liczba ofiar złego zdarzenia zależy od liczby mieszkańców, więc w obu grach musi ich być tylu samo. */
+async function evenCrowds(): Promise<void> {
+  const [row] = await legacyRows<{ crowd: number }>('SELECT count(*) AS crowd FROM players')
+  const missing = row!.crowd - (await modernDb.$count(schema.players))
+  if (missing < 0) throw new Error(`W PHP brakuje ${-missing} mieszkańców`)
+  const bystanders = Array.from({ length: missing }, () => {
+    const name = `Przechodzień ${crypto.randomUUID()}`
+    return { name, email: name, passwordHash: '' }
+  })
+  if (missing) await modernDb.insert(schema.players).values(bystanders)
+}
 async function onlyOwner({ legacy, modern }: Pair, { turns = 0, core = false } = {}): Promise<void> {
   const { cores, farmFields, mineDeposits, outposts } = schema
+  await evenCrowds()
   await legacyRun(
     [
       // Ta tabela oddaje wiersze w kolejności zapisu na dysku, a nie według numerów.
