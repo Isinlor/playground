@@ -2,8 +2,9 @@ import type { Location } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
 import { arrange, type Circumstances, offended, record } from '../crime.ts'
-import { forgetLegacyCache, insert, legacyReset, legacyRows, legacyRun } from '../legacy.ts'
-import { modernDb, modernReset, schema } from '../modern.ts'
+import { reset } from '../events.ts'
+import { forgetLegacyCache, insert, legacyRows, legacyRun } from '../legacy.ts'
+import { modernDb, schema } from '../modern.ts'
 import { putOutpost, type Twin, takeOutpost } from '../outpost.ts'
 import { type Pair, type Scenario, scenario } from '../scenario.ts'
 import type { ItemState, State } from '../state.ts'
@@ -836,13 +837,11 @@ for (const [kind, label] of [
     scenario({
       name: `lochy: ${label}, ${name}`,
       state: { player: { ...ROGUE, location: 'jail', ...prisoner } },
-      serial: true,
+      ...reset(kind),
       async before(pair) {
         await arrange(pair, { sentence: SENTENCE, ...is })
         await offended(pair, 'player_theft', await companion(pair), 2)
       },
-      legacy: () => legacyReset(kind),
-      modern: () => modernReset(kind),
       extra: (pair) => record(pair),
     })
   }

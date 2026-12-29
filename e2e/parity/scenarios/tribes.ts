@@ -11,8 +11,9 @@ import {
 } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
-import { forgetLegacyCache, legacyReset, legacyResource, legacyRows, legacyRun } from '../legacy.ts'
-import { type ModernPlayer, modernDb, modernReset, type Outcome, schema } from '../modern.ts'
+import { reset } from '../events.ts'
+import { forgetLegacyCache, legacyResource, legacyRows, legacyRun } from '../legacy.ts'
+import { type ModernPlayer, modernDb, type Outcome, schema } from '../modern.ts'
 import type { Extra, Pair, Scenario } from '../scenario.ts'
 import { scenario } from '../scenario.ts'
 import type { AstralPiece, ItemState, PotionState } from '../state.ts'
@@ -1125,10 +1126,6 @@ async function fame(pair: Pair): Promise<Extra> {
     },
   }
 }
-const reset = (kind: 'small' | 'main'): Pick<Scenario, 'legacy' | 'modern'> => ({
-  legacy: () => legacyReset(kind),
-  modern: () => modernReset(kind),
-})
 /** Trzy klany budują machinę; główny reset rozstrzyga, kto pierwszy ją skończył. */
 const race =
   (...states: Partial<TribeState>[]) =>
@@ -1177,7 +1174,6 @@ for (const [label, kind, states] of [
   scenario({
     name: `machina: ${label}`,
     state: { player: { energy: 10 } },
-    serial: true,
     before: race(...states),
     extra: raceResult,
     ...reset(kind),
@@ -1186,7 +1182,6 @@ for (const [label, kind, states] of [
 scenario({
   name: 'machina: kolejna w tej samej erze nie powstanie',
   state: { player: { energy: 10 } },
-  serial: true,
   before: async (pair) => {
     await race(progress(19_500, 500))(pair)
     await legacyRun("UPDATE settings SET value='1' WHERE setting='tribe'")

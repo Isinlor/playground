@@ -1,8 +1,9 @@
 import type { OutpostBonus, OutpostImprovement, Resource } from '@orodlin/shared'
 import { eq } from 'drizzle-orm'
 import { companion, journal, place, together, watch } from '../company.ts'
-import { type LegacyPlayer, legacyReset, legacyRows } from '../legacy.ts'
-import { type ModernPlayer, modernDb, modernReset, schema } from '../modern.ts'
+import { reset } from '../events.ts'
+import { type LegacyPlayer, legacyRows } from '../legacy.ts'
+import { type ModernPlayer, modernDb, schema } from '../modern.ts'
 import { clearOutpost, type OutpostState, putCore, putOutpost, type Twin, takeOutpost } from '../outpost.ts'
 import { type Pair, type Scenario, scenario } from '../scenario.ts'
 import { tribeOf } from '../tribe.ts'
@@ -548,7 +549,7 @@ scenario({
 
 // --- resety ------------------------------------------------------------------------------------------
 
-const reset = (
+const afterReset = (
   kind: 'small' | 'main',
   label: string,
   state: Partial<OutpostState>,
@@ -557,23 +558,21 @@ const reset = (
   scenario({
     name: `strażnica: ${kind === 'small' ? 'mały' : 'główny'} reset, ${label}`,
     state: {},
-    serial: true,
+    ...reset(kind),
     before: own(state),
-    legacy: () => legacyReset(kind),
-    modern: () => modernReset(kind),
     extra: async (pair) => together(mine(pair), journal('dowódca', pair)),
     accepted: { 'dowódca: wpisy w dzienniku': 'nowa gra zawiadamia też o niszczejącej strażnicy' },
     ...options,
   })
-reset(
+afterReset(
   'small',
   'odpoczynek i licznik ataków',
   { fatigue: 130, attacks: 3, turns: 1.25, morale: -12.3 },
   { trials: 60 },
 )
-reset('small', 'morale w dół', { fatigue: 40, morale: 55.5, turns: 0 }, { trials: 60 })
+afterReset('small', 'morale w dół', { fatigue: 40, morale: 55.5, turns: 0 }, { trials: 60 })
 for (const soldiers of [199, 200, 599, 600, 1799, 5399]) {
-  reset(
+  afterReset(
     'small',
     `punkty za ${soldiers} żołnierzy`,
     { size: 400, turns: 0, warriors: soldiers },
@@ -581,21 +580,21 @@ for (const soldiers of [199, 200, 599, 600, 1799, 5399]) {
   )
 }
 const PAID = { size: 9, warriors: 100, archers: 50, catapults: 20, barricades: 10 }
-reset('main', 'opłacone wojsko', { ...PAID, gold: 5000 })
-reset('main', 'opłacone co do sztuki, z premią', { ...PAID, gold: 1065, upkeepBonus: 25 })
-reset('main', 'brakuje na część piechurów', { ...PAID, gold: 1000 })
-reset('main', 'zostaje pół piechura', { ...PAID, gold: 1376 })
-reset('main', 'odchodzą piechurzy i katapulty', { ...PAID, gold: 485 })
-reset('main', 'pusta kasa', { ...PAID, gold: 0 })
-reset('main', 'same machiny, bez załogi', { size: 9, gold: 500, catapults: 10, barricades: 3 })
-reset('main', 'pusta strażnica pierwszego poziomu', { size: 1, gold: 500 })
-reset('main', 'ruina zabiera bestie i weteranów', {
+afterReset('main', 'opłacone wojsko', { ...PAID, gold: 5000 })
+afterReset('main', 'opłacone co do sztuki, z premią', { ...PAID, gold: 1065, upkeepBonus: 25 })
+afterReset('main', 'brakuje na część piechurów', { ...PAID, gold: 1000 })
+afterReset('main', 'zostaje pół piechura', { ...PAID, gold: 1376 })
+afterReset('main', 'odchodzą piechurzy i katapulty', { ...PAID, gold: 485 })
+afterReset('main', 'pusta kasa', { ...PAID, gold: 0 })
+afterReset('main', 'same machiny, bez załogi', { size: 9, gold: 500, catapults: 10, barricades: 3 })
+afterReset('main', 'pusta strażnica pierwszego poziomu', { size: 1, gold: 500 })
+afterReset('main', 'ruina zabiera bestie i weteranów', {
   size: 1,
   gold: 500,
   beasts: [BEAST],
   veterans: [{ name: 'Gryzoń', gear: HERO }],
 })
-reset('main', 'żołd bestii i weteranów', {
+afterReset('main', 'żołd bestii i weteranów', {
   ...PAID,
   gold: 5000,
   beasts: [BEAST],

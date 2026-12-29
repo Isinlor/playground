@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process'
 import type { WorldEvent } from '@orodlin/shared'
-import { CONTAINER, LOCATION, legacyRows, legacyRun } from './legacy.ts'
-import { modernDb, schema } from './modern.ts'
+import { CONTAINER, LOCATION, legacyReset, legacyRows, legacyRun } from './legacy.ts'
+import { modernDb, modernReset, schema } from './modern.ts'
+import type { Scenario } from './scenario.ts'
 import type { WorldEventState } from './state.ts'
 
 /** Losowe zdarzenia świata i resety w obu grach. */
@@ -63,6 +64,18 @@ async function setModernEvents(active: WorldEventState[]): Promise<void> {
       .onConflictDoUpdate({ target: worldEvents.name, set })
   }
 }
+/**
+ * Scenariusz, w którym mija reset. Główny może przynieść losowe zdarzenie, a pusta lista `events` kończy je,
+ * zanim popsuje następne scenariusze.
+ */
+export const reset = (kind: 'small' | 'main') =>
+  ({
+    serial: true,
+    events: [],
+    legacy: () => legacyReset(kind),
+    modern: () => modernReset(kind),
+  }) satisfies Partial<Scenario>
+
 /** Trwające zdarzenia: czas, miejsce i złoże. */
 export async function events(): Promise<{ legacy: Record<string, number>; modern: Record<string, number> }> {
   const describe = (
