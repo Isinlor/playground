@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/content/*.json", "!**/drizzle", "!apps/web/public"]
+    "includes": ["**", "!**/content/*.json", "!**/drizzle", "!e2e/parity/winners.json", "!apps/web/public"]
   },
   "formatter": {
     "indentStyle": "space",

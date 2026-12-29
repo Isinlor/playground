@@ -2,6 +2,8 @@ import { appendFileSync } from 'node:fs'
 import type { Encounter } from '@orodlin/server/core/world'
 import type { TurnFight } from '@orodlin/server/modules/combat/turn-fight'
 import { desc, eq } from 'drizzle-orm'
+import { ModernPlayer } from '../parity/modern.ts'
+import { saveWinner } from '../parity/winners.ts'
 import { growthDay, might, preyOf, stockForGuardian } from './growth.ts'
 import { db, Hero, type Profile, Refusal, schema, sqlClient } from './hero.ts'
 import { Guild } from './machine.ts'
@@ -10,6 +12,7 @@ import { heroOdds } from './trials.ts'
 const { runReset } = await import('@orodlin/server/core/resets')
 const { getSetting } = await import('@orodlin/server/core/settings')
 const { grantRole } = await import('@orodlin/server/core/permissions')
+const { knownBattleSpells } = await import('@orodlin/server/modules/combat/fighter')
 
 /**
  * Cała gra od pierwszego dnia do obu głównych celów, rozegrana trzema postaciami przez publiczne API:
@@ -119,6 +122,14 @@ async function stand(hero: Hero): Promise<void> {
   const chance = await heroOdds(hero)
   check(chance >= 0.95, `${hero.me.name} idzie na Strażnika z szansą ${chance}`)
   await hero.act('exploration.stable.followOldMan')
+  await portray(hero)
+}
+/** Zapisuje postać sprzed walki, żeby `pnpm parity rozgrywki` mogło powtórzyć jej walkę w PHP. */
+async function portray(hero: Hero): Promise<void> {
+  const twin = new ModernPlayer(hero.me.name)
+  twin.id = hero.id
+  const spell = hero.me.class === 'mage' ? (await knownBattleSpells(db, hero.id)).at(-1)!.name : null
+  saveWinner({ name: hero.me.name, era: await getSetting(db, 'era'), spell, state: await twin.take() })
 }
 /** Prawdziwa walka turowa ze Strażnikiem: każda decyzja to osobna akcja gracza. */
 async function defeatGuardian(hero: Hero): Promise<boolean> {
@@ -357,11 +368,16 @@ async function checkMachine(guild: Guild): Promise<void> {
     fame?.name === 'Kuźnia Gwiazd' && fame.members === 3,
     `galeria klanów pamięta: ${fame?.name}, członków ${fame?.members}`,
   )
-  const left = await db.select().from(schema.astralPieces)
-  const used = left.filter(({ kind }) => ['C', 'O', 'T', 'J'].includes(kind))
+  // Jak w PHP: znikają tylko magiczne składniki, a dzieła rzemieślników zostają w magazynie klanu.
+  const { components } = await guild.survey()
   check(
-    used.every(({ amount }) => amount <= 5),
-    `machina zużyła komponenty (zostało ${used.length})`,
+    components.C.every((amount) => amount <= 5),
+    `machina zużyła magiczne składniki (zostało ${components.C.join(', ')})`,
+  )
+  const works = [components.O, components.T, components.J]
+  check(
+    works.every((owned) => [10, 8, 6, 4, 2].every((needed, tier) => owned[tier]! >= needed)),
+    `dzieła rzemieślników zostały (${works.map((owned) => owned.join(', ')).join(' | ')})`,
   )
   // Próbuje ktoś, kto może działać: kto czeka u starca na nagrodę, dostałby odmowę z innego powodu.
   const builder = await firstFree(guild.party)

@@ -3,6 +3,7 @@ import { legacyRun } from '../legacy.ts'
 import { modernDb } from '../modern.ts'
 import { scenario } from '../scenario.ts'
 import type { ItemState, State } from '../state.ts'
+import { readWinners, type Winner } from '../winners.ts'
 
 /** Walki z głównych celów gry: Strażnik Skarbu i strażnicy astralnych planów, ze statystykami prawdziwych zwycięzców. */
 
@@ -200,6 +201,28 @@ const guardian = ({ state, tactic }: Champion, taken = false) => ({
 })
 for (const [name, hero] of Object.entries(CHAMPIONS)) {
   scenario({ name: `Strażnik Skarbu: ${name}`, trials: TRIALS, ...guardian(hero) })
+}
+/** Te same decyzje, co w rozgrywce: atak, odpoczynek przy zmęczeniu, a pusty kołczan zastępują strzały innego rodzaju. */
+const replay =
+  ({ spell, state: { player, items } }: Winner): (() => Tactic) =>
+  () => {
+    const kinds = items.filter(({ type, place }) => type === 'arrows' && place === 'backpack')
+    const spare = [...new Set(kinds.sort((a, b) => b.power! - a.power!).map(({ name }) => name))]
+    const archer = items.some(({ type, place }) => type === 'bow' && place === 'equipped')
+    return ({ exhaustion, arrows, mana }) => {
+      if (exhaustion > player.endurance! * 0.8) return 'rest'
+      if (spell) return mana > 0 ? { cast: spell } : 'escape'
+      if (!archer || arrows) return 'normal'
+      const next = spare.shift()
+      return next ? { reload: next } : 'escape'
+    }
+  }
+for (const winner of readWinners()) {
+  scenario({
+    name: `Strażnik Skarbu: ${winner.name} z ery ${winner.era} rozgrywki`,
+    trials: TRIALS,
+    ...guardian({ state: winner.state, tactic: replay(winner) }),
+  })
 }
 scenario({
   name: 'Strażnik Skarbu: ucieczka z walki',
