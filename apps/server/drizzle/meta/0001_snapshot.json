@@ -1,5 +1,5 @@
 {
-  "id": "e496d971-5416-486e-bf59-b393d83344ed",
+  "id": "f9f5187b-03be-45b2-a524-903b70bb020a",
   "prevId": "2e1924d8-df8d-45c2-ac0a-3a3cf0a13617",
   "version": "7",
   "dialect": "postgresql",
@@ -828,8 +828,8 @@
           "notNull": true,
           "default": 0
         },
-        "return_to": {
-          "name": "return_to",
+        "arrested_at": {
+          "name": "arrested_at",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -1600,7 +1600,7 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "default": 6
+          "default": 3
         },
         "energy": {
           "name": "energy",
@@ -1698,28 +1698,28 @@
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "shooting": {
           "name": "shooting",
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "magic": {
           "name": "magic",
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "dodge": {
           "name": "dodge",
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "leadership": {
           "name": "leadership",
@@ -1761,7 +1761,7 @@
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "mining": {
           "name": "mining",
@@ -1796,14 +1796,14 @@
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "espionage": {
           "name": "espionage",
           "type": "double precision",
           "primaryKey": false,
           "notNull": true,
-          "default": 0.01
+          "default": 0.001
         },
         "wins": {
           "name": "wins",
@@ -6538,12 +6538,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "ring": {
-          "name": "ring",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "energy_used": {
           "name": "energy_used",
           "type": "double precision",
@@ -10687,7 +10681,7 @@
         },
         "tribe_armies_mercenaries_check": {
           "name": "tribe_armies_mercenaries_check",
-          "value": "\"tribe_armies\".\"mercenaries\" > 0"
+          "value": "\"tribe_armies\".\"mercenaries\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -10722,6 +10716,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "machine_ready": {
+          "name": "machine_ready",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
