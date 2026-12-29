@@ -1,4 +1,4 @@
-import { formatDecimal, formatNumber, type LogCategory } from '@orodlin/shared'
+import { formatDecimal, formatNumber, type LogCategory, phpRound } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import type { NewItem } from '../../core/inventory.ts'
 import { addLog } from '../../core/log.ts'
@@ -39,7 +39,7 @@ export function repeatedTheftChance(
   { patrols, eclipse }: CrimeWeather,
 ): number {
   const likely = Math.min(chance * patrols, max)
-  return Math.max(0, Math.round(Math.round(Math.max(5 - times, likely)) * eclipse))
+  return Math.max(0, phpRound(phpRound(Math.max(5 - times, likely)) * eclipse))
 }
 
 /** Nagroda za złodziejski kunszt, wspólna dla wszystkich kradzieży. */

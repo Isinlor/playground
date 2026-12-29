@@ -4,6 +4,7 @@ import {
   formatNumber,
   OUTPOST_BONUSES,
   type OutpostBonus,
+  phpRound,
   playerTag,
 } from '@orodlin/shared'
 import { and, asc, eq } from 'drizzle-orm'
@@ -38,7 +39,7 @@ export function outpostEspionageChance(
   soldiers: number,
 ): number {
   const chance = (100 * cunning(rogueStats)) / Math.max(1, soldiers) + rogue.espionage
-  return Math.round(Math.round(Math.max(CHANCE.min, Math.min(chance, CHANCE.max))) * weather.eclipse)
+  return phpRound(phpRound(Math.max(CHANCE.min, Math.min(chance, CHANCE.max))) * weather.eclipse)
 }
 export const outpostEspionageExp = (soldiers: number, size: number): number =>
   Math.ceil(soldiers ** 2 / (800 + 3 * soldiers) + size)

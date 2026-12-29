@@ -3,6 +3,7 @@ import {
   formatDecimal,
   formatNumber,
   itemBonuses,
+  phpRound,
   playerTag,
   RESOURCE_LABELS,
   RESOURCES,
@@ -40,7 +41,7 @@ export function playerEspionageChance(scene: Scene): number {
   const insight = cunning(rogueStats) / (1 + victim.level / 5) - caution + rogue.espionage
   const chance =
     (asleep ? SLEEPER_FACTOR : 1) * insight - (victim.immune ? IMMUNITY_PER_LEVEL * victim.level : 0)
-  return Math.round(Math.round(Math.max(CHANCE.min, Math.min(chance, CHANCE.max))) * weather.eclipse)
+  return phpRound(phpRound(Math.max(CHANCE.min, Math.min(chance, CHANCE.max))) * weather.eclipse)
 }
 
 /** Przeszkody wspólne dla szpiegowania gracza i jego strażnicy, bo obie próby pamięta ta sama ofiara. */

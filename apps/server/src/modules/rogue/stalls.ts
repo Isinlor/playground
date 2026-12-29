@@ -1,3 +1,4 @@
+import { phpRound } from '@orodlin/shared'
 import { inArray } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
@@ -45,7 +46,7 @@ export function stallTheftChance(
   if (keeper.immune) chance -= 25 * keeper.level
   if (keeper.hp <= 0) chance *= 1.25
   const best = fading(Math.min(chance * weather.patrols, STALL_CHANCE.max), times)
-  return Math.max(0, Math.round(Math.round(Math.max(STALL_CHANCE.min - times, best)) * weather.eclipse))
+  return Math.max(0, phpRound(phpRound(Math.max(STALL_CHANCE.min - times, best)) * weather.eclipse))
 }
 
 /** Szanse łotrzyka na okradzenie kramów podanych sprzedawców. */

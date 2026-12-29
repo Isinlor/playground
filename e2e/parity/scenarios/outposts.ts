@@ -592,6 +592,14 @@ for (const soldiers of [199, 200, 599, 600, 1799, 5399]) {
 const PAID = { size: 9, warriors: 100, archers: 50, catapults: 20, barricades: 10 }
 afterReset('main', 'opłacone wojsko', { ...PAID, gold: 5000 })
 afterReset('main', 'opłacone co do sztuki, z premią', { ...PAID, gold: 1065, upkeepBonus: 25 })
+// 85 sztuk złota mniej 30% to 59,5; w ułamkach dwójkowych wychodzi odrobinę mniej, a PHP i tak liczy 60.
+afterReset('main', 'żołd zaokrąglany od połówki', {
+  size: 9,
+  gold: 1000,
+  warriors: 9,
+  barricades: 4,
+  upkeepBonus: 30,
+})
 afterReset('main', 'brakuje na część piechurów', { ...PAID, gold: 1000 })
 afterReset('main', 'zostaje pół piechura', { ...PAID, gold: 1376 })
 afterReset('main', 'odchodzą piechurzy i katapulty', { ...PAID, gold: 485 })

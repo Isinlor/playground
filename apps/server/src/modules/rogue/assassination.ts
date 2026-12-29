@@ -1,6 +1,7 @@
 import {
   formatDecimal,
   formatNumber,
+  phpRound,
   playerTag,
   SKILL_LABELS,
   SKILLS,
@@ -42,7 +43,7 @@ export function assassinationChance(scene: Scene): number {
   const reflexes = theirs.intelligence + theirs.speed + theirs.agility
   const protection = victim.immune ? IMMUNITY_PER_LEVEL * victim.level : 0
   const chance = (mine.intelligence + mine.speed + mine.agility) / victim.level - reflexes - protection
-  return Math.round(Math.round(Math.max(CHANCE.min, Math.min(chance, CHANCE.max))) * weather.eclipse)
+  return phpRound(phpRound(Math.max(CHANCE.min, Math.min(chance, CHANCE.max))) * weather.eclipse)
 }
 
 /** Najniższy poziom ofiary, na którą godzi się podnieść rękę zawodowiec. */

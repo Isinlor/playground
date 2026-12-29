@@ -1,4 +1,4 @@
-import { OUTPOST_UNITS, type OutpostArmy, type OutpostUnit, VETERAN_MORALE } from '@orodlin/shared'
+import { OUTPOST_UNITS, type OutpostArmy, type OutpostUnit, phpRound, VETERAN_MORALE } from '@orodlin/shared'
 
 /** Czysta mechanika bitwy strażnic: bez bazy i bez własnej losowości. */
 export type Roll = (min: number, max: number) => number
@@ -84,7 +84,7 @@ const headcount = (force: Force, barricades: boolean) =>
   force.veterans.length
 
 const casualties = (force: Force, percent: number, barricades: boolean): OutpostArmy => {
-  const lost = (count: number) => Math.min(count, Math.round((count * Math.max(percent, 0)) / 100))
+  const lost = (count: number) => Math.min(count, phpRound((count * Math.max(percent, 0)) / 100))
   return {
     warriors: lost(force.warriors),
     archers: lost(force.archers),

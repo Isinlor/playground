@@ -1,5 +1,6 @@
 import type { ItemType } from './enums.ts'
 import type { Resource } from './resources.ts'
+import { phpRound } from './rounding.ts'
 
 /** Zasady strażnic potrzebne i serwerowi, i podglądowi kosztów w interfejsie. */
 export const OUTPOST_PRICE = 500
@@ -45,7 +46,7 @@ export function outpostUpkeep(army: OutpostArmy, specials: number, upkeepBonus: 
     (sum, unit) => sum + army[unit] * OUTPOST_UNITS[unit].wage,
     specials * SPECIAL_WAGE,
   )
-  return Math.round(wages * (1 - upkeepBonus / 100))
+  return phpRound(wages * (1 - upkeepBonus / 100))
 }
 
 export type OutpostImprovement = 'size' | 'lairs' | 'barracks'

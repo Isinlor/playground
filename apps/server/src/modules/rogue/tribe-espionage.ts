@@ -1,4 +1,4 @@
-import { escapeBBCode, formatNumber, RESOURCE_LABELS, RESOURCES } from '@orodlin/shared'
+import { escapeBBCode, formatNumber, phpRound, RESOURCE_LABELS, RESOURCES } from '@orodlin/shared'
 import type { Actor } from '../../core/actor.ts'
 import { fail } from '../../core/errors.ts'
 import { tribeStock } from '../tribes/service.ts'
@@ -26,7 +26,7 @@ export function tribeEspionageChance({
   const caution = (confidants.intelligence + confidants.willpower) / 5
   const chance = cunning(rogueStats) / confidants.level - caution + rogue.espionage
   const max = CHANCE.max - Math.ceil(2 * Math.sqrt(members))
-  return Math.round(Math.round(Math.max(CHANCE.min, Math.min(chance, max))) * weather.eclipse)
+  return phpRound(phpRound(Math.max(CHANCE.min, Math.min(chance, max))) * weather.eclipse)
 }
 
 export const tribeEspionageRefusal = (scene: TribeScene): string | null =>

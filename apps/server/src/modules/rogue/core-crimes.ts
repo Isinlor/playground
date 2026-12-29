@@ -1,3 +1,4 @@
+import { phpRound } from '@orodlin/shared'
 import type { Player } from '../../core/schema.ts'
 import type { Executor } from '../../db/client.ts'
 import { type CrimeStats, crimeStats, eclipseFactor } from './common.ts'
@@ -18,7 +19,7 @@ export interface CoreTarget {
 export const coreCrimeEnergy = (crime: CoreCrime, speciesId: number): number =>
   crime === 'espionage' ? speciesId / 2 : speciesId * 3
 
-const clamp = (value: number, min: number, max: number) => Math.round(Math.max(min, Math.min(value, max)))
+const clamp = (value: number, min: number, max: number) => phpRound(Math.max(min, Math.min(value, max)))
 
 /** Szansa (w procentach) na wyszpiegowanie lub zabicie chowańca innego gracza. */
 export function coreCrimeChance(
@@ -31,10 +32,10 @@ export function coreCrimeChance(
   if (crime === 'espionage') {
     const chance =
       cunning(stats) / (1 + core.speciesId / 2.5) + rogue.espionage - (core.ownerEspionage ?? 0) - core.speed
-    return Math.round(clamp(chance, 5, 90) * eclipse)
+    return phpRound(clamp(chance, 5, 90) * eclipse)
   }
   const finesse = (stats.intelligence + stats.speed + stats.agility) / (rogue.level + core.speciesId)
-  return Math.round(clamp(finesse - (core.attack + core.defence + core.speed), 5, 80) * eclipse)
+  return phpRound(clamp(finesse - (core.attack + core.defence + core.speed), 5, 80) * eclipse)
 }
 
 /** Szanse łotrzyka wobec wielu chowańców naraz, do listy na arenie lub rynku. */

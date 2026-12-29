@@ -1,3 +1,4 @@
+import { phpRound } from '@orodlin/shared'
 import { eq, sql } from 'drizzle-orm'
 import type { Actor } from '../../core/actor.ts'
 import { fail, must } from '../../core/errors.ts'
@@ -31,7 +32,7 @@ export function escapeChance(
   const { stats, level, robbery, espionage } = rogue
   const talent = (stats.agility + stats.speed + stats.intelligence) / 5 + (robbery + espionage) / 3
   const vigilance = VIGILANCE * (level + record.attempts / Math.max(1, record.successes))
-  return Math.max(0, Math.round(Math.round(Math.min(talent - vigilance, MAX_CHANCE)) * eclipse))
+  return Math.max(0, phpRound(phpRound(Math.min(talent - vigilance, MAX_CHANCE)) * eclipse))
 }
 
 export async function escapeOdds(tx: Executor, player: Player): Promise<number> {
